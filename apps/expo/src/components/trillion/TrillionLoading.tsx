@@ -11,8 +11,9 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { Icon } from "~/components/ui/Icon";
+import { accent, accentAlpha } from "~/design/accent";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { fontBody, fontDisplay } from "~/styles";
+import { sf } from "~/styles";
 
 /**
  * Navy placeholders shaped like the reader's main case: the AI notice, the
@@ -60,7 +61,7 @@ export function TrillionLoading({
             accessibilityLabel={tx("Back")}
             hitSlop={8}
           >
-            <Icon name="chevL" size={20} color="#F7F4EE" />
+            <Icon name="chevL" size={20} color="#FFFFFF" />
           </Pressable>
           <View style={s.identity}>
             <Text style={s.eyebrow}>
@@ -128,7 +129,7 @@ export function TrillionLoading({
 
 // Colors are the reader's: navy page, slate cards, raised slate for text lines.
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#0E1530", overflow: "hidden" },
+  screen: { flex: 1, backgroundColor: "#000000", overflow: "hidden" },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -145,38 +146,38 @@ const s = StyleSheet.create({
     borderRadius: 99,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#272D3C",
+    backgroundColor: "#1C1C1E",
   },
   identity: { flex: 1, minWidth: 0 },
   eyebrow: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 11,
     lineHeight: 16.5,
     letterSpacing: 0.88,
     textTransform: "uppercase",
-    color: "#D4AF37",
+    color: accent.main,
   },
   headerTitle: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 17,
     lineHeight: 20.4,
-    color: "#F7F4EE",
+    color: "#FFFFFF",
   },
   stack: { gap: 14, paddingTop: 12, paddingHorizontal: 16 },
   notice: {
     height: 41,
     borderRadius: 12,
-    backgroundColor: "#323848",
+    backgroundColor: "#2C2C2E",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.1)",
   },
   titleBlock: { gap: 8, paddingVertical: 4, marginBottom: 12 },
-  title: { height: 28, borderRadius: 6, backgroundColor: "#272D3C" },
+  title: { height: 28, borderRadius: 6, backgroundColor: "#1C1C1E" },
   card: {
     gap: 10,
     padding: 16,
     borderRadius: 14,
-    backgroundColor: "#272D3C",
+    backgroundColor: "#1C1C1E",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.1)",
   },
@@ -185,9 +186,9 @@ const s = StyleSheet.create({
     width: 88,
     height: 9,
     borderRadius: 4,
-    backgroundColor: "rgba(212,175,55,0.35)",
+    backgroundColor: accentAlpha(0.35),
   },
-  line: { height: 13, borderRadius: 5, backgroundColor: "#3C4356" },
+  line: { height: 13, borderRadius: 5, backgroundColor: "#3A3A3C" },
   lead: {
     minHeight: 104,
     marginTop: -2,
@@ -201,7 +202,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.1)",
   },
-  views: { height: 43, borderRadius: 12, backgroundColor: "#272D3C" },
+  views: { height: 43, borderRadius: 12, backgroundColor: "#1C1C1E" },
   grid: { flexDirection: "row", gap: 10 },
-  row: { flex: 1, height: 100, borderRadius: 12, backgroundColor: "#272D3C" },
+  row: { flex: 1, height: 100, borderRadius: 12, backgroundColor: "#1C1C1E" },
 });

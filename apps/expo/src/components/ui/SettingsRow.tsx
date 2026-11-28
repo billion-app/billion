@@ -3,9 +3,9 @@
  */
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
-import type { IconName } from "./Icon";
-import { DigestHair, fontBody, DigestPalette as P } from "~/styles";
-import { Icon } from "./Icon";
+import type { SymbolIconName } from "./Icon";
+import { DigestHair, DigestPalette as P, sf } from "~/styles";
+import { Icon, IconBadge } from "./Icon";
 
 export function SettingsRow({
   icon,
@@ -15,7 +15,7 @@ export function SettingsRow({
   danger,
   last,
 }: {
-  icon: IconName;
+  icon: SymbolIconName;
   label: string;
   sub?: string;
   onPress?: () => void;
@@ -32,7 +32,7 @@ export function SettingsRow({
       accessibilityLabel={sub ? `${label}. ${sub}` : label}
     >
       <View style={s.mark}>
-        <Icon name={icon} size={18} color={danger ? P.quiet : P.inkOnNight} />
+        <IconBadge name={icon} color={danger ? "#636366" : undefined} />
       </View>
       <View style={s.body}>
         <Text style={[s.label, { color: fg }]}>{label}</Text>
@@ -57,20 +57,17 @@ const s = StyleSheet.create({
   },
   mark: {
     width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: P.stone,
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "center",
   },
   body: { flex: 1, gap: 2 },
   label: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 16,
     letterSpacing: -0.2,
   },
   sub: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     lineHeight: 16,
     color: P.quiet,

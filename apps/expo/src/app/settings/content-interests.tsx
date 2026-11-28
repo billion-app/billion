@@ -9,7 +9,7 @@ import { Kicker, Pill, ScreenShell, Toggle } from "~/components/ui";
 import { posthog } from "~/config/posthog";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { hasAppString } from "~/i18n/app-strings";
-import { DigestHair, fontBody, DigestPalette as P } from "~/styles";
+import { DigestHair, DigestPalette as P, sf } from "~/styles";
 import { queryClient, trpc } from "~/utils/api";
 
 /** Stored preference values stay English; only the chip label translates. */
@@ -139,7 +139,7 @@ const s = StyleSheet.create({
     borderBottomColor: DigestHair.cardBorder,
   },
   catKicker: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 10,
     letterSpacing: 1.4,
     textTransform: "uppercase",
@@ -147,7 +147,7 @@ const s = StyleSheet.create({
   },
   catLabel: {
     flex: 1,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 15,
     color: P.inkOnNight,
   },

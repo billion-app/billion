@@ -21,11 +21,12 @@ import {
   DigestHair,
   DigestRadii,
   DigestType,
-  fontBody,
   DigestPalette as P,
+  sf,
 } from "~/styles";
 import { trpc } from "~/utils/api";
 import { getAppBuildNumber, getAppVersion } from "~/utils/app-version";
+import { choiceA11y } from "~/utils/choice-a11y";
 import { buildFeedbackFormUrl } from "~/utils/feedback-form";
 
 type FeedbackCategory = "bug" | "idea" | "content";
@@ -136,8 +137,7 @@ export default function FeedbackScreen() {
               key={c.id}
               activeOpacity={0.8}
               onPress={() => setCat(c.id)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: active }}
+              {...choiceA11y("radio", active)}
               accessibilityLabel={t(c.label)}
               style={[
                 s.catRow,
@@ -150,7 +150,7 @@ export default function FeedbackScreen() {
               <Text
                 style={[
                   s.catLabel,
-                  { color: active ? P.inkOnNight : "rgba(247,244,238,0.7)" },
+                  { color: active ? P.inkOnNight : "rgba(255,255,255,0.7)" },
                 ]}
               >
                 {t(c.label)}
@@ -172,6 +172,7 @@ export default function FeedbackScreen() {
 
       <Kicker style={s.kicker}>{t("feedback.details")}</Kicker>
       <TextInput
+        selectionColor={P.spark}
         style={s.textarea}
         value={text}
         onChangeText={setText}
@@ -238,7 +239,7 @@ const s = StyleSheet.create({
     backgroundColor: P.stone,
     borderColor: DigestHair.cardBorder,
   },
-  catLabel: { flex: 1, fontFamily: fontBody.semibold, fontSize: 15 },
+  catLabel: { flex: 1, ...sf.semibold, fontSize: 15 },
   radio: {
     width: 20,
     height: 20,
@@ -261,12 +262,12 @@ const s = StyleSheet.create({
     borderRadius: DigestRadii.menu,
     padding: 14,
     color: P.inkOnNight,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 22,
   },
   attached: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12,
     color: P.quiet,
     marginVertical: 10,
@@ -280,12 +281,12 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   ctaLabel: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 16,
     color: P.inkOnNight,
   },
   orDivider: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 13,
     color: P.quiet,
     textAlign: "center",

@@ -641,6 +641,208 @@ const billBriefs: (Omit<
     },
     reading: [],
   },
+  {
+    version: 8,
+    legalStatus: "proposed",
+    verifiedQuotes: 0,
+    summary:
+      "The bill would send **$50 billion** to replace lead pipes and upgrade water systems, with **priority for communities hit hardest by contamination**.",
+    hook: "If this bill becomes law, **communities with lead pipes or failing treatment plants could get federal money to fix them**. Water test results would also be posted publicly, so residents could check their own water.",
+    facts: [
+      { label: "Federal funding", value: "$50B" },
+      { label: "Chamber status", value: "Introduced" },
+      {
+        label: "Who goes first",
+        value: "Hardest-hit communities",
+        note: "Places with the most water contamination get priority.",
+      },
+    ],
+    changes: [
+      {
+        kind: "funds",
+        title: "Money to replace lead pipes",
+        before:
+          "Replacing **lead service lines**, the pipes that carry water into homes, is mostly paid for by local utilities and customers.",
+        after:
+          "The bill would provide **federal money** for replacing these pipes and upgrading **water treatment plants**.",
+      },
+      {
+        kind: "creates",
+        title: "A public water-quality dashboard",
+        before:
+          "Water test results are often **hard to find** or published at different times by each local utility.",
+        after:
+          "The bill would create a **federal website** showing water test results as they come in.",
+      },
+    ],
+    affected: [
+      {
+        group: "Households with lead pipes",
+        takeaway:
+          "Homes could get **their lead pipes replaced** with federal help.",
+        effect:
+          "Families in communities with lead service lines could see those pipes replaced **without their local utility covering the whole cost**.",
+        direction: "gains",
+      },
+      {
+        group: "Local water utilities",
+        takeaway:
+          "Utilities could get **money for repairs they have put off**.",
+        effect:
+          "Utilities would receive federal support for upgrades, but would also have to **share test results publicly**.",
+        direction: "gains",
+      },
+    ],
+    unknowns: [
+      "The bill text provided does not say **how the $50 billion would be divided** among states and cities.",
+      "The bill does not say **how soon** pipe replacements would need to be finished.",
+    ],
+    terms: [
+      {
+        term: "Lead service line",
+        plain:
+          "The pipe that connects a home to the **water main under the street**. Old ones can be made of lead.",
+      },
+    ],
+    reading: [],
+  },
+  {
+    version: 8,
+    legalStatus: "proposed",
+    verifiedQuotes: 0,
+    summary:
+      "Companies using AI for **hiring, loans, housing, health care, or court decisions** would have to disclose it, test it for bias, and explain its decisions.",
+    hook: "If this bill becomes law, **a company that uses AI to make an important decision about you would have to tell you**. It would also have to check the system for bias and be able to explain the result.",
+    facts: [
+      {
+        label: "Chamber status",
+        value: "Passed Committee",
+        note: "Full Senate next.",
+      },
+      {
+        label: "Areas covered",
+        value: "Hiring, lending, housing, health care, courts",
+      },
+    ],
+    changes: [
+      {
+        kind: "requires",
+        title: "Tell people when AI is used and test it for bias",
+        before:
+          "Most companies **do not have to say** when software helps decide who gets a job or a loan.",
+        after:
+          "Companies would have to **disclose AI use, audit it for bias, and explain AI-driven decisions**.",
+      },
+      {
+        kind: "creates",
+        title: "A new office to handle bias complaints",
+        before:
+          "Complaints about biased software usually go to **agencies that were not built for this**.",
+        after:
+          "The bill would create an **AI Civil Rights Office** to investigate algorithmic discrimination.",
+      },
+    ],
+    affected: [
+      {
+        group: "Job applicants and borrowers",
+        takeaway:
+          "People would gain a **right to know and to challenge** AI decisions.",
+        effect:
+          "If an AI system helped deny a loan or job, the person could **ask why** and challenge the result.",
+        direction: "gains",
+      },
+      {
+        group: "Companies that use AI",
+        takeaway: "Companies would face **new audit and reporting costs**.",
+        effect:
+          "They would have to **register systems with the FTC and file yearly impact assessments**, which costs time and money.",
+        direction: "loses",
+      },
+    ],
+    unknowns: [
+      "The bill text provided does not say **how large the penalties** would be for companies that break the rules.",
+      "It is unclear **which small businesses**, if any, would be exempt from the reporting rules.",
+    ],
+    terms: [
+      {
+        term: "Impact assessment",
+        plain:
+          "A written review of **who could be harmed** by a system and what the company did to reduce that risk.",
+      },
+    ],
+    reading: [],
+  },
+  {
+    version: 8,
+    legalStatus: "proposed",
+    verifiedQuotes: 0,
+    summary:
+      "The bill would **expand a housing tax credit by 50%**, reward cities that loosen zoning, and put **$30 billion** into public housing repairs.",
+    hook: "If this bill becomes law, **more affordable apartments could be built** through bigger tax breaks for developers, and **cities that allow more housing could get federal grants**.",
+    facts: [
+      { label: "Public housing repairs", value: "$30B" },
+      {
+        label: "Housing tax credit",
+        value: "+50%",
+        note: "The Low-Income Housing Tax Credit would grow.",
+      },
+      { label: "Chamber status", value: "In Committee" },
+    ],
+    changes: [
+      {
+        kind: "funds",
+        title: "A bigger tax break for building affordable homes",
+        before:
+          "Developers get a **tax credit** for building housing for lower-income renters, but the supply is limited.",
+        after:
+          "The credit would be **50% larger**, so more affordable apartments could be built.",
+      },
+      {
+        kind: "funds",
+        title: "Grants for cities that loosen zoning",
+        before:
+          "Many cities **restrict where apartments can be built**, which limits new housing.",
+        after:
+          "Cities and states that **reform restrictive zoning** could compete for federal grants.",
+      },
+      {
+        kind: "requires",
+        title: "Basic protections for renters",
+        before: "Eviction and deposit rules **vary a lot by state**.",
+        after:
+          "The bill would set a **national standard for evictions** and limit security deposits.",
+      },
+    ],
+    affected: [
+      {
+        group: "Renters in high-cost areas",
+        takeaway: "Renters could see **more homes and stronger protections**.",
+        effect:
+          "More supply could ease rents over time, and the eviction and deposit rules would apply **nationwide**.",
+        direction: "gains",
+      },
+      {
+        group: "Cities with strict zoning",
+        takeaway:
+          "Cities would have to **choose** between their zoning rules and federal grants.",
+        effect:
+          "Cities that keep restrictive zoning would **not qualify** for the new grants.",
+        direction: "unclear",
+      },
+    ],
+    unknowns: [
+      "The bill text provided does not say **how many homes** the changes would actually add.",
+      "It is unclear **what counts as 'reforming' zoning** well enough to win a grant.",
+    ],
+    terms: [
+      {
+        term: "Zoning",
+        plain:
+          "Local rules that decide **what can be built where**, such as houses only or apartments too.",
+      },
+    ],
+    reading: [],
+  },
 ];
 
 /**

@@ -7,14 +7,7 @@ import { SourceLink } from "~/components/ballot-evidence/BallotEvidence";
 import { BallotText as Text } from "~/components/ballot-evidence/BallotText";
 import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  colors,
-  fontBody,
-  fontEditorial,
-  hair,
-  DigestPalette as P,
-  planes,
-} from "~/styles";
+import { colors, hair, DigestPalette as P, planes, sf } from "~/styles";
 import { financeResearchSource } from "./finance-source";
 
 /** The How to Vote disclosure language, with availability rather than candidate ratings. */
@@ -211,13 +204,13 @@ const s = StyleSheet.create({
   },
   headerText: { flex: 1, gap: 5 },
   title: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 16,
     lineHeight: 21,
     color: P.inkOnNight,
   },
   question: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     lineHeight: 18,
     color: P.inkOnNight,
@@ -225,15 +218,12 @@ const s = StyleSheet.create({
   },
   status: {
     alignSelf: "flex-start",
-    backgroundColor: planes.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: hair[2],
-    borderRadius: 5,
-    paddingHorizontal: 6,
     paddingVertical: 3,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   statusText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 10,
     lineHeight: 14,
     color: P.inkOnNight,
@@ -253,20 +243,20 @@ const s = StyleSheet.create({
     gap: 10,
   },
   label: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 10,
     lineHeight: 14,
     letterSpacing: 1,
     color: P.quiet,
   },
   body: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14,
     lineHeight: 22,
     color: P.inkOnNight,
   },
   note: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     lineHeight: 19,
     color: P.inkOnNight,

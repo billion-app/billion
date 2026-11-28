@@ -8,11 +8,10 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import {
   colors,
   DigestHair,
-  fontBody,
-  fontEditorial,
   hair,
   DigestPalette as P,
   planes,
+  sf,
   sp,
 } from "~/styles";
 import { BallotText as Text } from "./BallotText";
@@ -436,14 +435,11 @@ export function BallotDetailEvidence({
 const s = StyleSheet.create({
   readerLink: {
     minHeight: 48,
-    paddingHorizontal: 13,
-    backgroundColor: planes.surface,
-    borderColor: hair[1],
-    borderWidth: 1,
-    borderRadius: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   readerLinkText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 13.5,
     lineHeight: 20,
     color: colors.white,
@@ -452,7 +448,7 @@ const s = StyleSheet.create({
   unavailable: { paddingVertical: sp[3] },
   actions: { gap: sp[3], marginTop: sp[3] },
   statusTitle: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 16,
     lineHeight: 19,
     color: P.inkOnNight,
@@ -466,7 +462,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
     minHeight: 44,
   },
-  primaryText: { fontFamily: fontBody.semibold, color: colors.white },
+  primaryText: { ...sf.semibold, color: colors.white },
   disclosure: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: DigestHair.sectionRule,
@@ -481,15 +477,15 @@ const s = StyleSheet.create({
   rowText: { flex: 1, gap: sp[1] },
   disclosureBody: { paddingBottom: sp[4], gap: sp[3] },
   citation: { paddingVertical: sp[2], gap: 2 },
-  label: { fontFamily: fontBody.semibold, fontSize: 16, color: P.inkOnNight },
+  label: { ...sf.semibold, fontSize: 16, color: P.inkOnNight },
   body: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 16,
     lineHeight: 24,
     color: P.inkOnNight,
   },
   secondary: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14,
     lineHeight: 20,
     color: P.inkOnNight,
@@ -506,18 +502,16 @@ const s = StyleSheet.create({
   },
   linkText: {
     flexShrink: 1,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12,
     lineHeight: 18,
     color: colors.white,
   },
   recoveryCard: {
-    backgroundColor: P.card,
-    borderWidth: 1,
-    borderColor: DigestHair.cardBorder,
-    borderRadius: 14,
-    padding: 20,
+    paddingVertical: 20,
     gap: sp[2],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   status: { paddingVertical: sp[3], gap: sp[2] },
 });

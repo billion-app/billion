@@ -12,11 +12,10 @@ import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import {
   DigestRadii,
-  fontBody,
-  fontEditorial,
   hair,
   DigestPalette as P,
   planes,
+  sf,
   sp,
 } from "~/styles";
 import {
@@ -216,14 +215,10 @@ export function ContestMarking({
 const s = StyleSheet.create({
   card: {
     gap: 13,
-    padding: sp[4],
+    paddingVertical: sp[4],
     marginVertical: sp[4],
-    backgroundColor: planes.slate,
-    borderRadius: DigestRadii.menu,
-    borderWidth: 1,
-    borderColor: hair[1],
-    borderLeftWidth: 3,
-    borderLeftColor: P.primary,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   heading: { flexDirection: "row", alignItems: "center", gap: 9 },
   headingIcon: {
@@ -235,25 +230,25 @@ const s = StyleSheet.create({
     backgroundColor: planes.surface,
   },
   kicker: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12,
     lineHeight: 18,
     color: P.inkOnNight,
   },
   answer: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 17,
     lineHeight: 23,
     color: P.inkOnNight,
   },
   body: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 23,
     color: P.inkOnNight,
   },
   metadata: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     lineHeight: 20,
     color: "rgba(255,255,255,0.70)",
@@ -275,7 +270,7 @@ const s = StyleSheet.create({
   },
   detailLabel: {
     flex: 1,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12,
     lineHeight: 18,
     color: P.inkOnNight,
@@ -295,7 +290,7 @@ const s = StyleSheet.create({
   exampleName: { flex: 2 },
   column: {
     flex: 1,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12,
     lineHeight: 18,
     color: P.inkOnNight,

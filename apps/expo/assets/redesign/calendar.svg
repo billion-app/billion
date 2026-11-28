@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<ellipse cx="102" cy="182" rx="70" ry="4" fill="#000" opacity=".18"/>
+<rect x="36" y="46" width="132" height="134" rx="14" fill="#BEBEBE"/>
+<rect x="30" y="38" width="140" height="136" rx="14" fill="#FFFFFF"/>
+<path d="M30 52a14 14 0 0 1 14-14h112a14 14 0 0 1 14 14v22H30z" fill="#DD6E45"/>
+<path d="M30 71h140v3H30z" fill="#AC4A27"/>
+<g fill="#953E1F"><circle cx="66.500" cy="52" r="6.500"/><circle cx="133.500" cy="52" r="6.500"/></g>
+<g fill="#E6E6E6" stroke="#7A7A7A" stroke-width="1.500"><rect x="62" y="22" width="9" height="32" rx="4.500"/><rect x="129" y="22" width="9" height="32" rx="4.500"/></g>
+<g fill="#DFDFDF"><path d="M45 85h14v11H45zM69 85h14v11H69zM93 85h14v11H93zM117 85h14v11h-14zM141 85h14v11h-14zM45 106h14v11H45zM69 106h14v11H69zM117 106h14v11h-14zM141 106h14v11h-14zM45 127h14v11H45zM69 127h14v11H69zM93 127h14v11H93zM117 127h14v11h-14zM141 127h14v11h-14zM45 148h14v11H45zM69 148h14v11H69zM93 148h14v11H93z"/></g>
+<rect x="93" y="106" width="14" height="11" rx="2" fill="#DD6E45"/>
+<!-- circled by hand -->
+<path d="M112 100c12 9 5 25-12 25-15 0-22-13-13-22 7-7 23-8 31 3" fill="none" stroke="#DD6E45" stroke-width="3" stroke-linecap="round"/>
+<!-- page curl -->
+<path d="M170 154v6a14 14 0 0 1-14 14h-6c2-12 8-18 20-20z" fill="#D0D0D0"/>
+</svg>

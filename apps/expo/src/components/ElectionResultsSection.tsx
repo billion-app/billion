@@ -40,13 +40,7 @@ import { SOS_RESULTS_HOME } from "@acme/api/clients/ca-sos-results";
 import { Text } from "~/components/Themed";
 import { Icon, Kicker } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  DigestHair,
-  DigestPalette,
-  DigestSpace,
-  fontBody,
-  fontDisplay,
-} from "~/styles";
+import { DigestHair, DigestPalette, DigestSpace, sf } from "~/styles";
 import { trpc } from "~/utils/api";
 
 /** How often to refetch while the screen is focused (live election night). */
@@ -165,18 +159,18 @@ function extractDistrictRefs(contests: Contest[]): DistrictRef[] {
   return out;
 }
 
-/** Bar/label tint by party. Falls back to civic blue for anything unmapped. */
+/** Bar/label tint by party. Unmapped parties are grey. No colour is blue or red. */
 function partyColor(party?: string): string {
   switch (party?.toLowerCase()) {
     case "dem":
     case "democratic":
-      return DigestPalette.badgeBlue;
+      return DigestPalette.badgeAmber;
     case "rep":
     case "republican":
-      return DigestPalette.badgeIndigo;
+      return DigestPalette.badgeSand;
     case "grn":
     case "green":
-      return DigestPalette.badgeTeal;
+      return DigestPalette.badgeLeaf;
     default:
       return DigestPalette.quiet;
   }
@@ -210,7 +204,7 @@ function CandidateRow({
           ) : null}
           {candidate.advancing ? (
             <View style={s.advChip}>
-              <Icon name="check" size={9} color={DigestPalette.badgeTeal} />
+              <Icon name="check" size={9} color={DigestPalette.badgeLeaf} />
               <Text style={s.advChipText}>
                 {t("elections.results.advances")}
               </Text>
@@ -425,14 +419,14 @@ const s = StyleSheet.create({
     gap: 12,
   },
   kicker: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 11,
     letterSpacing: 1.8,
     textTransform: "uppercase",
     color: DigestPalette.spark,
   },
   liveText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12,
     color: DigestPalette.quiet,
   },
@@ -443,7 +437,7 @@ const s = StyleSheet.create({
     borderTopColor: DigestHair.sectionRule,
   },
   contestTitle: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 16,
     letterSpacing: -0.3,
     color: DigestPalette.inkOnNight,
@@ -455,7 +449,7 @@ const s = StyleSheet.create({
     marginTop: 4,
   },
   reportingText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 11.5,
     color: DigestPalette.quiet,
     flex: 1,
@@ -475,13 +469,13 @@ const s = StyleSheet.create({
     minWidth: 0,
   },
   candidateName: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     color: DigestPalette.inkOnNight,
     flexShrink: 1,
   },
   incumbentTag: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 9,
     color: DigestPalette.quiet,
     letterSpacing: 0.4,
@@ -492,12 +486,12 @@ const s = StyleSheet.create({
     gap: 3,
   },
   advChipText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 10,
-    color: DigestPalette.badgeTeal,
+    color: DigestPalette.badgeLeaf,
   },
   percent: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 14,
     color: DigestPalette.inkOnNight,
   },
@@ -512,12 +506,12 @@ const s = StyleSheet.create({
     borderRadius: 4,
   },
   subline: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 11.5,
     color: DigestPalette.quiet,
   },
   moreText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12,
     color: DigestPalette.quiet,
   },
@@ -529,7 +523,7 @@ const s = StyleSheet.create({
     paddingVertical: 6,
   },
   sourceLinkText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
     color: DigestPalette.spark,
   },
@@ -541,7 +535,7 @@ const s = StyleSheet.create({
     marginTop: 2,
   },
   attribution: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 11,
     color: DigestPalette.quiet,
   },

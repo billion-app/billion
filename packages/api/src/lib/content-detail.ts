@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 
-import { and, eq, inArray } from "@acme/db";
+import { and, eq, inArray, sql } from "@acme/db";
 import { clampBillDescription } from "@acme/db/bill-description";
 import { db } from "@acme/db/client";
 import {
@@ -44,9 +44,36 @@ interface ContentImageRef {
   thumbnailUrl?: string;
 }
 
+/**
+ * The ready-made drawing each record's brief chose, for cards with no picture.
+ * Cards must still load if this cannot be read.
+ */
+async function chosenVisuals(ids: string[]): Promise<Map<string, string>> {
+  try {
+    const rows = await db
+      .select({
+        contentType: ContentBrief.contentType,
+        contentId: ContentBrief.contentId,
+        visual: sql<string | null>`${ContentBrief.brief} ->> 'visual'`,
+      })
+      .from(ContentBrief)
+      .where(inArray(ContentBrief.contentId, ids));
+    return new Map(
+      rows.flatMap((row) =>
+        row.visual
+          ? [[`${row.contentType}:${row.contentId}`, row.visual] as const]
+          : [],
+      ),
+    );
+  } catch (error) {
+    console.error("Unable to read chosen drawings", error);
+    return new Map();
+  }
+}
+
 export async function attachContentImages<T extends ContentImageRef>(
   items: readonly T[],
-): Promise<(T & { imageUri?: string })[]> {
+): Promise<(T & { imageUri?: string; visual?: string })[]> {
   if (items.length === 0) return [];
 
   const governmentIds = items
@@ -78,6 +105,7 @@ export async function attachContentImages<T extends ContentImageRef>(
           )
       : Promise.resolve([]),
   ]);
+  const visuals = await chosenVisuals(items.map((item) => item.id));
   const executiveOrderIds = new Set(executiveOrders.map((item) => item.id));
   const pathByContent = new Map(
     rows.map((row) => [`${row.contentType}:${row.contentId}`, row.storagePath]),
@@ -85,6 +113,7 @@ export async function attachContentImages<T extends ContentImageRef>(
 
   return items.map((item) => ({
     ...item,
+    visual: visuals.get(`${item.type}:${item.id}`),
     imageUri: resolveContentImageUrl(
       item.thumbnailUrl,
       pathByContent.get(`${item.type}:${item.id}`),

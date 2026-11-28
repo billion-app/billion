@@ -581,16 +581,16 @@ export const settingsStrings = {
   },
   "notify.testArrives": {
     en: {
-      one: "Lock the phone (Cmd+L). It arrives in {count} second. Long-press the banner for the navy card.",
+      one: "Lock the phone (Cmd+L). It arrives in {count} second. Long-press the banner for the dark card.",
       other:
-        "Lock the phone (Cmd+L). It arrives in {count} seconds. Long-press the banner for the navy card.",
+        "Lock the phone (Cmd+L). It arrives in {count} seconds. Long-press the banner for the dark card.",
     },
     es: {
-      one: "Bloquea el teléfono (Cmd+L). Llegará en {count} segundo. Mantén pulsado el aviso para ver la tarjeta azul marino.",
+      one: "Bloquea el teléfono (Cmd+L). Llegará en {count} segundo. Mantén pulsado el aviso para ver la tarjeta oscura.",
       other:
-        "Bloquea el teléfono (Cmd+L). Llegará en {count} segundos. Mantén pulsado el aviso para ver la tarjeta azul marino.",
+        "Bloquea el teléfono (Cmd+L). Llegará en {count} segundos. Mantén pulsado el aviso para ver la tarjeta oscura.",
     },
-    zh: "锁定手机（Cmd+L）。通知将在 {count} 秒后到达。长按横幅可查看深蓝色卡片。",
+    zh: "锁定手机（Cmd+L）。通知将在 {count} 秒后到达。长按横幅可查看深色卡片。",
   },
   "notify.quietWait": {
     en: "Quiet hours — it will wait until {time}.",
@@ -886,5 +886,34 @@ export const settingsStrings = {
     en: "Questions about this Privacy Policy or your data? Email us at {email}.",
     es: "¿Tienes preguntas sobre esta Política de privacidad o tus datos? Escríbenos a {email}.",
     zh: "对本隐私政策或你的数据有疑问？请发送邮件至 {email}。",
+  },
+  "theme.row": { en: "Colour", es: "Color", zh: "颜色" },
+  "theme.title": { en: "Your colour", es: "Tu color", zh: "你的颜色" },
+  "theme.restart": {
+    en: "The app restarts for a moment.",
+    es: "La app se reinicia un momento.",
+    zh: "应用会短暂重启。",
+  },
+  "theme.use": { en: "Use {name}", es: "Usar {name}", zh: "使用{name}" },
+  "theme.current": {
+    en: "This is your colour",
+    es: "Este es tu color",
+    zh: "这是你当前的颜色",
+  },
+  "theme.name.gold": { en: "Gold", es: "Dorado", zh: "金色" },
+  "theme.name.ivory": { en: "Ivory", es: "Marfil", zh: "象牙白" },
+  "theme.name.tangerine": { en: "Tangerine", es: "Mandarina", zh: "橘色" },
+  "theme.name.rose": { en: "Rose", es: "Rosa", zh: "玫瑰粉" },
+  "theme.name.leaf": { en: "Leaf", es: "Hoja", zh: "嫩绿" },
+  "theme.name.lime": { en: "Lime", es: "Lima", zh: "青柠" },
+  "theme.reopenTitle": {
+    en: "Almost there",
+    es: "Casi listo",
+    zh: "即将完成",
+  },
+  "theme.reopenBody": {
+    en: "Close the app and open it again to see your new colour.",
+    es: "Cierra la app y vuelve a abrirla para ver tu nuevo color.",
+    zh: "关闭应用后重新打开即可看到新颜色。",
   },
 } satisfies Catalog;

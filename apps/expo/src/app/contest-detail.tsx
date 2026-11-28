@@ -42,14 +42,14 @@ import { useBallotTranslation } from "~/hooks/useBallotTranslation";
 import {
   DigestHair,
   DigestRadii,
-  fontBody,
-  fontEditorial,
   hair,
   DigestPalette as P,
   planes,
+  sf,
 } from "~/styles";
 import { ballotElectionDate } from "~/utils/ballot-lookup";
 import { ballotIdentityFromRoute } from "~/utils/ballot-translation";
+import { choiceA11y } from "~/utils/choice-a11y";
 import { parseRouteArray } from "~/utils/route-array";
 
 const cardChrome = {
@@ -444,6 +444,7 @@ export default function ContestDetailScreen() {
           {candidates.length > 5 && (
             <View style={s.filters}>
               <TextInput
+                selectionColor={P.spark}
                 accessibilityLabel={tx("Search candidates")}
                 placeholder={tx("Search candidates")}
                 placeholderTextColor="rgba(255,255,255,0.70)"
@@ -458,8 +459,7 @@ export default function ContestDetailScreen() {
               />
               <View style={s.filterOptions}>
                 <Pressable
-                  accessibilityRole="checkbox"
-                  aria-checked={hasStatementOnly}
+                  {...choiceA11y("checkbox", hasStatementOnly)}
                   style={[s.filterOption, hasStatementOnly && s.filterSelected]}
                   onPress={() => setHasStatementOnly((v) => !v)}
                 >
@@ -469,8 +469,7 @@ export default function ContestDetailScreen() {
                   partyOptions.map((p) => (
                     <Pressable
                       key={p}
-                      accessibilityRole="checkbox"
-                      aria-checked={activeParty === p}
+                      {...choiceA11y("checkbox", activeParty === p)}
                       style={[
                         s.filterOption,
                         activeParty === p && s.filterSelected,
@@ -678,7 +677,7 @@ export default function ContestDetailScreen() {
                             <Icon
                               name={row.icon}
                               size={16}
-                              color={P.badgeIndigo}
+                              color={P.badgeSand}
                             />
                             <View style={{ flex: 1 }}>
                               <Text
@@ -696,7 +695,7 @@ export default function ContestDetailScreen() {
                                 style={
                                   row.label === tx("Website")
                                     ? s.websiteHost
-                                    : [s.contactValue, { color: P.badgeIndigo }]
+                                    : [s.contactValue, { color: P.badgeSand }]
                                 }
                               >
                                 {row.label === tx("Website")
@@ -707,7 +706,7 @@ export default function ContestDetailScreen() {
                             <Icon
                               name="external"
                               size={13}
-                              color={P.badgeIndigo}
+                              color={P.badgeSand}
                             />
                           </TouchableOpacity>
                         ))}
@@ -779,7 +778,7 @@ const s = StyleSheet.create({
   filters: { gap: 12, marginBottom: 16 },
   kicker: {
     color: P.spark,
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 10.5,
     letterSpacing: 1.4,
     textTransform: "uppercase",
@@ -794,7 +793,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
   },
   office: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 22,
     lineHeight: 28,
     color: P.inkOnNight,
@@ -802,7 +801,7 @@ const s = StyleSheet.create({
     letterSpacing: -0.55,
   },
   district: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 13.5,
     color: P.inkOnNight,
     opacity: 0.7,
@@ -815,7 +814,7 @@ const s = StyleSheet.create({
     borderRadius: 10,
     padding: 12,
     color: P.inkOnNight,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 16,
   },
   filterOptions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
@@ -830,12 +829,12 @@ const s = StyleSheet.create({
   },
   filterSelected: { backgroundColor: P.card, borderColor: P.inkOnNight },
   filterText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 14,
     color: P.inkOnNight,
   },
   descText: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14.5,
     color: P.inkOnNight,
     lineHeight: 22,
@@ -864,7 +863,7 @@ const s = StyleSheet.create({
     flexWrap: "wrap",
   },
   candName: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 16,
     lineHeight: 21,
     letterSpacing: -0.2,
@@ -879,7 +878,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 7,
   },
   incumbentText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 10.5,
     color: P.spark,
     textTransform: "uppercase",
@@ -887,14 +886,14 @@ const s = StyleSheet.create({
   },
   emptyState: { ...cardChrome, gap: 11, padding: 15 },
   emptyTitle: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 16,
     lineHeight: 21,
     color: P.inkOnNight,
   },
   candidateSection: { gap: 8 },
   readingLabel: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 16,
     lineHeight: 21,
     color: P.inkOnNight,
@@ -909,19 +908,19 @@ const s = StyleSheet.create({
     borderRadius: DigestRadii.menuRow,
   },
   statementTabText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 16,
     color: P.inkOnNight,
   },
   candBio: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     color: P.inkOnNight,
     lineHeight: 23,
     marginBottom: 4,
   },
   candParty: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12.5,
     color: P.inkOnNight,
     opacity: 0.7,
@@ -946,31 +945,31 @@ const s = StyleSheet.create({
     borderColor: DigestHair.cardBorder,
   },
   websiteTitle: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13.5,
-    color: P.badgeIndigo,
+    color: P.badgeSand,
   },
   websiteHost: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     color: P.inkOnNight,
     opacity: 0.7,
     marginTop: 3,
   },
   contactLabel: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 11.5,
     color: P.inkOnNight,
     opacity: 0.7,
   },
   contactValue: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13.5,
     color: P.inkOnNight,
     marginTop: 1,
   },
   noContact: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     color: P.inkOnNight,
     opacity: 0.7,

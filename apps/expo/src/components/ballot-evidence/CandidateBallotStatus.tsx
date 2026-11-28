@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "~/components/Themed";
 import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { fontBody, DigestPalette as P } from "~/styles";
+import { DigestPalette as P, sf } from "~/styles";
 import { candidateStatusLabel } from "./election-status";
 
 export function CandidateBallotStatus({
@@ -60,7 +60,7 @@ const s = StyleSheet.create({
   label: {
     flex: 1,
     color: P.inkOnNight,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
     lineHeight: 19,
   },
@@ -68,7 +68,7 @@ const s = StyleSheet.create({
   detail: {
     marginLeft: 23,
     color: "rgba(255,255,255,0.70)",
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     lineHeight: 18,
   },

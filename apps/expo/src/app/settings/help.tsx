@@ -6,12 +6,7 @@ import type { AppStringKey } from "~/i18n/app-strings";
 import { Text } from "~/components/Themed";
 import { Icon, ScreenShell, SearchInput } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  DigestHair,
-  fontBody,
-  fontDisplay,
-  DigestPalette as P,
-} from "~/styles";
+import { DigestHair, DigestPalette as P, sf } from "~/styles";
 
 const FAQS: { q: AppStringKey; a: AppStringKey }[] = [
   { q: "help.q1", a: "help.a1" },
@@ -83,7 +78,7 @@ const s = StyleSheet.create({
   cardHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   q: {
     flex: 1,
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 17,
     lineHeight: 22,
     letterSpacing: -0.2,
@@ -91,7 +86,7 @@ const s = StyleSheet.create({
   },
   chevOpen: { transform: [{ rotate: "180deg" }] },
   a: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14.5,
     color: P.quiet,
     marginTop: 10,
@@ -106,7 +101,7 @@ const s = StyleSheet.create({
   },
   contactTitle: {
     flex: 1,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 16,
     color: P.inkOnNight,
   },

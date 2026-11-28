@@ -3,12 +3,13 @@ import { Alert, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
-import type { IconName } from "~/components/ui";
+import type { SymbolIconName } from "~/components/ui/Icon";
 import type { AppTranslate } from "~/i18n/app-strings";
 import type { StringKey } from "~/i18n/strings";
 import { SettingsCrest } from "~/components/digest/CraftMarks";
 import { Text } from "~/components/Themed";
 import { Kicker, SettingsRow, TabScreen } from "~/components/ui";
+import { accentId } from "~/design/accent";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useLanguage } from "~/hooks/useLanguage";
 import { useOnboarding } from "~/hooks/useOnboarding";
@@ -16,15 +17,15 @@ import { useUserAddress } from "~/hooks/useUserAddress";
 import { LANGUAGE_OPTIONS } from "~/i18n/language";
 import {
   DigestSpace,
-  fontBody,
-  fontDisplay,
   DigestPalette as P,
+  sf,
+  TAB_BAR_CLEARANCE,
 } from "~/styles";
 import { getAppVersion } from "~/utils/app-version";
 import { shortAddress } from "~/utils/voting";
 
 interface Item {
-  icon: IconName;
+  icon: SymbolIconName;
   label: string;
   sub?: string;
   route: Href;
@@ -155,6 +156,12 @@ export default function SettingsScreen() {
       <View style={s.section}>
         <Kicker style={s.sectionKicker}>{t("settings.preferences")}</Kicker>
         <SettingsRow
+          icon="palette"
+          label={tx("theme.row")}
+          sub={tx(`theme.name.${accentId}`)}
+          onPress={() => router.push("/settings/appearance" as Href)}
+        />
+        <SettingsRow
           icon="globe"
           label={t("settings.language")}
           sub={languageName}
@@ -170,7 +177,7 @@ export default function SettingsScreen() {
         />
       </View>
 
-      <View style={{ height: 48 + insets.bottom }} />
+      <View style={{ height: TAB_BAR_CLEARANCE + insets.bottom }} />
     </TabScreen>
   );
 }
@@ -178,9 +185,8 @@ export default function SettingsScreen() {
 const s = StyleSheet.create({
   section: { paddingHorizontal: DigestSpace.screenPadX },
   sectionKicker: {
-    color: P.quiet,
     paddingLeft: 4,
-    marginTop: 18,
+    marginTop: 28,
     marginBottom: 4,
   },
   identity: {
@@ -191,14 +197,14 @@ const s = StyleSheet.create({
     paddingHorizontal: 4,
   },
   profileName: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 28,
     lineHeight: 32,
     letterSpacing: -0.6,
     color: P.inkOnNight,
   },
   profileMeta: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 13,
     color: P.quiet,
     marginTop: 4,

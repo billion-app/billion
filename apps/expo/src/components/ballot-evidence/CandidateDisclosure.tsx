@@ -4,15 +4,7 @@ import { Pressable, View } from "react-native";
 
 import { Text } from "~/components/Themed";
 import { Icon } from "~/components/ui";
-import {
-  colors,
-  fontBody,
-  fontEditorial,
-  hair,
-  DigestPalette as P,
-  planes,
-  sp,
-} from "~/styles";
+import { colors, hair, DigestPalette as P, planes, sf, sp } from "~/styles";
 
 export function CandidateDisclosure({
   title,
@@ -58,7 +50,7 @@ export function CandidateDisclosure({
             style={{
               flex: 1,
               color: P.inkOnNight,
-              fontFamily: fontEditorial.bold,
+              ...sf.bold,
               fontSize: 16,
               lineHeight: 21,
             }}
@@ -71,7 +63,7 @@ export function CandidateDisclosure({
       {summary && (
         <Text
           style={{
-            fontFamily: fontBody.regular,
+            ...sf.regular,
             fontSize: 12.5,
             lineHeight: 18,
             color: "rgba(255,255,255,0.70)",
@@ -86,7 +78,7 @@ export function CandidateDisclosure({
 }
 export const candidateDetailText = {
   color: P.inkOnNight,
-  fontFamily: fontBody.regular,
+  ...sf.regular,
   fontSize: 14,
   lineHeight: 22,
 } as const;

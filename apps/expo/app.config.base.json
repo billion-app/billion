@@ -111,7 +111,7 @@
     "package": "app.billionnews.billion",
     "adaptiveIcon": {
       "foregroundImage": "./assets/billion-logo.png",
-      "backgroundColor": "#0E1530"
+      "backgroundColor": "#000000"
     }
   },
   "extra": {
@@ -134,10 +134,10 @@
     [
       "expo-splash-screen",
       {
-        "backgroundColor": "#0E1530",
+        "backgroundColor": "#000000",
         "image": "./assets/billion-logo.png",
         "dark": {
-          "backgroundColor": "#0E1530",
+          "backgroundColor": "#000000",
           "image": "./assets/billion-logo.png"
         }
       }

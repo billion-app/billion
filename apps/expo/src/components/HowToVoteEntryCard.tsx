@@ -15,7 +15,7 @@ import type { ElectionPhase, VotingPlan } from "~/utils/voting";
 import { Text } from "~/components/Themed";
 import { Icon } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { colors, fontBody, fontEditorial, hair, planes } from "~/styles";
+import { colors, planes, sf } from "~/styles";
 import { entryCardSubtitle } from "~/utils/voting";
 
 export function HowToVoteEntryCard({
@@ -58,7 +58,7 @@ export function HowToVoteEntryCard({
           <Text style={s.title}>{t("voteGuide.title")}</Text>
           <Text style={s.subtitle}>{subtitle}</Text>
         </View>
-        <Icon name="chevR" size={16} color="#5B6172" />
+        <Icon name="chevR" size={16} color="#636366" />
       </View>
     </TouchableOpacity>
   );
@@ -70,14 +70,11 @@ const s = StyleSheet.create({
     alignItems: "center",
     gap: 13,
     paddingVertical: 15,
-    paddingHorizontal: 16,
     minHeight: 60,
-    backgroundColor: planes.slate,
-    borderWidth: 1,
-    borderColor: hair[2],
-    borderRadius: 16,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
-  cardToday: { borderColor: "rgba(16,185,129,0.34)" },
+  cardToday: { borderColor: "rgba(72, 185, 16,0.34)" },
   iconTile: {
     width: 44,
     height: 44,
@@ -88,13 +85,13 @@ const s = StyleSheet.create({
   },
   body: { flex: 1, minWidth: 0, gap: 3 },
   title: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 16,
     lineHeight: 19,
     color: colors.white,
   },
   subtitle: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     lineHeight: 17,
     color: colors.textSecondary,

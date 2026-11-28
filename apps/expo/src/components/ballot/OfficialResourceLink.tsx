@@ -4,7 +4,7 @@ import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { BallotText as Text } from "~/components/ballot-evidence/BallotText";
 import { Icon } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { colors, digest, fontBody, hair, planes } from "~/styles";
+import { colors, digest, sf } from "~/styles";
 
 /** Compact official links follow the content reader's source-button scale. */
 export function OfficialResourceLink({
@@ -38,7 +38,7 @@ export function OfficialResourceLink({
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
-          <Icon name="external" size={14} color={colors.white} />
+          <Icon name="external" size={18} color={digest.spark} />
         </View>
       </Pressable>
       {failed && (
@@ -52,32 +52,29 @@ export function OfficialResourceLink({
 
 const s = StyleSheet.create({
   sourceLink: {
-    minHeight: 44,
-    alignSelf: "flex-start",
+    minHeight: 48,
+    alignSelf: "stretch",
     flexDirection: "row",
     alignItems: "center",
-    gap: 7,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: hair[2],
-    backgroundColor: planes.surface,
-    maxWidth: "100%",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "rgba(255,255,255,0.16)",
   },
   primaryLink: {
-    backgroundColor: `${digest.primary}22`,
-    borderColor: `${digest.primary}66`,
+    borderBottomWidth: 2,
+    borderBottomColor: digest.spark,
   },
   sourceText: {
     flexShrink: 1,
-    fontFamily: fontBody.semibold,
-    fontSize: 12.5,
-    lineHeight: 18,
+    ...sf.semibold,
+    fontSize: 16,
+    lineHeight: 22,
     color: colors.white,
   },
   caption: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     lineHeight: 18,
     color: colors.white,

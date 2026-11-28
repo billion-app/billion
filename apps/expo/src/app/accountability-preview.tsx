@@ -14,15 +14,7 @@ import {
 import { BallotText as Text } from "~/components/ballot-evidence/BallotText";
 import { Icon, NavHeader } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  colors,
-  fontBody,
-  fontEditorial,
-  hair,
-  DigestPalette as P,
-  planes,
-  sp,
-} from "~/styles";
+import { colors, hair, DigestPalette as P, planes, sf, sp } from "~/styles";
 
 /** Isolated development route: never a live results or notification service. */
 export default function AccountabilityPreview() {
@@ -107,7 +99,7 @@ export default function AccountabilityPreview() {
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                 >
-                  <Icon name="vote" size={18} color={P.badgeIndigo} />
+                  <Icon name="vote" size={18} color={P.badgeSand} />
                 </View>
                 <View style={s.statusText}>
                   <Text style={s.label}>{tx("Election certified")}</Text>
@@ -119,7 +111,7 @@ export default function AccountabilityPreview() {
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                 >
-                  <Icon name="calendar" size={18} color={P.badgeIndigo} />
+                  <Icon name="calendar" size={18} color={P.badgeSand} />
                 </View>
                 <View style={s.statusText}>
                   <Text style={s.label}>{tx("Term began")}</Text>
@@ -151,7 +143,7 @@ export default function AccountabilityPreview() {
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                 >
-                  <Icon name="flag" size={18} color={P.badgeIndigo} />
+                  <Icon name="flag" size={18} color={P.badgeSand} />
                 </View>
                 <View style={s.statusText}>
                   <Text style={s.label}>{tx("Campaign priority")}</Text>
@@ -402,7 +394,7 @@ function Source({ evidence, label }: { evidence: Evidence; label: string }) {
             <Icon
               name={expanded ? "chevD" : "chevR"}
               size={14}
-              color={P.badgeIndigo}
+              color={P.badgeSand}
             />
           </View>
         </Pressable>
@@ -516,7 +508,7 @@ const s = StyleSheet.create({
   },
   lead: { gap: sp[2] },
   identity: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 22,
     lineHeight: 28,
     color: colors.white,
@@ -552,20 +544,20 @@ const s = StyleSheet.create({
   },
   actionMeta: { flexDirection: "row", alignItems: "center", gap: sp[2] },
   actionTitle: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 18,
     lineHeight: 24,
     color: colors.white,
   },
   actionLabel: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 9.5,
     letterSpacing: 0.9,
     lineHeight: 14,
     color: "rgba(255,255,255,0.70)",
   },
   actionCaption: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     lineHeight: 19,
     color: "rgba(255,255,255,0.70)",
@@ -573,9 +565,9 @@ const s = StyleSheet.create({
   mechanismRow: {
     flexDirection: "row",
     gap: sp[3],
-    padding: 12,
-    borderRadius: 10,
-    backgroundColor: planes.surface,
+    paddingVertical: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   unknownRow: {
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -594,7 +586,7 @@ const s = StyleSheet.create({
   },
   stepText: { flex: 1, gap: 4 },
   mechanismAnswer: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14.5,
     lineHeight: 21,
     color: colors.white,
@@ -617,51 +609,49 @@ const s = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: sp[2],
   },
-  title: { fontFamily: fontEditorial.regular, fontSize: 30, color: P.paper },
+  title: { ...sf.regular, fontSize: 30, color: P.paper },
   contest: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 16,
     lineHeight: 24,
     color: P.paper,
   },
   heading: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 17,
     lineHeight: 23,
     color: colors.white,
   },
   body: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13.5,
     lineHeight: 20,
     color: P.paper,
   },
   caption: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 11.5,
     lineHeight: 18,
     color: "rgba(255,255,255,0.70)",
   },
   kicker: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 9.5,
     letterSpacing: 0.8,
     lineHeight: 15,
     color: "rgba(255,255,255,0.70)",
   },
   label: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 11.5,
     lineHeight: 18,
     color: "rgba(255,255,255,0.70)",
   },
   card: {
-    backgroundColor: planes.slate,
-    borderWidth: 1,
-    borderColor: hair[1],
-    borderRadius: 14,
-    padding: 15,
+    paddingVertical: 15,
     gap: 11,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   block: { gap: sp[3] },
   result: {
@@ -671,14 +661,11 @@ const s = StyleSheet.create({
     gap: sp[2],
   },
   disclosure: {
-    backgroundColor: planes.slate,
-    borderWidth: 1,
-    borderColor: hair[1],
-    borderRadius: 14,
-    paddingHorizontal: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   disclosureLabel: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 16,
     lineHeight: 21,
     color: P.paper,
@@ -691,16 +678,16 @@ const s = StyleSheet.create({
     borderColor: P.border,
     borderRadius: 12,
   },
-  selected: { backgroundColor: planes.surface, borderColor: P.badgeIndigo },
+  selected: { backgroundColor: planes.surface, borderColor: P.badgeSand },
   selectedText: { color: colors.white },
   button: { minHeight: 48, justifyContent: "center", paddingVertical: sp[2] },
   optionLabel: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12,
     color: colors.white,
   },
   link: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12,
     color: colors.white,
     textDecorationLine: "underline",

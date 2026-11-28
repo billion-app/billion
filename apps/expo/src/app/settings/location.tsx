@@ -22,7 +22,7 @@ import {
 } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useUserAddress } from "~/hooks/useUserAddress";
-import { DigestHair, fontBody, DigestPalette as P } from "~/styles";
+import { DigestPalette as P, sf } from "~/styles";
 
 export default function LocationScreen() {
   const { t } = useAppTranslation();
@@ -105,28 +105,26 @@ export default function LocationScreen() {
 
 const s = StyleSheet.create({
   body: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 22,
     color: P.quiet,
     marginBottom: 24,
   },
   card: {
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: DigestHair.cardBorder,
-    backgroundColor: P.stone,
-    padding: 16,
+    paddingVertical: 16,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   label: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 11,
     letterSpacing: 0.8,
     textTransform: "uppercase",
     color: P.inkOnNight,
   },
   address: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 16,
     lineHeight: 23,
     color: P.inkOnNight,
@@ -135,7 +133,7 @@ const s = StyleSheet.create({
   primaryAction: { marginTop: 18 },
   secondaryAction: { marginTop: 8 },
   fineprint: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     lineHeight: 18,
     color: P.quiet,

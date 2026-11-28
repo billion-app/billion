@@ -5,15 +5,7 @@ import type { CandidateBrief } from "@acme/validators";
 import { Text } from "~/components/Themed";
 import { Card, Icon } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  colors,
-  fontBody,
-  fontEditorial,
-  hair,
-  DigestPalette as P,
-  planes,
-  sp,
-} from "~/styles";
+import { colors, hair, DigestPalette as P, planes, sf, sp } from "~/styles";
 import {
   candidateDetailText,
   CandidateDisclosure,
@@ -47,9 +39,9 @@ function ClaimKindLabel({ kind }: { kind: keyof typeof kinds | "missing" }) {
   } as const;
   const accent =
     kind === "analysis"
-      ? P.badgeIndigo
+      ? P.badgeSand
       : kind === "promise"
-        ? P.badgeBlue
+        ? P.badgeAmber
         : P.inkOnNight;
   return (
     <View
@@ -70,7 +62,7 @@ function ClaimKindLabel({ kind }: { kind: keyof typeof kinds | "missing" }) {
       <Text
         style={{
           color: P.inkOnNight,
-          fontFamily: fontBody.semibold,
+          ...sf.semibold,
           fontSize: 10.5,
           flex: 1,
         }}
@@ -106,7 +98,7 @@ export function CandidateCoverage({
         <Text
           accessibilityRole="header"
           style={{
-            fontFamily: fontEditorial.bold,
+            ...sf.bold,
             fontSize: 16,
             color: P.inkOnNight,
             flex: 1,
@@ -163,7 +155,7 @@ export function CandidateIndependentBrief({
         accessibilityRole="header"
         style={{
           color: P.inkOnNight,
-          fontFamily: fontEditorial.bold,
+          ...sf.bold,
           fontSize: 18,
         }}
       >
@@ -203,19 +195,14 @@ export function CandidateIndependentBrief({
             const evidence = brief.evidence.find((e) => e.id === id);
             return evidence ? (
               <View key={id} style={{ gap: sp[2] }}>
-                <Text
-                  style={[
-                    candidateDetailText,
-                    { fontFamily: fontBody.semibold },
-                  ]}
-                >
+                <Text style={[candidateDetailText, { ...sf.semibold }]}>
                   {evidence.publisher}
                 </Text>
                 <Text
                   selectable
                   style={{
                     ...candidateDetailText,
-                    fontFamily: fontEditorial.italic,
+                    ...sf.italic,
                     backgroundColor: planes.ink,
                     borderRadius: 10,
                     padding: 12,
@@ -247,7 +234,7 @@ export function CandidateIndependentBrief({
               accessibilityRole="header"
               style={{
                 color: P.inkOnNight,
-                fontFamily: fontEditorial.bold,
+                ...sf.bold,
                 fontSize: 18,
               }}
             >
@@ -306,7 +293,7 @@ export function CandidateIndependentBrief({
               borderWidth: 1,
               borderColor: hair[1],
               borderLeftWidth: topic === "priorities" ? 3 : 1,
-              borderLeftColor: topic === "priorities" ? P.badgeBlue : hair[1],
+              borderLeftColor: topic === "priorities" ? P.badgeAmber : hair[1],
               borderRadius: 14,
               padding: 14,
               gap: 10,

@@ -3,6 +3,7 @@ import { Link, Stack } from "expo-router";
 
 import { LanguageCorner } from "~/components/LanguageButton";
 import { Text, View } from "~/components/Themed";
+import { accent } from "~/design/accent";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 
 export default function NotFoundScreen() {
@@ -42,6 +43,6 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontSize: 14,
-    color: "#2e78b7",
+    color: accent.main,
   },
 });

@@ -259,9 +259,9 @@ export const commonStrings = {
     zh: "美国国会",
   },
   "place.federal.description": {
-    en: "Congress, the President, the Supreme Court",
-    es: "El Congreso, el presidente y la Corte Suprema",
-    zh: "国会、总统和最高法院",
+    en: "Laws and decisions for the whole country",
+    es: "Leyes y decisiones para todo el país",
+    zh: "影响全国的法律和决定",
   },
   "place.ca.name": { en: "California", es: "California", zh: "加利福尼亚州" },
   "place.ca.body": {
@@ -270,9 +270,9 @@ export const commonStrings = {
     zh: "加利福尼亚州议会",
   },
   "place.ca.description": {
-    en: "State Legislature · 2025–2026 regular session",
-    es: "Legislatura estatal · sesión ordinaria 2025–2026",
-    zh: "州议会 · 2025–2026 年例会",
+    en: "Bills from California’s lawmakers",
+    es: "Proyectos de los legisladores de California",
+    zh: "加州议员提出的法案",
   },
   "place.ma.name": {
     en: "Massachusetts",
@@ -285,9 +285,9 @@ export const commonStrings = {
     zh: "马萨诸塞州议会",
   },
   "place.ma.description": {
-    en: "Legislation and district court criminal dockets",
-    es: "Legislación y expedientes penales de los tribunales de distrito",
-    zh: "立法及地区法院刑事案件记录",
+    en: "Bills, plus some criminal court cases",
+    es: "Proyectos y algunos casos penales",
+    zh: "法案及部分刑事案件",
   },
   "place.mo.name": { en: "Missouri", es: "Misuri", zh: "密苏里州" },
   "place.mo.body": {
@@ -296,9 +296,9 @@ export const commonStrings = {
     zh: "密苏里州议会",
   },
   "place.mo.description": {
-    en: "General Assembly · 2026 regular session",
-    es: "Asamblea General · sesión ordinaria 2026",
-    zh: "州议会 · 2026 年例会",
+    en: "Bills from Missouri’s lawmakers",
+    es: "Proyectos de los legisladores de Misuri",
+    zh: "密苏里州议员提出的法案",
   },
   "place.nc.name": {
     en: "North Carolina",
@@ -311,9 +311,9 @@ export const commonStrings = {
     zh: "北卡罗来纳州议会",
   },
   "place.nc.description": {
-    en: "General Assembly · 2025–2026 regular session",
-    es: "Asamblea General · sesión ordinaria 2025–2026",
-    zh: "州议会 · 2025–2026 年例会",
+    en: "Bills from North Carolina’s lawmakers",
+    es: "Proyectos de los legisladores de Carolina del Norte",
+    zh: "北卡罗来纳州议员提出的法案",
   },
   "place.tx.name": { en: "Texas", es: "Texas", zh: "得克萨斯州" },
   "place.tx.body": {
@@ -322,9 +322,9 @@ export const commonStrings = {
     zh: "得克萨斯州议会",
   },
   "place.tx.description": {
-    en: "State Legislature · 89th Legislature",
-    es: "Legislatura estatal · 89.ª Legislatura",
-    zh: "州议会 · 第 89 届议会",
+    en: "Bills from Texas lawmakers",
+    es: "Proyectos de los legisladores de Texas",
+    zh: "得克萨斯州议员提出的法案",
   },
 
   "jurisdictionPicker.scopeA11y": {
@@ -338,16 +338,20 @@ export const commonStrings = {
     zh: "关闭辖区选择器",
   },
   "jurisdictionPicker.title": {
-    en: "Jurisdiction",
-    es: "Jurisdicción",
-    zh: "辖区",
+    en: "Pick a place",
+    es: "Elige un lugar",
+    zh: "选择地区",
   },
   "jurisdictionPicker.intro": {
-    en: "Search and results follow this government.",
-    es: "La búsqueda y los resultados siguen a este gobierno.",
-    zh: "搜索和结果将以此政府为准。",
+    en: "You’ll see news from the place you choose.",
+    es: "Verás noticias del lugar que elijas.",
+    zh: "你将看到所选地区的消息。",
   },
-  "jurisdictionPicker.federal": { en: "Federal", es: "Federal", zh: "联邦" },
+  "jurisdictionPicker.federal": {
+    en: "Whole country",
+    es: "Todo el país",
+    zh: "全国",
+  },
   "jurisdictionPicker.states": { en: "States", es: "Estados", zh: "州" },
   "jurisdictionPicker.yourState": {
     en: "your state",
@@ -389,9 +393,9 @@ export const commonStrings = {
     zh: "更改地址",
   },
   "address.set": {
-    en: "Set address",
-    es: "Agregar dirección",
-    zh: "设置地址",
+    en: "Add your address",
+    es: "Agrega tu dirección",
+    zh: "添加你的地址",
   },
   "address.clear": {
     en: "Clear saved address",
@@ -591,8 +595,8 @@ export const commonStrings = {
     zh: "一个已保存的地址决定你的本地新闻，以及选票和议员查询。查询选票时，请使用你的选民登记地址。",
   },
   "location.kicker": {
-    en: "YOUR SAVED ADDRESS",
-    es: "TU DIRECCIÓN GUARDADA",
+    en: "Your saved address",
+    es: "Tu dirección guardada",
     zh: "你保存的地址",
   },
   "location.hint": {

@@ -29,7 +29,7 @@ export function featuredBillAccessibilityLabel(
     item.billNumber,
     item.title,
     item.featureTakeaway ?? item.description,
-    translateCardMetadata(item.billStatus, language),
+    translateCardMetadata(item.billStatus, language, item.jurisdiction),
   ]
     .filter(Boolean)
     .map((part) => String(part).replace(/[.\s]+$/, ""))

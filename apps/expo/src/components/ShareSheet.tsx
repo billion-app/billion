@@ -22,7 +22,7 @@ import type { ShareSurface } from "~/utils/share";
 import { Text } from "~/components/Themed";
 import { Icon } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { colors, fontBody, fontEditorial, hair, planes } from "~/styles";
+import { colors, hair, planes, sf } from "~/styles";
 import {
   canShareToInstagramStory,
   shareContentImage,
@@ -239,7 +239,7 @@ function ShareOption({
 }
 
 const s = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: "rgba(5,8,20,0.6)" },
+  backdrop: { flex: 1, backgroundColor: "rgba(8, 8, 8,0.6)" },
   sheet: {
     backgroundColor: planes.slate,
     borderTopWidth: 1,
@@ -259,12 +259,12 @@ const s = StyleSheet.create({
     marginBottom: 12,
   },
   heading: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 20,
     color: colors.white,
   },
   subheading: {
-    fontFamily: "AlbertSans-Regular",
+    ...sf.regular,
     fontSize: 13.5,
     lineHeight: 19,
     color: colors.textSecondary,
@@ -298,18 +298,18 @@ const s = StyleSheet.create({
   thumbnail: { width: "100%", height: "100%" },
   optionCopy: { flex: 1, gap: 2 },
   optionLabel: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 15,
     color: colors.white,
   },
   optionHint: {
-    fontFamily: "AlbertSans-Regular",
+    ...sf.regular,
     fontSize: 12,
     color: colors.textSecondary,
   },
   cancel: { alignItems: "center", paddingVertical: 12, marginTop: 2 },
   cancelText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14.5,
     color: colors.textSecondary,
   },

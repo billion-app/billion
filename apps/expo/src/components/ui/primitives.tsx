@@ -17,13 +17,7 @@ import { Image } from "expo-image";
 import type { IconName } from "./Icon";
 import type { ContentTypeKey } from "~/styles";
 import { useLanguage } from "~/hooks/useLanguage";
-import {
-  contentType,
-  DigestHair,
-  DigestPalette,
-  fontBody,
-  fontSize,
-} from "~/styles";
+import { contentType, DigestHair, DigestPalette, fontSize, sf } from "~/styles";
 import { Icon } from "./Icon";
 
 /* ---------- Badge — content-type uppercase pill ---------- */
@@ -87,7 +81,7 @@ export function Avatar({
       ) : (
         <Text
           style={{
-            fontFamily: "InriaSerif-Bold",
+            ...sf.bold,
             fontSize: size * 0.36,
             color,
           }}
@@ -155,7 +149,7 @@ export function PrimaryButton({
       activeOpacity={0.85}
     >
       <Text style={s.primaryBtnText}>{label}</Text>
-      {icon && <Icon name={icon} size={18} color={DigestPalette.inkOnNight} />}
+      {icon && <Icon name={icon} size={18} color={DigestPalette.ink} />}
     </TouchableOpacity>
   );
 }
@@ -198,15 +192,7 @@ export function Pill({
     <TouchableOpacity
       style={[
         s.pill,
-        active
-          ? {
-              backgroundColor: DigestPalette.paper,
-              borderColor: DigestPalette.paper,
-            }
-          : {
-              backgroundColor: "transparent",
-              borderColor: DigestHair.sectionRule,
-            },
+        { borderBottomColor: active ? DigestPalette.spark : "transparent" },
       ]}
       onPress={onPress}
       activeOpacity={0.8}
@@ -215,13 +201,13 @@ export function Pill({
         <Icon
           name={icon}
           size={14}
-          color={active ? DigestPalette.ink : DigestPalette.quiet}
+          color={active ? DigestPalette.inkOnNight : DigestPalette.quiet}
         />
       )}
       <Text
         style={[
           s.pillText,
-          { color: active ? DigestPalette.ink : DigestPalette.quiet },
+          { color: active ? DigestPalette.inkOnNight : DigestPalette.quiet },
         ]}
         numberOfLines={1}
       >
@@ -260,7 +246,7 @@ const s = StyleSheet.create({
   },
   badgeText: {
     color: DigestPalette.inkOnNight,
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 11,
     letterSpacing: 0.9,
   },
@@ -303,16 +289,16 @@ const s = StyleSheet.create({
     height: 52,
     width: "100%",
     borderRadius: 9999,
-    backgroundColor: DigestPalette.primary,
+    backgroundColor: DigestPalette.spark,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
   },
   primaryBtnText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: fontSize.base,
-    color: DigestPalette.inkOnNight,
+    color: DigestPalette.ink,
   },
   ghostBtn: {
     height: 44,
@@ -321,25 +307,24 @@ const s = StyleSheet.create({
     paddingHorizontal: 4,
   },
   ghostBtnText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: fontSize.base,
   },
   pill: {
     // flexShrink: 0 — never compress "Briefings" into "Brief…" (CRAFT P2).
     flexShrink: 0,
     alignSelf: "flex-start",
-    height: 36,
-    paddingHorizontal: 12,
-    borderRadius: 9999,
-    borderWidth: 1,
+    minHeight: 44,
+    marginRight: 12,
+    borderBottomWidth: 3,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
   },
   pillText: {
     flexShrink: 0,
-    fontFamily: fontBody.semibold,
-    fontSize: fontSize.sm,
+    ...sf.bold,
+    fontSize: fontSize.base,
   },
   ph: {
     backgroundColor: DigestPalette.stone,
@@ -348,7 +333,7 @@ const s = StyleSheet.create({
     overflow: "hidden",
   },
   phLabel: {
-    fontFamily: "AlbertSans-Medium",
+    ...sf.medium,
     fontSize: 11,
     letterSpacing: 0.6,
     color: DigestPalette.quiet,

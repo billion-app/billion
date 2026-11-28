@@ -18,6 +18,7 @@ import { ballotStrings } from "./app/ballot";
 import { commonStrings } from "./app/common";
 import { electionStrings } from "./app/elections";
 import { feedStrings } from "./app/feed";
+import { homeVisualStrings } from "./app/home-visual";
 import { voteGuideStrings } from "./app/how-to-vote-guide";
 import { howToVoteLookupStrings } from "./app/how-to-vote-lookup";
 import { onboardingStrings } from "./app/onboarding";
@@ -33,6 +34,7 @@ export const CATALOG = {
   ...pageStrings,
   ...commonStrings,
   ...feedStrings,
+  ...homeVisualStrings,
   ...electionStrings,
   ...ballotStrings,
   ...votingStrings,

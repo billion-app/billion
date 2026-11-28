@@ -5,14 +5,7 @@ import type { OfficeRoleContext } from "~/utils/office-role";
 import { BallotText as Text } from "~/components/ballot-evidence/BallotText";
 import { Card, Icon } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  fontBody,
-  fontEditorial,
-  hair,
-  DigestPalette as P,
-  planes,
-  sp,
-} from "~/styles";
+import { hair, DigestPalette as P, sf, sp } from "~/styles";
 import { resolveOfficeRole } from "~/utils/office-role";
 
 /** Shared office explanation: no candidate identity, promises or analysis. */
@@ -77,7 +70,7 @@ export function OfficeRole(context: OfficeRoleContext) {
                 >
                   {step.label === tx("Power") && <View style={s.rail} />}
                   <View style={s.node}>
-                    <Icon name={step.icon} size={18} color={P.badgeIndigo} />
+                    <Icon name={step.icon} size={18} color={P.badgeSand} />
                   </View>
                 </View>
                 <View style={s.relationshipText}>
@@ -101,7 +94,7 @@ export function OfficeRole(context: OfficeRoleContext) {
             <Icon
               name={detailsOpen ? "chevD" : "chevR"}
               size={16}
-              color={P.badgeIndigo}
+              color={P.badgeSand}
             />
           </Pressable>
           {detailsOpen && (
@@ -195,14 +188,10 @@ export function OfficeRole(context: OfficeRoleContext) {
 const s = StyleSheet.create({
   section: { gap: sp[3], marginVertical: sp[3] },
   card: {
-    padding: sp[4],
+    paddingVertical: sp[4],
     gap: 13,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: hair[1],
-    borderLeftWidth: 3,
-    borderLeftColor: P.badgeIndigo,
-    backgroundColor: planes.slate,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   disclosure: {
     minHeight: 48,
@@ -237,18 +226,18 @@ const s = StyleSheet.create({
     width: 33,
     height: 33,
     borderRadius: 9,
-    backgroundColor: `${P.badgeIndigo}28`,
+    backgroundColor: `${P.badgeSand}28`,
     alignItems: "center",
     justifyContent: "center",
   },
   relationshipLabel: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
     lineHeight: 18,
     color: P.inkOnNight,
   },
   relationshipBody: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 21,
     color: P.inkOnNight,
@@ -263,7 +252,7 @@ const s = StyleSheet.create({
   sourceLabel: {
     flex: 1,
     color: "rgba(255,255,255,0.70)",
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 11.5,
   },
   details: {
@@ -275,31 +264,31 @@ const s = StyleSheet.create({
   attribution: {
     color: P.inkOnNight,
     opacity: 0.72,
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 11.5,
     lineHeight: 17,
     marginTop: -8,
   },
   heading: {
     color: P.inkOnNight,
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 17,
   },
   label: {
     color: P.inkOnNight,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12,
     flexShrink: 1,
   },
   body: {
     color: P.inkOnNight,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14,
     lineHeight: 21,
   },
   meta: {
     color: P.inkOnNight,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     flexShrink: 1,
     fontSize: 12,
     lineHeight: 18,

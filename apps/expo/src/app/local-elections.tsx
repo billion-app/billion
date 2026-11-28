@@ -13,7 +13,7 @@ import { Text } from "~/components/Themed";
 import { NavHeader } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useUserAddress } from "~/hooks/useUserAddress";
-import { DigestPalette, fontBody, fontDisplay } from "~/styles";
+import { DigestPalette, sf } from "~/styles";
 import { trpc } from "~/utils/api";
 import { isCaliforniaState } from "~/utils/elections";
 import { electionsAreLive } from "~/utils/elections-live";
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
     paddingBottom: 80,
   },
   comingSoonTitle: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 22,
     lineHeight: 28,
     letterSpacing: -0.4,
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   comingSoonDek: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 15,
     lineHeight: 22,
     color: DigestPalette.quiet,

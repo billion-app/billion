@@ -38,16 +38,10 @@ import { Text } from "~/components/Themed";
 import { Card, Icon, Kicker, NavHeader, PrimaryButton } from "~/components/ui";
 import { OfficialVotingGuidance } from "~/components/voting-logistics/VotingLogisticsSection";
 import { posthog } from "~/config/posthog";
+import { accentAlpha } from "~/design/accent";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useUserAddress } from "~/hooks/useUserAddress";
-import {
-  colors,
-  fontBody,
-  fontDisplay,
-  fontEditorial,
-  hair,
-  planes,
-} from "~/styles";
+import { colors, hair, planes, sf } from "~/styles";
 import { trpc } from "~/utils/api";
 import { currentBallot } from "~/utils/ballot-lookup";
 import { daysUntil } from "~/utils/dates";
@@ -533,7 +527,7 @@ const s = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: { paddingHorizontal: 20, paddingBottom: 48 },
   display: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 34,
     lineHeight: 38,
     color: colors.white,
@@ -544,17 +538,17 @@ const s = StyleSheet.create({
   electionCard: { borderColor: hair[2] },
   dayRow: { flexDirection: "row", alignItems: "center", gap: 7 },
   dayText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
     color: colors.green[500],
   },
   dayCountdown: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 13,
     color: colors.textSecondary,
   },
   electionName: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 18,
     lineHeight: 23,
     color: colors.white,
@@ -566,30 +560,27 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 11,
-    backgroundColor: planes.slate,
-    borderWidth: 1,
-    borderColor: hair[2],
-    borderRadius: 12,
     paddingVertical: 12,
-    paddingHorizontal: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   addrRow: { flexDirection: "row", alignItems: "center", gap: 11 },
   addrBody: { flex: 1, minWidth: 0 },
   addrKicker: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 11,
     letterSpacing: 0.4,
     color: colors.textSecondary,
   },
   addrText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13.5,
     lineHeight: 19,
     color: colors.white,
     marginTop: 1,
   },
   addrEdit: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
     color: colors.bill,
   },
@@ -604,12 +595,12 @@ const s = StyleSheet.create({
     borderWidth: 1,
   },
   bannerToday: {
-    backgroundColor: "rgba(16,185,129,0.09)",
-    borderColor: "rgba(16,185,129,0.34)",
+    backgroundColor: "rgba(72, 185, 16,0.09)",
+    borderColor: "rgba(72, 185, 16,0.34)",
   },
   bannerInfo: {
-    backgroundColor: "rgba(74,124,255,0.08)",
-    borderColor: "rgba(74,124,255,0.30)",
+    backgroundColor: accentAlpha(0.08),
+    borderColor: accentAlpha(0.3),
   },
   bannerEnded: {
     backgroundColor: planes.slate,
@@ -617,13 +608,13 @@ const s = StyleSheet.create({
   },
   bannerBody: { flex: 1, minWidth: 0 },
   bannerTitle: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13.5,
     lineHeight: 18,
     color: colors.white,
   },
   bannerDetail: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     lineHeight: 18,
     color: "rgba(255,255,255,0.72)",
@@ -644,13 +635,13 @@ const s = StyleSheet.create({
     marginBottom: 13,
   },
   cardTitle: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 16,
     lineHeight: 21,
     color: colors.white,
   },
   cardBody: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13.5,
     lineHeight: 20,
     color: "rgba(255,255,255,0.82)",
@@ -658,7 +649,7 @@ const s = StyleSheet.create({
   },
   primaryAction: { marginTop: 15 },
   fineprint: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 11.5,
     lineHeight: 16,
     color: colors.textSecondary,
@@ -666,7 +657,7 @@ const s = StyleSheet.create({
     textAlign: "center",
   },
   fineprintLeft: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 11.5,
     lineHeight: 16,
     color: colors.textSecondary,
@@ -676,12 +667,12 @@ const s = StyleSheet.create({
   loadingCard: { flexDirection: "row", alignItems: "center", gap: 13 },
   loadingCopy: { flex: 1, gap: 2 },
   loadingTitle: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     color: colors.white,
   },
   loadingSub: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     color: colors.textSecondary,
   },

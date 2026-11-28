@@ -9,7 +9,7 @@ import type { DecisionDetail } from "~/utils/local-government";
 import { ExternalLink } from "~/components/ExternalLink";
 import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { colors, fontBody, useTheme } from "~/styles";
+import { colors, sf, useTheme } from "~/styles";
 import { documentCategoryLabel } from "~/utils/local-government";
 
 type Document = DecisionDetail["documents"][number];
@@ -154,7 +154,7 @@ export function ParticipationCard({
 const s = StyleSheet.create({
   wrap: { gap: 12 },
   sectionLabel: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 11,
     textTransform: "uppercase",
     letterSpacing: 0.8,
@@ -174,11 +174,11 @@ const s = StyleSheet.create({
   },
   docText: { flex: 1, minWidth: 0 },
   docCategory: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 13,
   },
   docDesc: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 11.5,
     marginTop: 1,
   },
@@ -190,17 +190,17 @@ const s = StyleSheet.create({
     padding: 12,
   },
   privacyTitle: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12.5,
   },
   privacyBody: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     lineHeight: 17,
     marginTop: 2,
   },
   link: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12.5,
     marginTop: 6,
   },
@@ -215,12 +215,12 @@ const s = StyleSheet.create({
     gap: 7,
   },
   participationBody: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 13,
     lineHeight: 18,
   },
   participationNote: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     lineHeight: 17,
   },
@@ -235,7 +235,7 @@ const s = StyleSheet.create({
     marginTop: 4,
   },
   participationButtonText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12.5,
     color: colors.black,
   },

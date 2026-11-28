@@ -13,30 +13,10 @@ import {
 } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-// Albert Sans fonts
-import {
-  AlbertSans_400Regular,
-  AlbertSans_500Medium,
-  AlbertSans_600SemiBold,
-  AlbertSans_700Bold,
-} from "@expo-google-fonts/albert-sans";
-// IBM Plex Serif fonts
-import {
-  IBMPlexSerif_400Regular,
-  IBMPlexSerif_400Regular_Italic,
-  IBMPlexSerif_700Bold,
-  IBMPlexSerif_700Bold_Italic,
-} from "@expo-google-fonts/ibm-plex-serif";
-// Inria Serif fonts
-import {
-  InriaSerif_400Regular,
-  InriaSerif_400Regular_Italic,
-  InriaSerif_700Bold,
-  InriaSerif_700Bold_Italic,
-} from "@expo-google-fonts/inria-serif";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { PostHogProvider } from "posthog-react-native";
 
+import { AccentReturn } from "~/components/AccentReturn";
 import { GREAT_VIBES } from "~/components/digest/staticAssets";
 import { NotificationTapHandler } from "~/components/NotificationTapHandler";
 import { OnboardingGate } from "~/components/onboarding/OnboardingGate";
@@ -90,7 +70,7 @@ const PAPER_ROUTES = new Set(["/article-detail"]);
 // iOS rounds the moving screens during a push, exposing the navigator beneath.
 const NAVIGATION_THEME = {
   ...DefaultTheme,
-  colors: { ...DefaultTheme.colors, background: "#0E1530" },
+  colors: { ...DefaultTheme.colors, background: "#000000" },
 };
 
 function statusBarStyleFor(pathname: string): "light" | "dark" {
@@ -148,37 +128,8 @@ export default function RootLayout() {
   useEffect(() => {
     async function loadFonts() {
       try {
+        // Type is the system face; only the greeting script is bundled.
         await Font.loadAsync({
-          // IBM Plex Serif — headlines (hyphenated)
-          "IBMPlexSerif-Regular": IBMPlexSerif_400Regular,
-          "IBMPlexSerif-Bold": IBMPlexSerif_700Bold,
-          "IBMPlexSerif-Italic": IBMPlexSerif_400Regular_Italic,
-          "IBMPlexSerif-BoldItalic": IBMPlexSerif_700Bold_Italic,
-          // IBM Plex Serif — underscored (used in some components)
-          IBMPlexSerif_400Regular: IBMPlexSerif_400Regular,
-          IBMPlexSerif_400Regular_Italic: IBMPlexSerif_400Regular_Italic,
-          IBMPlexSerif_700Bold: IBMPlexSerif_700Bold,
-          IBMPlexSerif_700Bold_Italic: IBMPlexSerif_700Bold_Italic,
-          // Inria Serif — subheadings (hyphenated)
-          "InriaSerif-Regular": InriaSerif_400Regular,
-          "InriaSerif-Bold": InriaSerif_700Bold,
-          "InriaSerif-Italic": InriaSerif_400Regular_Italic,
-          "InriaSerif-BoldItalic": InriaSerif_700Bold_Italic,
-          // Inria Serif — underscored
-          InriaSerif_400Regular: InriaSerif_400Regular,
-          InriaSerif_400Regular_Italic: InriaSerif_400Regular_Italic,
-          InriaSerif_700Bold: InriaSerif_700Bold,
-          InriaSerif_700Bold_Italic: InriaSerif_700Bold_Italic,
-          // Albert Sans — body & UI (hyphenated)
-          "AlbertSans-Regular": AlbertSans_400Regular,
-          "AlbertSans-Medium": AlbertSans_500Medium,
-          "AlbertSans-SemiBold": AlbertSans_600SemiBold,
-          "AlbertSans-Bold": AlbertSans_700Bold,
-          // Albert Sans — underscored (used in many components)
-          AlbertSans_400Regular: AlbertSans_400Regular,
-          AlbertSans_500Medium: AlbertSans_500Medium,
-          AlbertSans_600SemiBold: AlbertSans_600SemiBold,
-          AlbertSans_700Bold: AlbertSans_700Bold,
           "GreatVibes-Regular": GREAT_VIBES,
           GreatVibes: GREAT_VIBES,
         });
@@ -214,7 +165,7 @@ export default function RootLayout() {
         }}
       >
         <PostHogAuthSync />
-        <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#0E1530" }}>
+        <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#000000" }}>
           <ThemeProvider value={NAVIGATION_THEME}>
             <Stack
               screenOptions={{
@@ -229,13 +180,14 @@ export default function RootLayout() {
               <Stack.Screen
                 name="proposition-detail"
                 options={{
-                  contentStyle: { backgroundColor: "#0E1530" },
+                  contentStyle: { backgroundColor: "#000000" },
                 }}
               />
             </Stack>
           </ThemeProvider>
           <OnboardingGate />
           <NotificationTapHandler />
+          <AccentReturn />
           <PushSync />
           {/* Absolute overlay: update banner sits above Stack without affecting tab/stack layout */}
           <UpdatePrompt />

@@ -19,7 +19,7 @@ import {
 import { getBaseUrl } from "./base-url";
 
 /** Where in the app a share started, so the surfaces can be told apart. */
-export type ShareSurface = "article_header" | "screenshot";
+export type ShareSurface = "article_header" | "screenshot" | "card_menu";
 
 interface ShareTarget {
   language?: "en" | "es" | "zh";

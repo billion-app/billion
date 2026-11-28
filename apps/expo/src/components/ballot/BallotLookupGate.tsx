@@ -13,13 +13,7 @@ import { Icon } from "~/components/ui/Icon";
 import { Card } from "~/components/ui/layout";
 import { NavHeader } from "~/components/ui/NavHeader";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  fontBody,
-  fontEditorial,
-  hair,
-  DigestPalette as P,
-  planes,
-} from "~/styles";
+import { hair, DigestPalette as P, planes, sf } from "~/styles";
 
 /** Unavailable lookup never describes the address as having no election. */
 export function BallotLookupGate({
@@ -52,7 +46,7 @@ export function BallotLookupGate({
         <Text
           accessibilityRole="header"
           style={{
-            fontFamily: fontEditorial.bold,
+            ...sf.bold,
             fontSize: 24,
             lineHeight: 29,
             color: P.inkOnNight,
@@ -95,7 +89,7 @@ export function BallotLookupGate({
               accessibilityRole={failed ? "alert" : undefined}
               style={{
                 flex: 1,
-                fontFamily: fontEditorial.bold,
+                ...sf.bold,
                 fontSize: 17,
                 lineHeight: 21,
                 color: P.inkOnNight,
@@ -110,7 +104,7 @@ export function BallotLookupGate({
           </View>
           <Text
             style={{
-              fontFamily: fontBody.regular,
+              ...sf.regular,
               fontSize: 15,
               lineHeight: 23,
               color: P.inkOnNight,
@@ -135,7 +129,7 @@ export function BallotLookupGate({
             >
               <Text
                 style={{
-                  fontFamily: fontBody.medium,
+                  ...sf.medium,
                   fontSize: 13.5,
                   color: P.inkOnNight,
                 }}
@@ -158,7 +152,7 @@ export function BallotLookupGate({
           >
             <Text
               style={{
-                fontFamily: fontBody.medium,
+                ...sf.medium,
                 fontSize: 13.5,
                 color: P.inkOnNight,
               }}

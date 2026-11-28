@@ -11,7 +11,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { useArticleSpeech } from "~/hooks/useArticleSpeech";
 import { useLanguage } from "~/hooks/useLanguage";
-import { fontBody, hair, DigestPalette as P } from "~/styles";
+import { hair, DigestPalette as P, sf } from "~/styles";
 import { LanguageButton } from "./LanguageButton";
 import { TranslationNotice } from "./TranslationNotice";
 import { Icon } from "./ui/Icon";
@@ -130,12 +130,12 @@ const s = StyleSheet.create({
   },
   muted: { borderStyle: "dashed" },
   pressed: { opacity: 0.7 },
-  label: { color: P.inkOnNight, fontFamily: fontBody.medium, fontSize: 14 },
+  label: { color: P.inkOnNight, ...sf.medium, fontSize: 14 },
   labelMuted: { color: P.quiet },
   note: {
     flex: 1,
     color: P.quiet,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     lineHeight: 17,
   },

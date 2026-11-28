@@ -21,15 +21,14 @@ import { Card, Icon, NavHeader, Segmented } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useLanguage } from "~/hooks/useLanguage";
 import { useMeasureTranslation } from "~/hooks/useMeasureTranslation";
+import { useTabBarScroll } from "~/hooks/useTabBarMinimize";
 import { translateAppLabel } from "~/i18n/app-strings";
 import {
   DigestHair,
   DigestSpace,
   DigestType,
-  fontBody,
-  fontDisplay,
-  fontEditorial,
   DigestPalette as P,
+  sf,
 } from "~/styles";
 import { queryClient, trpc } from "~/utils/api";
 import { ballotElectionDate } from "~/utils/ballot-lookup";
@@ -217,6 +216,7 @@ export function CaliforniaGuidePreview({
 
   const { language, t } = useLanguage();
   const guideScroll = useRef<ScrollView>(null);
+  const tabBarScroll = useTabBarScroll();
   const router = useRouter();
 
   const [tab, setTab] = useState<GuideTab>("candidates");
@@ -228,6 +228,8 @@ export function CaliforniaGuidePreview({
       <NavHeader title={tx("California guide")} large onBack={onBack} />
       <ScrollView
         ref={guideScroll}
+        onScroll={tabBarScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={s.screen}
         showsVerticalScrollIndicator={false}
       >
@@ -421,14 +423,14 @@ const s = StyleSheet.create({
     textTransform: "uppercase",
   },
   headline: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 34,
     lineHeight: 38,
     letterSpacing: -0.6,
     color: P.inkOnNight,
   },
   introText: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 22,
     color: P.quiet,
@@ -445,12 +447,12 @@ const s = StyleSheet.create({
     gap: 7,
   },
   actionText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
     color: P.inkOnNight,
   },
   note: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     lineHeight: 19,
     color: P.quiet,
@@ -462,12 +464,10 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
-    padding: 14,
+    paddingVertical: 14,
     minHeight: 76,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: DigestHair.cardBorder,
-    backgroundColor: P.card,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   rowCopy: { flex: 1, minWidth: 0, gap: 4 },
   tile: {
@@ -479,37 +479,37 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   tileText: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 14,
     color: P.linkOnNight,
   },
   rowTitle: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 17,
     lineHeight: 22,
     color: P.inkOnNight,
   },
   /** Regular weight so the one `**key phrase**` can stand out in bold. */
   /** Same pairing as Trillion rows: Plex 400 with the key phrase at 700. */
-  headline17: { fontFamily: fontDisplay.regular, fontSize: 17, lineHeight: 23 },
-  bold: { fontFamily: fontDisplay.bold },
+  headline17: { ...sf.regular, fontSize: 17, lineHeight: 23 },
+  bold: { ...sf.heavy },
   /** Fallback when no generated headline exists: the state's own wording. */
   officialTitle: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     lineHeight: 20,
     letterSpacing: 0.2,
     color: P.inkOnNight,
   },
   rowNote: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     lineHeight: 18,
     color: P.quiet,
   },
   portrait: { width: 36, height: 36, borderRadius: 9 },
   cardText: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 22,
     color: P.inkOnNight,
@@ -529,7 +529,7 @@ const s = StyleSheet.create({
   },
   sourceLabel: {
     flex: 1,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     color: P.inkOnNight,
   },
@@ -542,7 +542,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  retry: { color: P.canvas, fontFamily: fontBody.semibold, fontSize: 16 },
+  retry: { color: P.canvas, ...sf.semibold, fontSize: 16 },
   ballotButton: {
     minHeight: 52,
     marginTop: 6,
@@ -554,9 +554,9 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
   },
   ballotButtonText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 15,
-    color: P.inkOnNight,
+    color: P.ink,
   },
   fixtureLink: { color: P.quiet, paddingVertical: 16 },
 });

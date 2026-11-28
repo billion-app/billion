@@ -12,7 +12,7 @@ import type { SpeechStatus } from "~/hooks/useArticleSpeech";
 import { Text } from "~/components/Themed";
 import { Icon } from "~/components/ui";
 import { useLanguage } from "~/hooks/useLanguage";
-import { colors, fontBody, hair, planes } from "~/styles";
+import { colors, hair, planes, sf } from "~/styles";
 
 export function ListenBar(props: {
   status: SpeechStatus;
@@ -107,12 +107,12 @@ const s = StyleSheet.create({
   },
   body: { flex: 1, gap: 2 },
   state: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13.5,
     color: colors.white,
   },
   progress: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12,
     color: colors.textSecondary,
   },
@@ -127,7 +127,7 @@ const s = StyleSheet.create({
   },
   hintText: {
     flex: 1,
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12.5,
     lineHeight: 17,
     color: colors.white,

@@ -12,7 +12,7 @@ import type {
 import { Text } from "~/components/Themed";
 import { Icon } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { colors, fontBody, fontEditorial, hair, planes } from "~/styles";
+import { colors, hair, planes, sf } from "~/styles";
 import { daysUntil } from "~/utils/dates";
 import { LinkRow, LocationList, StatusChip, UnavailableNote } from "./parts";
 
@@ -123,7 +123,7 @@ export function MethodCard({
         <Icon
           name={expanded ? "chevD" : "chevR"}
           size={16}
-          color={expanded ? colors.white : "#5B6172"}
+          color={expanded ? colors.white : "#636366"}
           style={s.chevron}
         />
       </TouchableOpacity>
@@ -197,14 +197,14 @@ const s = StyleSheet.create({
   iconTileOpen: { backgroundColor: planes.hi },
   body: { flex: 1, minWidth: 0, gap: 4 },
   title: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 16,
     lineHeight: 19,
     color: colors.white,
   },
   titleDimmed: { color: colors.textSecondary },
   subtitle: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     lineHeight: 17,
     color: colors.textSecondary,
@@ -220,7 +220,7 @@ const s = StyleSheet.create({
   },
   rule: { height: 1, backgroundColor: hair[2], marginVertical: 14 },
   kicker: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 11,
     letterSpacing: 1,
     color: colors.textSecondary,

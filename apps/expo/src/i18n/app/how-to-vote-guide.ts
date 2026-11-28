@@ -268,8 +268,8 @@ export const voteGuideStrings = {
     zh: "加州投票：比较邮寄、投递箱、提前投票和选举日投票。出发前请查看所在县的地点和规则。",
   },
   "voteGuide.resources": {
-    en: "CALIFORNIA OFFICIAL RESOURCES",
-    es: "RECURSOS OFICIALES DE CALIFORNIA",
+    en: "California official resources",
+    es: "Recursos oficiales de California",
     zh: "加州官方资源",
   },
   "voteGuide.link.registration": {
@@ -298,8 +298,8 @@ export const voteGuideStrings = {
     zh: "在加州以外投票？从 Vote.gov 开始",
   },
   "voteGuide.pick": {
-    en: "PICK A WAY",
-    es: "ELIGE CÓMO VOTAR",
+    en: "Pick a way",
+    es: "Elige cómo votar",
     zh: "选择投票方式",
   },
   "voteGuide.methodHint": {
@@ -308,13 +308,13 @@ export const voteGuideStrings = {
     zh: "打开此投票方式的详情",
   },
   "voteGuide.bring": {
-    en: "WHAT TO BRING",
-    es: "QUÉ LLEVAR",
+    en: "What to bring",
+    es: "Qué llevar",
     zh: "携带物品",
   },
   "voteGuide.dates": {
-    en: "DEADLINES TO CHECK",
-    es: "FECHAS LÍMITE QUE DEBES CONSULTAR",
+    en: "Deadlines to check",
+    es: "Fechas límite que debes consultar",
     zh: "需要确认的截止日期",
   },
   "voteGuide.datesNote": {
@@ -328,18 +328,18 @@ export const voteGuideStrings = {
     zh: "查看已公布的投票详情",
   },
   "voteGuide.questions": {
-    en: "COMMON QUESTIONS",
-    es: "PREGUNTAS FRECUENTES",
+    en: "Common questions",
+    es: "Preguntas frecuentes",
     zh: "常见问题",
   },
   "voteGuide.tips": {
-    en: "GOOD TO KNOW",
-    es: "INFORMACIÓN ÚTIL",
+    en: "Good to know",
+    es: "Información útil",
     zh: "实用信息",
   },
   "voteGuide.reading": {
-    en: "KEEP READING",
-    es: "SIGUE LEYENDO",
+    en: "Keep reading",
+    es: "Sigue leyendo",
     zh: "继续阅读",
   },
   "voteGuide.cta.title": {

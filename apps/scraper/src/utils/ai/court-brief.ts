@@ -8,6 +8,7 @@ import {
   CourtBriefRecordSchema,
   CourtBriefSchema,
   courtSourceDocuments,
+  groundedVisual,
 } from "@acme/validators";
 
 import type { CourtCaseData } from "../types.js";
@@ -16,6 +17,7 @@ import { createContentHash } from "../hash.js";
 import { createLogger } from "../log.js";
 import { isQuoteGrounded, normalizeForQuoteMatch } from "./bill-brief.js";
 import { getStructuredLlmCandidates } from "./provider.js";
+import { READER_RULES, VISUAL_RULE } from "./reader-rules";
 import {
   AIRateLimitError,
   rateLimitHit,
@@ -91,8 +93,14 @@ export function validateCourtBrief(
     }
     return { ...point, quote: null };
   };
+  const criminal = !!input.data.fullText?.includes(
+    "Charges (allegations, not findings):",
+  );
+  const chosen = groundedVisual(brief.visual, `${input.data.title} ${prose}`);
   return CourtBriefRecordSchema.parse({
     ...brief,
+    // A picture must never suggest how a person's criminal case will end.
+    visual: criminal && chosen === "prisons" ? null : chosen,
     takeaway: verify(brief.takeaway),
     action: verify(brief.action),
     questions: brief.questions.map(verify),
@@ -192,7 +200,10 @@ ${
     : "Explain the specific request and relief granted or denied. A stay denial leaves the challenged action in place at this stage; it does not decide every merits question. For an emergency order, order, or unknown proceeding use court_reasoning, never holding. Even a merits opinion resolves only the issues it actually decides."
 }
 Keep the takeaway and action to one or two short sentences. The takeaway also appears as the article subtitle, so write it without legal shorthand whenever plain wording is accurate. Explain posture in everyday words. The only allowed document IDs are ${allowedDocumentIds.join(", ")}. Every documentIds entry and every quote.documentId must exactly match one of those IDs; never create another ID. Quotes must be exact contiguous source passages, attributed to the document containing them; otherwise use null. Include a page/section locator only when known, otherwise null.
-Prefer everyday language throughout. When an accurate explanation still needs a legal term, add that exact word or short phrase to terms with a concise, self-contained definition a general reader can understand. Include only terms that actually appear in the generated brief, use consistent wording so they can be highlighted inline, and do not define ordinary words. Use an empty terms array when no definition is needed.
+Prefer everyday language throughout.
+- ${READER_RULES}
+- ${VISUAL_RULE}
+When an accurate explanation still needs a legal term, add that exact word or short phrase to terms with a concise, self-contained definition a general reader can understand. Include only terms that actually appear in the generated brief, use consistent wording so they can be highlighted inline, and do not define ordinary words. Use an empty terms array when no definition is needed.
 Separate court reasoning from party arguments and allegations. Describe affected groups with a court_order or possible_effect label; do not assert predictions as findings. Summarize separately authored concurrences/dissents only when the source identifies them; a combined PDF can contain several opinions. Authors may be null. Do not infer votes from opinion counts or infer agreement from silence.
 Use empty arrays for unsupported sections. Include explicit unknowns about absent reasoning, missing documents, uncertain effects, or unresolved merits. Do not invent completeness. No partisan debate or researched background: existing cited ContentLens supplies that separately. Never turn a dissent's argument into the Court's ruling.
 ${retryGuidance}

@@ -69,7 +69,7 @@ export function toCardItem(
     title: item.title,
     gist: item.description,
     status: isBill
-      ? (translateCardMetadata(item.billStatus, language) ??
+      ? (translateCardMetadata(item.billStatus, language, item.jurisdiction) ??
         statusLabel("bill", language))
       : statusLabel(item.type, language),
     activityAt: isBill ? item.activityAt : undefined,
@@ -87,7 +87,12 @@ export function toCardItem(
         ? item.jurisdictionCode
         : undefined,
     statusTone: /veto/i.test(item.billStatus ?? "") ? "warning" : "accent",
+    progress:
+      isBill && item.billStatus
+        ? { status: item.billStatus, jurisdiction: item.jurisdiction }
+        : undefined,
     thumbnailUrl: item.thumbnailUrl,
     imageUri: item.imageUri,
+    visual: "visual" in item ? (item.visual as string | undefined) : undefined,
   };
 }

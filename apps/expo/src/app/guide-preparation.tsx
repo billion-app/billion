@@ -10,7 +10,7 @@ import { PrivatePreparation } from "~/components/preparation/PrivatePreparation"
 import { NavHeader } from "~/components/ui";
 import { VotingPlanSection } from "~/components/voting-plan/VotingPlanSection";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { fontBody, DigestPalette as P, sp } from "~/styles";
+import { DigestPalette as P, sf, sp } from "~/styles";
 import { trpc } from "~/utils/api";
 import { ballotElectionDate } from "~/utils/ballot-lookup";
 
@@ -65,7 +65,7 @@ export default function GuidePreparation() {
         <Text
           style={{
             color: "rgba(255,255,255,0.70)",
-            fontFamily: fontBody.regular,
+            ...sf.regular,
             fontSize: 12.5,
             lineHeight: 18,
           }}

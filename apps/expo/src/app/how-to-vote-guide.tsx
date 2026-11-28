@@ -17,29 +17,42 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 
-import type { IconName } from "~/components/ui";
+import type { SymbolIconName } from "~/components/ui/Icon";
 import type { VotingMethodId } from "~/utils/voting";
+import {
+  ART_BALLOT,
+  ART_CALENDAR,
+  ART_CAPITOL,
+  ART_MAIL,
+} from "~/components/digest/staticAssets";
 import { LinkRow } from "~/components/how-to-vote/parts";
 import { createRouteErrorBoundary } from "~/components/RouteErrorBoundary";
 import { Text } from "~/components/Themed";
-import { Card, Icon, Kicker, NavHeader, PrimaryButton } from "~/components/ui";
+import { Icon, Kicker, NavHeader, PrimaryButton } from "~/components/ui";
+import { IconBadge } from "~/components/ui/Icon";
+import { Swash } from "~/components/ui/marks";
+import { accentAlpha } from "~/design/accent";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  colors,
-  fontBody,
-  fontDisplay,
-  fontEditorial,
-  hair,
-  planes,
-} from "~/styles";
+import { DigestPalette as P, sf } from "~/styles";
+
+/** Each way to vote has its own drawn object. */
+const METHOD_ART: Record<VotingMethodId, number> = {
+  mail: ART_MAIL,
+  dropBox: ART_BALLOT,
+  earlyInPerson: ART_CALENDAR,
+  electionDay: ART_CAPITOL,
+};
+
+const BODY = "#E5E5E5";
 
 export const ErrorBoundary = createRouteErrorBoundary("how-to-vote-guide");
 
 interface GuideMethod {
   id: VotingMethodId;
-  icon: IconName;
+  icon: SymbolIconName;
   title: string;
   /** One short line per point — no paragraphs. */
   points: readonly string[];
@@ -99,7 +112,7 @@ export default function HowToVoteGuideScreen() {
   ];
 
   const STEPS: readonly {
-    icon: IconName;
+    icon: SymbolIconName;
     title: string;
     detail: string;
   }[] = [
@@ -120,7 +133,7 @@ export default function HowToVoteGuideScreen() {
     },
   ];
 
-  const WHAT_TO_BRING: readonly { icon: IconName; text: string }[] = [
+  const WHAT_TO_BRING: readonly { icon: SymbolIconName; text: string }[] = [
     { icon: "pin", text: t("voteGuide.bring.address") },
     { icon: "mail", text: t("voteGuide.bring.ballot") },
     {
@@ -133,7 +146,7 @@ export default function HowToVoteGuideScreen() {
   // Generic deadline types, not dates. Each one opens the office that
   // publishes the actual date for the current election.
   const DEADLINES: readonly {
-    icon: IconName;
+    icon: SymbolIconName;
     label: string;
     detail: string;
     url: string;
@@ -159,7 +172,7 @@ export default function HowToVoteGuideScreen() {
   ];
 
   const QUESTIONS: readonly {
-    icon: IconName;
+    icon: SymbolIconName;
     question: string;
     answer: string;
   }[] = [
@@ -180,7 +193,7 @@ export default function HowToVoteGuideScreen() {
     },
   ];
 
-  const TIPS: readonly { icon: IconName; text: string }[] = [
+  const TIPS: readonly { icon: SymbolIconName; text: string }[] = [
     { icon: "clock", text: t("voteGuide.tip.hours") },
     {
       icon: "doc",
@@ -190,7 +203,7 @@ export default function HowToVoteGuideScreen() {
   ];
 
   const KEEP_READING: readonly {
-    icon: IconName;
+    icon: SymbolIconName;
     label: string;
     detail: string;
     route: Href;
@@ -222,6 +235,7 @@ export default function HowToVoteGuideScreen() {
   return (
     <View style={s.screen}>
       <NavHeader
+        compact
         title={t("voteGuide.title")}
         onBack={() =>
           router.canGoBack() ? router.back() : router.replace("/elections")
@@ -232,24 +246,70 @@ export default function HowToVoteGuideScreen() {
         contentContainerStyle={s.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={s.display}>{t("voteGuide.title")}</Text>
+        <Text style={s.display} accessibilityRole="header">
+          {t("voteGuide.title")}
+        </Text>
+        <Swash />
         <Text style={s.intro}>{t("voteGuide.intro")}</Text>
 
+        {/* A real sequence, so it is numbered and threaded. */}
         <View style={s.steps}>
-          {STEPS.map((step) => (
+          {STEPS.map((step, index) => (
             <View key={step.title} style={s.step}>
-              <View style={s.stepIcon}>
-                <Icon name={step.icon} size={18} color={colors.bill} />
+              <View style={s.stepRail}>
+                <Text style={s.stepNumber}>{index + 1}</Text>
+                {index < STEPS.length - 1 ? (
+                  <View style={s.stepThread} />
+                ) : null}
               </View>
               <View style={s.stepBody}>
                 <Text style={s.stepTitle}>{step.title}</Text>
-                <Text style={s.stepDetail}>{step.detail}</Text>
+                <Text style={s.detail}>{step.detail}</Text>
               </View>
             </View>
           ))}
         </View>
 
-        <Card style={s.tips}>
+        <View style={s.section}>
+          <Kicker>{t("voteGuide.pick")}</Kicker>
+          {METHODS.map((method) => (
+            <TouchableOpacity
+              key={method.id}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={`${method.title}. ${method.points.join(" ")}`}
+              accessibilityHint={t("voteGuide.methodHint")}
+              onPress={() => openMethod(method.id)}
+              style={s.method}
+            >
+              <View style={s.methodHead}>
+                <View style={s.methodHeading}>
+                  <Text style={s.methodTitle}>{method.title}</Text>
+                  <Text style={s.methodNote}>{method.note}</Text>
+                </View>
+                <Image
+                  source={METHOD_ART[method.id]}
+                  style={s.methodArt}
+                  contentFit="contain"
+                  accessibilityLabel=""
+                />
+              </View>
+              {method.points.map((point) => (
+                <View key={point} style={s.point}>
+                  <View style={s.tick}>
+                    <Icon name="check" size={16} color={P.spark} />
+                  </View>
+                  <Text style={s.body}>{point}</Text>
+                </View>
+              ))}
+              <View style={s.methodGo}>
+                <Icon name="arrowRight" size={20} color={P.spark} />
+              </View>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <View style={s.section}>
           <Kicker>{t("voteGuide.resources")}</Kicker>
           <LinkRow
             label={t("voteGuide.link.registration")}
@@ -271,132 +331,93 @@ export default function HowToVoteGuideScreen() {
             label={t("voteGuide.link.outside")}
             url="https://vote.gov/"
           />
-        </Card>
+        </View>
 
-        <Kicker>{t("voteGuide.pick")}</Kicker>
-        <View style={s.methodList}>
-          {METHODS.map((method) => (
-            <TouchableOpacity
-              key={method.id}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel={`${method.title}. ${method.points.join(" ")}`}
-              accessibilityHint={t("voteGuide.methodHint")}
-              onPress={() => openMethod(method.id)}
-              style={s.methodCard}
-            >
-              <View style={s.methodHead}>
-                <View style={s.methodIcon}>
-                  <Icon name={method.icon} size={20} color={colors.bill} />
-                </View>
-                <Text style={s.methodTitle}>{method.title}</Text>
-                <Icon name="chevR" size={16} color={colors.textSecondary} />
-              </View>
-              <View style={s.points}>
-                {method.points.map((point) => (
-                  <View key={point} style={s.point}>
-                    <Icon name="check" size={13} color={colors.green[500]} />
-                    <Text style={s.pointText}>{point}</Text>
-                  </View>
-                ))}
-              </View>
-              <Text style={s.methodNote}>{method.note}</Text>
-            </TouchableOpacity>
+        <View style={s.section}>
+          <Kicker>{t("voteGuide.bring")}</Kicker>
+          {WHAT_TO_BRING.map((item) => (
+            <View key={item.text} style={s.line}>
+              <IconBadge name={item.icon} />
+              <Text style={s.body}>{item.text}</Text>
+            </View>
           ))}
         </View>
 
-        <Kicker>{t("voteGuide.bring")}</Kicker>
-        <Card style={s.tips}>
-          {WHAT_TO_BRING.map((item) => (
-            <View key={item.text} style={s.tip}>
-              <Icon name={item.icon} size={15} color={colors.bill} />
-              <Text style={s.tipText}>{item.text}</Text>
-            </View>
-          ))}
-        </Card>
-
-        <Kicker>{t("voteGuide.dates")}</Kicker>
-        <Card style={s.dates}>
-          <Text style={s.datesNote}>{t("voteGuide.datesNote")}</Text>
+        <View style={s.section}>
+          <Kicker>{t("voteGuide.dates")}</Kicker>
+          <Text style={s.detail}>{t("voteGuide.datesNote")}</Text>
           {DEADLINES.map((deadline) => (
             <TouchableOpacity
               key={deadline.label}
-              activeOpacity={0.8}
+              activeOpacity={0.7}
               accessibilityRole="link"
               accessibilityLabel={`${deadline.label}. ${deadline.detail}`}
               accessibilityHint={t("common.opensInBrowser")}
               onPress={() => void Linking.openURL(deadline.url)}
-              style={s.dateRow}
+              style={s.line}
             >
-              <View style={s.dateIcon}>
-                <Icon name={deadline.icon} size={15} color={colors.bill} />
+              <IconBadge name={deadline.icon} />
+              <View style={s.lineBody}>
+                <Text style={s.lineTitle}>{deadline.label}</Text>
+                <Text style={s.detail}>{deadline.detail}</Text>
               </View>
-              <View style={s.dateBody}>
-                <Text style={s.dateLabel}>{deadline.label}</Text>
-                <Text style={s.dateDetail}>{deadline.detail}</Text>
-              </View>
-              <Icon name="external" size={15} color={colors.bill} />
+              <Icon name="external" size={18} color={P.spark} />
             </TouchableOpacity>
           ))}
           <TouchableOpacity
             accessibilityRole="button"
             onPress={() => router.push("/how-to-vote")}
-            style={s.dateLink}
+            style={s.textLink}
           >
-            <Text style={s.dateLinkText}>{t("voteGuide.published")}</Text>
-            <Icon name="arrowRight" size={14} color={colors.bill} />
+            <Text style={s.textLinkLabel}>{t("voteGuide.published")}</Text>
+            <Icon name="arrowRight" size={16} color={P.spark} />
           </TouchableOpacity>
-        </Card>
+        </View>
 
-        <Kicker>{t("voteGuide.questions")}</Kicker>
-        <View style={s.questions}>
+        <View style={s.section}>
+          <Kicker>{t("voteGuide.questions")}</Kicker>
           {QUESTIONS.map((item) => (
             <View key={item.question} style={s.question}>
-              <Icon name={item.icon} size={15} color={colors.bill} />
-              <View style={s.questionBody}>
-                <Text style={s.questionTitle}>{item.question}</Text>
-                <Text style={s.questionAnswer}>{item.answer}</Text>
-              </View>
+              <Text style={s.lineTitle}>{item.question}</Text>
+              <Text style={s.body}>{item.answer}</Text>
             </View>
           ))}
         </View>
 
-        <Kicker>{t("voteGuide.tips")}</Kicker>
-        <Card style={s.tips}>
+        <View style={s.section}>
+          <Kicker>{t("voteGuide.tips")}</Kicker>
           {TIPS.map((tip) => (
-            <View key={tip.text} style={s.tip}>
-              <Icon name={tip.icon} size={15} color={colors.bill} />
-              <Text style={s.tipText}>{tip.text}</Text>
+            <View key={tip.text} style={s.line}>
+              <IconBadge name={tip.icon} />
+              <Text style={s.body}>{tip.text}</Text>
             </View>
           ))}
-        </Card>
+        </View>
 
-        <Kicker>{t("voteGuide.reading")}</Kicker>
-        <View style={s.links}>
+        <View style={s.section}>
+          <Kicker>{t("voteGuide.reading")}</Kicker>
           {KEEP_READING.map((link) => (
             <TouchableOpacity
               key={link.label}
-              activeOpacity={0.8}
+              activeOpacity={0.7}
               accessibilityRole="button"
               accessibilityLabel={`${link.label}. ${link.detail}`}
               onPress={() => router.push(link.route)}
-              style={s.linkRow}
+              style={s.line}
             >
-              <View style={s.linkIcon}>
-                <Icon name={link.icon} size={16} color={colors.bill} />
+              <IconBadge name={link.icon} />
+              <View style={s.lineBody}>
+                <Text style={s.lineTitle}>{link.label}</Text>
+                <Text style={s.detail}>{link.detail}</Text>
               </View>
-              <View style={s.linkBody}>
-                <Text style={s.linkLabel}>{link.label}</Text>
-                <Text style={s.linkDetail}>{link.detail}</Text>
-              </View>
-              <Icon name="chevR" size={15} color={colors.textSecondary} />
+              <Icon name="arrowRight" size={18} color={P.spark} />
             </TouchableOpacity>
           ))}
         </View>
 
-        <Card style={s.cta}>
+        <View style={s.section}>
           <Text style={s.ctaTitle}>{t("voteGuide.cta.title")}</Text>
-          <Text style={s.ctaBody}>{t("voteGuide.cta.body")}</Text>
+          <Text style={s.detail}>{t("voteGuide.cta.body")}</Text>
           <PrimaryButton
             label={t("voteGuide.cta.button")}
             onPress={() => router.push("/how-to-vote")}
@@ -407,239 +428,146 @@ export default function HowToVoteGuideScreen() {
             onPress={() => router.push("/settings/location")}
             style={s.ctaLink}
           >
-            <Icon name="pin" size={14} color={colors.textSecondary} />
-            <Text style={s.ctaLinkText}>{t("voteGuide.cta.location")}</Text>
+            <Icon name="pin" size={16} color={P.spark} />
+            <Text style={s.textLinkLabel}>{t("voteGuide.cta.location")}</Text>
           </TouchableOpacity>
-        </Card>
+        </View>
       </ScrollView>
     </View>
   );
 }
 
+const RULE = "rgba(255,255,255,0.16)";
+
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: planes.navy },
+  screen: { flex: 1, backgroundColor: P.canvas },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingBottom: 48 },
+  content: { paddingHorizontal: 24, paddingBottom: 64 },
   display: {
-    fontFamily: fontDisplay.bold,
-    fontSize: 34,
-    lineHeight: 38,
-    color: colors.white,
+    ...sf.heavy,
+    fontSize: 44,
+    lineHeight: 48,
+    letterSpacing: -1.5,
+    color: P.inkOnNight,
   },
   intro: {
-    fontFamily: fontBody.regular,
-    fontSize: 14.5,
-    lineHeight: 21,
-    color: "rgba(255,255,255,0.78)",
-    marginTop: 8,
-    marginBottom: 20,
+    ...sf.regular,
+    fontSize: 18,
+    lineHeight: 27,
+    color: BODY,
+    marginTop: 16,
   },
 
-  steps: { gap: 10, marginBottom: 22 },
-  step: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    backgroundColor: planes.slate,
-    borderWidth: 1,
-    borderColor: hair[2],
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+  steps: { marginTop: 32 },
+  step: { flexDirection: "row", gap: 18 },
+  stepRail: { width: 28, alignItems: "center" },
+  stepNumber: {
+    ...sf.heavy,
+    fontSize: 34,
+    lineHeight: 36,
+    color: P.spark,
+    fontVariant: ["tabular-nums"],
   },
-  stepIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: `${colors.bill}28`,
-    alignItems: "center",
-    justifyContent: "center",
+  stepThread: {
+    flex: 1,
+    width: 2,
+    marginVertical: 8,
+    borderRadius: 1,
+    backgroundColor: accentAlpha(0.35),
   },
-  stepBody: { flex: 1, minWidth: 0, gap: 2 },
+  stepBody: { flex: 1, gap: 4, paddingTop: 5, paddingBottom: 26 },
   stepTitle: {
-    fontFamily: fontBody.semibold,
-    fontSize: 13.5,
-    color: colors.white,
-  },
-  stepDetail: {
-    fontFamily: fontBody.regular,
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.textSecondary,
+    ...sf.bold,
+    fontSize: 19,
+    lineHeight: 24,
+    letterSpacing: -0.3,
+    color: P.inkOnNight,
   },
 
-  methodList: { gap: 12, marginTop: 10, marginBottom: 24 },
-  methodCard: {
-    backgroundColor: planes.slate,
-    borderWidth: 1,
-    borderColor: hair[2],
-    borderRadius: 16,
-    padding: 15,
-    gap: 11,
+  section: {
+    marginTop: 40,
+    paddingTop: 28,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: RULE,
   },
-  methodHead: { flexDirection: "row", alignItems: "center", gap: 11 },
-  methodIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
-    backgroundColor: planes.surface,
-    alignItems: "center",
-    justifyContent: "center",
+  detail: { ...sf.regular, fontSize: 15, lineHeight: 22, color: P.quiet },
+  body: {
+    ...sf.regular,
+    flex: 1,
+    fontSize: 17,
+    lineHeight: 25,
+    color: BODY,
   },
+
+  method: {
+    paddingTop: 24,
+    paddingBottom: 20,
+    gap: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: RULE,
+  },
+  methodHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+  methodHeading: { flex: 1, gap: 6 },
+  methodArt: { width: 104, height: 104 },
   methodTitle: {
-    flex: 1,
-    fontFamily: fontEditorial.bold,
-    fontSize: 17,
-    lineHeight: 21,
-    color: colors.white,
+    ...sf.heavy,
+    fontSize: 26,
+    lineHeight: 31,
+    letterSpacing: -0.7,
+    color: P.inkOnNight,
   },
-  points: { gap: 7, paddingLeft: 2 },
-  point: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  pointText: {
-    flex: 1,
-    fontFamily: fontBody.regular,
-    fontSize: 13,
-    lineHeight: 18,
-    color: "rgba(255,255,255,0.82)",
-  },
-  methodNote: {
-    fontFamily: fontBody.medium,
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.textSecondary,
-  },
+  methodNote: { ...sf.medium, fontSize: 15, lineHeight: 21, color: P.spark },
+  point: { flexDirection: "row", gap: 12 },
+  tick: { width: 18, paddingTop: 4 },
+  methodGo: { alignSelf: "flex-end" },
 
-  tips: { gap: 12, marginTop: 10, marginBottom: 24 },
-  tip: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
-  tipText: {
-    flex: 1,
-    fontFamily: fontBody.regular,
-    fontSize: 13.5,
-    lineHeight: 19,
-    color: "rgba(255,255,255,0.84)",
-  },
-
-  dates: { gap: 14, marginTop: 10, marginBottom: 24 },
-  datesNote: {
-    fontFamily: fontBody.regular,
-    fontSize: 12.5,
-    lineHeight: 17,
-    color: colors.textSecondary,
-  },
-  dateRow: {
+  line: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 11,
-    minHeight: 44,
+    gap: 14,
+    minHeight: 68,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: RULE,
   },
-  dateIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
-    backgroundColor: planes.surface,
-    alignItems: "center",
-    justifyContent: "center",
+  lineBody: { flex: 1, gap: 4 },
+  lineTitle: {
+    ...sf.bold,
+    fontSize: 18,
+    lineHeight: 23,
+    letterSpacing: -0.2,
+    color: P.inkOnNight,
   },
-  dateBody: { flex: 1, minWidth: 0, gap: 1 },
-  dateLabel: {
-    fontFamily: fontBody.semibold,
-    fontSize: 13.5,
-    color: colors.white,
+  question: {
+    gap: 8,
+    paddingVertical: 18,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: RULE,
   },
-  dateDetail: {
-    fontFamily: fontBody.regular,
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.textSecondary,
-  },
-  dateLink: {
+  textLink: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    minHeight: 44,
-    alignSelf: "flex-start",
+    gap: 8,
+    minHeight: 48,
+    marginTop: 8,
   },
-  dateLinkText: {
-    fontFamily: fontBody.semibold,
-    fontSize: 13,
-    color: colors.bill,
-  },
+  textLinkLabel: { ...sf.bold, flexShrink: 1, fontSize: 16, color: P.spark },
 
-  questions: { gap: 14, marginTop: 10, marginBottom: 24 },
-  question: { flexDirection: "row", alignItems: "flex-start", gap: 11 },
-  questionBody: { flex: 1, minWidth: 0, gap: 2 },
-  questionTitle: {
-    fontFamily: fontBody.semibold,
-    fontSize: 13.5,
-    color: colors.white,
-  },
-  questionAnswer: {
-    fontFamily: fontBody.regular,
-    fontSize: 13,
-    lineHeight: 18,
-    color: "rgba(255,255,255,0.82)",
-  },
-
-  links: { gap: 10, marginTop: 10, marginBottom: 24 },
-  linkRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    minHeight: 58,
-    paddingVertical: 10,
-    paddingHorizontal: 13,
-    borderRadius: 12,
-    backgroundColor: planes.slate,
-    borderWidth: 1,
-    borderColor: hair[2],
-  },
-  linkIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    backgroundColor: planes.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  linkBody: { flex: 1, minWidth: 0, gap: 2 },
-  linkLabel: {
-    fontFamily: fontBody.semibold,
-    fontSize: 13.5,
-    color: colors.white,
-  },
-  linkDetail: {
-    fontFamily: fontBody.regular,
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.textSecondary,
-  },
-
-  cta: { marginTop: 4, borderColor: hair[2] },
   ctaTitle: {
-    fontFamily: fontEditorial.bold,
-    fontSize: 17,
-    lineHeight: 22,
-    color: colors.white,
+    ...sf.heavy,
+    fontSize: 26,
+    lineHeight: 31,
+    letterSpacing: -0.7,
+    color: P.inkOnNight,
+    marginBottom: 8,
   },
-  ctaBody: {
-    fontFamily: fontBody.regular,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.textSecondary,
-    marginTop: 4,
-  },
-  ctaButton: { marginTop: 14 },
+  ctaButton: { marginTop: 20 },
   ctaLink: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    minHeight: 44,
-    marginTop: 6,
-  },
-  ctaLinkText: {
-    fontFamily: fontBody.semibold,
-    fontSize: 12.5,
-    color: colors.textSecondary,
+    gap: 8,
+    minHeight: 48,
+    marginTop: 8,
   },
 });

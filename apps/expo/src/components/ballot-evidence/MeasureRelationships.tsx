@@ -19,13 +19,7 @@ import {
 
 import { Icon } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  fontBody,
-  fontEditorial,
-  hair,
-  DigestPalette as P,
-  planes,
-} from "~/styles";
+import { hair, DigestPalette as P, planes, sf } from "~/styles";
 import { BallotText as Text } from "./BallotText";
 
 type Relationship = PublicMeasureRelationship;
@@ -461,39 +455,37 @@ const s = StyleSheet.create({
   section: { gap: 12 },
   supporting: { gap: 0 },
   heading: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 18,
     lineHeight: 24,
     color: P.inkOnNight,
   },
   card: {
-    backgroundColor: P.card,
-    borderWidth: 1,
-    borderColor: hair[1],
-    borderRadius: 14,
-    padding: 15,
+    paddingVertical: 15,
     gap: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   caption: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 11,
     lineHeight: 16,
     color: P.quiet,
   },
   body: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     lineHeight: 19,
     color: P.inkOnNight,
   },
   label: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
     lineHeight: 19,
     color: P.inkOnNight,
   },
   framing: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 14,
     lineHeight: 20,
     color: P.inkOnNight,
@@ -502,23 +494,21 @@ const s = StyleSheet.create({
   pairStacked: { flexDirection: "column" },
   nodeWrap: { flex: 1 },
   node: {
-    backgroundColor: planes.surface,
-    borderWidth: 1,
-    borderColor: hair[1],
-    borderRadius: 10,
-    padding: 10,
+    paddingVertical: 10,
     gap: 6,
     flex: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   nodeMeta: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 9,
     lineHeight: 14,
     letterSpacing: 0.6,
     color: P.quiet,
   },
   nodeBody: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
     lineHeight: 19,
     color: P.inkOnNight,
@@ -546,23 +536,21 @@ const s = StyleSheet.create({
     backgroundColor: `${P.primary}18`,
   },
   optionText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 13,
     lineHeight: 19,
     color: P.inkOnNight,
     flexShrink: 1,
   },
-  optionTextSelected: { fontFamily: fontBody.semibold },
+  optionTextSelected: { ...sf.semibold },
   result: {
-    borderLeftWidth: 2,
-    borderColor: P.primary,
-    backgroundColor: planes.surface,
-    borderRadius: 8,
-    padding: 12,
+    paddingVertical: 12,
     gap: 5,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   resultTitle: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     lineHeight: 20,
     color: P.inkOnNight,
@@ -577,7 +565,7 @@ const s = StyleSheet.create({
     paddingVertical: 10,
   },
   disclosureLabel: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 13,
     lineHeight: 19,
     color: P.inkOnNight,
@@ -591,14 +579,14 @@ const s = StyleSheet.create({
     borderColor: hair[1],
   },
   provision: {
-    backgroundColor: planes.surface,
-    borderRadius: 8,
-    padding: 10,
+    paddingVertical: 10,
     gap: 4,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   detailClaim: { gap: 5 },
   moneyText: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     lineHeight: 18,
     color: P.inkOnNight,
@@ -612,14 +600,14 @@ const s = StyleSheet.create({
   sources: { flexDirection: "row", flexWrap: "wrap", columnGap: 16 },
   sourceLink: { minHeight: 44, justifyContent: "center" },
   link: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12,
     lineHeight: 18,
     color: P.inkOnNight,
     textDecorationLine: "underline",
   },
   limit: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 11,
     lineHeight: 16,
     color: P.quiet,

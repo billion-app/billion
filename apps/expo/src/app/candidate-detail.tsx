@@ -32,15 +32,7 @@ import { Text } from "~/components/Themed";
 import { Card, Icon, NavHeader } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { translateAppLabel } from "~/i18n/app-strings";
-import {
-  colors,
-  fontBody,
-  fontDisplay,
-  fontEditorial,
-  hair,
-  DigestPalette as P,
-  planes,
-} from "~/styles";
+import { colors, hair, DigestPalette as P, planes, sf } from "~/styles";
 import { trpc } from "~/utils/api";
 import { ballotElectionDate } from "~/utils/ballot-lookup";
 import { candidateBriefPreview } from "~/utils/candidate-brief-preview";
@@ -688,11 +680,11 @@ const s = StyleSheet.create({
   fixtureLabel: {
     ...candidateDetailText,
     color: P.spark,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
   },
   eyebrow: {
     color: "rgba(255,255,255,0.70)",
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 11,
     letterSpacing: 1,
   },
@@ -709,27 +701,27 @@ const s = StyleSheet.create({
   identityText: { flex: 1, gap: 3 },
   name: {
     color: P.inkOnNight,
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 30,
     lineHeight: 34,
   },
-  office: { color: P.inkOnNight, fontFamily: fontBody.semibold, fontSize: 15 },
+  office: { color: P.inkOnNight, ...sf.semibold, fontSize: 15 },
   heroMeta: {
     color: "rgba(255,255,255,0.70)",
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12,
   },
   statusRow: { flexDirection: "row", alignItems: "flex-start", gap: 7 },
   muted: {
     color: "rgba(255,255,255,0.70)",
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     lineHeight: 18,
   },
   rowText: { flex: 1, flexShrink: 1 },
   sectionTitle: {
     color: P.inkOnNight,
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 18,
   },
 
@@ -744,7 +736,7 @@ const s = StyleSheet.create({
   },
   panelLabel: {
     color: P.inkOnNight,
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 17,
   },
   action: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8 },
@@ -760,24 +752,24 @@ const s = StyleSheet.create({
   actionText: {
     flexShrink: 1,
     color: colors.white,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12,
   },
   heading: {
     color: P.inkOnNight,
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 18,
   },
   body: {
     color: P.inkOnNight,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 23,
   },
   footer: { gap: 10, paddingTop: 8 },
   footerTitle: {
     color: P.inkOnNight,
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 18,
   },
 });

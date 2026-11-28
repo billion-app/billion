@@ -7,13 +7,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import type { DecisionRow } from "~/utils/local-government";
 import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  DigestHair,
-  DigestPalette,
-  DigestRadii,
-  fontBody,
-  fontDisplay,
-} from "~/styles";
+import { DigestHair, DigestPalette, DigestRadii, sf } from "~/styles";
 import {
   classifyDecision,
   formatMeetingDate,
@@ -136,13 +130,13 @@ const s = StyleSheet.create({
     marginBottom: 8,
   },
   metaText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 11.5,
     flexShrink: 1,
     color: DigestPalette.quiet,
   },
   title: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 15.5,
     lineHeight: 21,
     letterSpacing: -0.3,
@@ -152,7 +146,7 @@ const s = StyleSheet.create({
   facts: { gap: 5, marginBottom: 10 },
   fact: { flexDirection: "row", alignItems: "center", gap: 6 },
   factText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12.5,
     flexShrink: 1,
     color: DigestPalette.inkOnNight,
@@ -171,7 +165,7 @@ const s = StyleSheet.create({
     minWidth: 0,
   },
   file: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 11.5,
     flexShrink: 1,
     color: DigestPalette.quiet,
@@ -187,7 +181,7 @@ const s = StyleSheet.create({
     paddingVertical: 2,
   },
   scopeText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 10.5,
     maxWidth: 150,
     color: DigestPalette.quiet,

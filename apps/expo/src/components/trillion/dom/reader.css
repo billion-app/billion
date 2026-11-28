@@ -5,27 +5,27 @@ Single dark theme by choice: Billion's navy chrome from packages/ui/src/digest-t
 Relationship colors reuse Billion's nonpartisan outcome hues and always ship with a written label. */
 :root {
   color-scheme: dark;
-  --navy: #0e1530;
-  --slate: #272d3c;
-  --surface: #323848;
-  --hi: #3c4356;
-  --ink: #0a0f22;
+  --navy: #000000;
+  --slate: #1c1c1c;
+  --surface: #2c2c2c;
+  --hi: #3a3a3a;
+  --ink: #000000;
   --paper: #f4efe6;
   --text: #f7f4ee;
-  --quiet: #8a8fa0;
+  --quiet: #8f8f8f;
   --spark: #d4af37;
-  --primary: #4a7cff;
-  --link: #a5b9ff;
+  --primary: #ffd60a;
+  --link: #ffd60a;
   --hair1: rgba(255, 255, 255, 0.06);
   --hair2: rgba(255, 255, 255, 0.1);
   --hair3: rgba(255, 255, 255, 0.16);
-  --rel-for: #55d6be;
+  --rel-for: #8fd65a;
   --rel-against: #ff9575;
-  --rel-mixed: #b8a1ff;
-  --vote-yes: #6fa8ff;
+  --rel-mixed: #f49ac1;
+  --vote-yes: #ff9f0a;
   --vote-no: #ff7aa8;
   --rel-question: #f4c95d;
-  --rel-applies: #a5b9ff;
+  --rel-applies: #ffd60a;
   --display: "IBM Plex Serif", Georgia, "Times New Roman", serif;
   --body: "Albert Sans", -apple-system, "Segoe UI", Roboto, sans-serif;
 }
@@ -92,7 +92,7 @@ a {
     position: relative;
     background: radial-gradient(
       ellipse at 50% 55%,
-      #18214a 0%,
+      #1c1c1c 0%,
       var(--navy) 70%
     );
   }
@@ -129,7 +129,7 @@ a {
   margin-inline: -16px;
   padding: 8px 16px;
   background: var(--paper);
-  color: #16131a;
+  color: #141414;
   font-size: 12.5px;
   line-height: 1.4;
 }
@@ -194,7 +194,7 @@ a {
 }
 .crumb:first-child {
   color: var(--spark);
-  border-color: rgba(212, 175, 55, 0.45);
+  border-color: color-mix(in srgb, var(--spark) 45%, transparent);
   font-weight: 700;
 }
 .crumb[aria-current="page"] {
@@ -261,7 +261,7 @@ a {
   border-radius: 18px;
   overflow: hidden;
   border: 1px solid var(--hair2);
-  background: radial-gradient(ellipse at center, #18214a 0%, var(--navy) 72%);
+  background: radial-gradient(ellipse at center, #1c1c1c 0%, var(--navy) 72%);
   position: relative;
 }
 .map {
@@ -272,7 +272,7 @@ a {
   position: fixed;
   inset: 0;
   z-index: 25;
-  background: radial-gradient(ellipse at 50% 55%, #18214a 0%, var(--navy) 70%);
+  background: radial-gradient(ellipse at 50% 55%, #1c1c1c 0%, var(--navy) 70%);
 }
 #cy {
   position: absolute;
@@ -473,7 +473,7 @@ a {
 .example {
   font-size: 11px;
   font-weight: 700;
-  color: #16131a;
+  color: #141414;
   background: var(--paper);
   padding: 2px 7px;
   border-radius: 6px;
@@ -509,7 +509,7 @@ a {
   padding: 12px 14px;
   border-radius: 12px;
   border: 1px dashed var(--hair3);
-  background: rgba(212, 175, 55, 0.06);
+  background: color-mix(in srgb, var(--spark) 6%, transparent);
   font-size: 14px;
 }
 .dup strong {
@@ -577,7 +577,7 @@ a {
 }
 .row .src {
   font-size: 12px;
-  color: #b9bdc9;
+  color: #bdbdbd;
 }
 .row .why {
   font-size: 13.5px;
@@ -585,7 +585,7 @@ a {
 }
 .badge-open {
   font: 700 11px/1.4 var(--body);
-  color: #16131a;
+  color: #141414;
   background: var(--rel-question);
   padding: 1px 6px;
   border-radius: 5px;
@@ -663,7 +663,7 @@ a {
   margin-top: 22px;
   padding: 16px;
   border-radius: 16px;
-  border: 1px dashed rgba(212, 175, 55, 0.45);
+  border: 1px dashed color-mix(in srgb, var(--spark) 45%, transparent);
   display: grid;
   gap: 8px;
 }
@@ -861,7 +861,7 @@ textarea {
   transform: translateX(-50%);
   bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   background: var(--paper);
-  color: #16131a;
+  color: #141414;
   font-weight: 600;
   font-size: 14px;
   padding: 10px 16px;
@@ -1002,7 +1002,7 @@ textarea {
 }
 .rowhead .src {
   font-size: 12px;
-  color: #b9bdc9;
+  color: #bdbdbd;
 }
 .crumbs[hidden] {
   display: none;
@@ -1169,7 +1169,7 @@ textarea {
   text-overflow: ellipsis;
 }
 .mcard.branch {
-  background: #1b2244;
+  background: #1c1c1c;
 }
 .mcard.crux {
   border-top-color: rgba(244, 201, 93, 0.6);
@@ -1189,9 +1189,9 @@ textarea {
 }
 .mcard.root {
   width: 200px;
-  background: #232b52;
+  background: #2c2c2c;
   border: 2.5px solid var(--spark);
-  box-shadow: 0 0 0 6px rgba(212, 175, 55, 0.12);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--spark) 12%, transparent);
 }
 .mcard.root .mtitle {
   font-size: 16px;
@@ -1466,7 +1466,7 @@ textarea {
   padding-top: 12px;
 }
 .selection-label {
-  color: #b9bdc9;
+  color: #bdbdbd;
   font: 600 12px/1.4 var(--body);
 }
 .dispute-row.is-highlighted {
@@ -1486,7 +1486,7 @@ textarea {
 .dispute-row.is-highlighted .relchip,
 .dispute-row.is-highlighted .src,
 .dispute-row.is-highlighted .selection-reason .meta {
-  color: #b9bdc9;
+  color: #bdbdbd;
 }
 .dispute-row.is-highlighted .t {
   font-weight: 600;
@@ -1502,7 +1502,7 @@ textarea {
 }
 .selection-reason summary {
   cursor: pointer;
-  color: #b9bdc9;
+  color: #bdbdbd;
   font-size: 12px;
   min-height: 44px;
   padding: 12px 0;
@@ -1534,7 +1534,7 @@ textarea {
 }
 .context-scope,
 .context-row-limit {
-  color: #b9bdc9;
+  color: #bdbdbd;
   font-size: 14px;
   line-height: 1.5;
 }

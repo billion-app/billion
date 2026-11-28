@@ -1,186 +1,174 @@
 /**
- * Four pages on one filmstrip. The last beat is a sheet, not a fifth page.
+ * Six steps: hello, how a law is made, who to hear about, what matters, alerts
+ * and the finish. One step is on screen at a time, so a screen reader only
+ * meets what a sighted reader sees.
  */
 import { useCallback, useEffect, useState } from "react";
 import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
+  AccessibilityInfo,
   StyleSheet,
   Text,
-  TextInput,
-  useWindowDimensions,
+  TouchableOpacity,
   View,
 } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, {
-  Easing,
-  interpolate,
-  runOnJS,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { FadeInLeft, FadeInRight } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BlurView } from "expo-blur";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useMutation } from "@tanstack/react-query";
 
-import type { AppStringKey, AppTranslate } from "~/i18n/app-strings";
+import type { SymbolIconName } from "~/components/ui/Icon";
+import type { AppStringKey } from "~/i18n/app-strings";
 import type { Sector, TrackingVector } from "~/utils/onboarding-store";
 import { requestGreetingPlay } from "~/components/DigestGreetingBar";
 import { LanguageButton } from "~/components/LanguageButton";
 import { posthog } from "~/config/posthog";
+import { accent, accentAlpha } from "~/design/accent";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useNotificationPrefs } from "~/hooks/useNotificationPrefs";
 import { useOnboarding } from "~/hooks/useOnboarding";
-import {
-  DigestRadii,
-  fontBody,
-  fontDisplay,
-  DigestPalette as P,
-} from "~/styles";
+import { DigestPalette as P, sf } from "~/styles";
 import { trpc } from "~/utils/api";
 import { authClient } from "~/utils/auth";
-import { getBaseUrl } from "~/utils/base-url";
+import { LESSON_STEPS } from "~/utils/law-lesson";
 import { notificationChoicesForOnboarding } from "~/utils/notification-prefs";
 import { MIN_SECTORS, SECTOR_SHORT, toggleIn } from "~/utils/onboarding-store";
-import { ArriveStage } from "./ArriveStage";
-import { Orb } from "./Orb";
-import { TopicOrb } from "./TopicOrb";
-import { WelcomeStage } from "./WelcomeStage";
-import { WhiteHouseSpin } from "./WhiteHouseSpin";
+import { AlertsStep } from "./AlertsStep";
+import { DecidersStep } from "./DecidersStep";
+import { HelloStep } from "./HelloStep";
+import { LawStep } from "./LawStep";
+import { ReadyStep } from "./ReadyStep";
+import { TopicsStep } from "./TopicsStep";
 
-const PAGES = 4;
-const SLIDE = Easing.bezier(0.22, 1, 0.36, 1);
-const SLIDE_MS = 320;
+const STEPS = [
+  "hello",
+  "law",
+  "deciders",
+  "topics",
+  "alerts",
+  "ready",
+] as const;
 
-const WATCH: { id: TrackingVector; label: AppStringKey }[] = [
-  { id: "congress", label: "onboarding.watch.congress" },
-  { id: "state", label: "place.ca.name" },
-  { id: "executive", label: "onboarding.watch.executive" },
-  { id: "courts", label: "onboarding.watch.courts" },
+const DECIDERS: {
+  id: TrackingVector;
+  label: AppStringKey;
+  line: AppStringKey;
+}[] = [
+  {
+    id: "congress",
+    label: "onboarding.watch.congress",
+    line: "onboarding.line.congress",
+  },
+  { id: "state", label: "place.ca.name", line: "onboarding.line.state" },
+  {
+    id: "executive",
+    label: "onboarding.watch.executive",
+    line: "onboarding.line.executive",
+  },
+  {
+    id: "courts",
+    label: "onboarding.watch.courts",
+    line: "onboarding.line.courts",
+  },
 ];
 
 /** `SECTOR_SHORT` stays English: it is the stored topic, not the label. */
-const TOPICS: { id: Sector; label: AppStringKey }[] = [
-  { id: "technology", label: "onboarding.sector.technology" },
-  { id: "energy", label: "onboarding.sector.energy" },
-  { id: "fiscal", label: "onboarding.sector.fiscal" },
-  { id: "healthcare", label: "onboarding.sector.healthcare" },
-  { id: "infrastructure", label: "onboarding.sector.infrastructure" },
-  { id: "defense", label: "onboarding.sector.defense" },
+const TOPICS: {
+  id: Sector;
+  label: AppStringKey;
+  icon: SymbolIconName;
+  color: string;
+}[] = [
+  {
+    id: "healthcare",
+    label: "onboarding.sector.healthcare",
+    icon: "heart",
+    color: "#FF7A72",
+  },
+  {
+    id: "fiscal",
+    label: "onboarding.sector.fiscal",
+    icon: "trendingUp",
+    color: accent.main,
+  },
+  {
+    id: "energy",
+    label: "onboarding.sector.energy",
+    icon: "zap",
+    color: accent.partner,
+  },
+  {
+    id: "infrastructure",
+    label: "onboarding.sector.infrastructure",
+    icon: "bus",
+    color: "#E8D5B0",
+  },
+  {
+    id: "technology",
+    label: "onboarding.sector.technology",
+    icon: "cpu",
+    color: "#FF8AC4",
+  },
+  {
+    id: "defense",
+    label: "onboarding.sector.defense",
+    icon: "shield",
+    color: "#30D158",
+  },
 ];
 
-function watchLine(
-  ids: TrackingVector[],
-  t: AppTranslate,
-  formatList: (items: string[]) => string,
-) {
-  const names = WATCH.filter((w) => ids.includes(w.id)).map((w) => t(w.label));
-  if (names.length === 0) return t("onboarding.watchNone");
-  return t("onboarding.watchList", { list: formatList(names) });
+interface Answers {
+  vectors: TrackingVector[];
+  sectors: Sector[];
+  instant: boolean;
+  evening: boolean;
 }
 
+/** What a reader who skips the questions starts with. */
+const SKIPPED: Answers = {
+  vectors: ["congress"],
+  sectors: ["technology", "energy", "healthcare"],
+  instant: true,
+  evening: true,
+};
+
 export function OnboardingFlow() {
-  const { t, formatList } = useAppTranslation();
+  const { t } = useAppTranslation();
   const { update: updateNotificationPrefs } = useNotificationPrefs();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
-  const reduce = useReducedMotion();
   const router = useRouter();
   const onboarding = useOnboarding();
   const session = authClient.useSession();
   const setPrefs = useMutation(trpc.user.setPreferences.mutationOptions());
 
   const [index, setIndex] = useState(0);
+  const [back, setBack] = useState(false);
+  const [lesson, setLesson] = useState(0);
   const [vectors, setVectors] = useState<TrackingVector[]>([]);
   const [sectors, setSectors] = useState<Sector[]>([]);
   const [instant, setInstant] = useState(false);
   const [evening, setEvening] = useState(false);
-  const [explore, setExplore] = useState(false);
 
-  const page = useSharedValue(0);
-  const drag = useSharedValue(0);
+  const current = STEPS[index] ?? "hello";
 
-  const watchSize = Math.min(118, (width - 80) / 2);
-  const topicSize = Math.min(96, (width - 40) / 3 - 6);
-
-  const go = useCallback(
-    (next: number) => {
-      const i = Math.max(0, Math.min(PAGES - 1, next));
-      setIndex(i);
-      page.value = withTiming(i, {
-        duration: reduce ? 0 : SLIDE_MS,
-        easing: SLIDE,
-      });
-      drag.value = 0;
-    },
-    [drag, page, reduce],
-  );
-
-  const gated = (from: number, dir: number) => {
-    if (dir > 0 && from === 1 && vectors.length < 1) return true;
-    if (dir > 0 && from === 2 && sectors.length < MIN_SECTORS) return true;
-    if (dir > 0 && from === 3 && !(instant || evening)) return true;
-    return false;
+  const go = (next: number) => {
+    setBack(next < index);
+    setIndex(Math.max(0, Math.min(STEPS.length - 1, next)));
   };
-
-  const swipeTo = (next: number) => {
-    if (gated(index, next - index)) return;
-    if (next >= PAGES) {
-      if (instant || evening) setExplore(true);
-      return;
-    }
-    go(next);
-  };
-
-  const pan = Gesture.Pan()
-    .activeOffsetX([-24, 24])
-    .failOffsetY([-16, 16])
-    .onUpdate((e) => {
-      drag.value = e.translationX;
-    })
-    .onEnd((e) => {
-      const dx = e.translationX;
-      const current = Math.round(page.value);
-      drag.value = withTiming(0, { duration: 180, easing: SLIDE });
-      if (dx < -56) runOnJS(swipeTo)(current + 1);
-      else if (dx > 56) runOnJS(swipeTo)(current - 1);
-    });
-
-  const track = useAnimatedStyle(() => ({
-    transform: [{ translateX: -page.value * width + drag.value }],
-  }));
-
-  const progress = useAnimatedStyle(() => ({
-    width: `${((page.value + 1) / PAGES) * 100}%`,
-  }));
 
   const finish = useCallback(
-    (
-      deferred: boolean,
-      next?: {
-        vectors: TrackingVector[];
-        sectors: Sector[];
-        instant: boolean;
-        evening: boolean;
-      },
-    ) => {
-      const v = next?.vectors ?? vectors;
-      const sec = next?.sectors ?? sectors;
-      const inst = next?.instant ?? instant;
-      const eve = next?.evening ?? evening;
-      updateNotificationPrefs(notificationChoicesForOnboarding(v, inst, eve));
+    (answers: Answers) => {
+      const { vectors: v, sectors: sec } = answers;
+      updateNotificationPrefs(
+        notificationChoicesForOnboarding(v, answers.instant, answers.evening),
+      );
       onboarding.update({
         completed: true,
-        deferredClaim: deferred,
+        deferredClaim: true,
         vectors: v,
         sectors: sec,
         topics: sec.map((id) => SECTOR_SHORT[id]),
-        alerts: { instant: inst, digest: eve },
+        alerts: { instant: answers.instant, digest: answers.evening },
       });
       if (session.data?.user) {
         setPrefs.mutate({
@@ -195,600 +183,189 @@ export function OnboardingFlow() {
       posthog.capture("onboarding_complete", {
         vectors: v,
         sectors: sec,
-        instant: inst,
-        evening: eve,
+        instant: answers.instant,
+        evening: answers.evening,
       });
       void requestGreetingPlay().then(() => {
         router.replace("/(tabs)");
       });
     },
-    [
-      updateNotificationPrefs,
-      evening,
-      instant,
-      onboarding,
-      router,
-      sectors,
-      session.data?.user,
-      setPrefs,
-      vectors,
-    ],
+    [updateNotificationPrefs, onboarding, router, session.data?.user, setPrefs],
   );
 
-  const pick = <T,>(list: T[], value: T, set: (n: T[]) => void) => {
-    set(toggleIn(list, value));
+  const picks = TOPICS.filter((topic) => sectors.includes(topic.id)).map(
+    (topic) => ({ id: topic.id, label: t(topic.label) }),
+  );
+
+  const ready =
+    current === "deciders"
+      ? vectors.length > 0
+      : current === "topics"
+        ? sectors.length >= MIN_SECTORS
+        : true;
+
+  const action =
+    current === "hello"
+      ? t("onboarding.helloStart")
+      : current === "law" && lesson < LESSON_STEPS
+        ? t("onboarding.lawNext")
+        : current === "ready"
+          ? t("onboarding.readyStart")
+          : t("common.continue");
+
+  const onAction = () => {
+    if (!ready) return;
+    if (current === "law" && lesson < LESSON_STEPS) {
+      setLesson(lesson + 1);
+      return;
+    }
+    if (current === "ready") {
+      posthog.capture("onboarding_auth", { path: "explore" });
+      finish({ vectors, sectors, instant, evening });
+      return;
+    }
+    go(index + 1);
   };
 
-  const canGo =
-    index === 0 ||
-    (index === 1 && vectors.length > 0) ||
-    (index === 2 && sectors.length >= MIN_SECTORS) ||
-    (index === 3 && (instant || evening));
-
-  const pad = { paddingHorizontal: 20, paddingTop: insets.top + 72 };
+  const heading: Record<(typeof STEPS)[number], AppStringKey> = {
+    hello: "onboarding.helloTitle",
+    law: "onboarding.lawTitle",
+    deciders: "onboarding.decidersTitle",
+    topics: "onboarding.topicsTitle",
+    alerts: "onboarding.alertsTitle",
+    ready: "onboarding.readyTitle",
+  };
+  const announcement = t(heading[current]);
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(announcement);
+  }, [announcement]);
 
   return (
-    <View style={s.screen}>
+    <View style={[s.screen, { paddingTop: insets.top + 6 }]}>
       <StatusBar style="light" />
-      <GestureDetector gesture={pan}>
-        <Animated.View
-          style={[s.track, { width: width * PAGES, height }, track]}
+      <View style={s.top}>
+        <View
+          style={s.progress}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
         >
-          <WelcomeStage
-            key={index === 0 ? "welcome-on" : "welcome-off"}
-            width={width}
-            height={height}
-            bottom={Math.max(insets.bottom, 16) + 88}
-            active={index === 0}
-          />
-
-          <View
-            style={[
-              { width, height },
-              pad,
-              { paddingBottom: Math.max(insets.bottom, 16) + 92 },
-            ]}
-          >
-            <Text style={s.headline} accessibilityRole="header">
-              {t("onboarding.watchHeadline")}
-            </Text>
-            <Text style={s.dek}>{t("onboarding.watchDek")}</Text>
-            <View style={s.grid2}>
-              {WATCH.map((item) => (
-                <View key={item.id} style={s.watchCell}>
-                  <Orb
-                    id={item.id}
-                    label={t(item.label)}
-                    selected={vectors.includes(item.id)}
-                    size={watchSize}
-                    onPress={() => pick(vectors, item.id, setVectors)}
-                  />
-                </View>
-              ))}
-            </View>
-            <View style={s.watchEcho}>
-              <Text
-                style={[s.echo, vectors.length > 0 && s.echoOn]}
-                accessibilityLiveRegion="polite"
-              >
-                {watchLine(vectors, t, formatList)}
-              </Text>
-            </View>
-            <View style={s.watchFigure}>
-              <WhiteHouseSpin
-                active={index === 1}
-                width={width - 40}
-                watch={vectors.length}
-                topics={0}
-              />
-            </View>
-          </View>
-
-          <View
-            style={[
-              { width, height },
-              pad,
-              { paddingBottom: Math.max(insets.bottom, 16) + 92 },
-            ]}
-          >
-            <Text style={s.headline} accessibilityRole="header">
-              {t("onboarding.followHeadline")}
-            </Text>
-            <Text style={s.dek} accessibilityLiveRegion="polite">
-              {sectors.length >= MIN_SECTORS
-                ? t("onboarding.followEnough")
-                : t("onboarding.followMark", { count: MIN_SECTORS })}
-            </Text>
-            <View style={s.grid3}>
-              {TOPICS.map((item) => (
-                <TopicOrb
-                  key={item.id}
-                  id={item.id}
-                  label={t(item.label)}
-                  selected={sectors.includes(item.id)}
-                  size={topicSize}
-                  onPress={() => pick(sectors, item.id, setSectors)}
+          {index > 0
+            ? STEPS.slice(1).map((name, at) => (
+                <View
+                  key={name}
+                  style={[s.segment, at < index && s.segmentOn]}
                 />
-              ))}
-            </View>
-            <View style={s.watchFigure}>
-              <WhiteHouseSpin
-                active={index === 2}
-                width={width - 40}
-                watch={Math.max(
-                  vectors.length,
-                  Math.min(4, sectors.length + 1),
-                )}
-                topics={sectors.length}
-              />
-            </View>
-          </View>
-
-          <View
-            style={[
-              { width, height },
-              pad,
-              { paddingBottom: Math.max(insets.bottom, 16) + 92 },
-            ]}
-          >
-            <ArriveStage
-              active={index === 3}
-              instant={instant}
-              evening={evening}
-              onInstant={() => {
-                setInstant((v) => !v);
-              }}
-              onEvening={() => {
-                setEvening((v) => !v);
-              }}
-            />
-          </View>
-        </Animated.View>
-      </GestureDetector>
-
-      <View
-        style={[s.progressTrack, { top: insets.top + 6 }]}
-        pointerEvents="none"
-      >
-        <Animated.View style={[s.progress, progress]} />
-      </View>
-
-      <View
-        style={{
-          position: "absolute",
-          top: insets.top + 14,
-          right: 20,
-          zIndex: 10,
-        }}
-      >
+              ))
+            : null}
+        </View>
         <LanguageButton />
       </View>
 
-      {!explore ? (
-        <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-          <Pressable
-            onPress={() => {
-              if (index === 0) {
-                finish(true, {
-                  vectors: ["congress"],
-                  sectors: ["technology", "energy", "healthcare"],
-                  instant: true,
-                  evening: true,
-                });
-                return;
-              }
-              go(index - 1);
-            }}
-            accessibilityRole="button"
-          >
-            <Text style={s.skip}>
-              {index === 0 ? t("common.skip") : t("common.back")}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => {
-              if (!canGo) return;
-              if (index === PAGES - 1) {
-                setExplore(true);
-                return;
-              }
-              go(index + 1);
-            }}
-            disabled={!canGo}
-            style={[s.cta, !canGo && s.ctaOff]}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canGo }}
-          >
-            <Text style={[s.ctaText, !canGo && s.ctaTextOff]}>
-              {t("common.continue")}
-            </Text>
-          </Pressable>
-        </View>
-      ) : null}
+      <Animated.View
+        key={current}
+        style={s.stage}
+        entering={(back ? FadeInLeft : FadeInRight).duration(320)}
+      >
+        {current === "hello" ? <HelloStep /> : null}
+        {current === "law" ? (
+          <LawStep reached={lesson} onReach={setLesson} />
+        ) : null}
+        {current === "deciders" ? (
+          <DecidersStep
+            items={DECIDERS.map((item) => ({
+              id: item.id,
+              label: t(item.label),
+              line: t(item.line),
+            }))}
+            selected={vectors}
+            onToggle={(id) => setVectors((list) => toggleIn(list, id))}
+          />
+        ) : null}
+        {current === "topics" ? (
+          <TopicsStep
+            status={
+              sectors.length >= MIN_SECTORS
+                ? t("onboarding.followEnough")
+                : sectors.length === 0
+                  ? t("onboarding.followMark", { count: MIN_SECTORS })
+                  : t("onboarding.picked", {
+                      done: sectors.length,
+                      count: MIN_SECTORS,
+                    })
+            }
+            items={TOPICS.map((item) => ({ ...item, label: t(item.label) }))}
+            selected={sectors}
+            onToggle={(id) => setSectors((list) => toggleIn(list, id))}
+          />
+        ) : null}
+        {current === "alerts" ? (
+          <AlertsStep
+            picks={sectors}
+            instant={instant}
+            evening={evening}
+            onInstant={() => setInstant((value) => !value)}
+            onEvening={() => setEvening((value) => !value)}
+          />
+        ) : null}
+        {current === "ready" ? <ReadyStep picks={picks} /> : null}
+      </Animated.View>
 
-      <ExploreSheet
-        visible={explore}
-        onExplore={() => {
-          posthog.capture("onboarding_auth", { path: "explore" });
-          finish(true);
-        }}
-      />
+      <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+        <TouchableOpacity
+          style={[s.cta, !ready && s.ctaOff]}
+          activeOpacity={0.85}
+          onPress={onAction}
+          disabled={!ready}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !ready }}
+        >
+          <Text style={[s.ctaText, !ready && s.ctaTextOff]}>{action}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={s.quiet}
+          onPress={() => (index === 0 ? finish(SKIPPED) : go(index - 1))}
+          accessibilityRole="button"
+        >
+          <Text style={s.quietText}>
+            {index === 0 ? t("common.skip") : t("common.back")}
+          </Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
 
-function ExploreSheet({
-  visible,
-  onExplore,
-}: {
-  visible: boolean;
-  onExplore: () => void;
-}) {
-  const insets = useSafeAreaInsets();
-  const reduce = useReducedMotion();
-  const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<
-    "idle" | "loading" | "success" | "already" | "error"
-  >("idle");
-  const [error, setError] = useState("");
-  const { language, t: tr } = useAppTranslation();
-  const t = useSharedValue(0);
-
-  const subscribe = async () => {
-    if (status === "loading") return;
-    const address = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
-      setStatus("error");
-      setError(tr("onboarding.invalidEmail"));
-      return;
-    }
-
-    setStatus("loading");
-    setError("");
-    posthog.capture("mailing_list_form_submitted", {
-      form_location: "onboarding",
-    });
-
-    try {
-      const response = await fetch(`${getBaseUrl()}/api/waitlist`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: address }),
-      });
-      const data = (await response.json().catch(() => null)) as {
-        result?: "joined" | "already_joined";
-        error?: string;
-      } | null;
-      if (!response.ok || !data?.result) {
-        // The waitlist API answers in English; other languages get our copy.
-        const message =
-          language === "en" && data?.error
-            ? data.error
-            : tr("onboarding.genericError");
-        setStatus("error");
-        setError(message);
-        posthog.capture("mailing_list_signup_error", {
-          form_location: "onboarding",
-          error: data?.error ?? "unknown",
-        });
-        return;
-      }
-
-      const alreadyJoined = data.result === "already_joined";
-      setStatus(alreadyJoined ? "already" : "success");
-      setEmail("");
-      posthog.capture(
-        alreadyJoined ? "mailing_list_already_joined" : "mailing_list_joined",
-        { form_location: "onboarding" },
-      );
-    } catch {
-      setStatus("error");
-      setError(tr("onboarding.genericError"));
-      posthog.capture("mailing_list_signup_error", {
-        form_location: "onboarding",
-        error: "network_error",
-      });
-    }
-  };
-
-  useEffect(() => {
-    t.value = withTiming(visible ? 1 : 0, {
-      duration: reduce ? 0 : visible ? 480 : 280,
-      easing: SLIDE,
-    });
-  }, [reduce, t, visible]);
-
-  const backdrop = useAnimatedStyle(() => ({
-    opacity: interpolate(t.value, [0, 1], [0, 1]),
-  }));
-  const sheet = useAnimatedStyle(() => ({
-    transform: [{ translateY: interpolate(t.value, [0, 1], [420, 0]) }],
-  }));
-
-  if (!visible) return null;
-
-  return (
-    <KeyboardAvoidingView
-      style={s.sheetRoot}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      pointerEvents="auto"
-    >
-      <Animated.View style={[s.sheetFill, backdrop]} pointerEvents="none">
-        <BlurView intensity={22} tint="dark" style={s.sheetFill} />
-        <View style={s.sheetScrim} />
-      </Animated.View>
-      <Animated.View
-        style={[s.sheet, { paddingBottom: Math.max(insets.bottom, 22) }, sheet]}
-      >
-        <View style={s.grabber} />
-        <Text style={s.sheetKicker} accessibilityRole="header">
-          {tr("onboarding.soonKicker")}
-        </Text>
-        <Text style={s.sheetDescription}>{tr("onboarding.mailingList")}</Text>
-        {status === "success" || status === "already" ? (
-          <Text
-            style={s.signupSuccess}
-            accessibilityRole="text"
-            accessibilityLiveRegion="polite"
-          >
-            {status === "already"
-              ? tr("onboarding.alreadyOnList")
-              : tr("onboarding.onList")}
-          </Text>
-        ) : (
-          <View>
-            <TextInput
-              value={email}
-              onChangeText={(value) => {
-                setEmail(value);
-                if (status === "error") setStatus("idle");
-              }}
-              onSubmitEditing={() => void subscribe()}
-              editable={status !== "loading"}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="email"
-              textContentType="emailAddress"
-              returnKeyType="done"
-              placeholder={tr("onboarding.emailPlaceholder")}
-              placeholderTextColor={P.quiet}
-              accessibilityLabel={tr("onboarding.emailA11y")}
-              style={s.emailInput}
-            />
-            <Pressable
-              onPress={() => void subscribe()}
-              disabled={status === "loading"}
-              accessibilityRole="button"
-              accessibilityState={{
-                disabled: status === "loading",
-                busy: status === "loading",
-              }}
-              style={[s.subscribeBtn, status === "loading" && s.ctaOff]}
-            >
-              <Text style={s.subscribeText}>
-                {status === "loading"
-                  ? tr("onboarding.submitting")
-                  : tr("onboarding.subscribe")}
-              </Text>
-            </Pressable>
-            {status === "error" ? (
-              <Text style={s.signupError} accessibilityRole="alert">
-                {error}
-              </Text>
-            ) : null}
-          </View>
-        )}
-        <Pressable
-          onPress={onExplore}
-          accessibilityRole="button"
-          accessibilityLabel={tr("onboarding.startExploring")}
-          style={s.exploreBtn}
-        >
-          <Text style={s.exploreText}>{tr("onboarding.startExploring")}</Text>
-          <Text style={s.exploreArrow}>→</Text>
-        </Pressable>
-      </Animated.View>
-    </KeyboardAvoidingView>
-  );
-}
-
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: P.night, overflow: "hidden" },
-  track: { flexDirection: "row" },
-  headline: {
-    fontFamily: fontDisplay.bold,
-    fontSize: 34,
-    lineHeight: 40,
-    letterSpacing: -0.8,
-    color: P.inkOnNight,
-  },
-  dek: {
-    marginTop: 10,
-    fontFamily: fontBody.regular,
-    fontSize: 16,
-    lineHeight: 22,
-    color: P.quiet,
-  },
-  grid2: {
+  screen: { flex: 1, backgroundColor: "#000000" },
+  top: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    marginTop: 16,
-    rowGap: 10,
-  },
-  watchCell: {
-    width: "50%",
     alignItems: "center",
+    gap: 18,
+    minHeight: 48,
+    paddingHorizontal: 24,
+    marginBottom: 8,
   },
-  watchEcho: {
-    paddingTop: 14,
-    paddingBottom: 4,
-  },
-  watchFigure: {
+  progress: { flex: 1, flexDirection: "row", gap: 6 },
+  segment: {
     flex: 1,
-    justifyContent: "flex-end",
-    alignItems: "center",
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: "rgba(255,255,255,0.16)",
   },
-  echo: {
-    fontFamily: fontDisplay.regular,
-    fontSize: 22,
-    lineHeight: 28,
-    letterSpacing: -0.3,
-    color: "rgba(247,244,238,0.32)",
-  },
-  echoOn: { color: P.inkOnNight },
-  grid3: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-around",
-    marginTop: 16,
-    rowGap: 12,
-  },
-  progressTrack: {
-    position: "absolute",
-    left: 20,
-    right: 20,
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: "rgba(247,244,238,0.16)",
-  },
-  progress: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: P.spark,
-  },
-  bar: {
-    position: "absolute",
-    left: 20,
-    right: 20,
-    bottom: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  skip: {
-    fontFamily: fontBody.regular,
-    fontSize: 15,
-    color: P.quiet,
-    paddingVertical: 14,
-    paddingRight: 8,
-  },
+  segmentOn: { backgroundColor: P.spark },
+  stage: { flex: 1 },
+  bar: { paddingHorizontal: 24, paddingTop: 8 },
   cta: {
-    flex: 1,
-    backgroundColor: P.paper,
-    borderRadius: DigestRadii.menu,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-  ctaOff: { backgroundColor: P.stone },
-  ctaText: {
-    fontFamily: fontBody.semibold,
-    fontSize: 16,
-    color: P.ink,
-  },
-  ctaTextOff: { color: P.quiet },
-  sheetRoot: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: "flex-end",
-    zIndex: 60,
-  },
-  sheetFill: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
-  sheetScrim: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(14,21,48,0.28)",
-  },
-  sheet: {
-    backgroundColor: P.paper,
-    paddingHorizontal: 28,
-    paddingTop: 12,
-  },
-  grabber: {
-    alignSelf: "center",
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: "rgba(22,19,26,0.14)",
-    marginBottom: 22,
-  },
-  sheetKicker: {
-    fontFamily: fontDisplay.bold,
-    fontSize: 28,
-    lineHeight: 34,
-    letterSpacing: -0.5,
-    color: P.ink,
-  },
-  sheetDescription: {
-    marginTop: 10,
-    marginBottom: 18,
-    fontFamily: fontBody.regular,
-    fontSize: 15,
-    lineHeight: 21,
-    color: P.stone,
-  },
-  emailInput: {
-    height: 52,
-    borderRadius: DigestRadii.menu,
-    borderWidth: 1,
-    borderColor: P.border,
-    paddingHorizontal: 18,
-    fontFamily: fontBody.regular,
-    fontSize: 16,
-    color: P.ink,
-  },
-  subscribeBtn: {
-    marginTop: 10,
-    height: 52,
-    borderRadius: DigestRadii.menu,
-    backgroundColor: P.primary,
+    minHeight: 56,
+    borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
-  },
-  subscribeText: {
-    fontFamily: fontBody.semibold,
-    fontSize: 16,
-    color: P.paper,
-  },
-  signupSuccess: {
-    paddingVertical: 16,
-    paddingHorizontal: 18,
-    borderRadius: DigestRadii.menu,
-    backgroundColor: "rgba(74,124,255,0.12)",
-    fontFamily: fontBody.semibold,
-    fontSize: 15,
-    color: P.primary,
-  },
-  signupError: {
-    marginTop: 8,
-    fontFamily: fontBody.regular,
-    fontSize: 13,
-    color: "#B42318",
-  },
-  exploreBtn: {
-    marginTop: 18,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: P.night,
-    borderRadius: DigestRadii.menu,
-    paddingVertical: 16,
     paddingHorizontal: 20,
+    backgroundColor: P.spark,
   },
-  exploreText: {
-    fontFamily: fontBody.semibold,
-    fontSize: 16,
-    color: P.paper,
-  },
-  exploreArrow: {
-    fontFamily: fontDisplay.regular,
-    fontSize: 22,
-    color: P.spark,
-  },
+  ctaOff: { backgroundColor: accentAlpha(0.22) },
+  ctaText: { ...sf.heavy, fontSize: 18, color: "#000000" },
+  ctaTextOff: { color: "rgba(255,255,255,0.55)" },
+  quiet: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  quietText: { ...sf.semibold, fontSize: 16, color: "#AEAEB2" },
 });

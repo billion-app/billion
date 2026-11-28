@@ -87,11 +87,6 @@ export const electionStrings = {
     es: "GUÍA ESTATAL DE CALIFORNIA",
     zh: "加州全州选民指南",
   },
-  "elections.entry.title": {
-    en: "Voting in California?",
-    es: "¿Votas en California?",
-    zh: "在加州投票？",
-  },
   "elections.entry.guideTitle": {
     en: "The statewide guide",
     es: "La guía estatal",

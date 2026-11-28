@@ -15,7 +15,7 @@ import type { CandidateBrief } from "@acme/validators";
 import { SourceLink } from "~/components/ballot-evidence/BallotEvidence";
 import { BallotText as Text } from "~/components/ballot-evidence/BallotText";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { fontEditorial, hair, DigestPalette as P, planes } from "~/styles";
+import { hair, DigestPalette as P, planes, sf } from "~/styles";
 import { focusControl, s, Segments } from "./ResearchUI";
 
 export interface EvidenceSelection {
@@ -230,15 +230,13 @@ const styles = StyleSheet.create({
   },
   body: { padding: 18, gap: 16 },
   quote: {
-    backgroundColor: planes.ink,
-    padding: 16,
-    borderRadius: 12,
-    borderLeftWidth: 2,
-    borderColor: P.primary,
+    paddingVertical: 16,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   quoteText: {
     color: P.inkOnNight,
-    fontFamily: fontEditorial.italic,
+    ...sf.italic,
     fontSize: 18,
     lineHeight: 27,
   },

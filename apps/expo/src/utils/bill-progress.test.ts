@@ -69,3 +69,12 @@ void test("a raw action string does not fill chambers", () => {
   );
   assert.deepEqual(progress.reached, []);
 });
+
+void test("a bill laid before the governor is not yet law", () => {
+  const progress = billProgressFromStatus(
+    "Enacted and laid before the Governor",
+    "ma",
+  );
+  assert.ok(stageIsReached(progress, "senate"));
+  assert.ok(!stageIsReached(progress, "executive"));
+});

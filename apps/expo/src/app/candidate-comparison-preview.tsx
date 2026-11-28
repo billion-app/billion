@@ -8,7 +8,7 @@ import { RaceComparisonView } from "~/components/candidate-comparison/RaceCompar
 import { NavHeader } from "~/components/ui";
 import { Segmented } from "~/components/ui/Segmented";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { fontBody, DigestPalette as P } from "~/styles";
+import { DigestPalette as P, sf } from "~/styles";
 
 export default function CandidateComparisonPreview() {
   const { t: tx } = useAppTranslation();
@@ -80,7 +80,7 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: P.canvas },
   content: { padding: 20, paddingBottom: 60, gap: 20 },
   body: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 16,
     lineHeight: 25,
     color: P.inkOnNight,

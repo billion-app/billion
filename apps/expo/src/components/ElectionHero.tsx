@@ -5,7 +5,7 @@ import type { Election } from "@acme/api";
 import { EmptyBallotMark } from "~/components/digest/CraftMarks";
 import { Text } from "~/components/Themed";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { DigestPalette, DigestSpace, fontBody, fontDisplay } from "~/styles";
+import { DigestPalette, DigestSpace, sf } from "~/styles";
 import { daysUntil, monthDay } from "~/utils/dates";
 import {
   electionExplainer,
@@ -64,7 +64,7 @@ const s = StyleSheet.create({
     gap: 6,
   },
   kicker: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 11,
     letterSpacing: 1.8,
     textTransform: "uppercase",
@@ -72,14 +72,14 @@ const s = StyleSheet.create({
     marginTop: 10,
   },
   name: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 32,
     color: DigestPalette.inkOnNight,
     lineHeight: 36,
     letterSpacing: -0.8,
   },
   explainer: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     color: DigestPalette.quiet,
     lineHeight: 22,
@@ -96,12 +96,12 @@ const s = StyleSheet.create({
     paddingVertical: 12,
   },
   dateLabel: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 14,
     color: DigestPalette.quiet,
   },
   dateValue: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     color: DigestPalette.inkOnNight,
   },

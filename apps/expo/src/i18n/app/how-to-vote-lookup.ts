@@ -7,8 +7,8 @@ export const howToVoteLookupStrings = {
     zh: "如何投票",
   },
   "howToVoteLookup.yourAddress": {
-    en: "YOUR VOTING ADDRESS",
-    es: "TU DIRECCIÓN DE VOTACIÓN",
+    en: "Your voting address",
+    es: "Tu dirección de votación",
     zh: "你的投票地址",
   },
   "howToVoteLookup.lookupOnly": {
@@ -52,8 +52,8 @@ export const howToVoteLookupStrings = {
     zh: "用于此次查询；不会验证你的选民登记状态。",
   },
   "howToVoteLookup.meantime": {
-    en: "IN THE MEANTIME",
-    es: "MIENTRAS TANTO",
+    en: "In the meantime",
+    es: "Mientras tanto",
     zh: "在此期间",
   },
   "howToVoteLookup.nationalSources": {
@@ -87,8 +87,8 @@ export const howToVoteLookupStrings = {
     zh: "无法完成此次查询。请检查地址或重试。",
   },
   "howToVoteLookup.dontWait": {
-    en: "DON'T WAIT ON US",
-    es: "NO ESPERES POR NOSOTROS",
+    en: "Don't wait on us",
+    es: "No esperes por nosotros",
     zh: "无需等待我们",
   },
   "howToVoteLookup.officeAuthority": {
@@ -177,13 +177,13 @@ export const howToVoteLookupStrings = {
     zh: "每位已登记选民都会收到邮寄选票，并通过邮寄或选票投递箱交回。",
   },
   "howToVoteLookup.ways": {
-    en: "WAYS TO VOTE",
-    es: "FORMAS DE VOTAR",
+    en: "Ways to vote",
+    es: "Formas de votar",
     zh: "投票方式",
   },
   "howToVoteLookup.locations": {
-    en: "VOTING LOCATIONS",
-    es: "LUGARES DE VOTACIÓN",
+    en: "Voting locations",
+    es: "Lugares de votación",
     zh: "投票地点",
   },
   "howToVoteLookup.locationsMissing": {
@@ -197,8 +197,8 @@ export const howToVoteLookupStrings = {
     zh: "此次查询未提供地点。请向你的选举办公室查询当前投票中心和投递箱。",
   },
   "howToVoteLookup.next": {
-    en: "WHAT HAPPENS NOW",
-    es: "QUÉ SIGUE AHORA",
+    en: "What happens now",
+    es: "Qué sigue ahora",
     zh: "接下来会怎样",
   },
   "howToVoteLookup.nextBody": {
@@ -217,8 +217,8 @@ export const howToVoteLookupStrings = {
     zh: "查看我选票上的内容",
   },
   "howToVoteLookup.bring": {
-    en: "WHAT TO BRING",
-    es: "QUÉ LLEVAR",
+    en: "What to bring",
+    es: "Qué llevar",
     zh: "需要携带什么",
   },
   "howToVoteLookup.idTitle": {

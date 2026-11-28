@@ -7,7 +7,7 @@ import { contextMoneyPresentation } from "@acme/validators";
 
 import { Icon } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { fontBody, fontEditorial, hair, DigestPalette as P } from "~/styles";
+import { hair, DigestPalette as P, sf } from "~/styles";
 import { BallotText as Text } from "./BallotText";
 import { webUrl } from "./model";
 
@@ -216,9 +216,7 @@ function MoneyContext({ value }: { value: ContextClaim }) {
         const parts = contextMoneyPresentation(item, language);
         return (
           <View key={i} style={s.money}>
-            <Text style={[s.body, { fontFamily: fontBody.semibold }]}>
-              {parts.nominal}
-            </Text>
+            <Text style={[s.body, { ...sf.semibold }]}>{parts.nominal}</Text>
             <Text style={s.body}>{parts.comparison}</Text>
             {parts.reason && <Text style={s.body}>{parts.reason}</Text>}
             <Text style={s.moneyScope}>{parts.scope}</Text>
@@ -409,58 +407,56 @@ const s = StyleSheet.create({
   reader: { width: "100%", maxWidth: 680, alignSelf: "center" },
   claim: { gap: 0 },
   card: {
-    backgroundColor: P.card,
-    borderWidth: 1,
-    borderColor: hair[1],
-    borderRadius: 14,
-    padding: 16,
+    paddingVertical: 16,
     gap: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   heading: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 22,
     lineHeight: 28,
     color: P.inkOnNight,
   },
   lead: {
-    fontFamily: fontEditorial.regular,
+    ...sf.regular,
     fontSize: 20,
     lineHeight: 29,
     color: P.inkOnNight,
   },
   money: { gap: 4 },
   moneyScope: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14,
     lineHeight: 21,
     color: P.inkOnNight,
   },
   body: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 23,
     color: P.inkOnNight,
   },
   subheading: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 16,
     lineHeight: 23,
     color: P.inkOnNight,
   },
   label: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 11,
     lineHeight: 18,
     color: P.quiet,
   },
   meta: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     lineHeight: 18,
     color: P.quiet,
   },
   evidence: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 13,
     lineHeight: 19,
     color: P.inkOnNight,
@@ -483,14 +479,14 @@ const s = StyleSheet.create({
   step: { flexDirection: "row", gap: 12 },
   stepBody: { flex: 1, gap: 5 },
   stepNumber: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     lineHeight: 23,
     color: P.quiet,
   },
   link: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6 },
   linkText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 13,
     lineHeight: 19,
     color: P.inkOnNight,

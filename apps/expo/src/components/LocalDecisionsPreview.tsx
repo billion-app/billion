@@ -15,13 +15,7 @@ import { useQuery } from "@tanstack/react-query";
 import { DecisionSeal } from "~/components/digest/CraftMarks";
 import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  DigestHair,
-  DigestPalette,
-  DigestSpace,
-  fontBody,
-  fontDisplay,
-} from "~/styles";
+import { DigestHair, DigestPalette, DigestSpace, sf } from "~/styles";
 import { trpc } from "~/utils/api";
 import {
   classifyDecision,
@@ -108,11 +102,11 @@ export function LocalDecisionsPreview({
             visual.tint === "accent"
               ? DigestPalette.spark
               : visual.tint === "success"
-                ? DigestPalette.badgeTeal
+                ? DigestPalette.badgeLeaf
                 : visual.tint === "warning"
                   ? DigestPalette.spark
                   : visual.tint === "danger"
-                    ? DigestPalette.badgeIndigo
+                    ? DigestPalette.badgeSand
                     : DigestPalette.quiet;
           return (
             <View key={`${row.id}-${row.meetingItemId}`} style={s.row}>
@@ -140,14 +134,14 @@ const s = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 10 },
   kicker: {
     flex: 1,
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 11,
     letterSpacing: 1.8,
     color: DigestPalette.spark,
     textTransform: "uppercase",
   },
   title: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 22,
     letterSpacing: -0.4,
     color: DigestPalette.inkOnNight,
@@ -161,7 +155,7 @@ const s = StyleSheet.create({
     backgroundColor: DigestHair.tabActivePill,
   },
   empty: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     color: DigestPalette.quiet,
     lineHeight: 18,
@@ -174,12 +168,12 @@ const s = StyleSheet.create({
   },
   rowTitle: {
     flex: 1,
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12.5,
     color: DigestPalette.inkOnNight,
   },
   rowDate: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 11,
     color: DigestPalette.quiet,
   },

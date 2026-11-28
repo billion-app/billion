@@ -7,6 +7,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
@@ -20,26 +22,28 @@ import {
 } from "~/components/ballot-evidence/BallotEvidence";
 import { BallotContestCard } from "~/components/ballot/BallotContestCard";
 import { CaliforniaGuidePreview } from "~/components/ballot/CaliforniaGuidePreview";
+import {
+  ART_BALLOT,
+  ART_CALENDAR,
+  ART_CAPITOL,
+  ART_MAIL,
+  BALLOT_PHOTO,
+} from "~/components/digest/staticAssets";
+import { ProfileMarkButton } from "~/components/DigestProfileMark";
 import { ElectionHero } from "~/components/ElectionHero";
 import { ElectionResultsSection } from "~/components/ElectionResultsSection";
 import { HowToVoteEntryCard } from "~/components/HowToVoteEntryCard";
 import { RepsSection } from "~/components/RepsSection";
 import { Text } from "~/components/Themed";
 import { Card, Icon, Kicker, Segmented, TabScreen } from "~/components/ui";
+import { IconBadge } from "~/components/ui/Icon";
 import { VotingLogisticsSection } from "~/components/voting-logistics/VotingLogisticsSection";
 import { VotingPlanSection } from "~/components/voting-plan/VotingPlanSection";
 import { posthog } from "~/config/posthog";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useBallotTranslation } from "~/hooks/useBallotTranslation";
 import { useUserAddress } from "~/hooks/useUserAddress";
-import {
-  colors,
-  fontBody,
-  fontDisplay,
-  fontEditorial,
-  hair,
-  planes,
-} from "~/styles";
+import { colors, DigestRadii, planes, sf, topicColors } from "~/styles";
 import { trpc } from "~/utils/api";
 import {
   ballotContestRoute,
@@ -54,6 +58,7 @@ import {
   isCaliforniaState,
   measureIsStatewide,
 } from "~/utils/elections";
+import { jurisdictionText } from "~/utils/jurisdiction";
 import { buildVotingPlan, electionPhase } from "~/utils/voting";
 
 type BallotTab = "candidates" | "measures";
@@ -114,7 +119,7 @@ function MeasureCard({
         <Text style={[s.measureTitle, { marginBottom: 0, flex: 1 }]}>
           {m.referendumTitle}
         </Text>
-        <Icon name={expanded ? "chevD" : "chevR"} size={16} color="#5B6172" />
+        <Icon name={expanded ? "chevD" : "chevR"} size={16} color="#636366" />
       </TouchableOpacity>
       {expanded && (
         <View style={s.measureBody}>
@@ -168,7 +173,7 @@ function MeasureCard({
             activeOpacity={0.8}
             onPress={onReadMore}
           >
-            <Icon name="doc" size={15} color={colors.bill} />
+            <Icon name="doc" size={15} color={topicColors.gold} />
             <Text style={s.readMoreText}>{t("elections.readFullMeasure")}</Text>
           </TouchableOpacity>
           {sourceLabel ? (
@@ -263,12 +268,26 @@ function CaliforniaElectionEntry({
 }) {
   const router = useRouter();
   const { language, t } = useAppTranslation();
+  const insets = useSafeAreaInsets();
   const query = useQuery(trpc.civic.getCaliforniaGuide.queryOptions());
   const guide = query.isError ? undefined : query.data;
 
   return (
-    <TabScreen title={t("elections.tabTitle")}>
+    <TabScreen
+      title={t("elections.tabTitle")}
+      subtitle={jurisdictionText("ca", language).name}
+      profile={<ProfileMarkButton menuTop={insets.top + 52} />}
+    >
       <View style={s.entry}>
+        <View style={s.photoCard}>
+          <Image
+            source={BALLOT_PHOTO}
+            style={s.photo}
+            contentFit="cover"
+            accessibilityLabel=""
+          />
+          <Text style={s.photoCredit}>Photo: Element5 Digital / Unsplash</Text>
+        </View>
         <Text style={s.entryKicker}>
           {guide
             ? t("elections.entry.kickerGeneral", {
@@ -276,7 +295,6 @@ function CaliforniaElectionEntry({
               })
             : t("elections.entry.kickerGuide")}
         </Text>
-        <Text style={s.entryTitle}>{t("elections.entry.title")}</Text>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={t("voteGuide.entry.a11y")}
@@ -286,29 +304,31 @@ function CaliforniaElectionEntry({
           style={s.howCard}
         >
           <View style={s.howHead}>
-            <View style={s.entryIcon}>
-              <Icon name="vote" size={18} color={colors.bill} />
-            </View>
             <View style={{ flex: 1, gap: 3 }}>
               <Text style={s.entryGuideTitle}>{t("voteGuide.title")}</Text>
               <Text style={s.entryNoteText}>
                 {t("voteGuide.entry.summary")}
               </Text>
             </View>
-            <Icon name="chevR" size={16} color={colors.bill} />
+            <Icon name="chevR" size={16} color={topicColors.gold} />
           </View>
-          <View style={s.howIcons}>
+          <View style={s.ways}>
             {(
               [
-                ["mail", t("voteGuide.chip.mail")],
-                ["inbox", t("voteGuide.chip.dropBox")],
-                ["calendar", t("voteGuide.chip.early")],
-                ["flag", t("voteGuide.chip.electionDay")],
+                [ART_MAIL, t("voteGuide.chip.mail")],
+                [ART_BALLOT, t("voteGuide.chip.dropBox")],
+                [ART_CALENDAR, t("voteGuide.chip.early")],
+                [ART_CAPITOL, t("voteGuide.chip.electionDay")],
               ] as const
-            ).map(([icon, label]) => (
-              <View key={icon} style={s.howChip}>
-                <Icon name={icon} size={13} color={colors.bill} />
-                <Text style={s.howChipText}>{label}</Text>
+            ).map(([art, label]) => (
+              <View key={art} style={s.way}>
+                <Image
+                  source={art}
+                  style={s.wayArt}
+                  contentFit="contain"
+                  accessibilityLabel=""
+                />
+                <Text style={s.wayLabel}>{label}</Text>
               </View>
             ))}
           </View>
@@ -321,7 +341,7 @@ function CaliforniaElectionEntry({
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
             >
-              <Icon name="book" size={18} color={colors.bill} />
+              <IconBadge name="book" size={44} />
             </View>
             <Text accessibilityRole="header" style={s.entryGuideTitle}>
               {t("elections.entry.guideTitle")}
@@ -334,7 +354,7 @@ function CaliforniaElectionEntry({
               <Text accessibilityLiveRegion="polite" style={s.entryButtonText}>
                 {t("elections.entry.loading")}
               </Text>
-              <ActivityIndicator color={colors.bill} />
+              <ActivityIndicator color={topicColors.gold} />
             </View>
           ) : guide ? (
             <TouchableOpacity
@@ -347,7 +367,7 @@ function CaliforniaElectionEntry({
               <Text style={s.entryButtonText}>
                 {t("elections.entry.explore")}
               </Text>
-              <Icon name="arrowRight" size={16} color={colors.bill} />
+              <Icon name="arrowRight" size={16} color={topicColors.gold} />
             </TouchableOpacity>
           ) : (
             <SourceLink
@@ -364,7 +384,7 @@ function CaliforniaElectionEntry({
           style={s.entryTool}
         >
           <View style={s.entryIcon} accessible={false}>
-            <Icon name="users" size={18} color={colors.bill} />
+            <IconBadge name="users" size={44} />
           </View>
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={s.entryGuideTitle}>
@@ -374,7 +394,7 @@ function CaliforniaElectionEntry({
               {t("elections.entry.researchNote")}
             </Text>
           </View>
-          <Icon name="chevR" size={18} color={colors.bill} />
+          <Icon name="chevR" size={18} color={topicColors.gold} />
         </TouchableOpacity>
         <TouchableOpacity
           accessibilityRole="button"
@@ -388,7 +408,7 @@ function CaliforniaElectionEntry({
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           >
-            <Icon name="users" size={18} color={colors.bill} />
+            <IconBadge name="scale" size={44} />
           </View>
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={s.entryGuideTitle}>
@@ -398,7 +418,7 @@ function CaliforniaElectionEntry({
               {t("elections.entry.processNote")}
             </Text>
           </View>
-          <Icon name="chevR" size={16} color={colors.bill} />
+          <Icon name="chevR" size={16} color={topicColors.gold} />
         </TouchableOpacity>
         <TouchableOpacity
           accessibilityRole="button"
@@ -411,7 +431,7 @@ function CaliforniaElectionEntry({
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           >
-            <Icon name="bookmark" size={18} color={colors.bill} />
+            <IconBadge name="edit" size={44} />
           </View>
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={s.entryGuideTitle}>{t("elections.entry.notes")}</Text>
@@ -419,7 +439,7 @@ function CaliforniaElectionEntry({
               {t("elections.entry.notesNote")}
             </Text>
           </View>
-          <Icon name="chevR" size={16} color={colors.bill} />
+          <Icon name="chevR" size={16} color={topicColors.gold} />
         </TouchableOpacity>
         <TouchableOpacity
           accessibilityRole="button"
@@ -433,7 +453,7 @@ function CaliforniaElectionEntry({
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           >
-            <Icon name="pin" size={18} color={colors.bill} />
+            <IconBadge name="pin" size={44} />
           </View>
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={s.entryGuideTitle}>{t("elections.entry.lookup")}</Text>
@@ -441,7 +461,7 @@ function CaliforniaElectionEntry({
               {t("elections.entry.lookupNote")}
             </Text>
           </View>
-          <Icon name="arrowRight" size={16} color={colors.bill} />
+          <Icon name="arrowRight" size={16} color={topicColors.gold} />
         </TouchableOpacity>
       </View>
     </TabScreen>
@@ -569,7 +589,7 @@ function ElectionsLive({
             />
           ) : (
             <View style={s.addrCard}>
-              <Icon name="pin" size={19} color={colors.bill} />
+              <Icon name="pin" size={19} color={topicColors.gold} />
               <View style={s.addrBody}>
                 <Text style={s.addrKicker}>{t("elections.votingAddress")}</Text>
                 <Text style={s.addrText} numberOfLines={1}>
@@ -670,7 +690,10 @@ function ElectionsLive({
       />
 
       {voterInfoQuery.isFetching && (
-        <ActivityIndicator color={colors.bill} style={{ marginVertical: 12 }} />
+        <ActivityIndicator
+          color={topicColors.gold}
+          style={{ marginVertical: 12 }}
+        />
       )}
 
       {!editing && elections.length > 1 && (
@@ -812,73 +835,82 @@ function ElectionsLive({
 }
 
 const s = StyleSheet.create({
-  entry: { paddingHorizontal: 20, paddingTop: 16, gap: 18 },
+  entry: { paddingHorizontal: 20, paddingTop: 8, gap: 16 },
   entryKicker: {
-    fontFamily: fontBody.semibold,
-    fontSize: 11,
-    color: "rgba(255,255,255,0.70)",
-    letterSpacing: 0.5,
+    ...sf.bold,
+    fontSize: 13,
+    color: topicColors.gold,
   },
-  entryTitle: {
-    fontFamily: fontDisplay.bold,
-    fontSize: 30,
-    lineHeight: 34,
+  photoCard: {
+    borderRadius: DigestRadii.card,
+    overflow: "hidden",
+  },
+  photo: {
+    width: "100%",
+    height: 190,
+    backgroundColor: colors.white,
+  },
+  photoCredit: {
+    ...sf.medium,
+    position: "absolute",
+    right: 10,
+    bottom: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    overflow: "hidden",
+    backgroundColor: "rgba(0,0,0,0.72)",
+    fontSize: 10,
     color: colors.white,
   },
   entryGuide: {
-    backgroundColor: planes.slate,
-    borderWidth: 1,
-    borderColor: hair[1],
-    borderLeftWidth: 3,
-    borderLeftColor: colors.bill,
-    borderRadius: 14,
-    padding: 16,
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    borderRadius: 0,
+    padding: 0,
+    paddingTop: 22,
     gap: 13,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   howCard: {
-    backgroundColor: planes.slate,
-    borderWidth: 1,
-    borderColor: hair[2],
-    borderRadius: 14,
-    padding: 14,
-    gap: 12,
-    marginBottom: 14,
+    paddingTop: 22,
+    gap: 18,
+    marginBottom: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   howHead: { flexDirection: "row", alignItems: "center", gap: 10 },
-  howIcons: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  howChip: {
-    flexDirection: "row",
+  ways: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  way: {
+    flexGrow: 1,
+    flexBasis: "45%",
     alignItems: "center",
-    gap: 6,
-    minHeight: 30,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    backgroundColor: planes.surface,
-    borderWidth: 1,
-    borderColor: hair[1],
+    gap: 8,
+    paddingVertical: 10,
   },
-  howChipText: {
-    fontFamily: fontBody.semibold,
-    fontSize: 11.5,
-    color: "rgba(255,255,255,0.82)",
+  wayArt: { width: 112, height: 112 },
+  wayLabel: {
+    ...sf.bold,
+    fontSize: 15,
+    textAlign: "center",
+    color: colors.white,
   },
   entryGuideHead: { flexDirection: "row", alignItems: "center", gap: 9 },
   entryGuideTitle: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 17,
     lineHeight: 22,
     color: colors.white,
   },
   entryIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    backgroundColor: `${colors.bill}28`,
+    width: 48,
+    height: 48,
     alignItems: "center",
     justifyContent: "center",
   },
   entryBody: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 23,
     color: colors.white,
@@ -891,65 +923,60 @@ const s = StyleSheet.create({
     gap: 8,
   },
   entryButtonText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12,
     color: colors.white,
   },
   entryNoteText: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     lineHeight: 18,
     color: "rgba(255,255,255,0.70)",
   },
   entryTool: {
-    backgroundColor: planes.slate,
-    borderWidth: 1,
-    borderColor: hair[1],
-    borderRadius: 14,
-    padding: 14,
-    minHeight: 76,
+    paddingVertical: 18,
+    minHeight: 88,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 16,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   addrCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: 11,
-    backgroundColor: planes.slate,
-    borderWidth: 1,
-    borderColor: hair[2],
-    borderRadius: 12,
     paddingVertical: 12,
-    paddingHorizontal: 14,
     marginTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   addrBody: { flex: 1, minWidth: 0 },
   addrKicker: {
-    fontFamily: "AlbertSans-Medium",
+    ...sf.medium,
     fontSize: 11,
     color: "rgba(255,255,255,0.70)",
     letterSpacing: 0.4,
   },
   addrText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13.5,
     color: colors.white,
     marginTop: 1,
   },
   addrEdit: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
     color: colors.white,
   },
   section: { paddingHorizontal: 20 },
   contestOffice: {
-    fontFamily: "InriaSerif-Bold",
+    ...sf.bold,
     fontSize: 16,
     color: colors.white,
   },
   contestMeta: {
-    fontFamily: "AlbertSans-Medium",
+    ...sf.medium,
     fontSize: 12,
     color: "rgba(255,255,255,0.70)",
     marginTop: 3,
@@ -960,14 +987,14 @@ const s = StyleSheet.create({
     gap: 10,
   },
   measureTitle: {
-    fontFamily: "InriaSerif-Bold",
+    ...sf.bold,
     fontSize: 17,
     color: colors.white,
     marginBottom: 12,
   },
   measureBody: { marginTop: 14, gap: 12 },
   measureSub: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13.5,
     color: "rgba(255,255,255,0.70)",
     lineHeight: 20,
@@ -975,13 +1002,13 @@ const s = StyleSheet.create({
   stanceRow: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
   stanceDot: { width: 8, height: 8, borderRadius: 4, marginTop: 5 },
   stanceLabel: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12.5,
     color: colors.white,
     marginBottom: 3,
   },
   stanceText: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13.5,
     color: "rgba(255,255,255,0.8)",
     lineHeight: 20,
@@ -998,7 +1025,7 @@ const s = StyleSheet.create({
     marginTop: 4,
   },
   readMoreText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13.5,
     color: colors.white,
   },
@@ -1009,20 +1036,20 @@ const s = StyleSheet.create({
     alignSelf: "flex-start",
   },
   aiChipText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 11.5,
     color: colors.yellow[500],
   },
   fiscalRow: { gap: 3 },
   fiscalLabel: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 11.5,
     color: "rgba(255,255,255,0.70)",
     textTransform: "uppercase",
     letterSpacing: 0.3,
   },
   fiscalValue: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     color: "rgba(255,255,255,0.8)",
     lineHeight: 19,
@@ -1035,12 +1062,12 @@ const s = StyleSheet.create({
     marginTop: 2,
   },
   sourceChipText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 11.5,
     color: "rgba(255,255,255,0.70)",
   },
   empty: {
-    fontFamily: "AlbertSans-Regular",
+    ...sf.regular,
     fontSize: 14,
     color: "rgba(255,255,255,0.70)",
     textAlign: "center",
@@ -1055,12 +1082,12 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   pollTitle: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14.5,
     color: colors.white,
   },
   pollSub: {
-    fontFamily: "AlbertSans-Medium",
+    ...sf.medium,
     fontSize: 12.5,
     color: "rgba(255,255,255,0.70)",
   },

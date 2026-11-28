@@ -426,9 +426,10 @@ export function ResearchScreen({
                     onPress={() => navigate({ view: "compare" })}
                   />
                   <TextInput
+                    selectionColor={P.spark}
                     accessibilityLabel={tx("Search candidates")}
                     placeholder={tx("Search candidates")}
-                    placeholderTextColor="#BDC1CD"
+                    placeholderTextColor="#C7C7C7"
                     value={search}
                     onChangeText={setSearch}
                     style={[

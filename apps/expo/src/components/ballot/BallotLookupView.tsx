@@ -39,13 +39,7 @@ import {
   deviceLocationMessage,
   useDeviceAddress,
 } from "~/hooks/useDeviceAddress";
-import {
-  DigestHair,
-  fontBody,
-  fontEditorial,
-  DigestPalette as P,
-  planes,
-} from "~/styles";
+import { DigestHair, DigestPalette as P, planes, sf } from "~/styles";
 import {
   ballotElectionDate,
   ballotElectionOptions,
@@ -344,7 +338,7 @@ export function BallotLookupView(props: BallotLookupViewProps) {
         >
           <Text
             style={{
-              fontFamily: fontBody.semibold,
+              ...sf.semibold,
               fontSize: 12,
               color: P.inkOnNight,
               textDecorationLine: "underline",
@@ -389,6 +383,7 @@ export function BallotLookupView(props: BallotLookupViewProps) {
             </Text>
             <Text style={s.actionText}>{tx("Voting address")}</Text>
             <TextInput
+              selectionColor={P.spark}
               ref={addressInput}
               accessibilityLabel={tx("Voting address")}
               placeholder={tx("Street, city, state, ZIP")}
@@ -782,19 +777,19 @@ const s = StyleSheet.create({
   },
   form: { gap: 16, padding: 16, borderRadius: 14 },
   pageTitle: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 24,
     lineHeight: 30,
     color: P.inkOnNight,
   },
   electionTitle: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 18,
     lineHeight: 22.5,
     color: P.inkOnNight,
   },
   entryTitle: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 16,
     lineHeight: 19,
     color: P.inkOnNight,
@@ -803,11 +798,9 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 14,
-    borderRadius: 14,
-    backgroundColor: P.card,
-    borderWidth: 1,
-    borderColor: DigestHair.cardBorder,
+    paddingVertical: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   iconTile: {
     width: 40,
@@ -840,13 +833,13 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   linkText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 14,
     color: P.primary,
     flexShrink: 1,
   },
   coverage: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     lineHeight: 19,
     color: P.inkOnNight,
@@ -868,14 +861,14 @@ const s = StyleSheet.create({
   confirm: { paddingTop: 20, gap: 4 },
   invalidInput: { borderColor: P.spark },
   errorText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 14,
     lineHeight: 20,
     color: P.spark,
   },
   flex: { flex: 1, gap: 4 },
   eyebrow: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 11,
     lineHeight: 13,
     letterSpacing: 1,
@@ -883,26 +876,26 @@ const s = StyleSheet.create({
     color: P.inkOnNight,
   },
   contestTitle: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 16,
     lineHeight: 19,
     color: P.inkOnNight,
   },
   body: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 16,
     lineHeight: 24,
     color: P.inkOnNight,
   },
   secondary: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14,
     lineHeight: 21,
     color: P.inkOnNight,
     opacity: 0.8,
   },
   actionText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 16,
     color: P.inkOnNight,
     flexShrink: 1,
@@ -911,14 +904,12 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 12,
-    borderRadius: 14,
-    backgroundColor: P.card,
-    borderWidth: 1,
-    borderColor: DigestHair.cardBorder,
+    paddingVertical: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   addressLabel: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 11,
     lineHeight: 13,
     letterSpacing: 1,
@@ -926,7 +917,7 @@ const s = StyleSheet.create({
     opacity: 0.8,
   },
   addressText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     lineHeight: 19,
     color: P.inkOnNight,
@@ -952,18 +943,18 @@ const s = StyleSheet.create({
   },
   deviceButtonBusy: { opacity: 0.7 },
   deviceButtonText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     color: P.inkOnNight,
   },
-  primaryText: { fontFamily: fontBody.semibold, fontSize: 13, color: P.canvas },
+  primaryText: { ...sf.semibold, fontSize: 13, color: P.canvas },
   input: {
     minHeight: 48,
     padding: 12,
     borderWidth: 1,
     borderColor: P.quiet,
     borderRadius: 12,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 16,
     color: P.inkOnNight,
   },

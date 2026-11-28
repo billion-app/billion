@@ -20,3 +20,4 @@ export * from "./candidate-research-collection";
 export * from "./proposition-context";
 export * from "./trillion";
 export * from "./official-title";
+export * from "./visual-library";

@@ -11,51 +11,24 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { ContentJurisdiction } from "~/utils/jurisdiction";
 import { AddressAutocomplete } from "~/components/AddressAutocomplete";
-import { GoldFoilText } from "~/components/GoldBillionMark";
 import { Text } from "~/components/Themed";
-import { Icon, Kicker } from "~/components/ui";
+import { Icon } from "~/components/ui";
+import { IconBadge } from "~/components/ui/Icon";
+import { PlaceFlag } from "~/components/viz/PlaceFlag";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import {
   DigestHair,
   DigestPalette,
-  DigestRadii,
   DigestShadow,
   DigestSpace,
-  fontBody,
-  fontDisplay,
+  sf,
 } from "~/styles";
+import { choiceA11y } from "~/utils/choice-a11y";
 import {
   jurisdictionFromAddress,
-  JURISDICTIONS,
   jurisdictionText,
   SUPPORTED_STATE_JURISDICTIONS,
 } from "~/utils/jurisdiction";
-
-export function JurisdictionScopeRow({
-  jurisdiction,
-  onPress,
-}: {
-  jurisdiction: ContentJurisdiction;
-  onPress: () => void;
-}) {
-  const { language, t } = useAppTranslation();
-  const item = jurisdictionText(jurisdiction, language);
-  return (
-    <TouchableOpacity
-      style={s.scope}
-      onPress={onPress}
-      activeOpacity={0.82}
-      accessibilityRole="button"
-      accessibilityLabel={t("jurisdictionPicker.scopeA11y", {
-        body: item.body,
-      })}
-      testID="jurisdiction-scope"
-    >
-      <GoldFoilText text={item.name} style={s.scopeBody} />
-      <Icon name="chevD" size={12} color={DigestPalette.quiet} />
-    </TouchableOpacity>
-  );
-}
 
 export function JurisdictionPicker({
   visible,
@@ -141,6 +114,7 @@ export function JurisdictionPicker({
                     : t("address.set")
                 }
               >
+                <IconBadge name="pin" size={40} />
                 <Text style={s.addressLine} numberOfLines={1}>
                   {address ?? t("address.set")}
                 </Text>
@@ -157,18 +131,18 @@ export function JurisdictionPicker({
               </TouchableOpacity>
             )}
 
-            <Kicker style={s.groupLabel}>
+            <Text style={s.groupLabel} accessibilityRole="header">
               {t("jurisdictionPicker.federal")}
-            </Kicker>
+            </Text>
             <JurisdictionOption
               jurisdiction="federal"
               selected={selected === "federal"}
               onPress={() => select("federal")}
             />
 
-            <Kicker style={s.groupLabel}>
+            <Text style={s.groupLabel} accessibilityRole="header">
               {t("jurisdictionPicker.states")}
-            </Kicker>
+            </Text>
             {SUPPORTED_STATE_JURISDICTIONS.map((jurisdiction) => (
               <JurisdictionOption
                 key={jurisdiction}
@@ -205,51 +179,42 @@ function JurisdictionOption({
 }) {
   const { language, t } = useAppTranslation();
   const item = jurisdictionText(jurisdiction, language);
-  const title = isHome
-    ? `${item.name} · ${t("jurisdictionPicker.yourState")}`
-    : item.name;
   return (
     <TouchableOpacity
-      style={[s.option, selected && s.optionSelected]}
+      style={s.option}
       onPress={onPress}
-      activeOpacity={0.82}
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
-      accessibilityLabel={`${title}. ${item.description}`}
+      activeOpacity={0.7}
+      {...choiceA11y("radio", selected)}
+      accessibilityLabel={[
+        item.name,
+        isHome ? t("jurisdictionPicker.yourState") : null,
+        item.description,
+      ]
+        .filter(Boolean)
+        .join(". ")}
     >
-      <View style={[s.codeTile, selected && s.codeTileSelected]}>
-        <Text style={[s.code, selected && s.codeSelected]}>
-          {JURISDICTIONS[jurisdiction].code}
-        </Text>
+      <View style={[s.ring, selected && s.ringSelected]}>
+        <PlaceFlag place={jurisdiction} width={84} />
       </View>
       <View style={s.optionCopy}>
-        <Text style={s.optionTitle}>{title}</Text>
+        {isHome ? (
+          <Text style={s.home}>{t("jurisdictionPicker.yourState")}</Text>
+        ) : null}
+        <Text style={[s.optionTitle, selected && s.optionTitleSelected]}>
+          {item.name}
+        </Text>
         <Text style={s.optionDescription}>{item.description}</Text>
       </View>
       {selected ? (
-        <Icon name="check" size={22} color={DigestPalette.inkOnNight} />
+        <View style={s.tick}>
+          <Icon name="check" size={18} color="#000000" />
+        </View>
       ) : null}
     </TouchableOpacity>
   );
 }
 
 const s = StyleSheet.create({
-  scope: {
-    alignSelf: "flex-start",
-    minHeight: 28,
-    marginBottom: 2,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  scopeBody: {
-    fontFamily: fontBody.bold,
-    fontSize: 11,
-    lineHeight: 14,
-    letterSpacing: 1.8,
-    textTransform: "uppercase",
-    color: DigestPalette.spark,
-  },
   modal: { flex: 1, justifyContent: "flex-end" },
   scrim: {
     position: "absolute",
@@ -279,14 +244,14 @@ const s = StyleSheet.create({
     marginBottom: 24,
   },
   title: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 30,
     lineHeight: 36,
     letterSpacing: -0.7,
     color: DigestPalette.inkOnNight,
   },
   intro: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 23,
     color: DigestPalette.quiet,
@@ -306,71 +271,60 @@ const s = StyleSheet.create({
   },
   addressLine: {
     flex: 1,
-    fontFamily: fontBody.semibold,
-    fontSize: 15,
+    ...sf.semibold,
+    fontSize: 17,
     color: DigestPalette.inkOnNight,
   },
   addressClear: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     color: DigestPalette.quiet,
   },
   groupLabel: {
-    marginTop: 4,
-    marginBottom: 10,
-    color: DigestPalette.quiet,
-    fontFamily: fontBody.bold,
-    letterSpacing: 2.1,
-  },
-  option: {
-    minHeight: 88,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 13,
-    padding: 14,
-    backgroundColor: DigestPalette.card,
-    borderWidth: 1,
-    borderColor: DigestHair.cardBorder,
-    borderRadius: DigestRadii.card,
-    marginBottom: 22,
-  },
-  optionSelected: {
-    borderColor: DigestPalette.paper,
-    backgroundColor: "rgba(247,244,238,0.08)",
-  },
-  codeTile: {
-    width: 42,
-    height: 42,
-    borderRadius: DigestRadii.menuRow,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: DigestPalette.stone,
-    borderWidth: 1,
-    borderColor: DigestHair.cardBorder,
-  },
-  codeTileSelected: {
-    borderColor: DigestPalette.paper,
-    backgroundColor: DigestPalette.paper,
-  },
-  code: {
-    fontFamily: fontDisplay.regular,
+    ...sf.bold,
+    marginTop: 10,
+    marginBottom: 6,
     fontSize: 17,
     color: DigestPalette.quiet,
   },
-  codeSelected: { color: DigestPalette.ink },
+  option: {
+    minHeight: 92,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    paddingVertical: 10,
+  },
+  ring: {
+    padding: 3,
+    borderRadius: 15,
+    borderWidth: 3,
+    borderColor: "transparent",
+  },
+  ringSelected: { borderColor: DigestPalette.spark },
+  tick: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: DigestPalette.spark,
+  },
+  home: { ...sf.bold, fontSize: 13, color: DigestPalette.spark },
+  optionTitleSelected: { color: DigestPalette.spark },
   optionCopy: { flex: 1, minWidth: 0 },
   optionTitle: {
-    fontFamily: fontBody.semibold,
-    fontSize: 16,
-    lineHeight: 21,
+    ...sf.heavy,
+    fontSize: 22,
+    lineHeight: 27,
+    letterSpacing: -0.4,
     color: DigestPalette.inkOnNight,
   },
   optionDescription: {
-    fontFamily: fontBody.regular,
-    fontSize: 13.5,
+    ...sf.regular,
+    fontSize: 15,
     lineHeight: 20,
     color: DigestPalette.quiet,
-    marginTop: 3,
+    marginTop: 2,
   },
   coverageNote: {
     flexDirection: "row",
@@ -380,7 +334,7 @@ const s = StyleSheet.create({
   },
   coverageText: {
     flex: 1,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     lineHeight: 20,
     color: DigestPalette.quiet,

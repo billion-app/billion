@@ -1,0 +1,69 @@
+# Reader rules for new records
+
+Billion's readers may know nothing about government, and some read with
+difficulty. Every new bill and case should arrive already written and pictured
+for them. These rules say what the writers are told, what is checked, and what
+the app does on its own.
+
+## Words
+
+[`reader-rules.ts`](../apps/scraper/src/utils/ai/reader-rules.ts) holds the
+rules that the bill brief and court brief writers receive; card summaries take
+the plain-start and everyday-word rules.
+
+- Everyday words, short sentences, one idea in each. Official words have plain
+  replacements in
+  [`plain-words.ts`](../apps/scraper/src/utils/ai/plain-words.ts).
+- Start with who or what changes, not "This bill" or the official title.
+- Amounts are digits with their unit, in the sentence that explains them.
+- Group names are five ordinary words or fewer.
+
+A bill brief that still uses an official word is regenerated once. The other
+rules are instructions only: nothing rejects a summary for breaking them.
+Quotes, source titles and official documents are never rewritten.
+
+## Pictures
+
+A record uses its own picture first. Without one, it can use a ready-made
+drawing from the shared
+[visual library](../packages/validators/src/visual-library.ts), drawn by hand in
+[`SubjectArt`](../apps/expo/src/components/viz/SubjectArt.tsx).
+
+- The writer picks one drawing for what the record mostly changes, or none.
+- The choice is dropped unless the record's own words mention that subject.
+- A drawing never suggests guilt, a side or an outcome. A criminal case never
+  gets the prison drawing.
+- When a brief has no choice, the app matches the bill's title and description.
+  Court cases are never matched this way; they show their two parties.
+- Two equally likely subjects mean no drawing.
+
+To add a drawing, add its key, "use when" line and words to the library, then
+its art and three backdrops to `SubjectArt`. The type checker requires both.
+
+## What the app shows
+
+- A card leads with the plain summary
+  ([card-words](../apps/expo/src/utils/card-words.ts)). A summary that says
+  "would" about a law that has passed is not used, and the official title leads
+  instead.
+- The record's page always names the official title. Browse rows, saved rows
+  and Home's “Also today” rows show it only when two rows in the list share the
+  same summary, with the bill number in front.
+- Progress is said one way everywhere: "2 of 4 steps done", "It is law",
+  "Vetoed (rejected)".
+
+## Law status
+
+- A record's current status decides whether it is law, on lists and on its page.
+  A brief written while the bill was a proposal then reads as law, and the page
+  says the text was written before it passed
+  ([`briefWithRecordStatus`](../packages/validators/src/bill-brief.ts)). The
+  words are not changed.
+- A bill laid before a governor is not law until it is signed
+  ([`deriveBillLifecycle`](../packages/validators/src/bill-status.ts)).
+
+## Reaching readers
+
+Rules change only new or refreshed writing. Stored summaries keep their words
+until a paid refresh against the selected database. Cards receive a brief's
+drawing from the API, so that needs the API deployed.

@@ -8,7 +8,7 @@ import type { Theme } from "~/styles";
 import type { DecisionLifecycle } from "~/utils/local-government";
 import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { colors, fontBody, useTheme } from "~/styles";
+import { colors, sf, useTheme } from "~/styles";
 import {
   lifecycleAccessibilityLabel,
   lifecycleLabel,
@@ -69,7 +69,7 @@ const s = StyleSheet.create({
   sm: { paddingHorizontal: 8, paddingVertical: 3 },
   md: { paddingHorizontal: 10, paddingVertical: 5 },
   label: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 10.5,
     letterSpacing: 0.2,
   },

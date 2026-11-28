@@ -1,15 +1,14 @@
 import { StyleSheet, TouchableOpacity } from "react-native";
-import { FontAwesome } from "@expo/vector-icons";
 
 import { Text, View } from "~/components/Themed";
+import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import {
   DigestHair,
   DigestPalette,
   DigestRadii,
   DigestSpace,
-  fontBody,
-  fontDisplay,
+  sf,
 } from "~/styles";
 
 interface ElectionBannerProps {
@@ -44,7 +43,7 @@ export function ElectionBanner({
           accessibilityRole="button"
         >
           <Text style={styles.ctaText}>{t("elections.banner.cta")}</Text>
-          <FontAwesome name="arrow-right" size={12} color={DigestPalette.ink} />
+          <Icon name="arrowRight" size={14} color={DigestPalette.ink} />
         </TouchableOpacity>
       </View>
     </View>
@@ -78,18 +77,18 @@ const styles = StyleSheet.create({
     marginRight: 14,
   },
   headline: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 13.5,
     color: DigestPalette.inkOnNight,
     marginBottom: 4,
   },
   days: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 15,
     color: DigestPalette.spark,
   },
   subtext: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     color: DigestPalette.quiet,
   },
@@ -103,7 +102,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   ctaText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12,
     color: DigestPalette.ink,
   },

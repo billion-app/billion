@@ -6,13 +6,7 @@ import type { IconName } from "~/components/ui/Icon";
 import { Icon } from "~/components/ui/Icon";
 import { Segmented } from "~/components/ui/Segmented";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  fontBody,
-  fontEditorial,
-  hair,
-  DigestPalette as P,
-  planes,
-} from "~/styles";
+import { hair, DigestPalette as P, planes, sf } from "~/styles";
 import { BallotText as Text } from "./BallotText";
 
 /** Preserve supplied prose verbatim; long text can be opened in place. */
@@ -228,14 +222,16 @@ export function BallotBiography({ text }: { text: string }) {
 
 const s = StyleSheet.create({
   card: {
-    backgroundColor: planes.slate,
-    borderColor: hair[1],
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 16,
+    paddingVertical: 16,
     gap: 13,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
-  source: { backgroundColor: planes.ink, borderColor: hair[2], padding: 18 },
+  source: {
+    paddingVertical: 18,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
+  },
   accent: { borderLeftWidth: 3, borderLeftColor: P.primary },
   header: { flexDirection: "row", alignItems: "center", gap: 9 },
   icon: {
@@ -249,13 +245,13 @@ const s = StyleSheet.create({
   accentIcon: { backgroundColor: `${P.primary}28` },
   heading: {
     flex: 1,
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 17,
     lineHeight: 22,
     color: P.inkOnNight,
   },
   body: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 23,
     color: P.inkOnNight,
@@ -276,7 +272,7 @@ const s = StyleSheet.create({
   },
   actionText: {
     flexShrink: 1,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
     color: P.primary,
   },
@@ -287,17 +283,14 @@ const s = StyleSheet.create({
     gap: 8,
   },
   kicker: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 10,
     letterSpacing: 1,
     color: P.inkOnNight,
   },
   provenance: {
-    backgroundColor: planes.surface,
-    borderWidth: 1,
-    borderColor: hair[2],
-    borderRadius: 12,
-    paddingHorizontal: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   provenanceRow: {
     minHeight: 44,
@@ -308,13 +301,13 @@ const s = StyleSheet.create({
   },
   provenanceText: {
     flex: 1,
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12.5,
     lineHeight: 17,
     color: P.inkOnNight,
   },
   provenanceDetail: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     lineHeight: 18,
     color: P.inkOnNight,
@@ -327,7 +320,7 @@ const s = StyleSheet.create({
     gap: 9,
   },
   contextHint: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     color: P.inkOnNight,
     opacity: 0.7,

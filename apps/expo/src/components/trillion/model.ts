@@ -4,6 +4,8 @@ import type {
   TrillionNode,
 } from "@acme/validators";
 
+import { accent } from "~/design/accent";
+
 /**
  * Reading model for the Trillion screen: tabs, ordering and labels derived from
  * a published graph. Kept free of React so the list, the map and tests agree.
@@ -118,12 +120,12 @@ export const DISPUTE_LABEL = {
 } as const;
 /** Billion's nonpartisan outcome hues; always paired with a written label. */
 export const TONE_COLOR: Record<Tone, string> = {
-  for: "#55D6BE",
+  for: "#8FD65A",
   against: "#FF9575",
-  mixed: "#B8A1FF",
+  mixed: "#F49AC1",
   question: "#F4C95D",
-  applies: "#A5B9FF",
-  neutral: "#4A5068",
+  applies: accent.main,
+  neutral: "#48484A",
 };
 
 export const tone = (e: TrillionEdge): Tone =>
