@@ -5,13 +5,13 @@
  * joins the row only when another row says the same words.
  */
 import { useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { Image } from "expo-image";
 
 import type { ContentTypeKey } from "~/styles";
 import { progressWords } from "~/components/digest/BillProgressRail";
 import { CasePlate } from "~/components/viz/CaseFaceOff";
-import { PaperPrint, RoadToLaw } from "~/components/viz/RowParts";
+import { PaperPrint, RoadToLaw, StoryRow } from "~/components/viz/RowParts";
 import { SubjectArt } from "~/components/viz/SubjectArt";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useRelativeActivity } from "~/hooks/useRelativeActivity";
@@ -23,7 +23,6 @@ import { governmentContentLabel } from "~/utils/government-content";
 import { JURISDICTIONS, jurisdictionText } from "~/utils/jurisdiction";
 import { lawJourney } from "~/utils/law-journey";
 import { subjectFor } from "~/utils/subject-art";
-import { Icon } from "./Icon";
 
 export interface ContentCardItem {
   id: string;
@@ -108,11 +107,9 @@ export function ContentCard({
     : [typeNamed ? undefined : typeLabel, item.tag].filter(Boolean).join(" · ");
   const showImage = !!imageSource && !imageFailed;
   return (
-    <TouchableOpacity
-      style={s.card}
+    <StoryRow
+      testID="content-card"
       onPress={onPress}
-      activeOpacity={0.85}
-      accessibilityRole="button"
       accessibilityLabel={[
         item.tag ? `${typeLabel} ${item.tag}` : typeLabel,
         words.headline,
@@ -122,119 +119,80 @@ export function ContentCard({
       ]
         .filter(Boolean)
         .join(". ")}
-      testID="content-card"
-    >
-      {showImage || subject ? (
-        <PaperPrint
-          seed={item.id}
-          testID={showImage ? "content-card-thumbnail" : undefined}
-        >
-          {showImage ? (
-            <Image
-              source={imageSource}
-              style={StyleSheet.absoluteFill}
-              contentFit="cover"
-              transition={200}
-              onError={() => setImageFailed(true)}
-            />
-          ) : subject ? (
-            <SubjectArt subject={subject} seed={item.id} style={s.drawing} />
-          ) : null}
-        </PaperPrint>
-      ) : item.type === "court" ? (
-        <CasePlate title={item.title} style={s.parties} />
-      ) : null}
-      <View style={s.copy}>
-        <View style={s.words}>
-          {kicker ? (
-            <Text style={s.kicker} testID="content-card-badge">
-              {kicker}
-            </Text>
-          ) : null}
-          <Text style={s.title} numberOfLines={5} testID="content-card-title">
-            {words.headline}
-          </Text>
-          {twin && words.official ? (
-            // Two versions of one bill can share a name too; the number differs.
-            <Text
-              style={s.official}
-              numberOfLines={2}
-              testID="content-card-description"
-            >
-              {[item.tag, words.official].filter(Boolean).join(" · ")}
-            </Text>
-          ) : null}
-        </View>
-        <View style={s.foot}>
-          <View style={s.standing}>
-            {item.progress ? (
-              <RoadToLaw
-                status={item.progress.status}
-                jurisdiction={item.progress.jurisdiction}
-                seed={item.id}
-                when={relativeActivity ?? undefined}
+      picture={
+        showImage || subject ? (
+          <PaperPrint
+            seed={item.id}
+            testID={showImage ? "content-card-thumbnail" : undefined}
+          >
+            {showImage ? (
+              <Image
+                source={imageSource}
+                style={StyleSheet.absoluteFill}
+                contentFit="cover"
+                transition={200}
+                onError={() => setImageFailed(true)}
               />
-            ) : status ? (
-              <Text style={s.status} maxFontSizeMultiplier={1.4}>
-                {status}
-              </Text>
+            ) : subject ? (
+              <SubjectArt subject={subject} seed={item.id} style={s.drawing} />
             ) : null}
-          </View>
-          {onSave ? (
-            <TouchableOpacity
-              onPress={(event) => {
-                event.stopPropagation();
-                onSave();
-              }}
-              hitSlop={12}
-              style={s.bookmark}
-              accessibilityRole="button"
-              accessibilityLabel={followAccessibilityLabel(
+          </PaperPrint>
+        ) : item.type === "court" ? (
+          <CasePlate title={item.title} style={s.parties} />
+        ) : null
+      }
+      kicker={kicker}
+      title={words.headline}
+      below={
+        twin && words.official ? (
+          // Two versions of one bill can share a name too; the number differs.
+          <Text
+            style={s.official}
+            numberOfLines={2}
+            testID="content-card-description"
+          >
+            {[item.tag, words.official].filter(Boolean).join(" · ")}
+          </Text>
+        ) : null
+      }
+      standing={
+        item.progress ? (
+          <RoadToLaw
+            status={item.progress.status}
+            jurisdiction={item.progress.jurisdiction}
+            seed={item.id}
+            when={relativeActivity ?? undefined}
+          />
+        ) : status ? (
+          <Text style={s.status} maxFontSizeMultiplier={1.4}>
+            {status}
+          </Text>
+        ) : null
+      }
+      save={
+        onSave
+          ? {
+              saved: !!saved,
+              onToggle: onSave,
+              label: followAccessibilityLabel(
                 item.type,
                 !!saved,
                 item.title,
                 language,
-              )}
-              accessibilityState={{ selected: !!saved }}
-            >
-              <Icon
-                name={saved ? "bookmarkFill" : "bookmark"}
-                size={20}
-                color={saved ? DigestPalette.inkOnNight : DigestPalette.quiet}
-              />
-            </TouchableOpacity>
-          ) : null}
-        </View>
-      </View>
-    </TouchableOpacity>
+              ),
+            }
+          : undefined
+      }
+    />
   );
 }
 
 const s = StyleSheet.create({
-  card: {
-    flexDirection: "row",
-    gap: 18,
-    paddingVertical: 20,
-  },
   drawing: { flex: 1 },
   parties: {
     alignSelf: "flex-start",
     width: 90,
     height: 100,
-  },
-  copy: { flex: 1, minWidth: 0, justifyContent: "space-between", gap: 10 },
-  words: { gap: 4 },
-  kicker: {
-    ...sf.bold,
-    fontSize: 13,
-    color: DigestPalette.spark,
-  },
-  title: {
-    ...sf.bold,
-    fontSize: 18,
-    color: DigestPalette.inkOnNight,
-    lineHeight: 23,
-    letterSpacing: -0.35,
   },
   official: {
     ...sf.regular,
@@ -242,13 +200,10 @@ const s = StyleSheet.create({
     lineHeight: 19,
     color: DigestPalette.quiet,
   },
-  foot: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
-  standing: { flex: 1, minWidth: 0 },
   status: {
     ...sf.medium,
     fontSize: 13,
     lineHeight: 18,
     color: DigestPalette.quiet,
   },
-  bookmark: { padding: 2 },
 });
