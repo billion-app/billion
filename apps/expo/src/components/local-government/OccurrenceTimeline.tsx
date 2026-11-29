@@ -7,7 +7,7 @@ import { StyleSheet, Text, View } from "react-native";
 import type { DecisionDetail } from "~/utils/local-government";
 import { ExternalLink } from "~/components/ExternalLink";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { fontBody, useTheme } from "~/styles";
+import { sf, useTheme } from "~/styles";
 import {
   formatMeetingDateTime,
   groupVotesByOccurrence,
@@ -181,16 +181,16 @@ const s = StyleSheet.create({
   stem: { flex: 1, width: StyleSheet.hairlineWidth, marginVertical: 4 },
   body: { flex: 1, paddingLeft: 10, paddingBottom: 22 },
   date: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
   },
   bodyName: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 13,
     marginTop: 2,
   },
   meta: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     marginTop: 2,
   },
@@ -201,18 +201,18 @@ const s = StyleSheet.create({
     gap: 4,
   },
   actionLabel: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 10,
     textTransform: "uppercase",
     letterSpacing: 0.6,
   },
   actionText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 13,
     lineHeight: 18,
   },
   tally: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12.5,
     marginTop: 2,
   },
@@ -223,16 +223,16 @@ const s = StyleSheet.create({
     gap: 12,
   },
   voteName: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     flexShrink: 1,
   },
   voteValue: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12.5,
   },
   noVotes: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     lineHeight: 17,
     marginTop: 8,
@@ -243,7 +243,7 @@ const s = StyleSheet.create({
     marginTop: 8,
   },
   link: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12.5,
   },
 });

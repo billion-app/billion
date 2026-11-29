@@ -5,13 +5,7 @@ import { PinMark } from "~/components/digest/CraftMarks";
 import { Text, View } from "~/components/Themed";
 import { Icon } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  DigestHair,
-  DigestPalette,
-  DigestSpace,
-  fontBody,
-  fontDisplay,
-} from "~/styles";
+import { DigestHair, DigestPalette, DigestSpace, sf } from "~/styles";
 
 interface MyBallotSectionProps {
   address: string | null;
@@ -85,7 +79,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   kicker: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 11,
     letterSpacing: 1.8,
     color: DigestPalette.spark,
@@ -93,7 +87,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   sectionTitle: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 28,
     letterSpacing: -0.6,
     color: DigestPalette.inkOnNight,
@@ -106,13 +100,13 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   editText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     color: DigestPalette.spark,
   },
   address: {
     flex: 1,
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 15,
     color: DigestPalette.inkOnNight,
     lineHeight: 20,
@@ -127,7 +121,7 @@ const styles = StyleSheet.create({
   },
   ballotLinkText: {
     flex: 1,
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 18,
     letterSpacing: -0.3,
     color: DigestPalette.inkOnNight,

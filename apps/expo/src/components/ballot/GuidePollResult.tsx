@@ -12,7 +12,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import type { RouterOutputs } from "~/utils/api";
 import { Text } from "~/components/Themed";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { colors, fontBody, DigestPalette as P } from "~/styles";
+import { colors, DigestPalette as P, sf } from "~/styles";
 
 type Snapshot = RouterOutputs["civic"]["getCaliforniaGuideStandings"];
 export type GuidePoll = Extract<Snapshot["governor"], { kind: "poll" }>["poll"];
@@ -260,25 +260,25 @@ const s = StyleSheet.create({
   compactMeta: { color: P.inkOnNight },
   ratioTrack: { height: 8, borderRadius: 4, overflow: "hidden" },
   title: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 21,
     lineHeight: 28,
     color: P.inkOnNight,
   },
   label: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12,
     lineHeight: 18,
     color: P.quiet,
   },
   text: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14,
     lineHeight: 21,
     color: P.inkOnNight,
   },
   note: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     lineHeight: 18,
     color: P.quiet,
@@ -298,7 +298,7 @@ const s = StyleSheet.create({
   fill: { height: 5, backgroundColor: P.linkOnNight },
   action: { minHeight: 44, justifyContent: "center" },
   link: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
     lineHeight: 20,
     color: P.linkOnNight,

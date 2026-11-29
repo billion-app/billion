@@ -1,27 +1,23 @@
 /**
  * Shared screen layout: kicker, card, search field, tab scaffold.
  */
-import type { ReactNode, Ref } from "react";
+import type { ReactNode, RefObject } from "react";
 import type {
   StyleProp,
   TextInputProps,
   TextStyle,
   ViewStyle,
 } from "react-native";
+import { useRef } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useScrollToTop } from "expo-router";
 
-import { SearchMark } from "~/components/digest/CraftMarks";
 import { LanguageButton } from "~/components/LanguageButton";
-import {
-  DigestHair,
-  DigestPalette,
-  DigestRadii,
-  DigestSpace,
-  DigestType,
-  fontBody,
-  fontDisplay,
-} from "~/styles";
+import { useTabBarScroll } from "~/hooks/useTabBarMinimize";
+import { DigestPalette, DigestSpace, sf } from "~/styles";
+import { Icon } from "./Icon";
+import { Masthead } from "./Masthead";
 
 export function Kicker({
   children,
@@ -57,11 +53,12 @@ export function SearchInput({
   return (
     <View style={[l.searchWrap, style]}>
       <View style={l.searchIcon} aria-hidden>
-        <SearchMark size={20} color={DigestPalette.quiet} />
+        <Icon name="search" size={22} color={DigestPalette.quiet} />
       </View>
       <TextInput
+        selectionColor={DigestPalette.spark}
         style={l.search}
-        placeholderTextColor={DigestHair.inkMuted}
+        placeholderTextColor={DigestPalette.quiet}
         {...props}
       />
     </View>
@@ -70,6 +67,8 @@ export function SearchInput({
 
 export function TabScreen({
   title,
+  subtitle,
+  profile,
   headerExtra,
   action,
   children,
@@ -77,38 +76,44 @@ export function TabScreen({
   scrollRef,
 }: {
   title?: string;
+  subtitle?: string;
+  /** The account control, on tabs that offer it. */
+  profile?: ReactNode;
   headerExtra?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
   /** Optional navigation anchor for inline disclosures. */
-  scrollRef?: Ref<ScrollView>;
+  scrollRef?: RefObject<ScrollView | null>;
 }) {
   const insets = useSafeAreaInsets();
+  const tabBarScroll = useTabBarScroll();
+  const own = useRef<ScrollView>(null);
+  useScrollToTop(scrollRef ?? own);
   // Tab bar chrome (~72) + home indicator + breath — last rows must clear fold.
   const tabClearance = 88 + Math.max(insets.bottom, 12) + 48;
   return (
     <View style={[l.screen, { backgroundColor: DigestPalette.canvas }]}>
-      {/* Title pinned outside ScrollView so pull-to-refresh / banners cannot eat it. */}
-      {(title ?? headerExtra ?? action) && (
-        <View style={[l.headerPad, { paddingTop: insets.top + 6 }]}>
-          {(title ?? action) ? (
-            <View style={l.titleRow}>
-              {title ? (
-                <Text style={[l.display, l.titleFill]}>{title}</Text>
-              ) : (
-                <View style={l.titleFill} />
-              )}
-              <LanguageButton compact />
+      {/* Pinned outside the ScrollView so nothing can scroll over it. */}
+      {title || action ? (
+        <Masthead
+          title={title ?? ""}
+          subtitle={subtitle}
+          actions={
+            <>
               {action}
-            </View>
-          ) : null}
-          {headerExtra}
-        </View>
-      )}
+              <LanguageButton compact />
+              {profile}
+            </>
+          }
+        />
+      ) : null}
+      {headerExtra ? <View style={l.headerPad}>{headerExtra}</View> : null}
       <ScrollView
-        ref={scrollRef}
+        ref={scrollRef ?? own}
         style={l.scroll}
+        onScroll={tabBarScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={[
           {
             paddingTop: title || headerExtra ? 8 : insets.top + 4,
@@ -132,44 +137,38 @@ export const l = StyleSheet.create({
   screen: { flex: 1, backgroundColor: DigestPalette.canvas },
   scroll: { flex: 1 },
   headerPad: { paddingHorizontal: DigestSpace.screenPadX },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  /** Display serif loads async — let the title take remaining width so a
-      fallback-font measurement cannot clip the last glyph. */
-  titleFill: { flex: 1 },
-  display: {
-    fontFamily: fontDisplay.bold,
-    fontSize: 34,
-    color: DigestPalette.inkOnNight,
-    lineHeight: 38,
-    letterSpacing: -0.6,
-  },
   kicker: {
-    ...DigestType.sectionEyebrow,
-    marginBottom: 12,
+    ...sf.heavy,
+    fontSize: 21,
+    lineHeight: 26,
+    letterSpacing: -0.4,
+    color: DigestPalette.inkOnNight,
+    marginBottom: 8,
   },
   card: {
-    backgroundColor: DigestPalette.stone,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: DigestHair.cardBorder,
-    borderRadius: DigestRadii.card,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
-  cardPad: { padding: 16 },
-  cardFlush: { overflow: "hidden" },
+  cardPad: {
+    paddingVertical: 20,
+  },
+  cardFlush: {
+    overflow: "hidden",
+  },
   searchWrap: { position: "relative" },
-  searchIcon: { position: "absolute", left: 18, top: 18, zIndex: 1 },
+  searchIcon: {
+    position: "absolute",
+    left: 0,
+    top: 14,
+    zIndex: 1,
+  },
   search: {
-    height: 56,
-    backgroundColor: DigestPalette.paper,
-    borderWidth: 0,
-    borderRadius: 28,
-    paddingLeft: 48,
-    paddingRight: 18,
-    color: DigestPalette.ink,
-    fontFamily: fontBody.medium,
+    height: 48,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255,255,255,0.28)",
+    paddingLeft: 32,
+    color: DigestPalette.inkOnNight,
+    ...sf.medium,
     fontSize: 17,
   },
 });

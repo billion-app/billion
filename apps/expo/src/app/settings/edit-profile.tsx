@@ -5,12 +5,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Text } from "~/components/Themed";
 import { Avatar, GhostButton, Icon, ScreenShell } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  DigestHair,
-  DigestRadii,
-  fontBody,
-  DigestPalette as P,
-} from "~/styles";
+import { DigestHair, DigestRadii, DigestPalette as P, sf } from "~/styles";
 import { queryClient, trpc } from "~/utils/api";
 
 function getInitials(name: string): string {
@@ -90,6 +85,7 @@ export default function EditProfileScreen() {
         <View key={f.id} style={{ marginBottom: 22 }}>
           <Text style={s.label}>{f.label}</Text>
           <TextInput
+            selectionColor={P.spark}
             accessibilityLabel={f.label}
             style={[s.input, !f.set && { opacity: 0.5 }]}
             value={f.value}
@@ -111,7 +107,7 @@ export default function EditProfileScreen() {
 }
 
 const s = StyleSheet.create({
-  save: { fontFamily: fontBody.bold, fontSize: 15, color: P.spark },
+  save: { ...sf.bold, fontSize: 15, color: P.spark },
   avatarWrap: { alignItems: "center", marginBottom: 36, marginTop: 8 },
   editBadge: {
     position: "absolute",
@@ -127,7 +123,7 @@ const s = StyleSheet.create({
     borderColor: P.canvas,
   },
   label: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 11,
     letterSpacing: 1.4,
     textTransform: "uppercase",
@@ -143,7 +139,7 @@ const s = StyleSheet.create({
     borderRadius: DigestRadii.menu,
     paddingHorizontal: 16,
     color: P.inkOnNight,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 16,
   },
 });

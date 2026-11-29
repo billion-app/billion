@@ -1,26 +1,73 @@
 import type { Tabs } from "expo-router";
-import type { ComponentProps } from "react";
+import type { ComponentProps, PropsWithChildren } from "react";
+import type { SharedValue } from "react-native-reanimated";
 import { useEffect, useState } from "react";
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  AccessibilityInfo,
+  Animated,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import Reanimated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 
 import type { IconName } from "./Icon";
 import {
+  expandTabBar,
+  setTabBarMinimized,
+  useTabBarMinimized,
+} from "~/hooks/useTabBarMinimize";
+import {
+  DigestRadii,
   DigestSpace,
   DigestTabBar,
   DigestType,
-  DigestPalette as P,
+  sf,
 } from "~/styles";
+import { Glass } from "./Glass";
 import { Icon } from "./Icon";
 import { getTabBarItemDisplay, isTabRouteHidden } from "./tab-bar-visibility";
 
 const TAB_ICONS: Record<string, IconName> = {
-  index: "layers",
+  index: "feed",
   feed: "search",
   elections: "vote",
   feedback: "message",
   settings: "settings",
 };
+
+const SIDE = 20;
+const FULL = DigestSpace.tabBarInnerHeight;
+/** The small bar: a circle holding the current tab, big enough to tap. */
+const SMALL = 52;
+const PAD = 5;
+const GAP = 4;
+const LABEL = 17;
+const SPRING = { damping: 19, stiffness: 190, mass: 0.8 };
+
+/** VoiceOver and TalkBack keep every tab in reach, so the bar stays whole. */
+function useScreenReader() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    void AccessibilityInfo.isScreenReaderEnabled().then(setOn);
+    const watch = AccessibilityInfo.addEventListener(
+      "screenReaderChanged",
+      setOn,
+    );
+    return () => watch.remove();
+  }, []);
+  return on;
+}
 
 type TabBarProps = Parameters<
   NonNullable<ComponentProps<typeof Tabs>["tabBar"]>
@@ -31,24 +78,28 @@ function TabButton({
   focused,
   color,
   iconName,
+  progress,
   onPress,
 }: {
   label: string;
   focused: boolean;
   color: string;
   iconName: IconName;
+  /** 0 for the whole bar, 1 for the small one. */
+  progress: SharedValue<number>;
   onPress: () => void;
 }) {
+  const words = useAnimatedStyle(() => ({
+    height: interpolate(
+      progress.value,
+      [0, 1],
+      [LABEL, 0],
+      Extrapolation.CLAMP,
+    ),
+    opacity: interpolate(progress.value, [0, 0.5], [1, 0], Extrapolation.CLAMP),
+  }));
   const [scale] = useState(() => new Animated.Value(1));
-  const [mark] = useState(() => new Animated.Value(focused ? 1 : 0));
-
   useEffect(() => {
-    Animated.spring(mark, {
-      toValue: focused ? 1 : 0,
-      useNativeDriver: true,
-      friction: 7,
-      tension: 140,
-    }).start();
     if (focused) {
       Animated.sequence([
         Animated.timing(scale, {
@@ -64,7 +115,7 @@ function TabButton({
         }),
       ]).start();
     }
-  }, [focused, mark, scale]);
+  }, [focused, scale]);
 
   const pressIn = () => {
     Animated.spring(scale, {
@@ -95,127 +146,212 @@ function TabButton({
       accessibilityLabel={label}
     >
       <Animated.View style={[s.iconCol, { transform: [{ scale }] }]}>
-        <Icon name={iconName} size={DigestTabBar.iconSize} color={color} />
-        <Animated.View
-          style={[
-            s.activeMark,
-            {
-              backgroundColor: P.spark,
-              opacity: mark,
-              transform: [{ scaleX: mark }],
-            },
-          ]}
-        />
+        <Icon name={iconName} size={DigestTabBar.iconSize + 2} color={color} />
       </Animated.View>
-      <Text
-        style={[s.label, { color }, focused ? s.labelOn : null]}
-        numberOfLines={1}
-      >
-        {label}
-      </Text>
+      {/* Tab labels keep their size, as in system tab bars. */}
+      <Reanimated.View style={[s.words, words]}>
+        <Text
+          maxFontSizeMultiplier={1.15}
+          style={[s.label, { color }, focused ? s.labelOn : null]}
+          numberOfLines={1}
+        >
+          {label}
+        </Text>
+      </Reanimated.View>
     </Pressable>
+  );
+}
+
+/** Places one tab in the whole bar, or in the circle the bar shrinks to. */
+function Slot({
+  index,
+  width,
+  focused,
+  hidden,
+  progress,
+  children,
+}: PropsWithChildren<{
+  index: number;
+  /** The tab's width in the whole bar. */
+  width: number;
+  focused: boolean;
+  hidden: boolean;
+  progress: SharedValue<number>;
+}>) {
+  const style = useAnimatedStyle(() => {
+    const p = progress.value;
+    const left = PAD + index * (width + GAP);
+    return {
+      left: focused ? interpolate(p, [0, 1], [left, 0]) : left,
+      width: focused ? interpolate(p, [0, 1], [width, SMALL]) : width,
+      top: focused ? interpolate(p, [0, 1], [PAD, 0]) : PAD,
+      height: focused
+        ? interpolate(p, [0, 1], [FULL - PAD * 2, SMALL])
+        : FULL - PAD * 2,
+      opacity: focused
+        ? 1
+        : interpolate(p, [0, 0.45], [1, 0], Extrapolation.CLAMP),
+    };
+  });
+  const pill = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.value, [0, 0.6], [1, 0], Extrapolation.CLAMP),
+  }));
+  return (
+    <Reanimated.View
+      style={[s.slot, style]}
+      pointerEvents={hidden ? "none" : "auto"}
+      accessibilityElementsHidden={hidden}
+      importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
+    >
+      {focused ? <Reanimated.View style={[s.pill, pill]} /> : null}
+      {children}
+    </Reanimated.View>
   );
 }
 
 export function TabBar({ state, descriptors, navigation }: TabBarProps) {
   const insets = useSafeAreaInsets();
+  const { width: screen } = useWindowDimensions();
+  const routes = state.routes.filter((route) => {
+    const options = descriptors[route.key]?.options;
+    if (!options) return false;
+    const itemStyle = StyleSheet.flatten(options.tabBarItemStyle);
+    return !isTabRouteHidden({
+      routeName: route.name,
+      isDev: __DEV__,
+      href: (options as { href?: unknown }).href,
+      itemDisplay: getTabBarItemDisplay(itemStyle),
+    });
+  });
+  const current = state.routes[state.index]?.key;
+  const scrolledDown = useTabBarMinimized();
+  const screenReader = useScreenReader();
+  // With no current tab to keep, there is nothing to shrink to.
+  const small =
+    scrolledDown &&
+    !screenReader &&
+    routes.some((route) => route.key === current);
+
+  // A new tab starts with the whole bar.
+  useEffect(() => setTabBarMinimized(false), [state.index]);
+
+  const progress = useSharedValue(0);
+  useEffect(() => {
+    progress.value = withSpring(small ? 1 : 0, SPRING);
+  }, [progress, small]);
+
+  const full = screen - SIDE * 2;
+  const tabWidth =
+    (full - PAD * 2 - GAP * (routes.length - 1)) / Math.max(routes.length, 1);
+  const shape = useAnimatedStyle(() => ({
+    width: interpolate(progress.value, [0, 1], [full, SMALL]),
+    height: interpolate(progress.value, [0, 1], [FULL, SMALL]),
+  }));
+
   return (
     <View
-      style={[
-        s.bar,
-        {
-          paddingBottom: Math.max(insets.bottom, 8),
-          backgroundColor: DigestTabBar.background,
-        },
-      ]}
+      pointerEvents="box-none"
+      style={[s.bar, { paddingBottom: Math.max(insets.bottom - 8, 12) }]}
     >
-      <View style={s.rule} />
-      <View style={s.inner}>
-        {state.routes.map((route, index) => {
-          const descriptor = descriptors[route.key];
-          if (!descriptor) return null;
-          const { options } = descriptor;
-          const itemStyle = StyleSheet.flatten(options.tabBarItemStyle);
-          if (
-            isTabRouteHidden({
-              routeName: route.name,
-              isDev: __DEV__,
-              href: (options as { href?: unknown }).href,
-              itemDisplay: getTabBarItemDisplay(itemStyle),
-            })
-          ) {
-            return null;
-          }
-          const label =
-            typeof options.tabBarLabel === "string"
-              ? options.tabBarLabel
-              : (options.title ?? route.name);
-          const focused = state.index === index;
-          const onPress = () => {
-            const event = navigation.emit({
-              type: "tabPress",
-              target: route.key,
-              canPreventDefault: true,
-            });
-            if (!focused && !event.defaultPrevented) {
-              navigation.navigate(route.name);
-            }
-          };
-          const color = focused ? DigestTabBar.active : DigestTabBar.inactive;
-          const iconName = TAB_ICONS[route.name] ?? "layers";
-          return (
-            <TabButton
-              key={route.key}
-              label={label}
-              focused={focused}
-              color={color}
-              iconName={iconName}
-              onPress={onPress}
-            />
-          );
-        })}
-      </View>
+      {/* The page fades under the bar, so it never competes with the words. */}
+      <LinearGradient
+        colors={["transparent", "rgba(0,0,0,0.78)", "rgba(0,0,0,0.92)"]}
+        style={s.edge}
+        pointerEvents="none"
+      />
+      <Reanimated.View style={shape}>
+        <Glass style={s.inner}>
+          {routes.map((route, index) => {
+            const descriptor = descriptors[route.key];
+            if (!descriptor) return null;
+            const { options } = descriptor;
+            const label =
+              typeof options.tabBarLabel === "string"
+                ? options.tabBarLabel
+                : (options.title ?? route.name);
+            const focused = route.key === current;
+            const onPress = () => {
+              // Touching the small bar brings the whole one back.
+              if (small) {
+                expandTabBar();
+                return;
+              }
+              const event = navigation.emit({
+                type: "tabPress",
+                target: route.key,
+                canPreventDefault: true,
+              });
+              if (!focused && !event.defaultPrevented) {
+                navigation.navigate(route.name);
+              }
+            };
+            const color = focused ? DigestTabBar.active : DigestTabBar.inactive;
+            const iconName = TAB_ICONS[route.name] ?? "layers";
+            return (
+              <Slot
+                key={route.key}
+                index={index}
+                width={tabWidth}
+                focused={focused}
+                hidden={small && !focused}
+                progress={progress}
+              >
+                <TabButton
+                  label={label}
+                  focused={focused}
+                  color={color}
+                  iconName={iconName}
+                  progress={progress}
+                  onPress={onPress}
+                />
+              </Slot>
+            );
+          })}
+        </Glass>
+      </Reanimated.View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
+  // Floats over the scene so content scrolls under the glass. Screens clear it
+  // with TAB_BAR_CLEARANCE.
   bar: {
-    borderTopWidth: 0,
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: SIDE,
+    // The small bar rests at the leading edge.
+    alignItems: "flex-start",
   },
-  rule: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: DigestTabBar.borderTop,
-  },
-  inner: {
-    flexDirection: "row",
-    paddingTop: DigestSpace.tabBarPadTop,
-    paddingHorizontal: DigestSpace.tabBarPadX,
-    height: DigestSpace.tabBarInnerHeight,
+  inner: { flex: 1, borderRadius: FULL / 2, overflow: "hidden" },
+  edge: { position: "absolute", left: 0, right: 0, bottom: 0, top: -28 },
+  slot: { position: "absolute" },
+  pill: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: DigestRadii.tabActivePill,
+    backgroundColor: DigestTabBar.activePillBg,
   },
   tab: {
     flex: 1,
     alignItems: "center",
-    justifyContent: "flex-start",
-    gap: 4,
-    paddingTop: 2,
+    justifyContent: "center",
   },
+  words: { alignSelf: "stretch", alignItems: "center", overflow: "hidden" },
   iconCol: {
     height: 28,
     alignItems: "center",
     justifyContent: "center",
   },
-  activeMark: {
-    marginTop: 4,
-    height: 2,
-    width: 16,
-    borderRadius: 1,
-  },
   label: {
     ...DigestType.tabLabel,
   },
   labelOn: {
-    fontFamily: DigestType.tabLabel.fontFamily,
-    letterSpacing: 0.35,
+    ...sf.bold,
   },
 });

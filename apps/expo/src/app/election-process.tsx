@@ -13,18 +13,9 @@ import type { ProcessExample } from "~/components/election-process/content";
 import { BallotText as Text } from "~/components/ballot-evidence/BallotText";
 import { processExamples } from "~/components/election-process/content";
 import { Icon, NavHeader } from "~/components/ui";
+import { accentAlpha } from "~/design/accent";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  colors,
-  digest,
-  fontBody,
-  fontDisplay,
-  fontEditorial,
-  hair,
-  DigestPalette as P,
-  planes,
-  sp,
-} from "~/styles";
+import { colors, digest, DigestPalette as P, sf, sp } from "~/styles";
 
 export default function ElectionProcessScreen() {
   const { t: tx } = useAppTranslation();
@@ -69,7 +60,10 @@ export default function ElectionProcessScreen() {
               }}
             >
               <Text
-                style={[s.exampleText, example === id && { color: planes.ink }]}
+                style={[
+                  s.exampleText,
+                  example !== id && { color: digest.quiet },
+                ]}
               >
                 {tx(processExamples[id].label)}
               </Text>
@@ -109,8 +103,8 @@ export default function ElectionProcessScreen() {
                       <View style={s.marker}>
                         <Icon
                           name={last ? "vote" : index === 0 ? "user" : "users"}
-                          size={18}
-                          color={P.inkOnNight}
+                          size={24}
+                          color={digest.spark}
                         />
                       </View>
                       {!last && <View style={s.connector} />}
@@ -295,70 +289,66 @@ function Disclosure({
 const s = StyleSheet.create({
   examples: {
     flexDirection: "row",
-    gap: 4,
-    padding: 4,
-    borderRadius: 14,
-    backgroundColor: planes.slate,
-    borderWidth: 1,
-    borderColor: hair[1],
+    gap: 20,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "rgba(255,255,255,0.16)",
   },
   example: {
-    flex: 1,
-    minHeight: 44,
-    paddingHorizontal: 8,
-    paddingVertical: 10,
+    minHeight: 48,
     justifyContent: "center",
     alignItems: "center",
-    borderRadius: 10,
+    borderBottomWidth: 3,
+    borderBottomColor: "transparent",
   },
-  selectedExample: { backgroundColor: colors.bill },
+  selectedExample: {
+    borderBottomColor: digest.spark,
+  },
   exampleText: {
-    fontFamily: fontBody.semibold,
-    fontSize: 13.5,
+    ...sf.bold,
+    fontSize: 16,
     color: colors.white,
     textAlign: "center",
     flexShrink: 1,
   },
   sourceLink: {
     minHeight: 44,
-    padding: 12,
-    borderRadius: 14,
+    paddingVertical: 12,
     flexDirection: "row",
     alignItems: "center",
     gap: 9,
-    backgroundColor: planes.surface,
-    borderWidth: 1,
-    borderColor: hair[1],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
-  primarySource: { backgroundColor: planes.slate },
+  primarySource: {
+    borderBottomWidth: 2,
+    borderBottomColor: digest.spark,
+  },
   screen: { flex: 1, backgroundColor: P.canvas },
   content: { padding: sp[5], gap: sp[4], paddingBottom: sp[12] },
   intro: { gap: sp[2] },
-  title: { fontFamily: fontDisplay.bold, fontSize: 24, color: P.inkOnNight },
+  title: { ...sf.heavy, fontSize: 24, color: P.inkOnNight },
   heading: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 17,
     color: P.inkOnNight,
   },
   body: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 23,
     color: P.inkOnNight,
   },
   caption: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     lineHeight: 18,
     color: "rgba(255,255,255,0.70)",
   },
   card: {
-    backgroundColor: P.card,
-    borderWidth: 1,
-    borderColor: hair[1],
-    borderRadius: 14,
-    padding: sp[4],
+    paddingVertical: sp[4],
     gap: sp[3],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   details: { gap: sp[1] },
   stageRow: { flexDirection: "row", gap: sp[3] },
@@ -367,7 +357,7 @@ const s = StyleSheet.create({
     marginLeft: sp[3],
     borderWidth: StyleSheet.hairlineWidth,
     borderStyle: "dashed",
-    borderColor: digest.badgeBlue,
+    borderColor: digest.spark,
     borderRadius: 10,
     padding: sp[3],
     marginBottom: sp[3],
@@ -377,7 +367,7 @@ const s = StyleSheet.create({
     top: 0,
     bottom: 0,
     width: 2,
-    backgroundColor: digest.badgeBlue,
+    backgroundColor: digest.spark,
   },
   branch: {
     position: "absolute",
@@ -385,16 +375,12 @@ const s = StyleSheet.create({
     left: 16,
     width: 40,
     height: 1,
-    backgroundColor: digest.badgeBlue,
+    backgroundColor: digest.spark,
   },
   rail: { width: 32, alignItems: "center" },
   marker: {
     width: 32,
     height: 32,
-    borderRadius: 9,
-    backgroundColor: planes.surface,
-    borderWidth: 1,
-    borderColor: digest.badgeBlue,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -403,13 +389,14 @@ const s = StyleSheet.create({
     flex: 1,
     width: 2,
     minHeight: 20,
-    backgroundColor: digest.badgeBlue,
+    borderRadius: 1,
+    backgroundColor: accentAlpha(0.45),
     marginTop: sp[2],
   },
 
   stageCopy: { flex: 1, gap: sp[1], paddingBottom: sp[3] },
   stageLabel: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 10.5,
     color: "rgba(255,255,255,0.70)",
     letterSpacing: 0.8,
@@ -423,5 +410,5 @@ const s = StyleSheet.create({
     gap: sp[3],
     paddingVertical: sp[2],
   },
-  link: { fontFamily: fontBody.semibold, fontSize: 13.5, color: P.inkOnNight },
+  link: { ...sf.semibold, fontSize: 13.5, color: P.inkOnNight },
 });

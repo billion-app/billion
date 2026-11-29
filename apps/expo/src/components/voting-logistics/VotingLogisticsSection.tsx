@@ -12,16 +12,7 @@ import {
 import { BallotText as Text } from "~/components/ballot-evidence/BallotText";
 import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  colors,
-  fontBody,
-  fontEditorial,
-  hair,
-  planes,
-  rd,
-  sp,
-  useTheme,
-} from "~/styles";
+import { colors, hair, planes, rd, sf, sp, useTheme } from "~/styles";
 import {
   describeVotingLocation,
   votingDateLabel,
@@ -509,33 +500,33 @@ const styles = StyleSheet.create({
     borderTopColor: hair[2],
   },
   title: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 11,
     lineHeight: 13,
     letterSpacing: 1,
     textTransform: "uppercase",
   },
-  groupTitle: { fontFamily: fontEditorial.bold, fontSize: 16, lineHeight: 19 },
+  groupTitle: { ...sf.bold, fontSize: 16, lineHeight: 19 },
   sourceHeading: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
     lineHeight: 18,
     opacity: 0.8,
   },
-  name: { fontFamily: fontBody.semibold, fontSize: 15, lineHeight: 20 },
+  name: { ...sf.semibold, fontSize: 15, lineHeight: 20 },
   factRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   factContent: { flex: 1, gap: 3 },
   factLabel: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 10,
     lineHeight: 13,
     letterSpacing: 0.8,
     color: "rgba(255,255,255,0.70)",
   },
-  factText: { fontFamily: fontBody.regular, fontSize: 14, lineHeight: 20 },
-  body: { fontFamily: fontBody.regular, fontSize: 16, lineHeight: 24 },
+  factText: { ...sf.regular, fontSize: 14, lineHeight: 20 },
+  body: { ...sf.regular, fontSize: 16, lineHeight: 24 },
   caption: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 14,
     lineHeight: 20,
     opacity: 0.8,
@@ -555,7 +546,7 @@ const styles = StyleSheet.create({
   },
   groupLabel: { flex: 1, gap: sp[1] },
   summary: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14,
     lineHeight: 20,
     opacity: 0.8,
@@ -587,16 +578,16 @@ const styles = StyleSheet.create({
     gap: sp[3],
     paddingVertical: sp[2],
   },
-  action: { fontFamily: fontBody.medium, fontSize: 15, flex: 1 },
+  action: { ...sf.medium, fontSize: 15, flex: 1 },
   details: {
-    backgroundColor: planes.ink,
     gap: sp[2],
-    padding: sp[4],
+    paddingVertical: sp[4],
     marginBottom: sp[3],
-    borderRadius: rd.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   noteSection: { marginBottom: sp[3] },
-  reading: { fontFamily: fontBody.regular, fontSize: 16, lineHeight: 25 },
+  reading: { ...sf.regular, fontSize: 16, lineHeight: 25 },
   status: { flexDirection: "row", alignItems: "center", gap: sp[3] },
   flex: { flex: 1 },
 });

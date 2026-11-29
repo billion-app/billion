@@ -1,7 +1,7 @@
 import { StyleSheet } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 
 import { Text, View } from "~/components/Themed";
+import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { colors, rd, sp, typography, useTheme } from "~/styles";
 
@@ -47,11 +47,7 @@ export function AIDisclaimerBanner({ style }: AIDisclaimerBannerProps) {
         lightColor="transparent"
         darkColor="transparent"
       >
-        <Ionicons
-          name="information-circle-outline"
-          size={20}
-          color={iconColor}
-        />
+        <Icon name="info" size={20} color={iconColor} />
       </View>
       <View
         style={localStyles.textContainer}

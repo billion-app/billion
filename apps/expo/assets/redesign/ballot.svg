@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<ellipse cx="100" cy="181" rx="76" ry="4" fill="#000" opacity=".2"/>
+<!-- lid top -->
+<path d="m30 96 18-22h104l18 22z" fill="#F7A98D"/>
+<rect x="60" y="80" width="80" height="8" rx="4" fill="#733119"/>
+<!-- paper entering the slot -->
+<path d="M67 14h66v70H67z" fill="#FFFFFF"/><path d="M126 14h7v70h-7z" fill="#E6E6E6"/>
+<rect x="75" y="22" width="34" height="6" rx="2" fill="#B85C3B"/>
+<g fill="none" stroke="#B85C3B" stroke-width="1.800"><ellipse cx="80" cy="41" rx="5" ry="3.600"/><ellipse cx="80" cy="69" rx="5" ry="3.600"/></g>
+<ellipse cx="80" cy="55" rx="5.900" ry="4.500" fill="#733119"/>
+<g fill="#C4C4C4"><path d="M90 39h30v4H90zM90 53h24v4H90zM90 67h28v4H90z"/></g>
+<path d="M62 83h76v2.500a2.500 2.500 0 0 1-2.500 2.500h-71a2.500 2.500 0 0 1-2.500-2.500z" fill="#733119"/>
+<!-- box -->
+<path d="M37 104h126v68a6 6 0 0 1-6 6H43a6 6 0 0 1-6-6z" fill="#E37A54"/>
+<path d="M139 104h24v68a6 6 0 0 1-6 6h-18z" fill="#C26340"/>
+<path d="M30 96h140v10H30z" fill="#F0916E"/><path d="M30 96h140v2.500H30z" fill="#FBC5B2"/>
+<path d="M37 106h126v3H37z" fill="#A85131"/>
+<!-- plate -->
+<rect x="73" y="124" width="54" height="36" rx="5" fill="#FFFFFF"/>
+<path d="m88 142 8.500 8.500L113 133" fill="none" stroke="#B85C3B" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/>
+<g fill="#FBC5B2"><circle cx="46" cy="118" r="2"/><circle cx="154" cy="118" r="2"/><circle cx="46" cy="168" r="2"/><circle cx="154" cy="168" r="2"/></g>
+</svg>

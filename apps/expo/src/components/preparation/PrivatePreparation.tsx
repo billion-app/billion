@@ -20,16 +20,9 @@ import { Icon } from "~/components/ui/Icon";
 import { Card } from "~/components/ui/layout";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { translateAppLabel } from "~/i18n/app-strings";
-import {
-  colors,
-  fontBody,
-  fontEditorial,
-  hair,
-  DigestPalette as P,
-  planes,
-  sp,
-} from "~/styles";
+import { colors, hair, DigestPalette as P, planes, sf, sp } from "~/styles";
 import { trpc } from "~/utils/api";
+import { choiceA11y } from "~/utils/choice-a11y";
 import {
   contestSnapshot,
   createPreparationStore,
@@ -40,11 +33,7 @@ function Text({ style, ...props }: TextProps) {
   return (
     <BaseText
       {...props}
-      style={[
-        s.body,
-        { color: P.inkOnNight, fontFamily: fontBody.regular },
-        style,
-      ]}
+      style={[s.body, { color: P.inkOnNight, ...sf.regular }, style]}
     />
   );
 }
@@ -217,7 +206,7 @@ export function PrivatePreparation({
           s.action,
           {
             color: P.inkOnNight,
-            fontFamily: fontBody.semibold,
+            ...sf.semibold,
           },
         ]}
       >
@@ -403,13 +392,12 @@ export function PrivatePreparation({
                   (progress) => (
                     <Pressable
                       key={progress}
-                      accessibilityRole="radio"
+                      {...choiceA11y(
+                        "radio",
+                        draft.progress === progress,
+                        busy,
+                      )}
                       accessibilityLabel={status(progress)}
-                      aria-checked={draft.progress === progress}
-                      accessibilityState={{
-                        checked: draft.progress === progress,
-                        disabled: busy,
-                      }}
                       disabled={busy}
                       onPress={() => setDraft({ ...draft, progress })}
                       style={[
@@ -456,12 +444,7 @@ export function PrivatePreparation({
                           return (
                             <Pressable
                               key={index}
-                              accessibilityRole="radio"
-                              aria-checked={selected}
-                              accessibilityState={{
-                                checked: selected,
-                                disabled,
-                              }}
+                              {...choiceA11y("radio", selected, disabled)}
                               disabled={disabled}
                               onPress={() =>
                                 setDraft({ ...draft, choice: name })
@@ -520,6 +503,7 @@ export function PrivatePreparation({
                 </Text>
               )}
               <TextInput
+                selectionColor={P.spark}
                 {...{ "ph-no-capture": true }}
                 accessibilityLabel={tx("Private notes")}
                 placeholder={tx("What do you want to remember?")}
@@ -531,7 +515,7 @@ export function PrivatePreparation({
                 onChangeText={(notes) => setDraft({ ...draft, notes })}
                 style={{
                   color: P.inkOnNight,
-                  fontFamily: fontBody.regular,
+                  ...sf.regular,
                   fontSize: 16,
                   padding: 12,
                   minHeight: 120,
@@ -873,34 +857,32 @@ export function PrivatePreparation({
 
 const s = StyleSheet.create({
   card: {
-    backgroundColor: planes.slate,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: hair[1],
-    padding: 16,
+    paddingVertical: 16,
     gap: 13,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   heading: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 17,
     lineHeight: 23,
     color: colors.white,
   },
   body: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     lineHeight: 19,
     color: P.inkOnNight,
   },
   rowTitle: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 16,
     lineHeight: 22,
     color: colors.white,
   },
-  action: { fontFamily: fontBody.semibold, fontSize: 12, lineHeight: 18 },
+  action: { ...sf.semibold, fontSize: 12, lineHeight: 18 },
   meta: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 11.5,
     lineHeight: 17,
     color: "rgba(255,255,255,0.70)",

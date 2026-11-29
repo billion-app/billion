@@ -12,7 +12,7 @@ import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { fontBody, DigestPalette as P } from "~/styles";
+import { DigestPalette as P, sf } from "~/styles";
 import { trpc } from "~/utils/api";
 
 const INK = P.inkOnNight;
@@ -198,10 +198,10 @@ const s = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: CARD_MENU,
     borderWidth: 1,
-    borderColor: "rgba(247,244,238,0.22)",
+    borderColor: "rgba(255,255,255,0.22)",
   },
   faceText: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     letterSpacing: 0.3,
     color: INK,
   },
@@ -223,7 +223,7 @@ const s = StyleSheet.create({
     backgroundColor: CARD_MENU,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "rgba(247,244,238,0.12)",
+    borderColor: "rgba(255,255,255,0.12)",
     paddingVertical: 10,
     paddingHorizontal: 8,
     shadowColor: P.night,
@@ -233,7 +233,7 @@ const s = StyleSheet.create({
     elevation: 12,
   },
   menuTitle: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 11,
     letterSpacing: 0.7,
     textTransform: "uppercase",
@@ -251,7 +251,7 @@ const s = StyleSheet.create({
     borderRadius: 10,
   },
   menuRowText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 15,
     color: INK,
   },

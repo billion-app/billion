@@ -12,7 +12,7 @@ import type { AppStringKey } from "~/i18n/app-strings";
 import { Text } from "~/components/Themed";
 import { GhostButton, Icon, Kicker, ScreenShell } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { DigestHair, fontBody, DigestPalette as P } from "~/styles";
+import { DigestHair, DigestPalette as P, sf } from "~/styles";
 
 const CONTACT_EMAIL = "thatxliner@gmail.com";
 
@@ -155,7 +155,7 @@ const s = StyleSheet.create({
   },
   noticeText: {
     flex: 1,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     color: P.quiet,
     lineHeight: 22,
@@ -179,12 +179,12 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   label: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 15,
     color: P.inkOnNight,
   },
   sub: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     color: P.quiet,
     marginTop: 3,

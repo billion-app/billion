@@ -22,6 +22,7 @@ import { DigestPalette as P, planes } from "~/styles";
 import { trpc } from "~/utils/api";
 import { ELECTION_DATE } from "~/utils/candidate-explainer";
 import { researchCandidateRoute } from "~/utils/candidate-research-route";
+import { choiceA11y } from "~/utils/choice-a11y";
 import { Action, ChoiceCard, focusControl, Panel, s } from "./ResearchUI";
 
 export const officialRosterUrl = "https://media.sos.ca.gov/media/C26GG.txt";
@@ -383,12 +384,10 @@ export function CandidateCatalog() {
                     ].map((family) => (
                       <Pressable
                         key={family.value}
-                        accessibilityRole="radio"
-                        accessibilityState={{
-                          selected:
-                            (params.officeFamily ?? "") === family.value,
-                          checked: (params.officeFamily ?? "") === family.value,
-                        }}
+                        {...choiceA11y(
+                          "radio",
+                          (params.officeFamily ?? "") === family.value,
+                        )}
                         onPress={() => {
                           router.setParams({
                             officeFamily: family.value,

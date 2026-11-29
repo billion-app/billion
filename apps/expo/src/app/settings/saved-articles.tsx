@@ -19,13 +19,7 @@ import { ContentCard, NavHeader } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useCardTranslationPolling } from "~/hooks/useCardTranslationPolling";
 import { useSavedContent } from "~/hooks/useSavedContent";
-import {
-  DigestHair,
-  DigestSpace,
-  fontBody,
-  fontDisplay,
-  DigestPalette as P,
-} from "~/styles";
+import { DigestHair, DigestSpace, DigestPalette as P, sf } from "~/styles";
 import { trpc } from "~/utils/api";
 import { PUBLIC_CONTENT_STALE_TIME } from "~/utils/card-translation";
 import { toCardItem } from "~/utils/content";
@@ -206,7 +200,7 @@ const s = StyleSheet.create({
     flexGrow: 1,
   },
   intro: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 11,
     letterSpacing: 0.6,
     textTransform: "uppercase",
@@ -222,12 +216,12 @@ const s = StyleSheet.create({
     paddingTop: 80,
   },
   emptyTitle: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 20,
     color: P.inkOnNight,
   },
   emptySub: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14,
     lineHeight: 20,
     textAlign: "center",
@@ -242,7 +236,7 @@ const s = StyleSheet.create({
     paddingVertical: 10,
   },
   retryText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     color: P.inkOnNight,
   },
@@ -257,7 +251,7 @@ const s = StyleSheet.create({
     borderColor: DigestHair.cardBorder,
   },
   unsaveText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
     color: P.inkOnNight,
   },

@@ -33,10 +33,11 @@ import {
 } from "~/components/DigestProfileMark";
 import { GoldBillionMark, GoldFoilScript } from "~/components/GoldBillionMark";
 import { LanguageButton } from "~/components/LanguageButton";
+import { accentAlpha } from "~/design/accent";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useContentJurisdiction } from "~/hooks/useContentJurisdiction";
 import { useUserAddress } from "~/hooks/useUserAddress";
-import { fontBody, DigestPalette as P } from "~/styles";
+import { DigestPalette as P, sf } from "~/styles";
 import {
   ceremonyShouldHold,
   GREETING_SPLASH_FALLBACK_MS,
@@ -48,6 +49,7 @@ import {
   SUPPORTED_STATE_JURISDICTIONS,
 } from "~/utils/jurisdiction";
 import { isSplashHidden, whenSplashHidden } from "~/utils/splash-gate";
+import { MASTHEAD_ROW, mastheadTop } from "./ui/masthead-metrics";
 
 const CANVAS = P.night;
 const NAVY = P.night;
@@ -56,8 +58,8 @@ const MUTED = P.quiet;
 const ELECTRIC = P.spark;
 const CARD_MENU = P.stone;
 
-/** Compact settled top bar (below safe area). */
-const COMPACT_INNER = 48;
+/** Compact settled top bar (below safe area): the brand row. */
+const COMPACT_INNER = MASTHEAD_ROW;
 /**
  * Curtain depth below safe area while greeting plays.
  * Tall enough to cover "Today's local news" and reach into the feed cards.
@@ -75,15 +77,16 @@ const HOLD_LOCKUP_MS = 620;
 /** Slide left + curtain retract + scale-down. */
 const SLIDE_MS = 780;
 /** Settled compact mark / brand (quiet header geometry). */
-const MARK_SIZE = 18;
-const BRAND_SIZE = 17;
+const MARK_SIZE = 26;
+const BRAND_SIZE = 26;
 /** Centered hold scale (mark/brand ~1.78× settled); slides down to 1. */
 const CENTER_SCALE = 1.78;
 /** Generous fallback until onLayout measures the real (unscaled) lockup. */
-const LOCKUP_W = 148;
-const LOCKUP_H = 22;
-const PAD_LEFT = 16;
-const PAD_RIGHT = 16;
+const LOCKUP_W = 156;
+const LOCKUP_H = 32;
+/** The mark has its own side bearing, so it starts short of the text margin. */
+const PAD_LEFT = 17;
+const PAD_RIGHT = 20;
 const LOCATION_GAP = 14;
 
 /**
@@ -185,6 +188,7 @@ export function DigestGreetingBar({
   const { t: tx, language } = useAppTranslation();
 
   const insets = useSafeAreaInsets();
+  const topInset = mastheadTop(insets.top);
   const reduceMotion = useReducedMotion();
   const [now, setNow] = useState(() => new Date());
   const period = useMemo(() => periodFor(now), [now]);
@@ -246,8 +250,8 @@ export function DigestGreetingBar({
   const endLeftSV = useSharedValue(PAD_LEFT);
   const endTopSV = useSharedValue(0);
 
-  const compactH = insets.top + COMPACT_INNER;
-  const curtainH = insets.top + CURTAIN_INNER;
+  const compactH = topInset + COMPACT_INNER;
+  const curtainH = topInset + CURTAIN_INNER;
 
   // Re-evaluate the period when the app returns from the background and
   // periodically while it remains open. Without this, a session opened in
@@ -290,9 +294,9 @@ export function DigestGreetingBar({
 
   const writeCoords = (w: number, h: number) => {
     startLeftSV.value = Math.max(0, (screenW - w) / 2);
-    startTopSV.value = insets.top + Math.max(0, (CURTAIN_INNER - h) / 2);
+    startTopSV.value = topInset + Math.max(0, (CURTAIN_INNER - h) / 2);
     endLeftSV.value = PAD_LEFT;
-    endTopSV.value = insets.top + (COMPACT_INNER - h) / 2;
+    endTopSV.value = topInset + (COMPACT_INNER - h) / 2;
     lockupWSV.value = w;
     lockupHSV.value = h;
   };
@@ -303,7 +307,7 @@ export function DigestGreetingBar({
     writeCoords(measuredWRef.current, measuredHRef.current);
     // writeCoords mutates shared values; stable for the bar lifetime.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional layout seed
-  }, [screenW, curtainH, insets.top]);
+  }, [screenW, curtainH, topInset]);
 
   const clearTimers = () => {
     for (const t of timersRef.current) clearTimeout(t);
@@ -635,7 +639,7 @@ export function DigestGreetingBar({
       Extrapolation.CLAMP,
     );
     const h = lockupHSV.value;
-    const centerY = insets.top + CURTAIN_INNER / 2;
+    const centerY = topInset + CURTAIN_INNER / 2;
     const top = centerY + (h * CENTER_SCALE) / 2 + LOCATION_GAP;
     return {
       opacity: fadeIn * fadeOut,
@@ -663,7 +667,7 @@ export function DigestGreetingBar({
     return {
       position: "absolute" as const,
       left: screenW - PAD_RIGHT - AVATAR_SETTLED,
-      top: insets.top + (COMPACT_INNER - AVATAR_SETTLED) / 2,
+      top: topInset + (COMPACT_INNER - AVATAR_SETTLED) / 2,
       opacity,
       transform: [{ scale }],
     };
@@ -721,7 +725,7 @@ export function DigestGreetingBar({
       <View
         style={{
           position: "absolute",
-          top: insets.top + 2,
+          top: topInset,
           right: PAD_RIGHT + AVATAR_SETTLED + 12,
           zIndex: 41,
           elevation: 41,
@@ -740,7 +744,7 @@ export function DigestGreetingBar({
               <Animated.View
                 style={[
                   styles.greetingLayer,
-                  { top: insets.top, bottom: 0 },
+                  { top: topInset, bottom: 0 },
                   greetingStyle,
                 ]}
                 pointerEvents="none"
@@ -812,8 +816,12 @@ export function DigestGreetingBar({
                   <GoldBillionMark size={MARK_SIZE} />
                 </Animated.View>
                 <Animated.View style={[styles.wordRow, wordStyle]}>
-                  <Text style={styles.brand}>Billion</Text>
-                  <Text style={styles.caret}>▾</Text>
+                  <Text maxFontSizeMultiplier={1.2} style={styles.brand}>
+                    Billion
+                  </Text>
+                  <Text maxFontSizeMultiplier={1.2} style={styles.caret}>
+                    ▾
+                  </Text>
                 </Animated.View>
               </Pressable>
             </Animated.View>
@@ -822,7 +830,7 @@ export function DigestGreetingBar({
               style={[styles.locationLayer, locationStyle]}
               pointerEvents="none"
             >
-              <Text style={styles.locationText}>
+              <Text maxFontSizeMultiplier={1.2} style={styles.locationText}>
                 {tx("Location set to:")}{" "}
                 <Text style={styles.locationPlace}>{location}</Text>
               </Text>
@@ -857,7 +865,9 @@ export function DigestGreetingBar({
             style={[styles.menuCard, { top: compactH + 6, left: PAD_LEFT }]}
             accessibilityRole="menu"
           >
-            <Text style={styles.menuTitle}>{tx("Location")}</Text>
+            <Text maxFontSizeMultiplier={1.2} style={styles.menuTitle}>
+              {tx("Location")}
+            </Text>
             {coverageOptions.map((id) => {
               const on = jurisdiction === id;
               return (
@@ -988,14 +998,14 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   brand: {
-    fontFamily: fontBody.bold,
+    ...sf.heavy,
     fontSize: BRAND_SIZE,
-    letterSpacing: -0.3,
+    letterSpacing: -0.8,
     color: INK,
     flexShrink: 0,
   },
   caret: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 12,
     color: MUTED,
     marginTop: 1,
@@ -1007,14 +1017,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   locationText: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13.5,
     color: MUTED,
     letterSpacing: 0.1,
     textAlign: "center",
   },
   locationPlace: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     color: P.inkOnNight,
   },
   menuRoot: {
@@ -1035,7 +1045,7 @@ const styles = StyleSheet.create({
     backgroundColor: CARD_MENU,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "rgba(247,244,238,0.12)",
+    borderColor: "rgba(255,255,255,0.12)",
     paddingVertical: 10,
     paddingHorizontal: 8,
     shadowColor: NAVY,
@@ -1045,7 +1055,7 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   menuTitle: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 11,
     letterSpacing: 0.7,
     textTransform: "uppercase",
@@ -1056,12 +1066,12 @@ const styles = StyleSheet.create({
   },
   menuRule: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: "rgba(247,244,238,0.12)",
+    backgroundColor: "rgba(255,255,255,0.12)",
     marginVertical: 6,
     marginHorizontal: 10,
   },
   menuClear: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     color: MUTED,
     paddingLeft: 10,
@@ -1075,23 +1085,23 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   menuRowOn: {
-    backgroundColor: "rgba(212,175,55,0.14)",
+    backgroundColor: accentAlpha(0.14),
   },
   menuRowText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 15,
     color: INK,
     flexShrink: 1,
   },
   menuRowMuted: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     color: MUTED,
   },
   menuRowTextOn: {
     color: ELECTRIC,
   },
   menuCheck: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 14,
     color: ELECTRIC,
     marginLeft: 12,

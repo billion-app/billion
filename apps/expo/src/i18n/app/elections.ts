@@ -791,4 +791,109 @@ export const electionStrings = {
     zh: "打开候选人页面",
   },
   Compare: { en: "Compare", es: "Comparar", zh: "比较" },
+  "Yes ahead": { en: "Yes ahead", es: "Gana el Sí", zh: "赞成领先" },
+  "No ahead": { en: "No ahead", es: "Gana el No", zh: "反对领先" },
+  "days to Election Day": {
+    en: "days to Election Day",
+    es: "días para el día de las elecciones",
+    zh: "天后是选举日",
+  },
+  "Today is Election Day": {
+    en: "Today is Election Day",
+    es: "Hoy es el día de las elecciones",
+    zh: "今天是选举日",
+  },
+  "Election Day was {date}": {
+    en: "Election Day was {date}",
+    es: "El día de las elecciones fue el {date}",
+    zh: "选举日是 {date}",
+  },
+  "How voting works": {
+    en: "How voting works",
+    es: "Cómo se vota",
+    zh: "投票流程",
+  },
+  "Bay Area only": {
+    en: "Bay Area only",
+    es: "Solo en el Área de la Bahía",
+    zh: "仅限湾区",
+  },
+  "Yes ahead on {count}": {
+    en: "Yes ahead on {count}",
+    es: "Gana el Sí en {count}",
+    zh: "赞成领先 {count} 项",
+  },
+  "No ahead on {count}": {
+    en: "No ahead on {count}",
+    es: "Gana el No en {count}",
+    zh: "反对领先 {count} 项",
+  },
+  Questions: { en: "Questions", es: "Preguntas", zh: "议题" },
+  People: { en: "People", es: "Personas", zh: "候选人" },
+  Closest: { en: "Closest", es: "La más reñida", zh: "差距最小" },
+  "The line is half the votes": {
+    en: "The line is half the votes",
+    es: "La línea es la mitad de los votos",
+    zh: "横线代表一半选票",
+  },
+  "Longer stick, bigger lead.": {
+    en: "Longer stick, bigger lead.",
+    es: "Más largo, mayor ventaja.",
+    zh: "线越长，领先越多。",
+  },
+  "Slide to read each one.": {
+    en: "Slide to read each one.",
+    es: "Desliza para ver cada una.",
+    zh: "滑动查看每一项。",
+  },
+  "Who’s ahead": {
+    en: "Who’s ahead",
+    es: "Quién va ganando",
+    zh: "目前谁领先",
+  },
+  "Photo: {credit}": {
+    en: "Photo: {credit}",
+    es: "Foto: {credit}",
+    zh: "照片：{credit}",
+  },
+  "Photos: California voter guide. {others}": {
+    en: "Photos: California voter guide. {others}",
+    es: "Fotos: guía electoral de California. {others}",
+    zh: "照片来源：加州选民指南。{others}",
+  },
+  "Not in Billion yet": {
+    en: "Not in Billion yet",
+    es: "Aún no está en Billion",
+    zh: "Billion 暂无",
+  },
+  "What do they want?": {
+    en: "What do they want?",
+    es: "¿Qué quieren?",
+    zh: "他们想要什么？",
+  },
+  "What have they done?": {
+    en: "What have they done?",
+    es: "¿Qué han hecho?",
+    zh: "他们做过什么？",
+  },
+  "Who pays for it?": {
+    en: "Who pays for it?",
+    es: "¿Quién lo paga?",
+    zh: "谁出钱？",
+  },
+  "What can this job do?": {
+    en: "What can this job do?",
+    es: "¿Qué puede hacer este cargo?",
+    zh: "这个职位能做什么？",
+  },
+  "Sources and corrections": {
+    en: "Sources and corrections",
+    es: "Fuentes y correcciones",
+    zh: "来源与更正",
+  },
+  "A donation does not show how someone will vote.": {
+    en: "A donation does not show how someone will vote.",
+    es: "Una donación no muestra cómo votará alguien.",
+    zh: "捐款并不能说明某人会如何投票。",
+  },
 } satisfies Catalog;

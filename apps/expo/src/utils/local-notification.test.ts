@@ -52,7 +52,7 @@ void test("a test send tells you to lock before it lands", () => {
     { quietEndMin: 7 * 60 },
   );
   assert.match(note, /Cmd\+L/);
-  assert.match(note, /navy/i);
+  assert.match(note, /dark card/i);
 });
 
 void test("a successful send points at the lock screen, not an in-app toast", () => {

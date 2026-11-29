@@ -6,14 +6,7 @@ import type { RouterOutputs } from "@acme/api";
 import type { IconName } from "~/components/ui/Icon";
 import { Icon } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  fontBody,
-  fontEditorial,
-  hair,
-  DigestPalette as P,
-  planes,
-  sp,
-} from "~/styles";
+import { hair, DigestPalette as P, planes, sf, sp } from "~/styles";
 import { BallotText as Text } from "./BallotText";
 import { webUrl } from "./model";
 
@@ -62,7 +55,7 @@ export function PropositionConsequences({ analysis }: { analysis: Analysis }) {
     <View
       style={[
         s.mapOutcome,
-        { borderLeftColor: vote === "Yes" ? P.badgeBlue : P.badgeIndigo },
+        { borderLeftColor: vote === "Yes" ? P.badgeAmber : P.badgeSand },
       ]}
     >
       <View style={s.mapHeading}>
@@ -73,7 +66,7 @@ export function PropositionConsequences({ analysis }: { analysis: Analysis }) {
           <Icon
             name="arrowRight"
             size={18}
-            color={vote === "Yes" ? P.badgeBlue : P.badgeIndigo}
+            color={vote === "Yes" ? P.badgeAmber : P.badgeSand}
           />
         </View>
         <Text accessibilityRole="header" style={s.mapLabel}>
@@ -94,7 +87,7 @@ export function PropositionConsequences({ analysis }: { analysis: Analysis }) {
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           >
-            <Icon name="sparkle" size={16} color={P.badgeBlue} />
+            <Icon name="sparkle" size={16} color={P.badgeAmber} />
           </View>
           <Text accessibilityRole="header" style={s.summaryTitle}>
             {tx("The short version")}
@@ -335,51 +328,43 @@ function ClaimSource({
 const s = StyleSheet.create({
   sectionHeading: { flexDirection: "row", alignItems: "center", gap: 9 },
   summaryCard: {
-    backgroundColor: planes.slate,
-    borderWidth: 1,
-    borderColor: hair[1],
-    borderLeftWidth: 3,
-    borderLeftColor: P.badgeBlue,
-    borderRadius: 14,
-    padding: 16,
+    paddingVertical: 16,
     gap: 13,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   summaryTitle: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 17,
     lineHeight: 23,
     color: P.inkOnNight,
   },
   sectionCard: {
-    backgroundColor: planes.slate,
-    borderWidth: 1,
-    borderColor: hair[1],
-    borderRadius: 14,
-    padding: 14,
+    paddingVertical: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   unknownCard: { backgroundColor: planes.surface, borderColor: hair[2] },
   decisionMap: {
-    backgroundColor: planes.slate,
-    borderWidth: 1,
-    borderColor: hair[1],
-    borderRadius: 14,
-    padding: 15,
+    paddingVertical: 15,
     gap: 11,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   mapToday: {
-    backgroundColor: planes.surface,
-    padding: 12,
-    borderRadius: 10,
+    paddingVertical: 12,
     gap: 5,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   todayLabel: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 11,
     lineHeight: 16,
     color: P.inkOnNight,
   },
   todayText: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     lineHeight: 19,
     color: P.inkOnNight,
@@ -388,24 +373,21 @@ const s = StyleSheet.create({
   mapSpine: { width: 12, borderLeftWidth: 1, borderColor: hair[2] },
   mapChoices: { flex: 1, gap: 10 },
   mapOutcome: {
-    backgroundColor: P.card,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: hair[1],
-    borderLeftWidth: 3,
-    padding: 12,
+    paddingVertical: 12,
     gap: 5,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   mapHeading: { flexDirection: "row", gap: 8, alignItems: "center" },
   mapLabel: {
     flex: 1,
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 11,
     lineHeight: 16,
     color: P.inkOnNight,
   },
   mapConsequence: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     lineHeight: 19,
     color: P.inkOnNight,
@@ -418,7 +400,7 @@ const s = StyleSheet.create({
     alignItems: "center",
   },
   titleText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 14,
     lineHeight: 20,
     color: P.inkOnNight,
@@ -435,7 +417,7 @@ const s = StyleSheet.create({
     gap: 12,
   },
   disclosureHeading: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 16,
     lineHeight: 21,
     color: P.inkOnNight,
@@ -443,7 +425,7 @@ const s = StyleSheet.create({
   disclosureBody: { paddingBottom: 16, gap: 12 },
   sourceLink: { minHeight: 44, justifyContent: "center" },
   sourceText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 14,
     lineHeight: 21,
     color: P.inkOnNight,
@@ -453,37 +435,35 @@ const s = StyleSheet.create({
   section: { gap: sp[2] },
   claim: { gap: sp[1] },
   headline: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 23,
     color: P.inkOnNight,
   },
   heading: {
     flexShrink: 1,
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 18,
     lineHeight: 24,
     color: P.inkOnNight,
   },
   body: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 23,
     color: P.inkOnNight,
   },
   caption: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 11.5,
     lineHeight: 17,
     color: "rgba(255,255,255,0.70)",
   },
   flow: {
-    backgroundColor: P.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: hair[1],
-    padding: sp[4],
+    paddingVertical: sp[4],
     gap: sp[4],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: P.border },
 });

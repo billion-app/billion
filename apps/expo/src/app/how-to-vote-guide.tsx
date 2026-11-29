@@ -5,7 +5,8 @@
  * already hold the sourced facts, but each one assumes the voter knows which
  * method they want. This screen answers the earlier question — "what are my
  * options, and what does each one take?" — in short sections of one-line
- * rows, then hands off to those pages. It is static by design: no address and
+ * rows, each way to vote with its own drawn object, then hands off to those
+ * pages. It is static by design: no address and
  * no provider call. While the address lookup is gated, rows that would open it
  * stay informational so no tap ends at the gate.
  */
@@ -17,28 +18,37 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
-import type { IconName } from "~/components/ui";
+import type { SymbolIconName } from "~/components/ui/Icon";
 import type { AppTranslate } from "~/i18n/app-strings";
+import {
+  ART_BALLOT,
+  ART_CALENDAR,
+  ART_CAPITOL,
+  ART_MAIL,
+} from "~/components/digest/staticAssets";
 import { createRouteErrorBoundary } from "~/components/RouteErrorBoundary";
 import { Text } from "~/components/Themed";
-import { Card, Icon, NavHeader, PrimaryButton } from "~/components/ui";
+import { Icon, Kicker, NavHeader, PrimaryButton } from "~/components/ui";
+import { IconBadge } from "~/components/ui/Icon";
+import { Swash } from "~/components/ui/marks";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  DigestHair,
-  fontBody,
-  fontDisplay,
-  fontEditorial,
-  DigestPalette as P,
-} from "~/styles";
+import { DigestPalette as P, sf } from "~/styles";
 import { trpc } from "~/utils/api";
 import { electionsAreLive } from "~/utils/elections-live";
 
 export const ErrorBoundary = createRouteErrorBoundary("how-to-vote-guide");
 
-type GuideRow = { icon: IconName; title: string; note?: string } & (
+type GuideRow = {
+  icon: SymbolIconName;
+  title: string;
+  note?: string;
+  /** A way to vote has its own drawn object in place of a badge. */
+  art?: number;
+} & (
   | { route: Href; url?: never }
   | { url: string; route?: never }
   | { route?: never; url?: never }
@@ -62,12 +72,14 @@ function guideSections(
         {
           icon: "mail",
           title: t("voteGuide.mail.title"),
+          art: ART_MAIL,
           note: t("voteGuide.mail.p1"),
           ...lookup({ pathname: "/how-to-vote", params: { method: "mail" } }),
         },
         {
           icon: "inbox",
           title: t("voteGuide.dropBox.title"),
+          art: ART_BALLOT,
           note: t("voteGuide.dropBox.p3"),
           ...lookup({
             pathname: "/how-to-vote",
@@ -77,6 +89,7 @@ function guideSections(
         {
           icon: "calendar",
           title: t("voteGuide.early.title"),
+          art: ART_CALENDAR,
           note: t("voteGuide.early.p3"),
           ...lookup({
             pathname: "/how-to-vote",
@@ -86,6 +99,7 @@ function guideSections(
         {
           icon: "flag",
           title: t("voteGuide.electionDay.title"),
+          art: ART_CAPITOL,
           note: t("voteGuide.electionDay.p3"),
           ...lookup({
             pathname: "/how-to-vote",
@@ -183,21 +197,27 @@ function guideSections(
   ];
 }
 
-function GuideRowView({ row, last }: { row: GuideRow; last: boolean }) {
+function GuideRowView({ row }: { row: GuideRow }) {
   const router = useRouter();
   const { t } = useAppTranslation();
   const body = (
     <>
-      <View style={s.rowIcon}>
-        <Icon name={row.icon} size={16} color={P.linkOnNight} />
-      </View>
+      {row.art ? null : <IconBadge name={row.icon} />}
       <View style={s.rowBody}>
-        <Text style={s.rowTitle}>{row.title}</Text>
+        <Text style={row.art ? s.wayTitle : s.rowTitle}>{row.title}</Text>
         {row.note ? <Text style={s.rowNote}>{row.note}</Text> : null}
       </View>
+      {row.art ? (
+        <Image
+          source={row.art}
+          style={s.wayArt}
+          contentFit="contain"
+          accessibilityLabel=""
+        />
+      ) : null}
     </>
   );
-  const style = [s.row, !last && s.rowRule];
+  const style = s.row;
   const label = row.note ? `${row.title}. ${row.note}` : row.title;
   const { route, url } = row;
   if (route)
@@ -210,7 +230,7 @@ function GuideRowView({ row, last }: { row: GuideRow; last: boolean }) {
         style={style}
       >
         {body}
-        <Icon name="chevR" size={16} color={P.quiet} />
+        <Icon name="arrowRight" size={18} color={P.spark} />
       </TouchableOpacity>
     );
   if (url)
@@ -224,7 +244,7 @@ function GuideRowView({ row, last }: { row: GuideRow; last: boolean }) {
         style={style}
       >
         {body}
-        <Icon name="external" size={15} color={P.linkOnNight} />
+        <Icon name="external" size={18} color={P.spark} />
       </TouchableOpacity>
     );
   return (
@@ -248,6 +268,7 @@ export default function HowToVoteGuideScreen() {
   return (
     <View style={s.screen}>
       <NavHeader
+        compact
         title={t("voteGuide.title")}
         onBack={() =>
           router.canGoBack() ? router.back() : router.replace("/elections")
@@ -258,37 +279,28 @@ export default function HowToVoteGuideScreen() {
         contentContainerStyle={s.content}
         showsVerticalScrollIndicator={false}
       >
-        <View style={s.intro}>
-          <Text accessibilityRole="header" style={s.display}>
-            {t("voteGuide.title")}
-          </Text>
-          <Text style={s.introText}>{t("voteGuide.intro")}</Text>
-        </View>
+        <Text accessibilityRole="header" style={s.display}>
+          {t("voteGuide.title")}
+        </Text>
+        <Swash />
+        <Text style={s.introText}>{t("voteGuide.intro")}</Text>
 
         {guideSections(t, lookupLive).map((section) => (
           <View key={section.title} style={s.section}>
-            <Text accessibilityRole="header" style={s.sectionTitle}>
-              {section.title}
-            </Text>
+            <Kicker>{section.title}</Kicker>
             {section.note ? (
               <Text style={s.sectionNote}>{section.note}</Text>
             ) : null}
-            <Card flush style={s.group}>
-              {section.rows.map((row, index) => (
-                <GuideRowView
-                  key={row.title}
-                  row={row}
-                  last={index === section.rows.length - 1}
-                />
-              ))}
-            </Card>
+            {section.rows.map((row) => (
+              <GuideRowView key={row.title} row={row} />
+            ))}
           </View>
         ))}
 
         {lookupLive && (
-          <Card style={s.cta}>
+          <View style={s.section}>
             <Text style={s.ctaTitle}>{t("voteGuide.cta.title")}</Text>
-            <Text style={s.ctaBody}>{t("voteGuide.cta.body")}</Text>
+            <Text style={s.sectionNote}>{t("voteGuide.cta.body")}</Text>
             <PrimaryButton
               label={t("voteGuide.cta.button")}
               onPress={() => router.push("/how-to-vote")}
@@ -299,106 +311,85 @@ export default function HowToVoteGuideScreen() {
               onPress={() => router.push("/settings/location")}
               style={s.ctaLink}
             >
-              <Icon name="pin" size={14} color={P.quiet} />
+              <Icon name="pin" size={16} color={P.spark} />
               <Text style={s.ctaLinkText}>{t("voteGuide.cta.location")}</Text>
             </TouchableOpacity>
-          </Card>
+          </View>
         )}
       </ScrollView>
     </View>
   );
 }
 
+const RULE = "rgba(255,255,255,0.16)";
+
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: P.canvas },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingBottom: 48, gap: 28 },
-  intro: { gap: 8 },
+  content: { paddingHorizontal: 24, paddingBottom: 64 },
   display: {
-    fontFamily: fontDisplay.bold,
-    fontSize: 34,
-    lineHeight: 38,
+    ...sf.heavy,
+    fontSize: 44,
+    lineHeight: 48,
+    letterSpacing: -1.5,
     color: P.inkOnNight,
   },
   introText: {
-    fontFamily: fontBody.regular,
-    fontSize: 14.5,
-    lineHeight: 21,
-    color: P.quiet,
+    ...sf.regular,
+    fontSize: 18,
+    lineHeight: 27,
+    color: "#E5E5E5",
+    marginTop: 16,
   },
-  section: { gap: 10 },
-  sectionTitle: {
-    fontFamily: fontEditorial.bold,
-    fontSize: 20,
-    lineHeight: 26,
-    color: P.inkOnNight,
+  section: {
+    marginTop: 40,
+    paddingTop: 28,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: RULE,
   },
-  sectionNote: {
-    fontFamily: fontBody.regular,
-    fontSize: 13,
-    lineHeight: 19,
-    color: P.quiet,
-  },
-  group: { borderRadius: 14 },
+  sectionNote: { ...sf.regular, fontSize: 15, lineHeight: 22, color: P.quiet },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    minHeight: 56,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-  },
-  rowRule: {
+    gap: 14,
+    minHeight: 68,
+    paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: DigestHair.cardBorder,
+    borderBottomColor: RULE,
   },
-  rowIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    backgroundColor: `${P.primary}28`,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  rowBody: { flex: 1, minWidth: 0, gap: 2 },
+  rowBody: { flex: 1, minWidth: 0, gap: 4 },
   rowTitle: {
-    fontFamily: fontBody.semibold,
-    fontSize: 14,
-    lineHeight: 19,
+    ...sf.bold,
+    fontSize: 18,
+    lineHeight: 23,
+    letterSpacing: -0.2,
     color: P.inkOnNight,
   },
-  rowNote: {
-    fontFamily: fontBody.regular,
-    fontSize: 12.5,
-    lineHeight: 17,
-    color: P.quiet,
+  rowNote: { ...sf.regular, fontSize: 15, lineHeight: 22, color: P.quiet },
+  wayTitle: {
+    ...sf.heavy,
+    fontSize: 24,
+    lineHeight: 29,
+    letterSpacing: -0.6,
+    color: P.inkOnNight,
   },
-  cta: { borderColor: DigestHair.cardBorder },
+  wayArt: { width: 84, height: 84 },
   ctaTitle: {
-    fontFamily: fontEditorial.bold,
-    fontSize: 17,
-    lineHeight: 22,
+    ...sf.heavy,
+    fontSize: 26,
+    lineHeight: 31,
+    letterSpacing: -0.7,
     color: P.inkOnNight,
+    marginBottom: 8,
   },
-  ctaBody: {
-    fontFamily: fontBody.regular,
-    fontSize: 13,
-    lineHeight: 19,
-    color: P.quiet,
-    marginTop: 4,
-  },
-  ctaButton: { marginTop: 14 },
+  ctaButton: { marginTop: 20 },
   ctaLink: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    minHeight: 44,
-    marginTop: 6,
+    gap: 8,
+    minHeight: 48,
+    marginTop: 8,
   },
-  ctaLinkText: {
-    fontFamily: fontBody.semibold,
-    fontSize: 12.5,
-    color: P.quiet,
-  },
+  ctaLinkText: { ...sf.bold, flexShrink: 1, fontSize: 16, color: P.spark },
 });

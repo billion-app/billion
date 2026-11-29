@@ -4,7 +4,8 @@ import { Text } from "~/components/Themed";
 import { Icon, ScreenShell } from "~/components/ui";
 import { useLanguage } from "~/hooks/useLanguage";
 import { LANGUAGE_OPTIONS } from "~/i18n/language";
-import { DigestHair, fontBody, DigestPalette as P } from "~/styles";
+import { DigestHair, DigestPalette as P, sf } from "~/styles";
+import { choiceA11y } from "~/utils/choice-a11y";
 
 export default function LanguageScreen() {
   const { language, setLanguage, t } = useLanguage();
@@ -21,9 +22,7 @@ export default function LanguageScreen() {
               key={option.id}
               style={[s.row, i < LANGUAGE_OPTIONS.length - 1 && s.divider]}
               onPress={() => setLanguage(option.id)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
-              aria-checked={selected}
+              {...choiceA11y("radio", selected)}
               accessibilityLabel={option.nativeName}
               testID={`language-${option.id}`}
             >
@@ -50,7 +49,7 @@ export default function LanguageScreen() {
 
 const s = StyleSheet.create({
   intro: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 22,
     color: P.quiet,
@@ -67,18 +66,18 @@ const s = StyleSheet.create({
     borderBottomColor: DigestHair.cardBorder,
   },
   label: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 16,
     color: P.inkOnNight,
   },
   sub: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     color: P.quiet,
     marginTop: 3,
   },
   note: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     lineHeight: 18,
     color: P.quiet,

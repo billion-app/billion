@@ -6,15 +6,7 @@ import * as Updates from "expo-updates";
 import { AppStoreUpdateBanner } from "~/components/AppStoreUpdateBanner";
 import { UpdateReadyMark } from "~/components/UpdateReadyMark";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  colors,
-  fontBody,
-  fontDisplay,
-  getShadow,
-  planes,
-  rd,
-  useTheme,
-} from "~/styles";
+import { colors, getShadow, planes, rd, sf, useTheme } from "~/styles";
 import { restartWithLatestUpdate } from "~/utils/restart-with-update";
 import {
   resolveUpdatePrompt,
@@ -192,12 +184,12 @@ const s = StyleSheet.create({
   copy: { flex: 1, minWidth: 0, gap: 4 },
   kicker: {
     color: colors.bill,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 10,
     letterSpacing: 0.8,
   },
-  title: { fontFamily: fontDisplay.bold, fontSize: 18, lineHeight: 24 },
-  subtitle: { fontFamily: fontBody.regular, fontSize: 13, lineHeight: 19 },
+  title: { ...sf.heavy, fontSize: 18, lineHeight: 24 },
+  subtitle: { ...sf.regular, fontSize: 13, lineHeight: 19 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   action: {
     minHeight: 44,
@@ -210,10 +202,10 @@ const s = StyleSheet.create({
   primary: { backgroundColor: colors.bill },
   primaryText: {
     color: planes.ink,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
   },
-  secondaryText: { fontFamily: fontBody.semibold, fontSize: 14 },
+  secondaryText: { ...sf.semibold, fontSize: 14 },
   disabled: { opacity: 0.5 },
   pressed: { opacity: 0.7 },
 });

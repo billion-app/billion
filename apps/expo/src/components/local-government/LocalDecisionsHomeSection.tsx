@@ -5,12 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useLocalJurisdictions } from "~/hooks/useLocalJurisdictions";
 import { useSavedContent } from "~/hooks/useSavedContent";
-import {
-  DigestSpace,
-  fontBody,
-  fontDisplay,
-  DigestPalette as P,
-} from "~/styles";
+import { DigestSpace, DigestPalette as P, sf } from "~/styles";
 import { trpc } from "~/utils/api";
 import { PUBLIC_CONTENT_STALE_TIME } from "~/utils/card-translation";
 import {
@@ -109,20 +104,20 @@ const s = StyleSheet.create({
     marginBottom: 12,
     gap: 12,
   },
-  kicker: {
-    fontFamily: fontBody.bold,
-    fontSize: 11,
-    letterSpacing: 1.3,
-    color: P.spark,
-    textTransform: "uppercase",
+  kicker: { ...sf.bold, fontSize: 14, color: P.spark },
+  title: {
+    ...sf.heavy,
+    fontSize: 28,
+    lineHeight: 32,
+    letterSpacing: -0.7,
+    color: P.inkOnNight,
   },
-  title: { fontFamily: fontDisplay.bold, fontSize: 25, color: P.inkOnNight },
   note: {
-    fontFamily: fontBody.regular,
-    fontSize: 13,
-    lineHeight: 19,
+    ...sf.regular,
+    fontSize: 15,
+    lineHeight: 21,
     color: P.quiet,
   },
   action: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  link: { fontFamily: fontBody.semibold, fontSize: 13, color: P.spark },
+  link: { ...sf.semibold, fontSize: 16, color: P.spark },
 });

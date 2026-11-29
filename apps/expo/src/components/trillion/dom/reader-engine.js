@@ -50,6 +50,13 @@ const FONTS =
   "https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap";
 
 export function mountTrillionReader(root, graph, options = {}) {
+  // The app passes the reader's theme colour; the web mockup keeps gold.
+  const ACCENT = options.accent ?? "#D4AF37";
+  if (options.accent) {
+    for (const name of ["--spark", "--primary", "--link", "--rel-applies"]) {
+      root.style.setProperty(name, options.accent);
+    }
+  }
   const tr = (key, values) =>
     readerLabel(options.language ?? "en", key, values);
   const esc = (s) =>
@@ -223,18 +230,18 @@ export function mountTrillionReader(root, graph, options = {}) {
           <div class="map-tools">
             <button type="button" class="map-ring" id="map-ring">
               <svg viewBox="-8 -8 16 16" aria-hidden="true">
-                <circle r="2.6" fill="#D4AF37" />
+                <circle r="2.6" fill="${ACCENT}" />
                 <circle
                   r="5"
                   fill="none"
-                  stroke="#B8A1FF"
+                  stroke="#F49AC1"
                   stroke-width="2.2"
                   stroke-dasharray="5 1.5"
                 />
                 <circle
                   r="7.3"
                   fill="none"
-                  stroke="#55D6BE"
+                  stroke="#8FD65A"
                   stroke-width="1.4"
                   stroke-dasharray="3 1.5"
                 />
@@ -449,13 +456,13 @@ export function mountTrillionReader(root, graph, options = {}) {
     legal: tr("Depends on courts and other measures"),
   };
   const TONE_HEX = {
-    for: "#55D6BE",
+    for: "#8FD65A",
     against: "#FF9575",
-    mixed: "#B8A1FF",
+    mixed: "#F49AC1",
     question: "#F4C95D",
-    applies: "#A5B9FF",
-    neutral: "#4A5068",
-    yes: "#6FA8FF",
+    applies: ACCENT,
+    neutral: "#4F4F4F",
+    yes: "#FF9F0A",
     no: "#FF7AA8",
   };
   const RESTS = new Set(["supports", "appliesTo"]);
@@ -1210,8 +1217,8 @@ export function mountTrillionReader(root, graph, options = {}) {
         const color =
           ring === 0
             ? N[child].dispute === "values"
-              ? "#B8A1FF"
-              : "#7A7F96"
+              ? "#F49AC1"
+              : "#808080"
             : TONE_HEX[tone(e)];
         const lit = onPath.has(child) || id === focusId();
         slices.push(
@@ -1241,11 +1248,11 @@ export function mountTrillionReader(root, graph, options = {}) {
           <div class="sheet-head"><h2 id="sheet-title">${tr("The whole debate")}</h2><button class="close" type="button" data-close>${tr("Close")}</button></div>
           <svg viewBox="-64 -64 128 128" role="img" aria-label="${esc(tr("Ring map of the disputed questions, the arguments under them, and the responses."))}">
             ${slices.join("")}
-            <circle r="18" fill="#D4AF37" data-peek="${ROOT}" tabindex="0" role="button" aria-label="${esc(tr("Main case"))}"${focusId() === ROOT ? ' stroke="#f7f4ee" stroke-width="1.5"' : ""}><title>${tr("Main case")}</title></circle>
+            <circle r="18" fill="${ACCENT}" data-peek="${ROOT}" tabindex="0" role="button" aria-label="${esc(tr("Main case"))}"${focusId() === ROOT ? ' stroke="#f7f4ee" stroke-width="1.5"' : ""}><title>${tr("Main case")}</title></circle>
           </svg>
           <p class="ov-hover is-empty" id="ov-hover" aria-live="polite">${tr("Drag over slices to explore · Tap to open")}</p>
           <p class="ring-key">${tr("{disputes} disputes · {arguments} arguments · {unanswered} unanswered. Wider slices have more debate.", { disputes: cruxes.length, arguments: args, unanswered: unanswered().length })}</p>
-          <p class="ring-legend"><span style="--c:#B8A1FF"><i></i>${tr("Values debate")}</span><span style="--c:#7A7F96"><i></i>${tr("Facts, text or law")}</span></p>
+          <p class="ring-legend"><span style="--c:#F49AC1"><i></i>${tr("Values debate")}</span><span style="--c:#808080"><i></i>${tr("Facts, text or law")}</span></p>
           ${thin.map((t) => `<button type="button" class="thin" data-peek="${t.id}">${esc(tr("Least explored: {title}", { title: N[t.id].label || titleOf(t.id) }))} ›</button>`).join("")}
           </div>`,
       true,
@@ -1607,7 +1614,7 @@ export function mountTrillionReader(root, graph, options = {}) {
             shape: "round-rectangle",
             width: "data(w)",
             height: "data(h)",
-            "background-color": "#272D3C",
+            "background-color": "#1C1C1C",
             "border-width": 1,
             "border-color": "rgba(247,244,238,0.18)",
             label: "data(label)",
@@ -1618,7 +1625,7 @@ export function mountTrillionReader(root, graph, options = {}) {
             "font-family": "Albert Sans, sans-serif",
             "font-size": 12,
             "line-height": 1.3,
-            "underlay-color": "#A5B9FF",
+            "underlay-color": ACCENT,
             "underlay-opacity": 0,
             "underlay-padding": 6,
             "underlay-shape": "round-rectangle",
@@ -1642,14 +1649,15 @@ export function mountTrillionReader(root, graph, options = {}) {
         {
           selector: "node.branch",
           style: {
-            "background-color": "#1B2244",
-            "border-color": "rgba(212,175,55,0.55)",
+            "background-color": "#1C1C1C",
+            "border-color": ACCENT,
+            "border-opacity": 0.55,
           },
         },
         {
           selector: "node.crux",
           style: {
-            "background-color": "#2A2A3E",
+            "background-color": "#2C2C2C",
             "border-color": "rgba(244,201,93,0.75)",
             "border-width": 1.5,
           },
@@ -1666,18 +1674,18 @@ export function mountTrillionReader(root, graph, options = {}) {
           style: {
             "border-style": "double",
             "border-width": 4,
-            "border-color": "#4A7CFF",
+            "border-color": ACCENT,
           },
         },
         { selector: "node.trail", style: { opacity: 0.6 } },
         {
           selector: "node.focused",
           style: {
-            "background-color": "#323848",
-            "border-color": "#D4AF37",
+            "background-color": "#2C2C2C",
+            "border-color": ACCENT,
             "border-width": 2.5,
             "font-weight": 600,
-            "underlay-color": "#D4AF37",
+            "underlay-color": ACCENT,
             "underlay-opacity": 0.12,
           },
         },
@@ -1690,9 +1698,9 @@ export function mountTrillionReader(root, graph, options = {}) {
             "font-weight": 700,
             "font-size": 15,
             "border-width": 3,
-            "border-color": "#D4AF37",
-            "background-color": "#232B52",
-            "underlay-color": "#D4AF37",
+            "border-color": ACCENT,
+            "background-color": "#2C2C2C",
+            "underlay-color": ACCENT,
             "underlay-opacity": 0.14,
             "underlay-padding": 8,
             "min-zoomed-font-size": 0,
@@ -1704,7 +1712,7 @@ export function mountTrillionReader(root, graph, options = {}) {
           style: {
             width: 1,
             "curve-style": "straight",
-            "line-color": "#3A4160",
+            "line-color": "#3A3A3A",
             opacity: 0,
             events: "no",
             "target-arrow-shape": "none",
@@ -1728,7 +1736,7 @@ export function mountTrillionReader(root, graph, options = {}) {
             "font-weight": 700,
             "font-family": "Albert Sans, sans-serif",
             color: "data(color)",
-            "text-background-color": "#0E1530",
+            "text-background-color": "#000000",
             "text-background-opacity": 1,
             "text-background-padding": 3,
             "text-background-shape": "roundrectangle",
@@ -1739,8 +1747,8 @@ export function mountTrillionReader(root, graph, options = {}) {
           selector: "edge.lit.hint",
           style: {
             opacity: 0.35,
-            "line-color": "#4A5068",
-            "target-arrow-color": "#4A5068",
+            "line-color": "#4F4F4F",
+            "target-arrow-color": "#4F4F4F",
             "line-style": "dashed",
           },
         },

@@ -2979,9 +2979,9 @@ export const pageStrings = {
     es: "Enlace a la declaración no disponible",
     zh: "声明来源链接不可用",
   },
-  "QUESTIONS TO TAKE TO THE STATEMENT": {
-    en: "QUESTIONS TO TAKE TO THE STATEMENT",
-    es: "PREGUNTAS PARA LEER LA DECLARACIÓN",
+  "Questions to take to the statement": {
+    en: "Questions to take to the statement",
+    es: "Preguntas para leer la declaración",
     zh: "阅读声明时可思考的问题",
   },
   "What specific change do they say they want?": {
@@ -3011,9 +3011,9 @@ export const pageStrings = {
       es: "Los registros de donantes aún no están conectados aquí. Eso no significa que este candidato no haya recaudado dinero.",
       zh: "这里尚未接入捐款人记录。这不意味着此候选人未筹集资金。",
     },
-  "QUESTIONS TO TAKE TO THE FILINGS": {
-    en: "QUESTIONS TO TAKE TO THE FILINGS",
-    es: "PREGUNTAS PARA LEER LAS DECLARACIONES FINANCIERAS",
+  "Questions to take to the filings": {
+    en: "Questions to take to the filings",
+    es: "Preguntas para leer las declaraciones financieras",
     zh: "查看申报文件时可思考的问题",
   },
   "Which individuals, committees, or organizations are listed as contributors?":
@@ -3038,9 +3038,9 @@ export const pageStrings = {
       es: "Las contribuciones de campaña y el gasto externo son registros distintos. Comprueba que el candidato y el comité coincidan antes de comparar informes. El empleador declarado de un donante no es necesariamente quien dona. Las contribuciones por sí solas no determinan cómo votará un candidato.",
       zh: "竞选捐款与外部支出属于不同记录。比较报告前，请核对候选人和委员会。捐款人列出的雇主未必是捐款者。仅凭捐款无法确定候选人将如何投票。",
     },
-  "KEEP EXPLORING": {
-    en: "KEEP EXPLORING",
-    es: "SIGUE EXPLORANDO",
+  "Keep exploring": {
+    en: "Keep exploring",
+    es: "Sigue explorando",
     zh: "继续探索",
   },
   Done: {

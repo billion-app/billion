@@ -25,6 +25,7 @@ import {
   GovernmentContent,
   SavedArticle,
 } from "@acme/db/schema";
+import { briefWithRecordStatus } from "@acme/validators";
 
 import type { ContentJurisdiction } from "../lib/content-jurisdiction";
 import { billDiscoveryCondition } from "../lib/bill-discovery";
@@ -157,6 +158,7 @@ const ContentCardSchema = z.object({
   isAIGenerated: z.boolean(),
   thumbnailUrl: z.string().optional(),
   imageUri: z.string().optional(), // Add support for AI-generated data URIs
+  visual: z.string().optional(), // A ready-made drawing chosen by the brief
   billNumber: z.string().optional(), // Human-readable bill identifier, e.g. "H.R. 1234"
   jurisdiction: z.enum(JURISDICTIONS).optional(),
   jurisdictionCode: z.enum(JURISDICTION_CODES).optional(),
@@ -900,6 +902,15 @@ export const contentRouter = {
       const detail = await loadContentDetail(input);
       return {
         ...detail,
+        // After the hash below, so a status change never retranslates a brief.
+        ...(detail.type === "bill" && detail.brief
+          ? {
+              brief: briefWithRecordStatus(
+                detail.brief,
+                detail.status === "Enacted",
+              ),
+            }
+          : {}),
         translation:
           input.language === "en"
             ? null

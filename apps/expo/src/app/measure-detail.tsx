@@ -27,14 +27,7 @@ import { CardTranslationNotice } from "~/components/CardTranslationNotice";
 import { Icon, NavHeader } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useBallotTranslation } from "~/hooks/useBallotTranslation";
-import {
-  fontBody,
-  fontDisplay,
-  fontEditorial,
-  DigestPalette as P,
-  planes,
-  sp,
-} from "~/styles";
+import { DigestPalette as P, planes, sf, sp } from "~/styles";
 import { ballotElectionDate } from "~/utils/ballot-lookup";
 import { ballotIdentityFromRoute } from "~/utils/ballot-translation";
 import { parseRouteArray } from "~/utils/route-array";
@@ -430,7 +423,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   argumentTitle: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 17,
     lineHeight: 22,
     color: P.inkOnNight,
@@ -450,26 +443,26 @@ const s = StyleSheet.create({
     gap: 18,
   },
   title: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 30,
     lineHeight: 34,
     color: P.inkOnNight,
     marginBottom: sp[2],
   },
   emptyBody: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 17,
     lineHeight: 26,
     color: P.inkOnNight,
   },
   emptyTitle: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 17,
     lineHeight: 22,
     color: P.inkOnNight,
   },
   secondary: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 22,
     color: P.inkOnNight,

@@ -5,16 +5,7 @@ import { Linking, Platform, Pressable, StyleSheet, View } from "react-native";
 import type { BallotCitation, BallotEvidence, LanguageEvidence } from "./model";
 import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  colors,
-  DigestHair,
-  fontBody,
-  fontEditorial,
-  hair,
-  DigestPalette as P,
-  planes,
-  sp,
-} from "~/styles";
+import { colors, DigestHair, DigestPalette as P, sf, sp } from "~/styles";
 import { BallotText as Text } from "./BallotText";
 import { freshnessLabel } from "./election-status";
 import {
@@ -67,13 +58,18 @@ export function SourceLink({
           style={[
             s.linkText,
             Platform.OS === "web" && label === url && s.urlText,
-            prominence === "primary" && s.primaryText,
             reader && s.readerLinkText,
+            // Last, so the words stay black on the filled button.
+            prominence === "primary" && s.primaryText,
           ]}
         >
           {label}
         </Text>
-        <Icon name="external" size={16} color={colors.bill} />
+        <Icon
+          name="external"
+          size={18}
+          color={prominence === "primary" ? P.ink : P.spark}
+        />
       </Pressable>
       {failed && (
         <Text accessibilityRole="alert" style={s.secondary}>
@@ -437,14 +433,11 @@ export function BallotDetailEvidence({
 const s = StyleSheet.create({
   readerLink: {
     minHeight: 48,
-    paddingHorizontal: 13,
-    backgroundColor: planes.surface,
-    borderColor: hair[1],
-    borderWidth: 1,
-    borderRadius: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   readerLinkText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 13.5,
     lineHeight: 20,
     color: colors.white,
@@ -453,21 +446,19 @@ const s = StyleSheet.create({
   unavailable: { paddingVertical: sp[3] },
   actions: { gap: sp[3], marginTop: sp[3] },
   statusTitle: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 16,
     lineHeight: 19,
     color: P.inkOnNight,
   },
   primary: {
-    backgroundColor: planes.slate,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: hair[1],
-    borderRadius: 10,
-    justifyContent: "center",
-    minHeight: 44,
+    backgroundColor: P.spark,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 28,
+    minHeight: 56,
   },
-  primaryText: { fontFamily: fontBody.semibold, color: colors.white },
+  primaryText: { ...sf.bold, color: P.ink },
   disclosure: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: DigestHair.sectionRule,
@@ -482,15 +473,15 @@ const s = StyleSheet.create({
   rowText: { flex: 1, gap: sp[1] },
   disclosureBody: { paddingBottom: sp[4], gap: sp[3] },
   citation: { paddingVertical: sp[2], gap: 2 },
-  label: { fontFamily: fontBody.semibold, fontSize: 16, color: P.inkOnNight },
+  label: { ...sf.semibold, fontSize: 16, color: P.inkOnNight },
   body: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 16,
     lineHeight: 24,
     color: P.inkOnNight,
   },
   secondary: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14,
     lineHeight: 20,
     color: P.inkOnNight,
@@ -507,21 +498,19 @@ const s = StyleSheet.create({
   },
   linkText: {
     flexShrink: 1,
-    fontFamily: fontBody.semibold,
-    fontSize: 12,
-    lineHeight: 18,
+    ...sf.semibold,
+    fontSize: 16,
+    lineHeight: 22,
     color: colors.white,
   },
   urlText: {
     minWidth: 0,
   },
   recoveryCard: {
-    backgroundColor: P.card,
-    borderWidth: 1,
-    borderColor: DigestHair.cardBorder,
-    borderRadius: 14,
-    padding: 20,
+    paddingVertical: 20,
     gap: sp[2],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   status: { paddingVertical: sp[3], gap: sp[2] },
 });

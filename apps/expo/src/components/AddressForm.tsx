@@ -11,7 +11,7 @@ import {
 import { PinMark } from "~/components/digest/CraftMarks";
 import { Text } from "~/components/Themed";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { DigestHair, DigestPalette, fontBody } from "~/styles";
+import { DigestHair, DigestPalette, sf } from "~/styles";
 
 /**
  * What the address is for. Ballot lookups need the registered voting address;
@@ -155,6 +155,7 @@ export function AddressForm({
     return (
       <View>
         <TextInput
+          selectionColor={DigestPalette.spark}
           style={s.inputInline}
           placeholder={t("address.placeholder")}
           accessibilityLabel={t("address.placeholder")}
@@ -195,6 +196,7 @@ export function AddressForm({
             <PinMark size={18} color={DigestPalette.spark} />
           </View>
           <TextInput
+            selectionColor={DigestPalette.spark}
             style={s.input}
             placeholder={t("address.registeredPlaceholder")}
             accessibilityLabel={t("address.registeredPlaceholder")}
@@ -241,7 +243,7 @@ const s = StyleSheet.create({
     height: 40,
     paddingHorizontal: 10,
     color: DigestPalette.inkOnNight,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 15,
   },
   inlineActions: {
@@ -259,9 +261,9 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   saveText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
-    color: DigestPalette.inkOnNight,
+    color: DigestPalette.ink,
   },
   cancelBtn: {
     minHeight: 40,
@@ -269,12 +271,12 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   cancelText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     color: DigestPalette.spark,
   },
   hint: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13.5,
     color: DigestPalette.quiet,
     marginBottom: 12,
@@ -290,7 +292,7 @@ const s = StyleSheet.create({
     paddingLeft: 46,
     paddingRight: 16,
     color: DigestPalette.ink,
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 17,
   },
   btn: {
@@ -302,9 +304,9 @@ const s = StyleSheet.create({
   },
   btnOff: { opacity: 0.5 },
   btnText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 15,
-    color: DigestPalette.inkOnNight,
+    color: DigestPalette.ink,
   },
   secondaryRow: {
     flexDirection: "row",
@@ -329,12 +331,12 @@ const s = StyleSheet.create({
   },
   gpsBtnBusy: { opacity: 0.7 },
   gpsText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     color: DigestPalette.inkOnNight,
   },
   statusText: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     color: DigestPalette.inkOnNight,
     marginTop: 8,

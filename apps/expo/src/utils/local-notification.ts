@@ -51,7 +51,7 @@ export const TEST_PRESENTATION = {
 } as const;
 
 /** Night plane — Android notification accent. */
-export const SIGNAL_COLOR = "#0E1530";
+export const SIGNAL_COLOR = "#000000";
 
 /** Test send waits so you can Cmd+L before it lands on the lock screen. */
 export const TEST_DELAY_SECONDS = 2;

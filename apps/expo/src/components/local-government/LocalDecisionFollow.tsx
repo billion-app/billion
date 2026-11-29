@@ -4,12 +4,7 @@ import { useRouter } from "expo-router";
 import { Text } from "~/components/Themed";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useSavedContent } from "~/hooks/useSavedContent";
-import {
-  DigestHair,
-  DigestRadii,
-  fontBody,
-  DigestPalette as P,
-} from "~/styles";
+import { DigestHair, DigestRadii, DigestPalette as P, sf } from "~/styles";
 
 export function LocalDecisionFollow({
   id,
@@ -62,9 +57,9 @@ const s = StyleSheet.create({
     gap: 8,
     marginBottom: 20,
   },
-  title: { fontFamily: fontBody.semibold, fontSize: 15, color: P.inkOnNight },
+  title: { ...sf.semibold, fontSize: 15, color: P.inkOnNight },
   note: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     lineHeight: 19,
     color: P.inkOnNight,
@@ -75,5 +70,5 @@ const s = StyleSheet.create({
     alignSelf: "flex-start",
     paddingHorizontal: 8,
   },
-  buttonText: { fontFamily: fontBody.semibold, fontSize: 13, color: P.spark },
+  buttonText: { ...sf.semibold, fontSize: 13, color: P.spark },
 });

@@ -9,7 +9,7 @@ import type { PlanMethod } from "~/utils/voting-plan";
 import { BallotText as Text } from "~/components/ballot-evidence/BallotText";
 import { Card, Icon, Segmented } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { colors, fontBody, fontEditorial, hair, planes, sp } from "~/styles";
+import { colors, hair, sf, sp } from "~/styles";
 import { votingInformationLinks } from "~/utils/voting-logistics";
 import {
   hasVotingPlanLogistics,
@@ -530,12 +530,9 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: hair[2],
-    backgroundColor: planes.surface,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   stepIcon: {
     width: 32,
@@ -579,8 +576,8 @@ const s = StyleSheet.create({
   },
   details: { gap: sp[2], paddingBottom: sp[3] },
   flex: { flex: 1 },
-  action: { fontFamily: fontBody.semibold, fontSize: 15, lineHeight: 22 },
-  heading: { fontFamily: fontEditorial.bold, fontSize: 17, lineHeight: 23 },
-  body: { fontFamily: fontBody.regular, fontSize: 15, lineHeight: 23 },
-  caption: { fontFamily: fontBody.regular, fontSize: 12.5, lineHeight: 18 },
+  action: { ...sf.semibold, fontSize: 15, lineHeight: 22 },
+  heading: { ...sf.bold, fontSize: 17, lineHeight: 23 },
+  body: { ...sf.regular, fontSize: 15, lineHeight: 23 },
+  caption: { ...sf.regular, fontSize: 12.5, lineHeight: 18 },
 });

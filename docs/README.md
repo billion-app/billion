@@ -13,6 +13,7 @@ New to Billion? Read the [architecture tour](architecture.md) for the data flow,
 | [Data layer](data-layer.md)                                       | Source records versus derived content, database relationships, and migrations         |
 | [Scraper pipeline](scraper.md)                                    | Source discovery, hashes, retry queues, enrichment, and repair jobs                   |
 | [Article generation](article-generation.md)                       | Structured briefs, quote verification, and framing rules                              |
+| [Reader rules](reader-rules.md)                                   | How new records are worded, pictured and shown                                        |
 | [Measure enrichment](measure-enrichment.md)                       | Evidence and trust tiers for ballot-measure summaries                                 |
 | [Candidate enrichment](candidate-enrichment.md)                   | Source-backed candidate biographies and other fields                                  |
 | [Candidate research collection](candidate-research-collection.md) | CA-17 ingestion, source refresh and authenticated editorial operations                |

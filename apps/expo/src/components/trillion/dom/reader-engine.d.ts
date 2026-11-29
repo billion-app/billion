@@ -51,6 +51,8 @@ export function mountTrillionReader(
     /** A mention of another proposition was tapped. */
     onOpenMeasure?: (number: string) => void;
     view?: "list" | "map";
+    /** The app's theme colour, in place of the reader's own gold. */
+    accent?: string;
     /** Measures on this ballot; only these are linked when they are mentioned. */
     ballot?: string[];
     /** True while back stays inside the reader; false when it would leave the screen. */

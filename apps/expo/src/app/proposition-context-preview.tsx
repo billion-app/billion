@@ -11,7 +11,7 @@ import {
 } from "~/components/ballot-evidence/PropositionContext";
 import { NavHeader } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { fontBody, DigestPalette as P } from "~/styles";
+import { DigestPalette as P, sf } from "~/styles";
 
 // Source-backed pending records only in development. No API override or fallback.
 // Conditional require keeps the preview records out of release bundles.
@@ -107,7 +107,7 @@ const s = StyleSheet.create({
   },
   selected: { backgroundColor: P.card },
   meta: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     lineHeight: 18,
     color: P.quiet,

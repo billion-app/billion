@@ -8,15 +8,7 @@ import { BallotText as Text } from "~/components/ballot-evidence/BallotText";
 import { OfficialResourceLink as SourceLink } from "~/components/ballot/OfficialResourceLink";
 import { Icon, NavHeader } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  colors,
-  digest,
-  fontBody,
-  fontEditorial,
-  hair,
-  planes,
-  sp,
-} from "~/styles";
+import { colors, digest, hair, planes, sf, sp } from "~/styles";
 
 const office =
   "https://www.sos.ca.gov/elections/voting-resources/county-elections-offices";
@@ -213,37 +205,35 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: planes.navy },
   content: { padding: sp[5], paddingBottom: sp[8], gap: 18 },
   title: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 26,
     lineHeight: 31,
     color: colors.white,
   },
   heading: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 17,
     lineHeight: 22,
     color: colors.white,
   },
   body: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 23,
     color: colors.white,
   },
   caption: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     lineHeight: 18,
     color: colors.white,
     opacity: 0.72,
   },
   card: {
-    backgroundColor: planes.slate,
-    borderWidth: 1,
-    borderColor: hair[1],
-    borderRadius: 14,
-    padding: sp[4],
+    paddingVertical: sp[4],
     gap: sp[2],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   topicHeading: { flexDirection: "row", alignItems: "center", gap: sp[2] },
   topicIcon: {
@@ -264,7 +254,7 @@ const s = StyleSheet.create({
   },
   detailLabel: {
     flex: 1,
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12,
     lineHeight: 18,
     color: colors.white,

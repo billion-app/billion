@@ -12,13 +12,7 @@ import type { ElectedOfficial } from "@acme/api";
 import { Text } from "~/components/Themed";
 import { Icon } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  DigestHair,
-  DigestPalette,
-  DigestSpace,
-  fontBody,
-  fontDisplay,
-} from "~/styles";
+import { DigestHair, DigestPalette, DigestSpace, sf } from "~/styles";
 import { trpc } from "~/utils/api";
 
 interface RepsSectionProps {
@@ -144,7 +138,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   kicker: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 11,
     letterSpacing: 1.8,
     color: DigestPalette.spark,
@@ -153,7 +147,7 @@ const styles = StyleSheet.create({
   },
   loader: { marginVertical: 12 },
   empty: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     color: DigestPalette.quiet,
     lineHeight: 22,
@@ -179,31 +173,31 @@ const styles = StyleSheet.create({
   },
   repBody: { flex: 1, gap: 2 },
   office: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 11,
     color: DigestPalette.spark,
     textTransform: "uppercase",
     letterSpacing: 1.4,
   },
   name: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 18,
     letterSpacing: -0.3,
     color: DigestPalette.inkOnNight,
   },
   party: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     color: DigestPalette.quiet,
   },
   actions: { flexDirection: "row", gap: 16, marginTop: 6 },
   action: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12.5,
     color: DigestPalette.spark,
   },
   source: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     color: DigestPalette.quiet,
     fontSize: 11.5,
     textDecorationLine: "underline",

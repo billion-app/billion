@@ -1,55 +1,80 @@
 /**
  * Consolidated Styles for the Expo Native App
- * Billion Brand System — Dark-first civic tech aesthetic
+ * Billion — true black, system materials, San Francisco.
  *
  * This is the SINGLE SOURCE OF TRUTH for all styling in the app.
  * Import everything you need from here: `import { ... } from "~/styles"`
  *
- * Font families (must be loaded via expo-font):
- *   Headlines:   "IBMPlexSerif-Bold", "IBMPlexSerif-BoldItalic"
- *   Subheadings: "InriaSerif-Bold", "InriaSerif-Regular"
- *   Body / UI:   "AlbertSans-Regular", "AlbertSans-Medium", "AlbertSans-SemiBold", "AlbertSans-Bold"
+ * Type is the system face. Spread a weight into a text style:
+ * `{ ...sf.heavy, fontSize: 34 }`.
  */
 
 import { StyleSheet } from "react-native";
 
-import type { contentType } from "@acme/ui/digest-tokens";
-import { digest, DigestHair, planes } from "@acme/ui/digest-tokens";
-import { colors, fontSize, fontWeight, shadows } from "@acme/ui/theme-tokens";
-
-import { resolveAppTheme } from "./app-theme";
-
-// Re-export everything from theme-tokens so you only need to import from one place
-export {
-  colors,
-  darkTheme,
-  lightTheme,
+import { DigestSpace as sharedSpace } from "@acme/ui/digest-tokens";
+import {
   fontSize,
   fontWeight,
   shadows,
+  colors as sharedColors,
 } from "@acme/ui/theme-tokens";
+
+import type { contentType } from "./design/apple-tokens";
+import { appleDarkTheme, resolveAppTheme } from "./app-theme";
+import { digest, DigestHair, planes, sf } from "./design/apple-tokens";
+
+// Re-export everything from theme-tokens so you only need to import from one place
+export { fontSize, fontWeight, shadows } from "@acme/ui/theme-tokens";
+
+/**
+ * The shared colour set with every blue replaced. The web reader keeps its own;
+ * the phone never shows blue.
+ */
+export const colors = {
+  ...sharedColors,
+  navy: { base: planes.navy, elevated: planes.slate, higher: planes.surface },
+  bill: digest.spark,
+  civicBlue: digest.spark,
+  executive: "#FF7A72",
+  deepIndigo: "#FF7A72",
+  case: "#E8B23A",
+  teal: "#E8B23A",
+  general: "#9E9E9E",
+  textSecondary: digest.quiet,
+};
+
+/** The phone is dark only, so the shared light and dark themes are replaced. */
+export const darkTheme = appleDarkTheme;
 
 // ============================================================================
 // DIGEST TOKENS — planes, hairlines, accents, radii, spacing
-// Defined once in @acme/ui/digest-tokens so the web reader reads the same
-// values. Re-exported here so `~/styles` stays the mobile entry point.
+// Colour, hairline and radius roles are the phone's Apple palette from
+// ./design/apple-tokens. Spacing and descriptive category colours stay shared
+// with the web reader through @acme/ui/digest-tokens.
 // ============================================================================
 
 export {
+  BillReaderPalette,
   contentType,
   digest,
   DigestHair,
   DigestRadii,
-  DigestSpace,
   hair,
-  lensColors,
   interestColors,
+  lensColors,
   planes,
-} from "@acme/ui/digest-tokens";
+  sf,
+  stoppedColor,
+  topicColors,
+} from "./design/apple-tokens";
+export { BillReaderSpace } from "@acme/ui/digest-tokens";
+
+/** The shared rhythm, on the phone's 20-point screen margin. */
+export const DigestSpace = { ...sharedSpace, screenPadX: 20 } as const;
 
 /**
  * Compatibility bag used by Digest screens. Values are aliases of `planes` +
- * `digest`, which are defined in `@acme/ui/digest-tokens`.
+ * `digest` in ./design/apple-tokens.
  */
 export const DigestPalette = {
   night: planes.navy,
@@ -66,9 +91,9 @@ export const DigestPalette = {
   linkOnNight: digest.linkOnNight,
   quiet: digest.quiet,
   border: digest.border,
-  badgeBlue: digest.badgeBlue,
-  badgeIndigo: digest.badgeIndigo,
-  badgeTeal: digest.badgeTeal,
+  badgeAmber: digest.badgeAmber,
+  badgeSand: digest.badgeSand,
+  badgeLeaf: digest.badgeLeaf,
 } as const;
 
 export type DigestPaletteKey = keyof typeof DigestPalette;
@@ -87,9 +112,9 @@ export const DigestColor = {
   muted: DigestPalette.quiet,
   border: DigestPalette.border,
   menuBg: DigestPalette.stone,
-  badgeBlue: DigestPalette.badgeBlue,
-  badgeIndigo: DigestPalette.badgeIndigo,
-  badgeTeal: DigestPalette.badgeTeal,
+  badgeAmber: DigestPalette.badgeAmber,
+  badgeSand: DigestPalette.badgeSand,
+  badgeLeaf: DigestPalette.badgeLeaf,
 } as const;
 
 /** Shadows from Digest greeting location menu. */
@@ -117,11 +142,14 @@ export const DigestTabBar = {
   background: DigestPalette.canvas,
   borderTop: DigestPalette.border,
   active: DigestPalette.spark,
-  inactive: DigestPalette.quiet,
+  inactive: "#EBEBEB",
   activePillBg: DigestHair.tabActivePill,
   iconSize: 22,
   labelSize: 11,
 } as const;
+
+/** Bottom padding a tab screen adds (plus the safe area) to clear the floating bar. */
+export const TAB_BAR_CLEARANCE = 88;
 
 export type ContentTypeKey = keyof typeof contentType;
 
@@ -147,29 +175,52 @@ export function resolveType(type: string): ContentTypeKey {
 // BRAND FONT FAMILIES
 // ============================================================================
 
-/** Use for all screen titles, hero statements, article headlines */
-export const fontDisplay = {
-  regular: "IBMPlexSerif-Regular",
-  bold: "IBMPlexSerif-Bold",
-  italic: "IBMPlexSerif-Italic",
-  boldItalic: "IBMPlexSerif-BoldItalic",
+const systemFamily = {
+  regular: "System",
+  medium: "System",
+  semibold: "System",
+  bold: "System",
+  italic: "System",
+  boldItalic: "System",
 };
 
-/** Use for section headers, card titles, pull quotes */
-export const fontEditorial = {
-  regular: "InriaSerif-Regular",
-  bold: "InriaSerif-Bold",
-  italic: "InriaSerif-Italic",
-  boldItalic: "InriaSerif-BoldItalic",
-};
+/**
+ * Family names only. Weight lives in `sf`, which is what styles should spread.
+ */
+export const fontDisplay = systemFamily;
+export const fontEditorial = systemFamily;
+export const fontBody = systemFamily;
 
-/** Use for body text, captions, button labels, metadata, form inputs */
-export const fontBody = {
-  regular: "AlbertSans-Regular",
-  medium: "AlbertSans-Medium",
-  semibold: "AlbertSans-SemiBold",
-  bold: "AlbertSans-Bold",
-};
+/** Article interiors retain Digest’s display, editorial and body families. */
+export const BillReaderType = {
+  display: {
+    ...sf.heavy,
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -0.6,
+  },
+  title: {
+    ...sf.heavy,
+    fontSize: 24,
+    lineHeight: 31,
+    letterSpacing: -0.5,
+  },
+  body: {
+    ...sf.regular,
+    fontSize: 19,
+    lineHeight: 29,
+  },
+  label: {
+    ...sf.medium,
+    fontSize: 16,
+    lineHeight: 23,
+  },
+  action: {
+    ...sf.semibold,
+    fontSize: 18,
+    lineHeight: 25,
+  },
+} as const;
 
 /** Typography roles used by Digest chrome (import from ~/styles only). */
 export const DigestFonts = {
@@ -185,21 +236,21 @@ export const DigestFonts = {
 
 export const DigestType = {
   sectionEyebrow: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 10,
     lineHeight: 14,
     letterSpacing: 2.1,
     color: DigestPalette.quiet,
   },
   sectionTitle: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 29,
     lineHeight: 34,
     letterSpacing: -0.7,
     color: DigestPalette.inkOnNight,
   },
   alsoTitle: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 12,
     lineHeight: 16,
     letterSpacing: 1.4,
@@ -207,56 +258,56 @@ export const DigestType = {
     color: DigestPalette.inkOnNight,
   },
   cardKicker: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 10.5,
     letterSpacing: 0.15,
     color: DigestPalette.quiet,
   },
   cardTitle: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 24,
     lineHeight: 29,
     letterSpacing: -0.45,
     color: DigestPalette.inkOnNight,
   },
   cardDek: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 13.5,
     lineHeight: 19,
     color: DigestPalette.quiet,
   },
   coverKicker: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 10.5,
     letterSpacing: 1.4,
     color: DigestPalette.quiet,
   },
   coverHeadline: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 24,
     lineHeight: 29,
     letterSpacing: -0.45,
     color: DigestPalette.inkOnNight,
   },
   coverMeta: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 11,
     color: DigestPalette.quiet,
   },
   sourcePill: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 10.5,
     letterSpacing: 0.35,
     color: DigestPalette.ink,
   },
   brandLockup: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 17,
     letterSpacing: -0.3,
     color: DigestPalette.inkOnNight,
   },
   tabLabel: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 11,
     letterSpacing: 0.15,
   },
@@ -358,51 +409,51 @@ export const typography = StyleSheet.create({
   // Headings — IBM Plex Serif (display face, authoritative)
   h1: {
     fontSize: fontSize["3xl"],
-    fontFamily: "IBMPlexSerif-Bold",
+    ...sf.heavy,
     lineHeight: fontSize["3xl"] * 1.2,
   },
   h2: {
     fontSize: fontSize["2xl"],
-    fontFamily: "IBMPlexSerif-Bold",
+    ...sf.heavy,
     lineHeight: fontSize["2xl"] * 1.2,
   },
   h3: {
     fontSize: fontSize.xl,
-    fontFamily: "InriaSerif-Bold",
+    ...sf.bold,
     lineHeight: fontSize.xl * 1.3,
   },
   h4: {
     fontSize: fontSize.lg,
-    fontFamily: "InriaSerif-Bold",
+    ...sf.bold,
     lineHeight: fontSize.lg * 1.3,
   },
 
   // Body text — Albert Sans (clean, legible)
   body: {
     fontSize: fontSize.lg, // 18px per brand spec
-    fontFamily: "AlbertSans-Regular",
+    ...sf.regular,
     lineHeight: fontSize.lg * 1.5,
   },
   bodySmall: {
     fontSize: fontSize.base, // 16px — UI / small labels
-    fontFamily: "AlbertSans-Medium",
+    ...sf.medium,
     lineHeight: fontSize.base * 1.4,
   },
   caption: {
     fontSize: fontSize.sm, // 14px — timestamps, badges, metadata
-    fontFamily: "AlbertSans-Medium",
+    ...sf.medium,
     lineHeight: fontSize.sm * 1.4,
   },
   micro: {
     fontSize: fontSize.xs, // 12px — fine print
-    fontFamily: "AlbertSans-Medium",
+    ...sf.medium,
     lineHeight: fontSize.xs * 1.4,
   },
 
   // Text style modifiers
-  bold: { fontFamily: "AlbertSans-Bold" },
-  semibold: { fontFamily: "AlbertSans-SemiBold" },
-  medium: { fontFamily: "AlbertSans-Medium" },
+  bold: { ...sf.bold },
+  semibold: { ...sf.semibold },
+  medium: { ...sf.medium },
   italic: { fontStyle: "italic" as const },
   uppercase: { textTransform: "uppercase" as const, letterSpacing: 0.5 },
   center: { textAlign: "center" as const },
@@ -694,10 +745,10 @@ export function getMarkdownStyles(theme: Theme) {
 // ============================================================================
 
 export const typeBadgeColors = {
-  bill: colors.bill, // Civic Blue #4A7CFF
-  order: colors.executive, // Deep Indigo #6366F1
-  case: colors.case, // Teal #0891B2
-  general: colors.general, // Muted #8A8FA0
+  bill: colors.bill,
+  order: colors.executive,
+  case: colors.case,
+  general: colors.general,
 } as const;
 
 const backendTypeMap: Record<string, keyof typeof typeBadgeColors> = {

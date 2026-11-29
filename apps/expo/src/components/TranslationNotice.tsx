@@ -6,8 +6,9 @@ import {
   View,
 } from "react-native";
 
+import { accentAlpha } from "~/design/accent";
 import { useLanguage } from "~/hooks/useLanguage";
-import { fontBody, hair, DigestPalette as P } from "~/styles";
+import { hair, DigestPalette as P, sf } from "~/styles";
 import { Icon } from "./ui/Icon";
 
 export function TranslationNotice({
@@ -129,7 +130,7 @@ const s = StyleSheet.create({
     paddingTop: 10,
     backgroundColor: P.night,
   },
-  prominent: { borderColor: P.spark, backgroundColor: "rgba(212,175,55,0.08)" },
+  prominent: { borderColor: P.spark, backgroundColor: accentAlpha(0.08) },
   row: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -138,13 +139,13 @@ const s = StyleSheet.create({
   },
   copy: { flex: 1, gap: 4 },
   title: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     lineHeight: 20,
     color: P.inkOnNight,
   },
   text: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     lineHeight: 17,
     color: P.quiet,
@@ -160,7 +161,7 @@ const s = StyleSheet.create({
   },
   primaryText: { color: P.night },
   actionText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
     color: P.linkOnNight,
   },

@@ -13,7 +13,7 @@ import {
 
 import type { DefinedTextPart, InlineDefinition } from "./defined-text";
 import { useLanguage } from "~/hooks/useLanguage";
-import { fontBody, hair, DigestPalette as P, planes } from "~/styles";
+import { DigestPalette as P, sf } from "~/styles";
 import { splitDefinedText } from "./defined-text";
 
 export type { InlineDefinition } from "./defined-text";
@@ -24,12 +24,16 @@ export function DefinedText({
   terms = [],
   emphasis = [],
   accent = P.primary,
+  emphasisStyle,
+  termStyle,
   style,
 }: {
   text: string;
   terms?: readonly InlineDefinition[];
   emphasis?: readonly string[];
   accent?: string;
+  emphasisStyle?: StyleProp<TextStyle>;
+  termStyle?: StyleProp<TextStyle>;
   style: StyleProp<TextStyle>;
 }) {
   const { t: tr } = useLanguage();
@@ -55,7 +59,7 @@ export function DefinedText({
   const renderParts = (chunks: DefinedTextPart[]) =>
     chunks.map((part, index) =>
       part.emphasized ? (
-        <Text key={index} style={s.emphasis}>
+        <Text key={index} style={[s.emphasis, emphasisStyle]}>
           {part.text}
         </Text>
       ) : (
@@ -92,7 +96,10 @@ export function DefinedText({
                 if (node) triggers.current.set(index, node);
                 else triggers.current.delete(index);
               }}
-              style={{ color: P.linkOnNight, textDecorationLine: "underline" }}
+              style={[
+                { color: P.linkOnNight, textDecorationLine: "underline" },
+                termStyle,
+              ]}
               accessibilityRole="button"
               accessibilityLabel={tr("readerUi.define", { term: term.term })}
               accessibilityHint={tr("readerUi.defineHint")}
@@ -145,31 +152,29 @@ export function DefinedText({
 }
 const s = StyleSheet.create({
   wrap: { flexShrink: 1, gap: 8 },
-  emphasis: { fontFamily: fontBody.bold },
+  emphasis: { ...sf.bold },
   definition: {
-    backgroundColor: planes.surface,
-    borderWidth: 1,
-    borderColor: hair[3],
-    borderRadius: 10,
-    padding: 12,
+    paddingVertical: 12,
     gap: 4,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   head: { flexDirection: "row", alignItems: "center", gap: 12 },
   term: {
     color: P.linkOnNight,
     flex: 1,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 16,
     lineHeight: 23,
   },
   close: { minHeight: 44, minWidth: 44, justifyContent: "center" },
   closeText: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14,
     color: P.inkOnNight,
   },
   plain: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 16,
     lineHeight: 24,
     color: P.inkOnNight,

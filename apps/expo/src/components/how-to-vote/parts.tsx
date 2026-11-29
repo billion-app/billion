@@ -17,7 +17,7 @@ import type { OfficialSource } from "~/utils/voting";
 import { Text } from "~/components/Themed";
 import { Card, Icon } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { colors, fontBody, hair, planes } from "~/styles";
+import { colors, DigestPalette, hair, sf } from "~/styles";
 import { formatCivicAddress } from "~/utils/voting";
 import { describeVotingLocation } from "~/utils/voting-logistics";
 
@@ -143,7 +143,7 @@ export function LocationRow({
           accessibilityLabel={t("howToVoteLookup.directionsA11y", { name })}
           accessibilityHint={t("howToVoteLookup.maps")}
         >
-          <Icon name="pin" size={13} color={colors.bill} />
+          <Icon name="pin" size={13} color={DigestPalette.spark} />
           <Text style={s.dirText}>{t("howToVoteLookup.directions")}</Text>
         </TouchableOpacity>
       </View>
@@ -193,7 +193,7 @@ export function LocationList({
           <Icon
             name={expanded ? "chevD" : "chevR"}
             size={14}
-            color={colors.bill}
+            color={DigestPalette.spark}
           />
         </TouchableOpacity>
       )}
@@ -229,7 +229,11 @@ export function LinkRow({
       }
     >
       <Text style={s.linkText}>{label}</Text>
-      {!onPress && <Icon name="external" size={15} color={colors.bill} />}
+      <Icon
+        name={onPress ? "arrowRight" : "external"}
+        size={18}
+        color={DigestPalette.spark}
+      />
     </TouchableOpacity>
   );
 }
@@ -297,91 +301,83 @@ const s = StyleSheet.create({
     alignItems: "center",
     gap: 5,
     minHeight: 22,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    borderWidth: 1,
-    backgroundColor: planes.surface,
     alignSelf: "flex-start",
   },
-  chipText: { fontFamily: fontBody.semibold, fontSize: 11 },
+  chipText: { ...sf.semibold, fontSize: 11 },
 
   factRow: { flexDirection: "row", alignItems: "flex-start", gap: 9 },
   factIcon: { marginTop: 2 },
   factBody: { flex: 1, minWidth: 0 },
   factLabel: {
-    fontFamily: fontBody.semibold,
-    fontSize: 12.5,
+    ...sf.semibold,
+    fontSize: 16,
     lineHeight: 17,
     color: colors.white,
   },
   factValue: {
-    fontFamily: fontBody.regular,
-    fontSize: 12.5,
-    lineHeight: 18,
+    ...sf.regular,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.textSecondary,
     marginTop: 1,
   },
   factAction: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
-    color: colors.bill,
+    color: DigestPalette.spark,
     paddingLeft: 8,
   },
 
-  locList: { gap: 10 },
+  locList: {
+    gap: 0,
+  },
   loc: {
     flexDirection: "row",
-    gap: 11,
-    backgroundColor: planes.surface,
-    borderRadius: 12,
-    padding: 13,
+    gap: 14,
+    paddingVertical: 18,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   locSpine: { width: 3, borderRadius: 2 },
   locBody: { flex: 1, minWidth: 0, gap: 3 },
   locName: {
-    fontFamily: fontBody.semibold,
-    fontSize: 13.5,
+    ...sf.semibold,
+    fontSize: 16,
     lineHeight: 18,
     color: colors.white,
   },
   locAddr: {
-    fontFamily: fontBody.regular,
-    fontSize: 12.5,
-    lineHeight: 17,
+    ...sf.regular,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.textSecondary,
   },
   locHoursRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   locHours: {
     flex: 1,
-    fontFamily: fontBody.regular,
-    fontSize: 12,
-    lineHeight: 16,
+    ...sf.regular,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.textSecondary,
   },
   locNotes: {
-    fontFamily: fontBody.regular,
-    fontSize: 12,
-    lineHeight: 17,
+    ...sf.regular,
+    fontSize: 14,
+    lineHeight: 20,
     color: "rgba(255,255,255,0.7)",
   },
   dirBtn: {
-    marginTop: 7,
+    marginTop: 6,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    minHeight: 36,
-    paddingHorizontal: 12,
-    borderRadius: 9,
-    backgroundColor: planes.hi,
-    borderWidth: 1,
-    borderColor: hair[2],
+    minHeight: 44,
     alignSelf: "flex-start",
   },
   dirText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12.5,
-    color: colors.bill,
+    color: DigestPalette.spark,
   },
   showAll: {
     flexDirection: "row",
@@ -392,73 +388,71 @@ const s = StyleSheet.create({
     paddingHorizontal: 2,
   },
   showAllText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
-    color: colors.bill,
+    color: DigestPalette.spark,
   },
 
   linkRow: {
-    marginTop: 12,
-    minHeight: 44,
+    minHeight: 60,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderRadius: 11,
-    backgroundColor: planes.surface,
-    borderWidth: 1,
-    borderColor: hair[2],
+    gap: 12,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "rgba(255,255,255,0.16)",
   },
   linkText: {
     flex: 1,
-    fontFamily: fontBody.semibold,
-    fontSize: 13.5,
-    color: colors.bill,
+    ...sf.semibold,
+    fontSize: 17,
+    lineHeight: 22,
+    color: colors.white,
   },
 
   unavailable: {
     flexDirection: "row",
-    gap: 10,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: hair[2],
+    gap: 12,
+    paddingVertical: 16,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   unavailableTitle: {
-    fontFamily: fontBody.semibold,
-    fontSize: 12.5,
+    ...sf.semibold,
+    fontSize: 16,
     lineHeight: 17,
     color: colors.white,
   },
   unavailableBody: {
-    fontFamily: fontBody.regular,
-    fontSize: 12,
-    lineHeight: 17,
+    ...sf.regular,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.textSecondary,
     marginTop: 2,
   },
 
-  source: { borderColor: hair[2] },
+  source: {
+    paddingBottom: 8,
+  },
   sourceHead: { flexDirection: "row", alignItems: "center", gap: 9 },
   sourceKicker: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 11,
     letterSpacing: 0.9,
     color: colors.textSecondary,
   },
   sourceName: {
-    fontFamily: fontBody.semibold,
-    fontSize: 14,
+    ...sf.semibold,
+    fontSize: 16,
     lineHeight: 19,
     color: colors.white,
     marginTop: 10,
   },
   sourceVerified: {
-    fontFamily: fontBody.regular,
-    fontSize: 12,
-    lineHeight: 17,
+    ...sf.regular,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.textSecondary,
     marginTop: 5,
   },

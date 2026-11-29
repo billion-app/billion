@@ -610,18 +610,31 @@ export function deriveBillLifecycle(args: {
       isResolution,
     };
   }
+  const withGovernor =
+    /\b(?:presented to|laid before) (?:the )?governor\b/i.test(latestText);
   if (
-    /\benrolled\b|\bpresented to (?:the )?governor\b|\bawaiting (?:the )?governor/i.test(
-      latestText,
-    )
+    withGovernor ||
+    /\benrolled\b|\bawaiting (?:the )?governor/i.test(latestText)
   ) {
     return {
       status: "proposed",
-      label: /\bpresented to (?:the )?governor\b/i.test(latestText)
-        ? "Presented to governor"
-        : "Enrolled",
+      label: withGovernor ? "Presented to governor" : "Enrolled",
       isEnacted: false,
       hasCompletedVote: completedVote,
+      isResolution,
+    };
+  }
+  // In Massachusetts a chamber "enacts" a bill, which then goes to the
+  // governor. Both chambers have already passed it by that step.
+  if (
+    /^MA\b/i.test(args.billNumber ?? "") &&
+    /^(?:re-)?enacted\.?$/i.test(latestText)
+  ) {
+    return {
+      status: "passed_both",
+      label: "Passed both chambers",
+      isEnacted: false,
+      hasCompletedVote: true,
       isResolution,
     };
   }

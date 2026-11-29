@@ -2,3 +2,6 @@
 export function Icon() {
   return null;
 }
+export function IconBadge() {
+  return null;
+}

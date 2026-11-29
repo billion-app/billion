@@ -29,7 +29,7 @@ import { NavHeader } from "~/components/ui/NavHeader";
 import { Segmented } from "~/components/ui/Segmented";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useUserAddress } from "~/hooks/useUserAddress";
-import { DigestPalette, DigestSpace, fontBody, fontDisplay } from "~/styles";
+import { DigestPalette, DigestSpace, sf } from "~/styles";
 import { trpc } from "~/utils/api";
 import {
   detectJurisdictionKey,
@@ -411,7 +411,7 @@ const s = StyleSheet.create({
     paddingBottom: 8,
   },
   syncText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12,
     lineHeight: 17,
     flex: 1,
@@ -423,13 +423,13 @@ const s = StyleSheet.create({
     gap: 8,
   },
   emptyTitle: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 18,
     textAlign: "center",
     lineHeight: 24,
   },
   emptyBody: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14,
     lineHeight: 20,
     textAlign: "center",
@@ -443,7 +443,7 @@ const s = StyleSheet.create({
     marginTop: 10,
   },
   emptyActionText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
   },
 });

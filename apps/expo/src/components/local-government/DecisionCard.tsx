@@ -8,13 +8,7 @@ import type { DecisionRow } from "~/utils/local-government";
 import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useSavedContent } from "~/hooks/useSavedContent";
-import {
-  DigestHair,
-  DigestPalette,
-  DigestRadii,
-  fontBody,
-  fontDisplay,
-} from "~/styles";
+import { DigestHair, DigestPalette, DigestRadii, sf } from "~/styles";
 import { followAccessibilityLabel } from "~/utils/follow-copy";
 import {
   classifyDecision,
@@ -155,19 +149,19 @@ const s = StyleSheet.create({
     marginBottom: 8,
   },
   metaText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 11.5,
     flexShrink: 1,
     color: DigestPalette.inkOnNight,
   },
   sourceCaption: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 10.5,
     color: DigestPalette.inkOnNight,
     marginBottom: 4,
   },
   title: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 15.5,
     lineHeight: 21,
     letterSpacing: -0.3,
@@ -177,7 +171,7 @@ const s = StyleSheet.create({
   facts: { gap: 5, marginBottom: 10 },
   fact: { flexDirection: "row", alignItems: "center", gap: 6 },
   factText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12.5,
     flexShrink: 1,
     color: DigestPalette.inkOnNight,
@@ -196,7 +190,7 @@ const s = StyleSheet.create({
     minWidth: 0,
   },
   file: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 11.5,
     flexShrink: 1,
     color: DigestPalette.inkOnNight,

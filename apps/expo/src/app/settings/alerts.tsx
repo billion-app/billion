@@ -8,13 +8,7 @@ import { GoldBillionMark } from "~/components/GoldBillionMark";
 import { NavHeader } from "~/components/ui";
 import { useAlertHistory } from "~/hooks/useAlertHistory";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  DigestHair,
-  DigestSpace,
-  fontBody,
-  fontDisplay,
-  DigestPalette as P,
-} from "~/styles";
+import { DigestHair, DigestSpace, DigestPalette as P, sf } from "~/styles";
 import { formatAlertTime, groupAlertsByDay } from "~/utils/alert-history";
 
 export default function AlertsScreen() {
@@ -115,7 +109,7 @@ const s = StyleSheet.create({
     paddingBottom: 48,
   },
   emptyTitle: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 22,
     lineHeight: 28,
     letterSpacing: -0.4,
@@ -124,7 +118,7 @@ const s = StyleSheet.create({
   },
   emptySub: {
     marginTop: 8,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 22,
     color: P.quiet,
@@ -132,7 +126,7 @@ const s = StyleSheet.create({
   },
   day: { marginBottom: 28 },
   dayLabel: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 11,
     letterSpacing: 2.2,
     color: P.spark,
@@ -162,13 +156,13 @@ const s = StyleSheet.create({
   },
   body: { flex: 1 },
   time: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12,
     color: P.quiet,
   },
   title: {
     marginTop: 3,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 16,
     lineHeight: 21,
     letterSpacing: -0.2,
@@ -176,7 +170,7 @@ const s = StyleSheet.create({
   },
   dek: {
     marginTop: 3,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13.5,
     lineHeight: 19,
     color: P.quiet,
