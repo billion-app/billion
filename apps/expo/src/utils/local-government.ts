@@ -417,8 +417,33 @@ function faceOf(
 }
 
 /** List, Home and Saved: the lifecycle comes from the row's own meeting. */
+type FacedRow = Pick<
+  DecisionRow,
+  | "title"
+  | "topic"
+  | "status"
+  | "type"
+  | "outcome"
+  | "passed"
+  | "meetingCancelled"
+  | "meetingStartsAt"
+  | "body"
+  | "fileNumber"
+  | "agendaNumber"
+>;
+
+type FacedDetail = Pick<
+  DecisionDetail,
+  "title" | "topic" | "status" | "type" | "fileNumber"
+> & {
+  occurrences: readonly Pick<
+    DecisionOccurrence,
+    "action" | "passed" | "cancelled" | "startsAt" | "body" | "agendaNumber"
+  >[];
+};
+
 export function rowFace(
-  row: DecisionRow,
+  row: FacedRow,
   language: AppLanguage,
   now: Date = new Date(),
 ): DecisionFace {
@@ -446,7 +471,7 @@ export function rowFace(
 
 /** Detail: the lifecycle comes from the matter's latest meeting. */
 export function detailFace(
-  detail: DecisionDetail,
+  detail: FacedDetail,
   language: AppLanguage,
   now: Date = new Date(),
 ): DecisionFace {
@@ -636,9 +661,9 @@ export function occurrenceState(
 }
 
 /** Chronologically last occurrence (the most recent state of the matter). */
-export function latestOccurrence(
-  occurrences: readonly DecisionOccurrence[],
-): DecisionOccurrence | null {
+export function latestOccurrence<T extends { startsAt?: Date | string | null }>(
+  occurrences: readonly T[],
+): T | null {
   return sortTimeline(occurrences).at(-1) ?? null;
 }
 

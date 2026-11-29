@@ -3,11 +3,7 @@ import { describe, it } from "node:test";
 
 import { VISUAL_KEYS } from "@acme/validators";
 
-import type {
-  DecisionDetail,
-  DecisionLifecycle,
-  DecisionRow,
-} from "./local-government";
+import type { DecisionLifecycle, DecisionRow } from "./local-government";
 import { formatPlacemark } from "./address";
 import {
   classifyDecision,
@@ -508,7 +504,7 @@ describe("occurrenceState", () => {
 });
 
 describe("decision faces", () => {
-  const row = {
+  const row: DecisionRow = {
     id: "d1",
     jurisdictionKey: "sanjose",
     jurisdiction: "City of San José",
@@ -530,7 +526,11 @@ describe("decision faces", () => {
     meetingCancelled: false,
     body: "City Council",
     bodyRelevanceTier: 1,
-  } as unknown as DecisionRow;
+    meetingItemId: "item-1",
+    sourceEventItemId: 1,
+    meetingId: "meeting-1",
+    sourceEventId: 1,
+  };
 
   it("gives every lifecycle a mark", () => {
     for (const lifecycle of LIFECYCLES) {
@@ -573,18 +573,13 @@ describe("decision faces", () => {
     assert.match(face.accessibilityLabel, /Scheduled for a public meeting/);
   });
 
-  it("says the date is to be set when the meeting has none", () => {
-    const face = rowFace(
-      {
-        ...row,
-        meetingStartsAt: null,
-        fileNumber: null,
-        agendaNumber: null,
-      } as unknown as DecisionRow,
+  it("says the date is to be set for a decision with no meetings yet", () => {
+    const face = detailFace(
+      { ...row, fileNumber: null, occurrences: [] },
       "en",
       NOW,
     );
-    assert.equal(face.where, "City Council · Date to be set");
+    assert.equal(face.where, "Date to be set");
   });
 
   it("shows no countdown once a decision is settled", () => {
@@ -610,7 +605,7 @@ describe("decision faces", () => {
     const detail = {
       ...row,
       occurrences: [occurrence(PAST, "Continued"), occurrence(FUTURE, null)],
-    } as unknown as DecisionDetail;
+    };
     const face = detailFace(detail, "en", NOW);
     assert.equal(face.mark.lifecycle, "upcoming");
     assert.ok(face.where.startsWith("Planning Commission"));
