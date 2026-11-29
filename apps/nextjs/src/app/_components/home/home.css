@@ -171,7 +171,7 @@ body:has(.home) {
 .home .bar .pill {
   min-height: 44px;
   padding: 0 20px;
-  font-size: 15px;
+  font-size: 16px;
 }
 .home .bar .pill-waiting {
   visibility: hidden;
@@ -685,7 +685,7 @@ body:has(.home) {
   gap: 12px;
 }
 .home .example {
-  font-size: 13px;
+  font-size: 16px;
   color: var(--quiet);
 }
 
@@ -1122,7 +1122,7 @@ body:has(.home) {
   gap: 18px 40px;
   padding: 36px var(--gutter) 44px;
   background: var(--black);
-  font-size: 14px;
+  font-size: 16px;
   color: var(--quiet);
 }
 .foot nav {
