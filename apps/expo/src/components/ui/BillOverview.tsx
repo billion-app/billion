@@ -50,6 +50,7 @@ export function BillOverview({
   status,
   jurisdiction,
   imageSource,
+  imageCredit,
   onRead,
   onDetails,
   onOriginal,
@@ -64,6 +65,8 @@ export function BillOverview({
   status?: string | null;
   jurisdiction?: string | null;
   imageSource?: ImageSource;
+  /** Shown on the picture only when Billion generated it. */
+  imageCredit?: string;
   onRead: () => void;
   onDetails: () => void;
   onOriginal: () => void;
@@ -125,7 +128,7 @@ export function BillOverview({
         title={headline}
         titleTestID="overview-headline"
         imageSource={imageSource}
-        imageCredit={t("readerUi.aiIllustration")}
+        imageCredit={imageCredit}
         art={
           subject ? (
             <SubjectArt subject={subject} style={StyleSheet.absoluteFill} />

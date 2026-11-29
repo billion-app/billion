@@ -12,7 +12,12 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import {
+  Stack,
+  useFocusEffect,
+  useLocalSearchParams,
+  useRouter,
+} from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import Markdown from "@ronradtke/react-native-markdown-display";
 import { useQuery } from "@tanstack/react-query";
@@ -68,7 +73,6 @@ import {
   colors,
   contentType,
   darkTheme,
-  fontBody,
   getMarkdownStyles,
   hair,
   BillReaderPalette as R,
@@ -327,6 +331,10 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
     setShareSurface("screenshot");
   }, !!content);
 
+  // Only pictures Billion generated are labelled as AI illustrations.
+  const headerImageCredit = headerImageUri?.includes("/content-images/content/")
+    ? tr("readerUi.aiIllustration")
+    : undefined;
   const hasBillOverview =
     content?.type === "bill" && Boolean(translation?.brief ?? content.brief);
   useFocusEffect(
@@ -682,6 +690,16 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
   return (
     <View style={s.screen}>
       <StatusBar style="light" />
+      {/* Inside the full reader, back returns to the overview. The iOS swipe
+          would leave the page instead, so it waits until then. */}
+      <Stack.Screen
+        options={{
+          gestureEnabled: !(
+            hasBillOverview &&
+            (readerExpanded || mode !== "explainer")
+          ),
+        }}
+      />
       <NavHeader
         compact
         floating={floating}
@@ -777,6 +795,7 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
               status={content.status}
               jurisdiction={content.jurisdiction}
               imageSource={headerImageSource}
+              imageCredit={headerImageCredit}
               topSpace={topSpace}
               onJump={(y, animated) =>
                 scrollRef.current?.scrollTo({
@@ -807,11 +826,7 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                   isBill ? (brief?.headline ?? displayTitle) : displayTitle
                 }
                 imageSource={headerImageSource}
-                imageCredit={
-                  headerImageUri?.includes("/content-images/content/")
-                    ? tr("readerUi.aiIllustration")
-                    : undefined
-                }
+                imageCredit={headerImageCredit}
                 metadata={
                   <>
                     <Text style={s.readerBadgeText}>{typeLabel}</Text>
@@ -1187,9 +1202,7 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                                   s.timelineLabel,
                                   {
                                     color: step.done ? textColor : mutedColor,
-                                    fontFamily: isCurrent
-                                      ? fontBody.bold
-                                      : fontBody.medium,
+                                    ...(isCurrent ? sf.bold : sf.medium),
                                   },
                                 ]}
                               >
