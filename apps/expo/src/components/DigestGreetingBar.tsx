@@ -2,9 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AppState,
   Dimensions,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -21,10 +18,9 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import type { ContentJurisdiction } from "~/utils/jurisdiction";
-import { AddressAutocomplete } from "~/components/AddressAutocomplete";
 import {
   PROFILE_MARK_SIZE,
   ProfileFace,
@@ -32,8 +28,8 @@ import {
   useProfileIdentity,
 } from "~/components/DigestProfileMark";
 import { GoldBillionMark, GoldFoilScript } from "~/components/GoldBillionMark";
+import { JurisdictionPicker } from "~/components/JurisdictionPicker";
 import { LanguageButton } from "~/components/LanguageButton";
-import { accentAlpha } from "~/design/accent";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useContentJurisdiction } from "~/hooks/useContentJurisdiction";
 import { useUserAddress } from "~/hooks/useUserAddress";
@@ -46,17 +42,13 @@ import {
 import {
   jurisdictionFromAddress,
   jurisdictionText,
-  SUPPORTED_STATE_JURISDICTIONS,
 } from "~/utils/jurisdiction";
 import { isSplashHidden, whenSplashHidden } from "~/utils/splash-gate";
 import { MASTHEAD_ROW, mastheadTop } from "./ui/masthead-metrics";
 
 const CANVAS = P.night;
-const NAVY = P.night;
 const INK = P.inkOnNight;
 const MUTED = P.quiet;
-const ELECTRIC = P.spark;
-const CARD_MENU = P.stone;
 
 /** Compact settled top bar (below safe area): the brand row. */
 const COMPACT_INNER = MASTHEAD_ROW;
@@ -200,8 +192,8 @@ export function DigestGreetingBar({
   const [typed, setTyped] = useState("");
   const [settledUI, setSettledUI] = useState(false);
   const [showGreeting, setShowGreeting] = useState(true);
+  const router = useRouter();
   const [locationOpen, setLocationOpen] = useState(false);
-  const [editingAddress, setEditingAddress] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [splashHidden, setSplashHidden] = useState(isSplashHidden);
   const [appActive, setAppActive] = useState(
@@ -228,10 +220,6 @@ export function DigestGreetingBar({
   const location =
     localityFromAddress(address) ??
     (addressLoading ? "…" : jurisdictionText(jurisdiction, language).name);
-  const coverageOptions: ContentJurisdiction[] = [
-    "federal",
-    ...SUPPORTED_STATE_JURISDICTIONS,
-  ];
   const runIdRef = useRef(0);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const coordsFrozenRef = useRef(false);
@@ -839,113 +827,31 @@ export function DigestGreetingBar({
         </Animated.View>
       )}
 
-      <Modal
+      <JurisdictionPicker
         visible={locationOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => {
-          setEditingAddress(false);
+        selected={jurisdiction}
+        address={address}
+        onClose={() => setLocationOpen(false)}
+        onSelect={(next) => {
+          void setJurisdiction(next);
           setLocationOpen(false);
         }}
-      >
-        <KeyboardAvoidingView
-          style={styles.menuRoot}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-          pointerEvents="box-none"
-        >
-          <Pressable
-            style={styles.menuScrim}
-            onPress={() => {
-              setEditingAddress(false);
-              setLocationOpen(false);
-            }}
-            accessibilityLabel={tx("Close location menu")}
-          />
-          <View
-            style={[styles.menuCard, { top: compactH + 6, left: PAD_LEFT }]}
-            accessibilityRole="menu"
-          >
-            <Text maxFontSizeMultiplier={1.2} style={styles.menuTitle}>
-              {tx("Location")}
-            </Text>
-            {coverageOptions.map((id) => {
-              const on = jurisdiction === id;
-              return (
-                <Pressable
-                  key={id}
-                  style={[styles.menuRow, on && styles.menuRowOn]}
-                  onPress={() => {
-                    void setJurisdiction(id);
-                    setEditingAddress(false);
-                    setLocationOpen(false);
-                  }}
-                  accessibilityRole="menuitem"
-                  accessibilityState={{ selected: on }}
-                  accessibilityLabel={jurisdictionText(id, language).name}
-                >
-                  <Text
-                    style={[styles.menuRowText, on && styles.menuRowTextOn]}
-                  >
-                    {jurisdictionText(id, language).name}
-                  </Text>
-                  {on ? <Text style={styles.menuCheck}>✓</Text> : null}
-                </Pressable>
-              );
-            })}
-            <View style={styles.menuRule} />
-            {editingAddress ? (
-              <AddressAutocomplete
-                key={address ?? "none"}
-                initialValue={address ?? ""}
-                hint={null}
-                autoFocus
-                inline
-                onSubmit={(next) => {
-                  void setAddress(next);
-                  const home = jurisdictionFromAddress(next);
-                  if (home) void setJurisdiction(home);
-                  setEditingAddress(false);
-                  setLocationOpen(false);
-                }}
-                onCancel={() => setEditingAddress(false)}
-              />
-            ) : (
-              <Pressable
-                style={styles.menuRow}
-                onPress={() => setEditingAddress(true)}
-                accessibilityRole="menuitem"
-                accessibilityLabel={
-                  address ? tx("Change address") : tx("Set address")
-                }
-              >
-                <Text
-                  style={[
-                    styles.menuRowText,
-                    address ? styles.menuRowMuted : null,
-                  ]}
-                  numberOfLines={1}
-                >
-                  {address
-                    ? (localityFromAddress(address) ?? address)
-                    : tx("Set address")}
-                </Text>
-                {address ? (
-                  <Pressable
-                    onPress={() => {
-                      void clearAddress();
-                    }}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel={tx("Clear saved address")}
-                  >
-                    <Text style={styles.menuClear}>✕</Text>
-                  </Pressable>
-                ) : null}
-              </Pressable>
-            )}
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+        onSaveAddress={(next) => {
+          void setAddress(next);
+          const home = jurisdictionFromAddress(next);
+          if (home) void setJurisdiction(home);
+        }}
+        onClearAddress={() => {
+          void clearAddress();
+        }}
+        onOpenLocal={(local) => {
+          setLocationOpen(false);
+          router.push({
+            pathname: "/local-decisions",
+            params: { jurisdiction: local },
+          });
+        }}
+      />
 
       <ProfileMenu
         visible={profileOpen}
@@ -1026,84 +932,5 @@ const styles = StyleSheet.create({
   locationPlace: {
     ...sf.semibold,
     color: P.inkOnNight,
-  },
-  menuRoot: {
-    flex: 1,
-  },
-  menuScrim: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    backgroundColor: "rgba(0,0,0,0.42)",
-  },
-  menuCard: {
-    position: "absolute",
-    minWidth: 220,
-    maxWidth: 280,
-    backgroundColor: CARD_MENU,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    shadowColor: NAVY,
-    shadowOpacity: 0.14,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 12,
-  },
-  menuTitle: {
-    ...sf.semibold,
-    fontSize: 11,
-    letterSpacing: 0.7,
-    textTransform: "uppercase",
-    color: MUTED,
-    paddingHorizontal: 10,
-    paddingBottom: 8,
-    paddingTop: 2,
-  },
-  menuRule: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: "rgba(255,255,255,0.12)",
-    marginVertical: 6,
-    marginHorizontal: 10,
-  },
-  menuClear: {
-    ...sf.regular,
-    fontSize: 13,
-    color: MUTED,
-    paddingLeft: 10,
-  },
-  menuRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 11,
-    paddingHorizontal: 10,
-    borderRadius: 10,
-  },
-  menuRowOn: {
-    backgroundColor: accentAlpha(0.14),
-  },
-  menuRowText: {
-    ...sf.semibold,
-    fontSize: 15,
-    color: INK,
-    flexShrink: 1,
-  },
-  menuRowMuted: {
-    ...sf.regular,
-    color: MUTED,
-  },
-  menuRowTextOn: {
-    color: ELECTRIC,
-  },
-  menuCheck: {
-    ...sf.bold,
-    fontSize: 14,
-    color: ELECTRIC,
-    marginLeft: 12,
   },
 });

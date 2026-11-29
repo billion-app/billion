@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { formatPlacemark } from "./address";
+import { formatPlacemark, hasPlace } from "./address";
 
 test("prefers Android's composed address line", () => {
   // Android's system geocoder usually returns only this line and leaves the
@@ -88,4 +88,13 @@ test("trims whitespace-only fields", () => {
     }),
     "123 Oak St, Sacramento",
   );
+});
+
+void test("a street on its own does not say where it is", () => {
+  assert.equal(hasPlace("12 Oak Street"), false);
+  assert.equal(hasPlace("12345 Oak Ct"), false);
+  assert.equal(hasPlace("12 Oak Street,"), false);
+  assert.equal(hasPlace("12 Oak Street, Sacramento"), true);
+  assert.equal(hasPlace("12 Oak Street Sacramento CA"), true);
+  assert.equal(hasPlace("12 Oak Street Sacramento 95814"), true);
 });

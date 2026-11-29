@@ -51,3 +51,11 @@ export function formatPlacemark(
 
   return [street, city, regionPostal || undefined].filter(Boolean).join(", ");
 }
+
+/**
+ * Whether a typed address says where its street is: something after a comma, or
+ * a ZIP code or state at the end.
+ */
+export function hasPlace(address: string): boolean {
+  return /,\s*\S|\s\d{5}(-\d{4})?\s*$|\s[A-Z]{2}\s*$/.test(address.trim());
+}

@@ -21,6 +21,7 @@ import type { SymbolIconName } from "~/components/ui/Icon";
 import type { RouterOutputs } from "~/utils/api";
 import { SourceLink } from "~/components/ballot-evidence/BallotEvidence";
 import { ProfileMarkButton } from "~/components/DigestProfileMark";
+import { JurisdictionPicker } from "~/components/JurisdictionPicker";
 import { LanguageButton } from "~/components/LanguageButton";
 import { Text } from "~/components/Themed";
 import { Icon, Pill, Pills, PrimaryButton } from "~/components/ui";
@@ -34,6 +35,7 @@ import { useLanguage } from "~/hooks/useLanguage";
 import { useMeasureTranslation } from "~/hooks/useMeasureTranslation";
 import { usePollVisibility } from "~/hooks/usePollVisibility";
 import { useTabBarScroll } from "~/hooks/useTabBarMinimize";
+import { useUserAddress } from "~/hooks/useUserAddress";
 import { translateAppLabel } from "~/i18n/app-strings";
 import {
   DigestSpace,
@@ -305,6 +307,8 @@ export function CaliforniaGuidePreview({
   );
   const tabBarScroll = useTabBarScroll();
   const insets = useSafeAreaInsets();
+  const [placeOpen, setPlaceOpen] = useState(false);
+  const { address, setAddress, clearAddress } = useUserAddress();
   const list = useRef<FlatList<Measure>>(null);
   useScrollToTop(list);
   const preloading = useIdleBallotPreloading({
@@ -462,12 +466,27 @@ export function CaliforniaGuidePreview({
       <Masthead
         title={tx("elections.tabTitle")}
         subtitle={jurisdictionText("ca", language).name}
+        onSubtitlePress={() => setPlaceOpen(true)}
+        subtitleLabel={tx("jurisdictionPicker.scopeA11y", {
+          body: jurisdictionText("ca", language).name,
+        })}
+        subtitleTestID="elections-place"
         actions={
           <>
             <LanguageButton compact />
             <ProfileMarkButton menuTop={insets.top + 52} />
           </>
         }
+      />
+      <JurisdictionPicker
+        visible={placeOpen}
+        selected="ca"
+        address={address}
+        onClose={() => setPlaceOpen(false)}
+        onSelect={() => setPlaceOpen(false)}
+        onSaveAddress={(next) => void setAddress(next)}
+        onClearAddress={() => void clearAddress()}
+        elections={{ onOpenBallot }}
       />
       <FlatList
         ref={list}
