@@ -128,6 +128,7 @@ export function HomePage({ qr, className }: { qr: string; className: string }) {
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
         </nav>
+        <p className="foot-legal">© 2026 Bryan Hu</p>
       </footer>
     </main>
   );
