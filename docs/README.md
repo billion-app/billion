@@ -21,6 +21,7 @@ New to Billion? Read the [architecture tour](architecture.md) for the data flow,
 | [Candidate explainer](candidate-explainer.md)                     | Individual candidate page sources, review, correction, and refresh path               |
 | [Local government and Legistar](local-government-legistar.md)     | Implemented ingestion and read API, San José policy, and remaining work               |
 | [Sharing and saves](virality.md)                                  | Public previews, generated share images, bookmarks, and screenshot detection          |
+| [Homepage art direction](homepage-art-direction.md)               | The marketing homepage's scenes, rules, pictures and sources                          |
 
 For local Android builds and the path to Google Play, read [Android development and release](android-release.md).
 

@@ -1,0 +1,1356 @@
+/* The marketing homepage: the app's true black and gold, very large words, and
+   one idea per screen. No blue, no gradients, no glows. */
+
+html:has(.home),
+body:has(.home) {
+  background: #000;
+}
+
+.home {
+  --white: #fff;
+  --black: #000;
+  --quiet: #a1a1a1;
+  --ivory: #f4ecda;
+  /* The app's gold theme and its drawing tones. */
+  --accent: #ffd60a;
+  --accent-bright: #ffe866;
+  --accent-mid: #d9b514;
+  --accent-deep: #b8860b;
+  --accent-partner: #ff9f0a;
+  --accent-partner-deep: #d97f00;
+  --bar-height: 72px;
+  --gutter: clamp(20px, 4.4vw, 72px);
+  --phone-height: min(calc(100svh - 132px), 800px, 63vw);
+  --phone-width: calc(var(--phone-height) * 0.474);
+  --column-gap: clamp(24px, 3.4vw, 64px);
+  /* The width left for words on either side of the pinned phone. */
+  --column: calc(
+    (100vw - var(--phone-width) - 2 * var(--gutter) - 2 * var(--column-gap)) / 2
+  );
+  position: relative;
+  background: var(--black);
+  color: var(--white);
+  color-scheme: dark;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-home),
+    "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+}
+.home :is(h1, h2, h3) {
+  font-family: inherit;
+  font-weight: 800;
+  margin: 0;
+  text-wrap: balance;
+}
+.home p,
+.home figure,
+.home blockquote,
+.home ol {
+  margin: 0;
+  padding: 0;
+}
+.home ol {
+  list-style: none;
+}
+.home a {
+  color: inherit;
+  text-decoration: none;
+}
+.home :is(a, button, input):focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+.home .skip {
+  position: fixed;
+  z-index: 60;
+  left: 16px;
+  top: -100px;
+  padding: 14px 20px;
+  border-radius: 40px;
+  background: var(--white);
+  color: var(--black);
+}
+.home .skip:focus {
+  top: 12px;
+}
+
+/* ---------- Colour blocks ---------- */
+
+/* Each block states its ground, its ink and how a solid button sits on it. */
+.home [data-ground="black"],
+.home [data-bar="black"] {
+  --ground: var(--black);
+  --ink: var(--white);
+  --soft: var(--quiet);
+  --solid: var(--accent);
+  --on-solid: var(--black);
+}
+.home [data-ground="accent"],
+.home [data-bar="accent"] {
+  --ground: var(--accent);
+  --ink: var(--black);
+  --soft: rgba(0, 0, 0, 0.76);
+  --solid: var(--black);
+  --on-solid: var(--white);
+}
+.home [data-ground="theme"],
+.home [data-bar="theme"] {
+  --ground: var(--chosen, var(--accent));
+  --ink: var(--black);
+  --soft: rgba(0, 0, 0, 0.76);
+  --solid: var(--black);
+  --on-solid: var(--white);
+}
+.home [data-ground="ivory"],
+.home [data-bar="ivory"] {
+  --ground: var(--ivory);
+  --ink: var(--black);
+  --soft: rgba(0, 0, 0, 0.72);
+  --solid: var(--black);
+  --on-solid: var(--ivory);
+}
+
+/* ---------- Top bar ---------- */
+
+.bar {
+  position: fixed;
+  z-index: 40;
+  inset: 0 0 auto;
+  height: var(--bar-height);
+  padding: 0 clamp(14px, 2.2vw, 32px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--ground);
+  color: var(--ink);
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+}
+.home .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.brand img {
+  border-radius: 11px;
+}
+
+/* ---------- Buttons ---------- */
+
+.home .pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 30px;
+  border-radius: 100px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition:
+    transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1),
+    opacity 0.25s,
+    visibility 0.25s;
+}
+.home .pill:hover {
+  transform: translateY(-2px) rotate(-0.8deg);
+}
+.home .pill:active {
+  transform: scale(0.97);
+}
+.home .pill-solid {
+  background: var(--solid);
+  color: var(--on-solid);
+}
+.home .bar .pill {
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 16px;
+}
+.home .bar .pill-waiting {
+  visibility: hidden;
+  opacity: 0;
+}
+.arrow {
+  width: 20px;
+  height: 14px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* ---------- The phone ---------- */
+
+.phone {
+  width: var(--phone-width);
+  padding: calc(var(--phone-width) * 0.022);
+  border-radius: calc(var(--phone-width) * 0.165);
+  background: #0b0b0b;
+  box-shadow:
+    inset 0 0 0 1.5px #6a655a,
+    inset 0 0 0 4px #1d1c1a,
+    0 30px 70px -26px rgba(0, 0, 0, 0.6);
+}
+.phone-glass {
+  position: relative;
+  aspect-ratio: 960 / 2087;
+  overflow: hidden;
+  border-radius: calc(var(--phone-width) * 0.144);
+  background: #000;
+}
+.phone-glass img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.phone-island {
+  position: absolute;
+  top: 1.35%;
+  left: 50%;
+  width: 31%;
+  aspect-ratio: 3.4;
+  translate: -50% 0;
+  border-radius: 100px;
+  background: #000;
+}
+
+/* ---------- 1. The opening ---------- */
+
+.opening {
+  height: 240svh;
+  background: var(--black);
+}
+.opening-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+.opening-words {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: clamp(26px, 4.4svh, 48px);
+  padding: calc(var(--bar-height) + 3svh) 16px 0;
+  text-align: center;
+  transform-origin: 50% 30%;
+}
+.home .opening h1 {
+  display: grid;
+  justify-items: center;
+  font-size: min(12.4vw, 19svh);
+  line-height: 0.92;
+  letter-spacing: -0.058em;
+}
+.opening h1 .gold {
+  color: var(--accent);
+}
+.keep {
+  white-space: nowrap;
+}
+.opening-stage {
+  position: absolute;
+  inset: var(--bar-height) 0 0;
+  display: grid;
+  place-items: center;
+  perspective: 1500px;
+  pointer-events: none;
+}
+.opening-phone {
+  --phone-start: 57svh;
+  --phone-width: min(calc((100svh - 104px) * 0.474), 78vw);
+  transform-origin: 50% 0;
+}
+
+/* ---------- 2. Official words become plain words ---------- */
+
+.translate {
+  height: 340svh;
+  background: var(--black);
+}
+.translate-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: var(--bar-height) var(--gutter) 0;
+  overflow: hidden;
+}
+.translate-pin > * {
+  grid-area: 1 / 1;
+}
+.law-words {
+  display: grid;
+  gap: clamp(20px, 3.6svh, 40px);
+  max-width: 1120px;
+}
+.home .law-words figcaption,
+.home .says {
+  font-size: clamp(15px, 1.5vw, 21px);
+  font-weight: 700;
+  color: var(--accent);
+}
+.law-words blockquote {
+  font-family: var(--font-ibm-plex-serif), Georgia, serif;
+  font-size: min(3.9vw, 5.4svh);
+  line-height: 1.38;
+  letter-spacing: -0.012em;
+  color: rgb(244 236 218 / var(--dim, 0.9));
+}
+.law-words mark {
+  color: #fff;
+  background: linear-gradient(
+      color-mix(in srgb, var(--accent) 34%, transparent) 0 0
+    )
+    left center / var(--ink, 0%) 86% no-repeat;
+  border-radius: 0.14em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.plain-words {
+  display: grid;
+  justify-items: center;
+  gap: clamp(24px, 4.4svh, 48px);
+  text-align: center;
+}
+.home .plain-words h2 {
+  max-width: 12.5em;
+  font-size: min(9.2vw, 14.4svh);
+  line-height: 0.98;
+  letter-spacing: -0.05em;
+}
+.home .proof {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 22px;
+  font-size: clamp(14px, 1.2vw, 17px);
+  color: var(--quiet);
+}
+.proof > span:first-child {
+  padding: 8px 15px;
+  border-radius: 40px;
+  box-shadow: inset 0 0 0 1.5px #44423d;
+  color: var(--white);
+  font-weight: 700;
+}
+.home .proof a {
+  color: var(--white);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.inked {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+}
+.underline {
+  position: absolute;
+  left: -3%;
+  bottom: -0.15em;
+  width: 106%;
+  height: 0.23em;
+  fill: var(--accent);
+}
+
+/* ---------- 3. Chapters around a phone that stays put ---------- */
+
+.stage {
+  --phone-height: min(calc(100svh - 112px), 820px, 63vw);
+  --phone-width: calc(var(--phone-height) * 0.468);
+  --column: calc(
+    (100vw - var(--phone-width) - 2 * var(--gutter) - 2 * var(--column-gap)) / 2
+  );
+  position: relative;
+  background: var(--black);
+}
+.stage[data-page="cream"] {
+  background: var(--ivory);
+}
+/* One gold shape behind everything; the script gives it its outline. */
+.stage-field {
+  position: fixed;
+  inset: 0;
+  background: var(--accent);
+  pointer-events: none;
+  visibility: hidden;
+}
+.chapter {
+  position: relative;
+  height: 100svh;
+  display: grid;
+  grid-template-columns: 1fr var(--phone-width) 1fr;
+  align-items: center;
+  column-gap: var(--column-gap);
+  padding: var(--bar-height) var(--gutter) 0;
+}
+.home .chapter h2 {
+  grid-area: 1 / 1;
+  max-width: 7.2em;
+  font-size: min(calc(var(--column) / 5.9), 76px);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: -0.038em;
+  transition: color 0.3s;
+}
+.chapter-copy {
+  grid-area: 1 / 3;
+  justify-self: end;
+  /* Stops short of the gold frame around the phone. */
+  max-width: min(330px, calc(var(--column) - 3.4vw));
+  display: grid;
+  gap: 24px;
+}
+.chapter-copy .actions {
+  justify-content: flex-start;
+}
+.home .chapter-copy p {
+  font-size: clamp(18px, 1.4vw, 21px);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -0.012em;
+  color: var(--soft);
+  transition: color 0.3s;
+}
+.home .chapter .pill {
+  min-height: 50px;
+  padding: 0 24px;
+  font-size: 16px;
+}
+.stage-media {
+  position: fixed;
+  z-index: 2;
+  top: calc(
+    var(--bar-height) +
+      (100svh - var(--bar-height) - var(--phone-width) / 0.468) / 2 - 4px
+  );
+  left: 50%;
+  translate: -50% 0;
+  filter: drop-shadow(0 28px 36px rgba(0, 0, 0, 0.24));
+  pointer-events: none;
+  visibility: hidden;
+}
+.chapter-phone {
+  display: none;
+}
+
+@media (min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  /* The stage paints the colour, so all chapters share its ink. */
+  .home .stage {
+    transition: background-color 0.35s;
+  }
+  .home .stage .chapter {
+    --ink: #000;
+    --soft: rgba(0, 0, 0, 0.74);
+    --solid: #000;
+    --on-solid: #fff;
+    color: var(--ink);
+  }
+  .home .stage[data-ink="light"] .chapter {
+    --ink: #fff;
+    --soft: var(--quiet);
+    --solid: var(--accent);
+    --on-solid: #000;
+  }
+}
+
+/* Narrow, short and reduced-motion screens: each chapter is its own card,
+   sliding over the one before. Keep in step with STACKED_QUERY. */
+@media (max-width: 899px),
+  (max-height: 559px),
+  (prefers-reduced-motion: reduce) {
+  .stage-field,
+  .stage-media,
+  .home .stage-alt {
+    display: none;
+  }
+  .chapter {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    row-gap: 24px;
+    margin-top: -36px;
+    padding: 76px 20px 0;
+    border-radius: 40px 40px 0 0;
+    background: var(--ground);
+    color: var(--ink);
+    text-align: center;
+    overflow: hidden;
+  }
+  .chapter:first-of-type {
+    margin-top: 0;
+  }
+  .chapter:last-of-type {
+    padding-bottom: 36px;
+  }
+  .home .chapter h2 {
+    grid-area: auto;
+    max-width: 8em;
+    font-size: min(13vw, 72px);
+  }
+  .chapter-copy {
+    grid-area: auto;
+    justify-self: center;
+    justify-items: center;
+    max-width: 420px;
+    gap: 22px;
+  }
+  .chapter-copy .actions {
+    justify-content: center;
+  }
+  /* The phone runs off the foot of its card. */
+  .chapter-phone {
+    display: block;
+    height: calc(var(--phone-width) * 1.62);
+    margin-top: 18px;
+  }
+}
+
+/* ---------- 4. The road to law ---------- */
+
+.law {
+  --medal: min(48svh, 62vw);
+  --medal-top: calc(var(--bar-height) + 5svh);
+  --station: max(48vw, calc(var(--medal) * 1.45));
+  height: calc(100svh + var(--travel, 300vw));
+  background: var(--black);
+}
+.law-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+.law-rail {
+  position: relative;
+  display: flex;
+  width: max-content;
+  height: 100%;
+  /* Lets the last step come to rest in the middle of the screen. */
+  padding-right: calc((100vw - var(--station)) / 2);
+}
+.law-head {
+  width: 100vw;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 26px;
+  padding: var(--bar-height) 24px 0;
+  text-align: center;
+}
+.home .law-head h2 {
+  max-width: 8.5em;
+  font-size: min(11.5vw, 17svh);
+  line-height: 0.92;
+  letter-spacing: -0.056em;
+}
+.home .law-head p {
+  font-size: clamp(18px, 1.75vw, 26px);
+  font-weight: 600;
+  color: var(--quiet);
+}
+.law ol {
+  display: flex;
+}
+.law li {
+  position: relative;
+  width: var(--station);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: var(--medal-top);
+  text-align: center;
+}
+.medal {
+  width: var(--medal);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #000;
+  box-shadow: 0 0 0 14px #000;
+}
+.medal svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.station-words {
+  padding: clamp(22px, 4svh, 44px) 20px 0;
+}
+.home .law h3 {
+  font-size: min(7.6vw, 8.4svh);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.home .law li p {
+  max-width: 24ch;
+  margin: 1.6svh auto 0;
+  font-size: min(max(17px, 1.7vw), 3svh);
+  font-weight: 500;
+  line-height: 1.42;
+  color: var(--quiet);
+}
+.road-line {
+  position: absolute;
+  /* From the middle of the first drawing to the middle of the last. */
+  left: calc(100vw + var(--station) / 2);
+  top: calc(var(--medal-top) + var(--medal) * 0.18);
+  width: calc(var(--station) * 4);
+  height: calc(var(--medal) * 0.64);
+  overflow: visible;
+}
+.road-line path {
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.road-bed {
+  stroke: #1c1c1e;
+  stroke-width: 38;
+}
+.road-dashes {
+  stroke: #77746c;
+  stroke-width: 3;
+  stroke-dasharray: 2 18;
+}
+.road-line .road-ink {
+  stroke: var(--accent);
+  stroke-width: 11;
+}
+
+/* ---------- 5. Alerts ---------- */
+
+.alerts,
+.themes {
+  --phone-height: min(calc(100svh - 150px), 780px, 63vw);
+  --phone-width: calc(var(--phone-height) * 0.468);
+  --column: calc(
+    (100vw - var(--phone-width) - 2 * var(--gutter) - 2 * var(--column-gap)) / 2
+  );
+}
+.alerts {
+  height: 360svh;
+  background: var(--black);
+}
+.alerts-pin,
+.themes {
+  display: grid;
+  grid-template-columns: 1fr var(--phone-width) 1fr;
+  align-items: center;
+  column-gap: var(--column-gap);
+  padding: var(--bar-height) var(--gutter) 0;
+}
+.alerts-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+.alerts-words,
+.themes-words {
+  display: grid;
+  gap: 22px;
+}
+.home .alerts h2,
+.home .themes h2 {
+  max-width: 6.4em;
+  font-size: min(calc(var(--column) / 4.6), 104px);
+  line-height: 0.94;
+  letter-spacing: -0.048em;
+}
+.home .alerts-words p,
+.home .themes-words p {
+  max-width: 18em;
+  font-size: clamp(18px, 1.5vw, 23px);
+  font-weight: 500;
+  line-height: 1.42;
+}
+.home .alerts-words p {
+  color: var(--quiet);
+}
+.alerts-phone {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.home .example {
+  font-size: 16px;
+  color: var(--quiet);
+}
+
+/* The lock screen is drawn, and sized from the phone's own width. */
+.lock {
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: 960 / 2087;
+  overflow: hidden;
+  background: #000;
+}
+.home .lock p {
+  text-align: center;
+}
+.home .lock-date {
+  padding-top: 17cqw;
+  font-size: 5cqw;
+  font-weight: 600;
+  color: #d1d1d1;
+}
+.home .lock-time {
+  font-size: 27cqw;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+.home .banners {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 2.6cqw;
+  margin: 6cqw 0 0;
+  padding: 0 4cqw;
+  list-style: none;
+}
+.banners li {
+  display: flex;
+  align-items: center;
+  gap: 3.4cqw;
+  padding: 3.8cqw;
+  border-radius: 7cqw;
+  background: #232325;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  text-align: left;
+  opacity: 0;
+  translate: 0 -16cqw;
+  scale: 0.9;
+  transition:
+    opacity 0.3s,
+    translate 0.55s cubic-bezier(0.25, 1.5, 0.45, 1),
+    scale 0.55s cubic-bezier(0.25, 1.5, 0.45, 1);
+}
+.banners li[data-on="true"] {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+}
+.banners img {
+  width: 12cqw;
+  height: 12cqw;
+  border-radius: 3cqw;
+  background: #000;
+}
+.banners div {
+  display: grid;
+  gap: 0.8cqw;
+  min-width: 0;
+}
+.banners strong {
+  font-size: 4.3cqw;
+  line-height: 1.22;
+}
+.banners span {
+  font-size: 4cqw;
+  line-height: 1.3;
+  color: #d1d1d1;
+}
+.quiet {
+  position: absolute;
+  z-index: 2;
+  /* Above the drawing of the Capitol. */
+  top: 29%;
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-items: center;
+  gap: 4cqw;
+  opacity: 0;
+  translate: 0 8cqw;
+  transition:
+    opacity 0.45s,
+    translate 0.45s;
+}
+[data-night="true"] .quiet {
+  opacity: 1;
+  translate: 0 0;
+}
+.moon {
+  width: 36cqw;
+}
+.home .quiet p {
+  font-size: 4.6cqw;
+  line-height: 1.5;
+  color: #d1d1d1;
+}
+.quiet strong {
+  display: block;
+  font-size: 7cqw;
+  color: #fff;
+}
+.home .lock-art {
+  position: absolute;
+  bottom: -4cqw;
+  left: 6%;
+  width: 88%;
+  height: auto;
+  transition: filter 0.5s;
+}
+[data-night="true"] .lock-art {
+  filter: brightness(0.34);
+}
+
+.switches {
+  justify-self: end;
+  width: min(100%, 360px, calc(var(--column) - 1vw));
+  display: grid;
+}
+.home .switches button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 76px;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1.5px solid #2c2b27;
+  background: none;
+  color: var(--white);
+  font: inherit;
+  font-size: clamp(16px, 1.35vw, 20px);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.switches small {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.78em;
+  font-weight: 500;
+  color: var(--quiet);
+}
+.switches i {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 34px;
+  border-radius: 40px;
+  background: #39383a;
+  transition: background-color 0.25s;
+}
+.switches i::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fff;
+  transition: translate 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.switches [aria-checked="true"] i {
+  background: var(--accent);
+}
+.switches [aria-checked="true"] i::after {
+  translate: 22px 0;
+}
+
+/* ---------- 6. Colours ---------- */
+
+.themes {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  background: var(--from);
+  color: var(--black);
+}
+/* The new colour spreads from the swatch that was tapped. */
+.bloom {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--chosen, var(--accent));
+  animation: bloom 0.75s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+@keyframes bloom {
+  from {
+    clip-path: circle(0 at var(--at));
+  }
+  to {
+    clip-path: circle(150% at var(--at));
+  }
+}
+.themes-phone {
+  justify-self: center;
+}
+.themes-phone .shot {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.35s 0.15s;
+}
+.themes-phone .shot:first-child {
+  position: relative;
+}
+.themes-phone .shot-on {
+  opacity: 1;
+}
+.swatches {
+  justify-self: end;
+  width: min(100%, 340px, calc(var(--column) - 1vw));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.home .swatches button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.swatch-plate {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 14px 8px 12px;
+  border-radius: 26px;
+  background: #000;
+  font-size: 17px;
+  font-weight: 800;
+  transition:
+    transform 0.3s cubic-bezier(0.3, 1.7, 0.5, 1),
+    box-shadow 0.2s;
+}
+.swatch-plate svg {
+  width: min(84px, 100%);
+  overflow: visible;
+}
+.swatches button:hover .swatch-plate {
+  transform: translateY(-3px) rotate(-2deg);
+}
+.swatches [aria-pressed="true"] .swatch-plate {
+  box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.55);
+}
+.swatch-loop {
+  stroke-dasharray: 1;
+  animation: loop 0.55s ease-out both;
+}
+@keyframes loop {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Narrow, short and reduced-motion screens: laid out in one column. Keep in
+   step with STACKED_QUERY. */
+@media (max-width: 899px),
+  (max-height: 559px),
+  (prefers-reduced-motion: reduce) {
+  .alerts,
+  .themes {
+    --phone-width: min(74vw, 330px);
+  }
+  .alerts {
+    height: auto;
+  }
+  .alerts-pin,
+  .themes {
+    position: relative;
+    height: auto;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    row-gap: 32px;
+    padding: 96px 20px 80px;
+    text-align: center;
+  }
+  .alerts-words,
+  .themes-words {
+    justify-items: center;
+  }
+  .home .alerts h2,
+  .home .themes h2 {
+    font-size: min(14vw, 80px);
+  }
+  .switches,
+  .swatches {
+    justify-self: center;
+    width: min(100%, 420px);
+  }
+  .switches {
+    order: 3;
+    text-align: left;
+  }
+  .swatches {
+    order: 2;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .themes-phone {
+    order: 3;
+  }
+}
+
+/* ---------- 7. Closing ---------- */
+
+.closing {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding: clamp(72px, 9vw, 140px) var(--gutter) 0;
+  background: var(--ground);
+  color: var(--ink);
+  text-align: center;
+}
+.home .closing h2 {
+  font-size: 16.4vw;
+  line-height: 0.86;
+  letter-spacing: -0.064em;
+  white-space: nowrap;
+}
+.closing-store {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px 44px;
+  margin-top: clamp(52px, 6.4vw, 96px);
+}
+.home .closing-store .pill {
+  min-height: 72px;
+  padding: 0 40px;
+  font-size: 21px;
+}
+.closing-qr {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-align: left;
+}
+.closing-qr img {
+  box-sizing: content-box;
+  padding: 10px;
+  border-radius: 18px;
+  background: #fff;
+}
+.home .closing-qr p {
+  max-width: 15ch;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.home .languages {
+  margin-top: 30px;
+  font-size: clamp(16px, 1.4vw, 20px);
+  font-weight: 600;
+}
+.closing-mail {
+  width: min(100%, 460px);
+  display: grid;
+  gap: 14px;
+  margin-top: clamp(64px, 7vw, 104px);
+}
+.home .closing-mail > p {
+  font-size: 16px;
+  font-weight: 600;
+}
+/* The shared signup form, recoloured for this block. */
+.home .closing-mail input {
+  background: #fff;
+  border: 0;
+  color: #000;
+}
+.home .closing-mail input::placeholder {
+  color: #66625a;
+}
+.home .closing-mail input:focus {
+  box-shadow: 0 0 0 3px #000;
+}
+.home .closing-mail button {
+  background: #000;
+  color: #fff;
+}
+.home .closing-mail [role="status"] {
+  background: #000 !important;
+  border-color: #000 !important;
+}
+.home .closing-mail [role="status"] span {
+  color: #fff !important;
+}
+.home .closing-mail [role="status"] circle {
+  fill: var(--accent);
+}
+.home .closing-mail [role="status"] path {
+  stroke: #000;
+}
+.home .closing-mail [role="alert"] {
+  color: #000 !important;
+  font-weight: 700;
+}
+.closing-capitol {
+  width: min(94vw, 720px);
+  /* The drawing has empty space under its steps. */
+  margin: clamp(40px, 5vw, 80px) 0 -4.6%;
+}
+.closing-capitol img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ---------- Team ---------- */
+
+.team {
+  display: grid;
+  gap: clamp(40px, 5vw, 72px);
+  padding: clamp(96px, 11vw, 168px) var(--gutter) clamp(80px, 9vw, 140px);
+  background: var(--ground);
+  color: var(--ink);
+}
+.home .team h2 {
+  font-size: min(11.5vw, 160px);
+  line-height: 0.92;
+  letter-spacing: -0.056em;
+}
+.team-words {
+  display: grid;
+  gap: 20px;
+}
+.home .team-words p {
+  max-width: 28em;
+  font-size: clamp(18px, 1.6vw, 24px);
+  line-height: 1.4;
+  color: var(--soft);
+}
+.home .team-people {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(16px, 2vw, 32px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.team-portrait {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: clamp(24px, 2.4vw, 40px);
+  background: #1c1c1e;
+}
+.team-portrait img {
+  object-fit: cover;
+}
+.team-portrait span {
+  font-size: clamp(48px, 6vw, 96px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--accent);
+}
+.home .team h3 {
+  margin-top: 18px;
+  font-size: clamp(22px, 2.2vw, 34px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.home .team-people p {
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.foot {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 40px;
+  padding: 36px var(--gutter) 44px;
+  background: var(--black);
+  font-size: 16px;
+  color: var(--quiet);
+}
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 26px;
+  color: var(--white);
+  font-weight: 600;
+}
+.foot-legal {
+  flex-basis: 100%;
+}
+.home .foot a:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+/* ---------- Narrow or short screens ---------- */
+
+@media (max-width: 899px), (max-height: 559px) {
+  .home {
+    --phone-width: min(74vw, 330px);
+    --bar-height: 66px;
+  }
+  .stage {
+    --phone-width: min(74vw, 330px);
+  }
+}
+
+@media (max-width: 700px) {
+  .home .team-people {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 36px;
+  }
+  .home .team h2 {
+    font-size: 16vw;
+  }
+  .opening-phone {
+    --phone-start: 48svh;
+  }
+  .home .closing h2 {
+    max-width: 4em;
+    font-size: 27vw;
+    line-height: 0.9;
+    white-space: normal;
+  }
+  .home .opening h1 {
+    font-size: 17vw;
+    line-height: 0.95;
+  }
+  .opening h1 .gold {
+    max-width: 5.4em;
+  }
+  .law-words blockquote {
+    font-size: min(6.1vw, 3.6svh);
+  }
+  .home .plain-words h2 {
+    font-size: 13.6vw;
+  }
+  .proof {
+    flex-direction: column;
+  }
+  .law {
+    --medal: min(70vw, 40svh);
+    --station: 88vw;
+    --medal-top: calc(var(--bar-height) + 14svh);
+  }
+  .home .law-head h2 {
+    font-size: 16vw;
+  }
+  .home .law h3 {
+    font-size: 10vw;
+  }
+  .home .law li p {
+    font-size: 17px;
+  }
+  /* A phone cannot scan its own screen. */
+  .closing-qr {
+    display: none;
+  }
+  .home .brand span {
+    display: none;
+  }
+}
+
+/* ---------- Reduced motion: every scene laid out, finished and still ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .home *,
+  .home *::before,
+  .home *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .opening,
+  .translate,
+  .law {
+    height: auto;
+  }
+  .opening-pin,
+  .translate-pin,
+  .law-pin {
+    position: static;
+    height: auto;
+    overflow: visible;
+  }
+  .opening-words {
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  .opening-words,
+  .opening-phone,
+  .law-words,
+  .plain-words,
+  .law-rail,
+  .medal,
+  .station-words,
+  .closing-capitol {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  .opening-stage {
+    position: static;
+    padding: 56px 0 80px;
+  }
+  .translate-pin {
+    gap: 120px;
+    padding-block: 120px;
+  }
+  .translate-pin > * {
+    grid-area: auto;
+  }
+  .law-words {
+    --dim: 0.6 !important;
+  }
+  .law-words mark {
+    --ink: 100% !important;
+  }
+  .plain-words {
+    pointer-events: auto !important;
+  }
+  .plain-words .underline {
+    clip-path: none !important;
+  }
+  .themes {
+    clip-path: none !important;
+  }
+  .law-rail {
+    flex-direction: column;
+    align-items: center;
+    width: auto;
+    padding: 0 0 80px;
+  }
+  .law-head {
+    width: auto;
+    padding-block: 120px 40px;
+  }
+  .road-line {
+    display: none;
+  }
+  .law ol {
+    flex-direction: column;
+    gap: 72px;
+  }
+  .law li {
+    padding-top: 0;
+  }
+}
