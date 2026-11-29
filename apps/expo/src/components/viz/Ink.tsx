@@ -125,16 +125,18 @@ function tick({ x, y }: { x: number; y: number }) {
 export function InkRule({
   seed,
   flush,
+  pageMarginX = DigestSpace.screenPadX,
 }: {
   seed: string;
   /** The list around it already has the page margin. */
   flush?: boolean;
+  pageMarginX?: number;
 }) {
   const { width: screen } = useWindowDimensions();
-  const width = screen - DigestSpace.screenPadX * 2;
+  const width = screen - pageMarginX * 2;
   return (
     <View
-      style={{ marginHorizontal: flush ? 0 : DigestSpace.screenPadX }}
+      style={{ marginHorizontal: flush ? 0 : pageMarginX }}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >

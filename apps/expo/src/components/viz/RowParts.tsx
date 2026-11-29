@@ -1,12 +1,13 @@
 /**
- * The two drawn pieces of a story row, shared so Home and Browse stay alike: a
- * picture laid down by hand, and the road to law with its words.
+ * The pieces of a story row, shared so Home, Browse and Saved stay alike: the
+ * frame, a picture laid down by hand, and the road to law with its words.
  */
 import type { ReactNode } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 import { progressWords } from "~/components/digest/BillProgressRail";
+import { Icon } from "~/components/ui/Icon";
 import { InkTrail } from "~/components/viz/Ink";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { DigestRadii, DigestPalette as P, sf } from "~/styles";
@@ -35,6 +36,90 @@ export function PaperPrint({
       testID={testID}
     >
       <View style={s.picture}>{children}</View>
+    </View>
+  );
+}
+
+/**
+ * The bookmark is the pressable body's sibling, so a screen reader never meets
+ * a button inside a button.
+ */
+export function StoryRow({
+  picture,
+  kicker,
+  title,
+  titleLanguage,
+  below,
+  standing,
+  save,
+  onPress,
+  accessibilityLabel,
+  accessibilityHint,
+  testID,
+}: {
+  picture: ReactNode;
+  kicker?: string;
+  title: string;
+  titleLanguage?: "en";
+  below?: ReactNode;
+  standing?: ReactNode;
+  save?: { saved: boolean; onToggle: () => void; label: string };
+  onPress?: () => void;
+  accessibilityLabel: string;
+  accessibilityHint?: string;
+  testID: string;
+}) {
+  return (
+    <View style={s.row}>
+      <TouchableOpacity
+        style={s.body}
+        onPress={onPress}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityHint={accessibilityHint}
+        testID={testID}
+      >
+        {picture}
+        <View style={s.copy}>
+          <View style={s.copyWords}>
+            {kicker ? (
+              <Text style={s.kicker} testID={`${testID}-badge`}>
+                {kicker}
+              </Text>
+            ) : null}
+            <Text
+              style={s.title}
+              numberOfLines={5}
+              accessibilityLanguage={titleLanguage}
+              testID={`${testID}-title`}
+            >
+              {title}
+            </Text>
+            {below}
+          </View>
+          <View style={s.foot}>
+            <View style={s.standing}>{standing}</View>
+            {save ? <View style={s.bookmarkSlot} /> : null}
+          </View>
+        </View>
+      </TouchableOpacity>
+      {save ? (
+        <TouchableOpacity
+          onPress={save.onToggle}
+          hitSlop={12}
+          style={s.bookmark}
+          accessibilityRole="button"
+          accessibilityLabel={save.label}
+          accessibilityState={{ selected: save.saved }}
+        >
+          <Icon
+            name={save.saved ? "bookmarkFill" : "bookmark"}
+            size={20}
+            color={save.saved ? P.inkOnNight : P.quiet}
+          />
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 }
@@ -68,6 +153,22 @@ export function RoadToLaw({
 }
 
 const s = StyleSheet.create({
+  row: { paddingVertical: 20 },
+  body: { flexDirection: "row", gap: 18 },
+  copy: { flex: 1, minWidth: 0, justifyContent: "space-between", gap: 10 },
+  copyWords: { gap: 4 },
+  kicker: { ...sf.bold, fontSize: 13, color: P.spark },
+  title: {
+    ...sf.bold,
+    fontSize: 18,
+    color: P.inkOnNight,
+    lineHeight: 23,
+    letterSpacing: -0.35,
+  },
+  foot: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
+  standing: { flex: 1, minWidth: 0 },
+  bookmarkSlot: { width: 24, height: 24 },
+  bookmark: { position: "absolute", right: 0, bottom: 20, padding: 2 },
   print: {
     alignSelf: "flex-start",
     width: 88,

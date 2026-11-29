@@ -1,22 +1,31 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { VISUAL_KEYS } from "@acme/validators";
+
+import type { DecisionLifecycle, DecisionRow } from "./local-government";
 import { formatPlacemark } from "./address";
 import {
   classifyDecision,
+  decisionSubject,
+  detailFace,
   detectJurisdictionKey,
   documentCategoryLabel,
   formatMeetingDate,
   groupVotesByOccurrence,
   isLocalJurisdictionKey,
+  LIFECYCLE_MARK,
   lifecycleLabel,
   LOCAL_JURISDICTION_KEYS,
   localJurisdictionsInState,
   localJurisdictionText,
+  occurrenceState,
+  rowFace,
   scopeInfo,
   selectHomeDecisions,
   sortTimeline,
   timelineSummary,
+  TOPIC_VISUAL,
   topicLabel,
   truncate,
   voteAvailability,
@@ -468,5 +477,138 @@ describe("Home decision selection", () => {
         ?.meetingStartsAt.getUTCDate(),
       5,
     );
+  });
+});
+
+const LIFECYCLES = Object.keys(LIFECYCLE_MARK) as DecisionLifecycle[];
+
+describe("occurrenceState", () => {
+  it("separates held, upcoming and cancelled meetings", () => {
+    assert.equal(
+      occurrenceState({ cancelled: false, startsAt: PAST }, NOW),
+      "held",
+    );
+    assert.equal(
+      occurrenceState({ cancelled: false, startsAt: FUTURE }, NOW),
+      "ahead",
+    );
+    assert.equal(
+      occurrenceState({ cancelled: true, startsAt: FUTURE }, NOW),
+      "cancelled",
+    );
+    assert.equal(
+      occurrenceState({ cancelled: false, startsAt: null }, NOW),
+      "held",
+    );
+  });
+});
+
+describe("decision faces", () => {
+  const row: DecisionRow = {
+    id: "d1",
+    jurisdictionKey: "sanjose",
+    jurisdiction: "City of San José",
+    fileNumber: "26-1231",
+    title: "Approve the Rent Stabilization Ordinance amendments",
+    type: "Ordinance",
+    status: "Agenda Ready",
+    topic: "housing-land-use",
+    scope: "citywide",
+    districtNumbers: null,
+    geographicText: null,
+    sourceUrl: null,
+    agendaNumber: "2.7",
+    proposedAction: null,
+    outcome: null,
+    passed: null,
+    tally: null,
+    meetingStartsAt: new Date(2026, 11, 1, 12),
+    meetingCancelled: false,
+    body: "City Council",
+    bodyRelevanceTier: 1,
+    meetingItemId: "item-1",
+    sourceEventItemId: 1,
+    meetingId: "meeting-1",
+    sourceEventId: 1,
+  };
+
+  it("gives every lifecycle a mark", () => {
+    for (const lifecycle of LIFECYCLES) {
+      assert.ok(LIFECYCLE_MARK[lifecycle].icon, lifecycle);
+      assert.ok(LIFECYCLE_MARK[lifecycle].tone, lifecycle);
+    }
+    assert.equal(LIFECYCLES.length, 10);
+  });
+
+  it("resolves every topic to a drawing in the visual library", () => {
+    for (const [topic, rule] of Object.entries(TOPIC_VISUAL)) {
+      const subject = decisionSubject(topic, "Something unrelated");
+      assert.ok(
+        VISUAL_KEYS.some((key) => key === subject),
+        topic,
+      );
+      if (rule !== "match") assert.equal(subject, rule, topic);
+    }
+  });
+
+  it("falls back to the title's words, then to a town", () => {
+    assert.equal(
+      decisionSubject("other", "Repair the downtown water main"),
+      "water",
+    );
+    assert.equal(decisionSubject(null, "Quarterly calendar"), "town");
+    assert.equal(decisionSubject("not-a-topic", "Quarterly calendar"), "town");
+  });
+
+  it("describes an upcoming row with its meeting, file and item", () => {
+    const face = rowFace(row, "en", new Date(2026, 10, 29, 12));
+    assert.equal(face.mark.lifecycle, "upcoming");
+    assert.equal(face.mark.when, "In 2 days");
+    assert.equal(face.topic, "Housing & land use");
+    assert.equal(face.subject, "housing");
+    assert.equal(
+      face.where,
+      "City Council · Tue, Dec 1 · File 26-1231 · Item 2.7",
+    );
+    assert.match(face.accessibilityLabel, /Scheduled for a public meeting/);
+  });
+
+  it("says the date is to be set for a decision with no meetings yet", () => {
+    const face = detailFace(
+      { ...row, fileNumber: null, occurrences: [] },
+      "en",
+      NOW,
+    );
+    assert.equal(face.where, "Date to be set");
+  });
+
+  it("shows no countdown once a decision is settled", () => {
+    const face = rowFace(
+      { ...row, outcome: "Adopted", meetingStartsAt: PAST },
+      "en",
+      NOW,
+    );
+    assert.equal(face.mark.lifecycle, "approved");
+    assert.equal(face.mark.when, undefined);
+  });
+
+  it("takes the detail lifecycle from the latest meeting", () => {
+    const occurrence = (startsAt: Date, action: string | null) => ({
+      id: String(startsAt.getTime()),
+      agendaNumber: "3.1",
+      action,
+      passed: null,
+      cancelled: false,
+      startsAt,
+      body: "Planning Commission",
+    });
+    const detail = {
+      ...row,
+      occurrences: [occurrence(PAST, "Continued"), occurrence(FUTURE, null)],
+    };
+    const face = detailFace(detail, "en", NOW);
+    assert.equal(face.mark.lifecycle, "upcoming");
+    assert.ok(face.where.startsWith("Planning Commission"));
+    assert.ok(face.where.endsWith("Item 3.1"));
   });
 });

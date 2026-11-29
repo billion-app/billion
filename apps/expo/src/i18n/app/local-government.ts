@@ -26,6 +26,11 @@ export const localGovernmentStrings = {
     es: "De las agendas de reuniones publicadas por la ciudad.",
     zh: "来自该市公布的会议议程。",
   },
+  "local.list.note": {
+    en: "From the city's published meeting agendas. Titles are the city's own words, in English.",
+    es: "De las agendas de reuniones publicadas por la ciudad. Los títulos son las palabras de la ciudad, en inglés.",
+    zh: "来自该市公布的会议议程。标题为市政府的英文原文。",
+  },
   "local.sourceEnglish": {
     en: "Titles appear in English, as the city published them.",
     es: "Los títulos aparecen en inglés, tal como los publicó la ciudad.",
@@ -46,15 +51,25 @@ export const localGovernmentStrings = {
     es: "Ver decisiones recientes",
     zh: "查看近期决策",
   },
-  "local.home.all": {
-    en: "See all upcoming and recent decisions",
-    es: "Ver todas las decisiones próximas y recientes",
-    zh: "查看所有即将审议及近期决策",
+  "local.home.seeAll": {
+    en: "See all {city} decisions",
+    es: "Ver todas las decisiones de {city}",
+    zh: "查看{city}的所有决策",
   },
   "local.agendaItem": {
     en: "Item {item}",
     es: "Punto {item}",
     zh: "议程项目 {item}",
+  },
+  "local.whereFile": {
+    en: "File {file}",
+    es: "Expediente {file}",
+    zh: "文件 {file}",
+  },
+  "local.dateTbd": {
+    en: "Date to be set",
+    es: "Fecha por definir",
+    zh: "日期待定",
   },
   "local.saved.unavailable": {
     en: "Saved record unavailable",

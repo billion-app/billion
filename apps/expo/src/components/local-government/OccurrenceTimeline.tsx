@@ -1,22 +1,32 @@
 /**
  * Chronological timeline of every meeting at which a decision appeared.
  * Each occurrence can carry its own agenda number, action, tally and votes.
+ * A pen line joins the meetings: a filled dot for one held, a ring for one
+ * still ahead, a cross for one cancelled.
  */
+import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 
 import type { DecisionDetail } from "~/utils/local-government";
 import { ExternalLink } from "~/components/ExternalLink";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { sf, useTheme } from "~/styles";
+import { DigestPalette as P, sf, stoppedColor } from "~/styles";
+import { inkBlob, inkNoise, inkStroke } from "~/utils/ink";
 import {
   formatMeetingDateTime,
   groupVotesByOccurrence,
+  occurrenceState,
   sortTimeline,
   voteAvailability,
   voteValueLabel,
 } from "~/utils/local-government";
 
 type Occurrence = DecisionDetail["occurrences"][number];
+
+const RAIL = 18;
+const DOT = 5.5;
+const TOP = 9;
 
 export function OccurrenceTimeline({
   occurrences,
@@ -29,7 +39,7 @@ export function OccurrenceTimeline({
   const ordered = sortTimeline(occurrences);
 
   return (
-    <View style={s.wrap}>
+    <View>
       {ordered.map((occurrence, index) => (
         <OccurrenceRow
           key={occurrence.id}
@@ -38,6 +48,69 @@ export function OccurrenceTimeline({
           votes={grouped.get(occurrence.id) ?? []}
         />
       ))}
+    </View>
+  );
+}
+
+function Rail({
+  seed,
+  state,
+  height,
+  isLast,
+}: {
+  seed: string;
+  state: ReturnType<typeof occurrenceState>;
+  height: number;
+  isLast: boolean;
+}) {
+  const noise = inkNoise(seed);
+  const x = RAIL / 2;
+  const mark = { x, y: TOP };
+  return (
+    <View
+      style={s.rail}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <Svg width={RAIL} height={Math.max(height, TOP * 2)}>
+        {isLast ? null : (
+          <Path
+            d={inkStroke({ x, y: TOP + DOT + 3 }, { x, y: height }, noise, 2)}
+            stroke={P.quiet}
+            strokeOpacity={0.6}
+            strokeWidth={1.6}
+            strokeLinecap="round"
+            fill="none"
+          />
+        )}
+        {state === "cancelled" ? (
+          <Path
+            d={
+              inkStroke(
+                { x: x - 4.5, y: TOP - 4.5 },
+                { x: x + 4.5, y: TOP + 4.5 },
+                noise,
+              ) +
+              inkStroke(
+                { x: x + 4.5, y: TOP - 4.5 },
+                { x: x - 4.5, y: TOP + 4.5 },
+                noise,
+              )
+            }
+            stroke={stoppedColor}
+            strokeWidth={2.4}
+            strokeLinecap="round"
+            fill="none"
+          />
+        ) : (
+          <Path
+            d={inkBlob(mark, DOT, noise)}
+            fill={state === "held" ? P.spark : P.canvas}
+            stroke={P.spark}
+            strokeWidth={1.8}
+          />
+        )}
+      </Svg>
     </View>
   );
 }
@@ -52,96 +125,70 @@ function OccurrenceRow({
   votes: DecisionDetail["votes"];
 }) {
   const { t: tx, language } = useAppTranslation();
-
-  const { theme } = useTheme();
+  const [height, setHeight] = useState(0);
   const availability = voteAvailability(occurrence, votes.length > 0, language);
 
   return (
-    <View style={s.row}>
-      {/* Rail */}
-      <View style={s.rail}>
-        <View
-          style={[
-            s.dot,
-            {
-              backgroundColor: occurrence.cancelled
-                ? theme.textSecondary
-                : theme.accent,
-            },
-          ]}
-        />
-        {!isLast && (
-          <View style={[s.stem, { backgroundColor: theme.border }]} />
-        )}
-      </View>
+    <View
+      style={s.row}
+      onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+    >
+      <Rail
+        seed={occurrence.id}
+        state={occurrenceState(occurrence)}
+        height={height}
+        isLast={isLast}
+      />
 
-      {/* Body */}
-      <View style={[s.body, isLast && { paddingBottom: 0 }]}>
-        <Text style={[s.date, { color: theme.foreground }]}>
+      <View style={[s.body, isLast && s.lastBody]}>
+        <Text style={s.date}>
           {formatMeetingDateTime(occurrence.startsAt, language)}
           {occurrence.cancelled ? tx(" · Cancelled") : ""}
         </Text>
-        <Text style={[s.bodyName, { color: theme.foreground }]}>
-          {occurrence.body}
-        </Text>
+        <Text style={s.bodyName}>{occurrence.body}</Text>
         {occurrence.agendaNumber ? (
-          <Text style={[s.meta, { color: theme.textSecondary }]}>
+          <Text style={s.meta}>
             {tx("Agenda item {value1}", { value1: occurrence.agendaNumber })}
           </Text>
         ) : null}
 
         {occurrence.action ? (
-          <View style={[s.actionBox, { backgroundColor: theme.muted }]}>
-            <Text style={[s.actionLabel, { color: theme.textSecondary }]}>
-              {tx("Action taken")}
-            </Text>
-            <Text style={[s.actionText, { color: theme.foreground }]}>
-              {occurrence.action}
-            </Text>
+          <View style={s.actionBox}>
+            <Text style={s.actionLabel}>{tx("Action taken")}</Text>
+            <Text style={s.actionText}>{occurrence.action}</Text>
             {occurrence.tally ? (
-              <Text style={[s.tally, { color: theme.foreground }]}>
+              <Text style={s.tally}>
                 {tx("Result: {value1}", { value1: occurrence.tally })}
               </Text>
             ) : null}
           </View>
         ) : occurrence.proposedAction ? (
-          <View style={[s.actionBox, { backgroundColor: theme.muted }]}>
-            <Text style={[s.actionLabel, { color: theme.textSecondary }]}>
-              {tx("Recommended action")}
-            </Text>
-            <Text style={[s.actionText, { color: theme.foreground }]}>
-              {occurrence.proposedAction}
-            </Text>
+          <View style={s.actionBox}>
+            <Text style={s.actionLabel}>{tx("Recommended action")}</Text>
+            <Text style={s.actionText}>{occurrence.proposedAction}</Text>
           </View>
         ) : null}
 
         {availability.visible ? (
-          <View style={[s.actionBox, { backgroundColor: theme.muted }]}>
-            <Text style={[s.actionLabel, { color: theme.textSecondary }]}>
-              {availability.headline}
-            </Text>
-            {votes.map((vote) => {
-              return (
-                <View
-                  key={`${vote.meetingItemId}-${vote.sort}`}
-                  style={s.voteRow}
-                >
-                  <Text
-                    style={[s.voteName, { color: theme.foreground }]}
-                    numberOfLines={1}
-                  >
-                    {vote.personName}
-                  </Text>
-                  <Text style={[s.voteValue, { color: theme.foreground }]}>
-                    {voteValueLabel(vote.value, language)}
-                  </Text>
-                </View>
-              );
-            })}
+          <View style={s.actionBox}>
+            <Text style={s.actionLabel}>{availability.headline}</Text>
+            {votes.map((vote) => (
+              <View
+                key={`${vote.meetingItemId}-${vote.sort}`}
+                style={s.voteRow}
+              >
+                <Text style={s.voteName} numberOfLines={1}>
+                  {vote.personName}
+                </Text>
+                <Text style={s.voteValue}>
+                  {voteValueLabel(vote.value, language)}
+                </Text>
+              </View>
+            ))}
           </View>
         ) : (
           availability.detail && (
-            <Text style={[s.noVotes, { color: theme.textSecondary }]}>
+            <Text style={s.noVotes}>
               {availability.headline}. {availability.detail}
             </Text>
           )
@@ -150,16 +197,12 @@ function OccurrenceRow({
         <View style={s.links}>
           {occurrence.agendaUrl ? (
             <ExternalLink href={occurrence.agendaUrl}>
-              <Text style={[s.link, { color: theme.accent }]}>
-                {tx("Meeting agenda")}
-              </Text>
+              <Text style={s.link}>{tx("Meeting agenda")}</Text>
             </ExternalLink>
           ) : null}
           {occurrence.minutesUrl ? (
             <ExternalLink href={occurrence.minutesUrl}>
-              <Text style={[s.link, { color: theme.accent }]}>
-                {tx("Minutes")}
-              </Text>
+              <Text style={s.link}>{tx("Minutes")}</Text>
             </ExternalLink>
           ) : null}
         </View>
@@ -169,52 +212,41 @@ function OccurrenceRow({
 }
 
 const s = StyleSheet.create({
-  wrap: {},
   row: { flexDirection: "row" },
-  rail: { width: 18, alignItems: "center" },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    marginTop: 5,
-  },
-  stem: { flex: 1, width: StyleSheet.hairlineWidth, marginVertical: 4 },
-  body: { flex: 1, paddingLeft: 10, paddingBottom: 22 },
-  date: {
-    ...sf.semibold,
-    fontSize: 13,
-  },
+  rail: { width: RAIL },
+  body: { flex: 1, paddingLeft: 12, paddingBottom: 24 },
+  lastBody: { paddingBottom: 0 },
+  date: { ...sf.semibold, fontSize: 15, color: P.inkOnNight },
   bodyName: {
     ...sf.medium,
-    fontSize: 13,
+    fontSize: 14,
     marginTop: 2,
+    color: P.inkOnNight,
   },
-  meta: {
-    ...sf.regular,
-    fontSize: 12,
-    marginTop: 2,
-  },
+  meta: { ...sf.regular, fontSize: 13, marginTop: 2, color: P.quiet },
   actionBox: {
-    borderRadius: 10,
-    padding: 10,
-    marginTop: 8,
+    borderRadius: 12,
+    padding: 12,
+    marginTop: 10,
     gap: 4,
+    backgroundColor: P.card,
   },
   actionLabel: {
     ...sf.semibold,
-    fontSize: 10,
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
+    fontSize: 12,
+    color: P.quiet,
   },
   actionText: {
     ...sf.medium,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
+    color: P.inkOnNight,
   },
   tally: {
     ...sf.semibold,
-    fontSize: 12.5,
+    fontSize: 13.5,
     marginTop: 2,
+    color: P.inkOnNight,
   },
   voteRow: {
     flexDirection: "row",
@@ -224,26 +256,18 @@ const s = StyleSheet.create({
   },
   voteName: {
     ...sf.regular,
-    fontSize: 12.5,
+    fontSize: 13.5,
     flexShrink: 1,
+    color: P.inkOnNight,
   },
-  voteValue: {
-    ...sf.semibold,
-    fontSize: 12.5,
-  },
+  voteValue: { ...sf.semibold, fontSize: 13.5, color: P.inkOnNight },
   noVotes: {
     ...sf.regular,
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: 8,
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 10,
+    color: P.quiet,
   },
-  links: {
-    flexDirection: "row",
-    gap: 16,
-    marginTop: 8,
-  },
-  link: {
-    ...sf.semibold,
-    fontSize: 12.5,
-  },
+  links: { flexDirection: "row", gap: 16, marginTop: 10 },
+  link: { ...sf.semibold, fontSize: 14, color: P.spark },
 });

@@ -67,9 +67,7 @@ function SwipeableSavedCard({
           onPress={onPress}
         />
       ) : item.kind === "local" ? (
-        <View style={{ paddingVertical: 12 }}>
-          <DecisionCard decision={item.decision} onPress={onPress} />
-        </View>
+        <DecisionCard decision={item.decision} onPress={onPress} />
       ) : (
         <View style={{ paddingVertical: 20, gap: 8 }}>
           <Text style={s.emptySub}>{t("local.saved.unavailable")}</Text>

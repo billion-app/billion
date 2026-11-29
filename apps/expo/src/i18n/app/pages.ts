@@ -574,11 +574,6 @@ export const pageStrings = {
     es: "Estado poco claro en los registros oficiales",
     zh: "官方记录中的状态不明确",
   },
-  "Status: {value1}": {
-    en: "Status: {value1}",
-    es: "Estado: {value1}",
-    zh: "状态：{value1}",
-  },
   Yes: {
     en: "Yes",
     es: "Sí",
@@ -1703,11 +1698,6 @@ export const pageStrings = {
     en: "Introduced",
     es: "Presentado",
     zh: "提出日期",
-  },
-  "Open on the official {value1} site": {
-    en: "Open on the official {value1} site",
-    es: "Abrir en el sitio oficial de {value1}",
-    zh: "在{value1}官方网站打开",
   },
   "This file exists in the official record, but no meeting agenda has published it yet.":
     {
@@ -3389,11 +3379,6 @@ export const pageStrings = {
     es: "Abre la decisión completa",
     zh: "打开完整决策",
   },
-  "File {value1}{value2}": {
-    en: "File {value1}{value2}",
-    es: "Expediente {value1}{value2}",
-    zh: "文件 {value1}{value2}",
-  },
   "Loading decisions": {
     en: "Loading decisions",
     es: "Cargando decisiones",
@@ -4076,11 +4061,6 @@ export const pageStrings = {
     en: "Undated",
     es: "Sin fecha",
     zh: "未注明日期",
-  },
-  "What {value1} Is Deciding": {
-    en: "What {value1} Is Deciding",
-    es: "Qué está decidiendo {value1}",
-    zh: "{value1}正在决定什么",
   },
   Upcoming: {
     en: "Upcoming",

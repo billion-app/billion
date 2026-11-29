@@ -1,30 +1,24 @@
 /**
- * Loading placeholders mirroring the decision card's rhythm, so list and
- * detail screens don't jump when data arrives.
+ * Loading placeholders in the shape of a decision row, so list and home
+ * screens don't jump when data arrives.
  */
 import { StyleSheet, View } from "react-native";
 
+import { InkRule } from "~/components/viz/Ink";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { useTheme } from "~/styles";
+import { DigestRadii, DigestPalette as P } from "~/styles";
 
 export function DecisionCardSkeleton() {
   const { t: tx } = useAppTranslation();
 
-  const { theme } = useTheme();
   return (
-    <View
-      style={[
-        s.card,
-        { backgroundColor: theme.card, borderColor: theme.border },
-      ]}
-      accessibilityLabel={tx("Loading decisions")}
-    >
-      <View style={s.spine} />
-      <View style={s.content}>
-        <View style={[s.chipRow, { backgroundColor: theme.muted }]} />
-        <View style={[s.line, s.titleLine, { backgroundColor: theme.muted }]} />
-        <View style={[s.line, { backgroundColor: theme.muted }]} />
-        <View style={[s.lineShort, { backgroundColor: theme.muted }]} />
+    <View style={s.row} accessibilityLabel={tx("Loading decisions")}>
+      <View style={s.print} />
+      <View style={s.copy}>
+        <View style={[s.line, s.kicker]} />
+        <View style={[s.line, s.titleLine]} />
+        <View style={[s.line, s.titleLine]} />
+        <View style={[s.line, s.shortLine]} />
       </View>
     </View>
   );
@@ -32,30 +26,28 @@ export function DecisionCardSkeleton() {
 
 export function DecisionListSkeleton({ count = 4 }: { count?: number }) {
   return (
-    <View style={s.stack}>
+    <View>
       {Array.from({ length: count }, (_, i) => (
-        <DecisionCardSkeleton key={i} />
+        <View key={i}>
+          {i > 0 ? <InkRule seed={`skeleton-${i}`} flush /> : null}
+          <DecisionCardSkeleton />
+        </View>
       ))}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  stack: { gap: 12 },
-  card: {
-    flexDirection: "row",
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden",
+  row: { flexDirection: "row", gap: 18, paddingVertical: 20 },
+  print: {
+    width: 88,
+    height: 108,
+    borderRadius: DigestRadii.coverArt,
+    backgroundColor: P.card,
   },
-  spine: { width: 3 },
-  content: { flex: 1, padding: 14, gap: 9 },
-  chipRow: {
-    height: 18,
-    width: 150,
-    borderRadius: 999,
-  },
-  line: { height: 12, borderRadius: 6 },
-  titleLine: { height: 16, width: "92%" },
-  lineShort: { height: 12, borderRadius: 6, width: "55%" },
+  copy: { flex: 1, gap: 9 },
+  line: { height: 14, borderRadius: 7, backgroundColor: P.card },
+  kicker: { width: "40%", height: 12 },
+  titleLine: { width: "94%", height: 16 },
+  shortLine: { width: "60%", marginTop: 18 },
 });
