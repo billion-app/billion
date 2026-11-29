@@ -1,7 +1,3 @@
-/**
- * Where a local decision stands: a pen-drawn mark, then the same fact in
- * words. Shape carries the state (filled, ring, cross), so colour never has to.
- */
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
@@ -10,7 +6,6 @@ import { Icon } from "~/components/ui/Icon";
 import { DigestPalette as P, sf, stoppedColor } from "~/styles";
 import { inkBlob, inkNoise, inkStroke } from "~/utils/ink";
 
-/** The one place a tone becomes a colour. */
 const TONE_COLOR: Record<MarkTone, string> = {
   ahead: P.spark,
   settled: P.spark,

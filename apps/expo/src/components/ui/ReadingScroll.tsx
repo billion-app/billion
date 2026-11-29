@@ -70,11 +70,6 @@ export function ReadingProgress({
   );
 }
 
-/**
- * A solid band behind controls that float over the page. It stays clear while
- * the opening picture is under them and fades in as the words scroll up, so
- * text never runs beneath bare buttons.
- */
 export function ReadingBacking({
   offset,
   height,

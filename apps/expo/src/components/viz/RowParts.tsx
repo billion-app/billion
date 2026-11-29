@@ -41,10 +41,8 @@ export function PaperPrint({
 }
 
 /**
- * The frame every story row shares: a picture on the left, words on the right,
- * and where the record stands at the foot beside its bookmark. The bookmark is
- * the pressable body's sibling, so a screen reader never meets a button inside
- * a button.
+ * The bookmark is the pressable body's sibling, so a screen reader never meets
+ * a button inside a button.
  */
 export function StoryRow({
   picture,
@@ -62,7 +60,6 @@ export function StoryRow({
   picture: ReactNode;
   kicker?: string;
   title: string;
-  /** Source text stays tagged with its own language for VoiceOver. */
   titleLanguage?: "en";
   below?: ReactNode;
   standing?: ReactNode;

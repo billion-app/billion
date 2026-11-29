@@ -43,7 +43,6 @@ export function ArticleOpening({
   imageSource?: ImageSource;
   imageCredit?: string;
   titleTestID?: string;
-  /** Source text keeps its own language for VoiceOver. */
   titleLanguage?: "en";
   /** Room taken by controls floating over the top of the page. */
   topSpace?: number;

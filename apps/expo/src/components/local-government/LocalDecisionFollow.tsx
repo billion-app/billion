@@ -6,7 +6,6 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useSavedContent } from "~/hooks/useSavedContent";
 import { DigestPalette as P, sf } from "~/styles";
 
-/** Following is device-local; the line says so once alerts are on. */
 export function LocalDecisionFollow({
   id,
   title,

@@ -103,11 +103,6 @@ function isTopicKey(
   return topic != null && topic in TOPIC_LABELS;
 }
 
-/**
- * The drawing for each topic. "match" reads the title's words instead, for
- * topics too broad to name one picture. A new topic is a build error until it
- * has an entry.
- */
 export const TOPIC_VISUAL: Record<DecisionTopicKey, VisualKey | "match"> = {
   "housing-land-use": "housing",
   transportation: "transport",
@@ -119,7 +114,6 @@ export const TOPIC_VISUAL: Record<DecisionTopicKey, VisualKey | "match"> = {
   other: "match",
 };
 
-/** The picture for a decision. Never null: a plain town stands in. */
 export function decisionSubject(
   topic: string | null | undefined,
   title: string,
@@ -325,10 +319,8 @@ export function lifecycleLabel(
   }
 }
 
-/** How a lifecycle reads at a glance. Tone is a meaning, never a colour. */
 export type MarkTone = "ahead" | "open" | "settled" | "stopped" | "quiet";
 
-/** One owner of lifecycle to glyph and tone. A new state fails the build until it has one. */
 export const LIFECYCLE_MARK: Record<
   DecisionLifecycle,
   { icon: DrawnIconName; tone: MarkTone }
@@ -349,19 +341,14 @@ export interface LifecycleMarkData {
   lifecycle: DecisionLifecycle;
   icon: DrawnIconName;
   tone: MarkTone;
-  /** The localized lifecycle label. */
   words: string;
-  /** "In 2 days" or "Yesterday", only while the outcome is still ahead. */
   when?: string;
 }
 
-/** Everything a screen draws about a decision except its official title. */
 export interface DecisionFace {
   mark: LifecycleMarkData;
-  /** Localized topic label. */
   topic: string | null;
   subject: VisualKey;
-  /** "City Council · Tue, Dec 1 · File 26-1231 · Item 2.7" */
   where: string;
   accessibilityLabel: string;
 }
@@ -416,7 +403,6 @@ function faceOf(
   };
 }
 
-/** List, Home and Saved: the lifecycle comes from the row's own meeting. */
 type FacedRow = Pick<
   DecisionRow,
   | "title"
@@ -469,7 +455,6 @@ export function rowFace(
   );
 }
 
-/** Detail: the lifecycle comes from the matter's latest meeting. */
 export function detailFace(
   detail: FacedDetail,
   language: AppLanguage,
@@ -645,7 +630,6 @@ export function nextUpcomingOccurrence(
   );
 }
 
-/** What the timeline draws for one meeting: held, still ahead, or cancelled. */
 export type OccurrenceState = "held" | "ahead" | "cancelled";
 
 export function occurrenceState(

@@ -117,7 +117,6 @@ export default function LocalDecisionDetailScreen() {
     );
   }
 
-  // The key resets mode, history and scroll when the link opens another decision.
   return (
     <DecisionBody
       key={query.data.id}

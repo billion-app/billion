@@ -130,7 +130,6 @@ export function InkRule({
   seed: string;
   /** The list around it already has the page margin. */
   flush?: boolean;
-  /** The page margin the rule fits between, when it is not the screen's 20. */
   pad?: number;
 }) {
   const { width: screen } = useWindowDimensions();
