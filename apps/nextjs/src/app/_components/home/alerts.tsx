@@ -73,7 +73,7 @@ export function Alerts() {
             <div className="lock" data-night={view.night}>
               <p className="lock-date">Saturday, November 28</p>
               <p className="lock-time">{view.night ? "10:30" : "9:41"}</p>
-              <ul className="banners" aria-live="polite">
+              <ul className="banners">
                 {ALERTS.map((alert) => {
                   const on = view.showing.includes(alert.id);
                   return (
