@@ -7,11 +7,13 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SymbolView } from "expo-symbols";
 
 import { PinMark } from "~/components/digest/CraftMarks";
 import { Text } from "~/components/Themed";
+import { InkRule } from "~/components/viz/Ink";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { DigestHair, DigestPalette, sf } from "~/styles";
+import { DigestPalette, sf } from "~/styles";
 
 /**
  * What the address is for. Ballot lookups need the registered voting address;
@@ -69,6 +71,9 @@ export function AddressForm({
   const resolving = location?.resolving ?? false;
   const busy = locating || resolving;
   const draft = input.trim();
+  const placeholder = inline
+    ? t("address.placeholder")
+    : t("address.registeredPlaceholder");
   const commitLabel = inline
     ? t("common.save")
     : (submitLabel ?? t("address.lookUp"));
@@ -120,87 +125,58 @@ export function AddressForm({
     </Text>
   ) : null;
 
-  const gpsButton = location ? (
-    <TouchableOpacity
-      style={[s.gpsBtn, busy && s.gpsBtnBusy]}
-      disabled={busy}
-      onPress={() => void captureLocation()}
-      activeOpacity={0.7}
-      accessibilityRole="button"
-      accessibilityLabel={t("address.useLocation")}
-      accessibilityState={{ disabled: busy, busy }}
-    >
-      {busy ? (
-        <ActivityIndicator size="small" color={DigestPalette.spark} />
-      ) : (
-        <PinMark size={14} color={DigestPalette.spark} />
-      )}
-      <Text style={s.gpsText}>{t("address.useLocation")}</Text>
-    </TouchableOpacity>
-  ) : null;
-
-  const cancelButton = onCancel ? (
-    <TouchableOpacity
-      style={s.cancelBtn}
-      onPress={cancel}
-      activeOpacity={0.7}
-      accessibilityRole="button"
-      accessibilityLabel={t("common.cancel")}
-    >
-      <Text style={s.cancelText}>{t("common.cancel")}</Text>
-    </TouchableOpacity>
-  ) : null;
-
-  if (inline) {
-    return (
-      <View>
-        <TextInput
-          selectionColor={DigestPalette.spark}
-          style={s.inputInline}
-          placeholder={t("address.placeholder")}
-          accessibilityLabel={t("address.placeholder")}
-          placeholderTextColor={DigestPalette.quiet}
-          value={input}
-          onChangeText={edit}
-          autoComplete="street-address"
-          textContentType="fullStreetAddress"
-          autoFocus={autoFocus}
-          returnKeyType="done"
-          onSubmitEditing={commit}
-        />
-        {gpsButton ? <View style={s.inlineGps}>{gpsButton}</View> : null}
-        {locationStatus}
-        <View style={s.inlineActions}>
-          {cancelButton}
-          <TouchableOpacity
-            style={[s.saveBtn, !draft && s.btnOff]}
-            disabled={!draft}
-            onPress={commit}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !draft }}
-          >
-            <Text style={s.saveText}>{commitLabel}</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  }
-
+  // Once there is a draft, saving it is the main action and this steps back.
+  const lead = !draft;
   return (
     <View style={s.wrap}>
       {hint ? <Text style={s.hint}>{hint}</Text> : null}
-      <View style={s.row}>
-        <View style={s.field}>
-          <View style={s.pin}>
-            <PinMark size={18} color={DigestPalette.spark} />
-          </View>
+      {location ? (
+        <TouchableOpacity
+          style={[s.locate, !lead && s.locateQuiet, busy && s.busy]}
+          disabled={busy}
+          onPress={() => void captureLocation()}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel={t("address.useLocation")}
+          accessibilityState={{ disabled: busy, busy }}
+        >
+          {busy ? (
+            <ActivityIndicator
+              size="small"
+              color={lead ? DigestPalette.ink : DigestPalette.spark}
+            />
+          ) : (
+            <SymbolView
+              name="location.fill"
+              size={22}
+              tintColor={lead ? DigestPalette.ink : DigestPalette.spark}
+              fallback={
+                <PinMark
+                  size={18}
+                  color={lead ? DigestPalette.ink : DigestPalette.spark}
+                />
+              }
+            />
+          )}
+          <Text style={[s.locateText, !lead && s.locateTextQuiet]}>
+            {t("address.useLocation")}
+          </Text>
+        </TouchableOpacity>
+      ) : null}
+      <View>
+        <View style={s.search}>
+          <SymbolView
+            name="magnifyingglass"
+            size={22}
+            tintColor={DigestPalette.quiet}
+            fallback={<PinMark size={18} color={DigestPalette.quiet} />}
+          />
           <TextInput
             selectionColor={DigestPalette.spark}
             style={s.input}
-            placeholder={t("address.registeredPlaceholder")}
-            accessibilityLabel={t("address.registeredPlaceholder")}
-            placeholderTextColor={DigestHair.inkMuted}
+            placeholder={placeholder}
+            accessibilityLabel={placeholder}
+            placeholderTextColor={DigestPalette.quiet}
             value={input}
             onChangeText={edit}
             autoComplete="street-address"
@@ -210,136 +186,103 @@ export function AddressForm({
             onSubmitEditing={commit}
           />
         </View>
-        <TouchableOpacity
-          style={[s.btn, !draft && s.btnOff]}
-          disabled={!draft}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !draft }}
-          onPress={commit}
-        >
-          <Text style={s.btnText}>{commitLabel}</Text>
-        </TouchableOpacity>
+        <InkRule seed="address" flush />
       </View>
-
-      {!!draft && (
-        <Text testID="address-draft" selectable style={s.statusText}>
+      {/* A long address is cut off in the field, so show all of it. */}
+      {draft && (suggested || !inline) ? (
+        <Text testID="address-draft" selectable style={s.draft}>
           {draft}
         </Text>
-      )}
-      <View style={s.secondaryRow}>
-        {gpsButton}
-        {cancelButton}
-      </View>
+      ) : null}
       {locationStatus}
+      <TouchableOpacity
+        style={[s.save, !draft && s.saveOff]}
+        disabled={!draft}
+        onPress={commit}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: !draft }}
+      >
+        <Text style={[s.saveText, !draft && s.saveTextOff]}>{commitLabel}</Text>
+      </TouchableOpacity>
+      {onCancel ? (
+        <TouchableOpacity
+          style={s.cancel}
+          onPress={cancel}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel={t("common.cancel")}
+        >
+          <Text style={s.cancelText}>{t("common.cancel")}</Text>
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: {
-    marginTop: 12,
-  },
-  inputInline: {
-    height: 40,
-    paddingHorizontal: 10,
-    color: DigestPalette.inkOnNight,
-    ...sf.semibold,
-    fontSize: 15,
-  },
-  inlineActions: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    alignItems: "center",
-    gap: 6,
-    marginTop: 10,
-  },
-  saveBtn: {
-    minHeight: 40,
-    paddingHorizontal: 18,
-    borderRadius: 9999,
-    backgroundColor: DigestPalette.primary,
-    justifyContent: "center",
-  },
-  saveText: {
-    ...sf.semibold,
-    fontSize: 14,
-    color: DigestPalette.ink,
-  },
-  cancelBtn: {
-    minHeight: 40,
-    paddingHorizontal: 12,
-    justifyContent: "center",
-  },
-  cancelText: {
-    ...sf.semibold,
-    fontSize: 14,
-    color: DigestPalette.spark,
-  },
+  wrap: { gap: 12 },
   hint: {
     ...sf.regular,
-    fontSize: 13.5,
+    fontSize: 17,
+    lineHeight: 24,
     color: DigestPalette.quiet,
-    marginBottom: 12,
-    lineHeight: 19,
   },
-  row: { flexDirection: "row", gap: 10, alignItems: "center" },
-  field: { flex: 1, position: "relative" },
-  pin: { position: "absolute", left: 18, top: 19, zIndex: 1 },
-  input: {
-    height: 56,
-    backgroundColor: DigestPalette.paper,
+  locate: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    minHeight: 56,
     borderRadius: 28,
-    paddingLeft: 46,
-    paddingRight: 16,
-    color: DigestPalette.ink,
+    borderWidth: 2,
+    borderColor: DigestPalette.spark,
+    backgroundColor: DigestPalette.spark,
+  },
+  locateQuiet: { backgroundColor: "transparent" },
+  busy: { opacity: 0.7 },
+  locateText: { ...sf.bold, fontSize: 18, color: DigestPalette.ink },
+  locateTextQuiet: { color: DigestPalette.spark },
+  search: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginTop: 4,
+    paddingHorizontal: 4,
+  },
+  input: {
+    flex: 1,
+    minHeight: 52,
+    color: DigestPalette.inkOnNight,
+    ...sf.semibold,
+    fontSize: 18,
+  },
+  draft: {
     ...sf.medium,
     fontSize: 17,
-  },
-  btn: {
-    backgroundColor: DigestPalette.primary,
-    borderRadius: 9999,
-    height: 56,
-    paddingHorizontal: 18,
-    justifyContent: "center",
-  },
-  btnOff: { opacity: 0.5 },
-  btnText: {
-    ...sf.semibold,
-    fontSize: 15,
-    color: DigestPalette.ink,
-  },
-  secondaryRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 8,
-    marginTop: 10,
-  },
-  inlineGps: { marginTop: 10 },
-  gpsBtn: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    minHeight: 40,
-    paddingHorizontal: 14,
-    borderRadius: 9999,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: DigestHair.cardBorder,
-    backgroundColor: DigestPalette.stone,
-  },
-  gpsBtnBusy: { opacity: 0.7 },
-  gpsText: {
-    ...sf.semibold,
-    fontSize: 14,
+    lineHeight: 24,
     color: DigestPalette.inkOnNight,
   },
   statusText: {
     ...sf.regular,
-    fontSize: 12.5,
+    fontSize: 16,
+    lineHeight: 22,
     color: DigestPalette.inkOnNight,
-    marginTop: 8,
-    lineHeight: 17,
   },
+  save: {
+    minHeight: 56,
+    borderRadius: 28,
+    backgroundColor: DigestPalette.spark,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  saveOff: {
+    backgroundColor: "transparent",
+    borderWidth: 2,
+    borderColor: "rgba(255,255,255,0.18)",
+  },
+  saveText: { ...sf.bold, fontSize: 18, color: DigestPalette.ink },
+  saveTextOff: { color: DigestPalette.quiet },
+  cancel: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  cancelText: { ...sf.semibold, fontSize: 17, color: DigestPalette.spark },
 });

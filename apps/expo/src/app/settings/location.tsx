@@ -11,15 +11,13 @@
 import { useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
+import { SymbolView } from "expo-symbols";
 
 import { AddressAutocomplete } from "~/components/AddressAutocomplete";
+import { SavedAddress } from "~/components/SavedAddress";
 import { Text } from "~/components/Themed";
-import {
-  GhostButton,
-  Kicker,
-  PrimaryButton,
-  ScreenShell,
-} from "~/components/ui";
+import { GhostButton, ScreenShell } from "~/components/ui";
+import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useUserAddress } from "~/hooks/useUserAddress";
 import { DigestPalette as P, sf } from "~/styles";
@@ -53,91 +51,87 @@ export default function LocationScreen() {
     ]);
   };
 
+  const editingForm = editing || !address;
+
   return (
     <ScreenShell title={t("location.title")}>
-      <Text style={s.body}>{t("location.intro")}</Text>
+      <View style={s.page}>
+        {editingForm ? (
+          <View
+            style={s.hero}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <SymbolView
+              name="mappin.and.ellipse"
+              size={84}
+              tintColor={P.spark}
+              type="hierarchical"
+              resizeMode="scaleAspectFit"
+              fallback={<Icon name="pin" size={72} color={P.spark} />}
+            />
+          </View>
+        ) : null}
+        <Text style={s.lead}>{t("location.short")}</Text>
 
-      {isLoading ? null : editing || !address ? (
-        <View style={s.card}>
-          <Kicker>{t("location.kicker")}</Kicker>
+        {isLoading ? null : editingForm ? (
           <AddressAutocomplete
             initialValue={address ?? ""}
             onSubmit={save}
             onCancel={address ? () => setEditing(false) : undefined}
-            hint={t("location.hint")}
+            hint={null}
             autoFocus={false}
             submitLabel={t("common.save")}
           />
-        </View>
-      ) : (
-        <View style={s.card}>
-          <Text style={s.label}>{t("location.saved")}</Text>
-          <Text style={s.address}>{address}</Text>
-          <PrimaryButton
-            label={t("location.change")}
-            onPress={() => setEditing(true)}
-            style={s.primaryAction}
+        ) : (
+          <SavedAddress
+            address={address}
+            onChange={() => setEditing(true)}
+            onRemove={confirmClear}
           />
-          <GhostButton
-            label={t("location.remove")}
-            onPress={confirmClear}
-            color={P.spark}
-            style={s.secondaryAction}
-          />
-        </View>
-      )}
+        )}
 
-      {saveError && (
-        <Text accessibilityRole="alert" style={s.body}>
-          {t("location.saveFailed")}
-        </Text>
-      )}
-      <Text style={s.fineprint}>{t("location.stored")}</Text>
-      <GhostButton
-        label={t("location.privacyLink")}
-        onPress={() => router.push("/settings/privacy")}
-        color={P.spark}
-        style={s.privacyLink}
-      />
+        {saveError && (
+          <Text accessibilityRole="alert" style={s.lead}>
+            {t("location.saveFailed")}
+          </Text>
+        )}
+
+        <View style={s.privacy}>
+          <SymbolView
+            name="lock.fill"
+            size={22}
+            tintColor={P.quiet}
+            fallback={<Icon name="lock" size={20} color={P.quiet} />}
+          />
+          <Text style={s.fineprint}>{t("location.stored")}</Text>
+        </View>
+        <GhostButton
+          label={t("location.privacyLink")}
+          onPress={() => router.push("/settings/privacy")}
+          color={P.spark}
+        />
+      </View>
     </ScreenShell>
   );
 }
 
 const s = StyleSheet.create({
-  body: {
-    ...sf.regular,
-    fontSize: 15,
-    lineHeight: 22,
-    color: P.quiet,
-    marginBottom: 24,
-  },
-  card: {
-    paddingVertical: 16,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "rgba(255,255,255,0.16)",
-  },
-  label: {
-    ...sf.semibold,
-    fontSize: 11,
-    letterSpacing: 0.8,
-    textTransform: "uppercase",
+  page: { gap: 24 },
+  hero: { alignItems: "center", paddingTop: 8 },
+  lead: {
+    ...sf.medium,
+    fontSize: 19,
+    lineHeight: 27,
+    textAlign: "center",
     color: P.inkOnNight,
   },
-  address: {
-    ...sf.semibold,
-    fontSize: 16,
-    lineHeight: 23,
-    color: P.inkOnNight,
-    marginTop: 6,
-  },
-  primaryAction: { marginTop: 18 },
-  secondaryAction: { marginTop: 8 },
+  privacy: { flexDirection: "row", gap: 12, paddingTop: 8 },
   fineprint: {
     ...sf.regular,
-    fontSize: 12.5,
-    lineHeight: 18,
+    flex: 1,
+    fontSize: 15,
+    lineHeight: 21,
     color: P.quiet,
-    marginTop: 16,
   },
-  privacyLink: { marginTop: 4, alignSelf: "flex-start" },
 });

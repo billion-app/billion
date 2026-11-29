@@ -245,6 +245,12 @@ import { SOS_RESULTS_HOME } from "@acme/api/clients/ca-sos-results";
 
 **Auth:** none — OS permission prompt instead of an API key
 
+Nothing is sent while someone types. Once an address is saved and says where its
+street is (a city, state or ZIP), `AddressDetails` shows the district lawmakers
+from `civic.getElectedOfficials`, the district lookup the privacy policy names.
+A street on its own is not sent. Keep any new lookup inside what that policy
+allows: it rules out sending address text for autocomplete.
+
 The Google Places autocomplete and place-details endpoints were removed. The
 client asks for a one-shot foreground location fix and hands the coordinate to
 the operating system's geocoder (iOS `CLGeocoder`, Android `Geocoder`) to get a

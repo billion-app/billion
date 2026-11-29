@@ -52,19 +52,22 @@ const { build } = req(
           builder.onResolve(
             {
               filter:
-                /^(expo-location|expo-localization|@react-native-async-storage\/async-storage|~\/config\/posthog)$/,
+                /^(expo-location|expo-localization|expo-symbols|@react-native-async-storage\/async-storage|~\/config\/posthog)$/,
             },
             (args) => ({ path: args.path, namespace: "device" }),
           );
           builder.onLoad({ filter: /.*/, namespace: "device" }, (args) => ({
             contents:
-              args.path === "expo-location"
-                ? `export const Accuracy={Balanced:3}; export const hasServicesEnabledAsync=async()=>true; export const requestForegroundPermissionsAsync=async()=>({granted:true}); export const getCurrentPositionAsync=()=>new Promise(r=>window.finishFix=()=>r({coords:{latitude:38.5,longitude:-121.5}})); export const reverseGeocodeAsync=async()=>[{streetNumber:'123',street:'Main Street',city:'Sacramento',region:'CA',postalCode:'95814',country:'United States'}];`
-                : args.path === "expo-localization"
-                  ? `export const getLocales=()=>[{languageTag:'en-US'}];`
-                  : args.path === "~/config/posthog"
-                    ? `export const posthog={capture(){}};`
-                    : `export default {getItem:async k=>localStorage.getItem(k),setItem:async(k,v)=>localStorage.setItem(k,v)};`,
+              args.path === "expo-symbols"
+                ? // Apple's symbols are native; the browser draws the fallback.
+                  `export const SymbolView=({fallback})=>fallback??null;`
+                : args.path === "expo-location"
+                  ? `export const Accuracy={Balanced:3}; export const hasServicesEnabledAsync=async()=>true; export const requestForegroundPermissionsAsync=async()=>({granted:true}); export const getCurrentPositionAsync=()=>new Promise(r=>window.finishFix=()=>r({coords:{latitude:38.5,longitude:-121.5}})); export const reverseGeocodeAsync=async()=>[{streetNumber:'123',street:'Main Street',city:'Sacramento',region:'CA',postalCode:'95814',country:'United States'}];`
+                  : args.path === "expo-localization"
+                    ? `export const getLocales=()=>[{languageTag:'en-US'}];`
+                    : args.path === "~/config/posthog"
+                      ? `export const posthog={capture(){}};`
+                      : `export default {getItem:async k=>localStorage.getItem(k),setItem:async(k,v)=>localStorage.setItem(k,v)};`,
             resolveDir: app,
           }));
         },

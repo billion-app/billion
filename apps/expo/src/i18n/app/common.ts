@@ -349,31 +349,40 @@ export const commonStrings = {
     es: "Elige un lugar",
     zh: "选择地区",
   },
-  "jurisdictionPicker.intro": {
-    en: "You’ll see news from the place you choose.",
-    es: "Verás noticias del lugar que elijas.",
-    zh: "你将看到所选地区的消息。",
-  },
   "jurisdictionPicker.federal": {
     en: "Whole country",
     es: "Todo el país",
     zh: "全国",
   },
-  "jurisdictionPicker.states": { en: "States", es: "Estados", zh: "州" },
-  "jurisdictionPicker.yourState": {
-    en: "your state",
-    es: "tu estado",
+  "jurisdictionPicker.cities": {
+    en: "City councils",
+    es: "Concejos municipales",
+    zh: "市议会",
+  },
+  "jurisdictionPicker.homeState": {
+    en: "Your state",
+    es: "Tu estado",
     zh: "你所在的州",
+  },
+  "jurisdictionPicker.voteTitle": {
+    en: "Where do you vote?",
+    es: "¿Dónde votas?",
+    zh: "你在哪里投票？",
+  },
+  "jurisdictionPicker.noElection": {
+    en: "No guide yet",
+    es: "Sin guía aún",
+    zh: "暂无指南",
+  },
+  "jurisdictionPicker.ballot": {
+    en: "Find my full ballot",
+    es: "Buscar mi boleta completa",
+    zh: "查看我的完整选票",
   },
   "jurisdictionPicker.yourCity": {
     en: "your city",
     es: "tu ciudad",
     zh: "你所在的城市",
-  },
-  "jurisdictionPicker.localA11y": {
-    en: "{body}, {state}. {description}",
-    es: "{body}, {state}. {description}",
-    zh: "{state}{body}。{description}",
   },
   "jurisdictionPicker.localHint": {
     en: "Opens this city's upcoming and recent decisions",
@@ -395,6 +404,31 @@ export const commonStrings = {
     en: "Finding the street address…",
     es: "Buscando la dirección postal…",
     zh: "正在查找街道地址…",
+  },
+  "address.lookingUp": {
+    en: "Looking up this address…",
+    es: "Buscando esta dirección…",
+    zh: "正在查询该地址…",
+  },
+  "address.lawmakers": {
+    en: "Your lawmakers",
+    es: "Tus legisladores",
+    zh: "你的议员",
+  },
+  "address.district": {
+    en: "District {district}",
+    es: "Distrito {district}",
+    zh: "第 {district} 选区",
+  },
+  "address.lookupFailed": {
+    en: "Saved. We couldn’t look up its districts just now.",
+    es: "Guardada. No pudimos consultar sus distritos ahora.",
+    zh: "已保存。暂时无法查询其所属选区。",
+  },
+  "address.addPlace": {
+    en: "Add the city and state to see your lawmakers.",
+    es: "Agrega la ciudad y el estado para ver a tus legisladores.",
+    zh: "请补充城市和州，以查看你的议员。",
   },
   "address.checkDraft": {
     en: "Filled in from your location. Check it, then tap {action}.",
@@ -611,30 +645,10 @@ export const commonStrings = {
     es: "Para noticias locales y tu boleta",
     zh: "用于本地新闻和你的选票",
   },
-  "location.intro": {
-    en: "One saved address sets your local news and your ballot and representative lookups. For ballots, use the address where you’re registered to vote.",
-    es: "Una dirección guardada define tus noticias locales y las consultas de tu boleta y tus representantes. Para la boleta, usa la dirección donde estás registrado para votar.",
-    zh: "一个已保存的地址决定你的本地新闻，以及选票和议员查询。查询选票时，请使用你的选民登记地址。",
-  },
-  "location.kicker": {
-    en: "Your saved address",
-    es: "Tu dirección guardada",
-    zh: "你保存的地址",
-  },
-  "location.hint": {
-    en: "Type an address, or use your location and check the result before saving.",
-    es: "Escribe una dirección o usa tu ubicación y revisa el resultado antes de guardar.",
-    zh: "输入地址，或使用定位并在保存前核对结果。",
-  },
-  "location.saved": {
-    en: "Saved address",
-    es: "Dirección guardada",
-    zh: "已保存的地址",
-  },
-  "location.remove": {
-    en: "Remove saved address",
-    es: "Eliminar dirección guardada",
-    zh: "删除已保存的地址",
+  "location.short": {
+    en: "Your address picks your local news and ballot. For ballots, use where you’re registered to vote.",
+    es: "Tu dirección define tus noticias locales y tu boleta. Para la boleta, usa donde estás registrado para votar.",
+    zh: "你的地址决定本地新闻和选票。查询选票时，请使用选民登记地址。",
   },
   "location.removeTitle": {
     en: "Remove saved address?",
