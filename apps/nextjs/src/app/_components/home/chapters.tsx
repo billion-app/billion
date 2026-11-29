@@ -149,12 +149,7 @@ export function Chapters() {
           <div className="stage-media" aria-hidden="true">
             <div className="stage-window">
               <Phone>
-                <Image
-                  src={chapter.shot}
-                  alt=""
-                  sizes="400px"
-                  loading="eager"
-                />
+                <Image src={chapter.shot} alt="" sizes="400px" />
               </Phone>
             </div>
           </div>
