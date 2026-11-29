@@ -51,10 +51,10 @@ export const localGovernmentStrings = {
     es: "Ver decisiones recientes",
     zh: "查看近期决策",
   },
-  "local.home.all": {
-    en: "See all upcoming and recent decisions",
-    es: "Ver todas las decisiones próximas y recientes",
-    zh: "查看所有即将审议及近期决策",
+  "local.home.seeAll": {
+    en: "See all {city} decisions",
+    es: "Ver todas las decisiones de {city}",
+    zh: "查看{city}的所有决策",
   },
   "local.agendaItem": {
     en: "Item {item}",
