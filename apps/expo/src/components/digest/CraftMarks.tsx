@@ -10,23 +10,6 @@ const SPARK = P.spark;
 const QUIET = P.quiet;
 const NIGHT = P.canvas;
 
-/** Centered spark diamond + hairline rule under kickers. */
-export function SectionFlourish({ width = 120 }: { width?: number }) {
-  const h = 12;
-  return (
-    <Svg
-      width={width}
-      height={h}
-      viewBox="0 0 120 12"
-      accessibilityElementsHidden
-    >
-      <Path d="M0 6H48" stroke={SPARK} strokeOpacity={0.55} strokeWidth={1} />
-      <Path d="M72 6H120" stroke={SPARK} strokeOpacity={0.55} strokeWidth={1} />
-      <Path d="M60 1.5L62.5 6L60 10.5L57.5 6L60 1.5Z" fill={SPARK} />
-    </Svg>
-  );
-}
-
 /** Pull-quote double-mark for paper brief. */
 export function PullQuoteMark({ size = 28 }: { size?: number }) {
   return (
@@ -139,32 +122,6 @@ export function MeasureBalance({ width = 40 }: { width?: number }) {
         strokeWidth={1.2}
         fill={accentAlpha(0.15)}
       />
-    </Svg>
-  );
-}
-
-/** Local decision dossier seal. */
-export function DecisionSeal({ size = 32 }: { size?: number }) {
-  return (
-    <Svg
-      width={size}
-      height={size}
-      viewBox="0 0 36 36"
-      accessibilityElementsHidden
-    >
-      <Rect
-        x={4}
-        y={4}
-        width={28}
-        height={28}
-        rx={2}
-        stroke={SPARK}
-        strokeOpacity={0.6}
-        strokeWidth={1.2}
-        fill="none"
-      />
-      <Path d="M10 12H26M10 18H22M10 24H18" stroke={QUIET} strokeWidth={1.2} />
-      <Circle cx={26} cy={24} r={3} fill={SPARK} />
     </Svg>
   );
 }

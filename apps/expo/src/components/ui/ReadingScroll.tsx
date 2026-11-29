@@ -8,11 +8,13 @@ import type { SharedValue } from "react-native-reanimated";
 import { createContext, useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
+  Extrapolation,
+  interpolate,
   useAnimatedStyle,
   useSharedValue,
 } from "react-native-reanimated";
 
-import { DigestPalette as P } from "~/styles";
+import { DigestPalette as P, BillReaderPalette as R } from "~/styles";
 import { readingProgress } from "~/utils/reading-progress";
 
 /** The page's vertical offset; negative while pulled past the top. */
@@ -68,7 +70,49 @@ export function ReadingProgress({
   );
 }
 
+/**
+ * A solid band behind controls that float over the page. It stays clear while
+ * the opening picture is under them and fades in as the words scroll up, so
+ * text never runs beneath bare buttons.
+ */
+export function ReadingBacking({
+  offset,
+  height,
+  fadeFrom = 120,
+  fadeTo = 240,
+}: {
+  offset: SharedValue<number>;
+  height: number;
+  fadeFrom?: number;
+  fadeTo?: number;
+}) {
+  const style = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      offset.value,
+      [fadeFrom, fadeTo],
+      [0, 1],
+      Extrapolation.CLAMP,
+    ),
+  }));
+  return (
+    <Animated.View
+      style={[s.backing, { height }, style]}
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    />
+  );
+}
+
 const s = StyleSheet.create({
+  backing: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 9,
+    backgroundColor: R.canvas,
+  },
   place: { position: "absolute", left: 20, right: 20 },
   track: {
     height: 4,

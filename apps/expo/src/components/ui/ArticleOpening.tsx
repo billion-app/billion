@@ -34,6 +34,7 @@ export function ArticleOpening({
   imageSource,
   imageCredit,
   titleTestID = "article-title",
+  titleLanguage,
   topSpace = 0,
   art,
 }: {
@@ -42,6 +43,8 @@ export function ArticleOpening({
   imageSource?: ImageSource;
   imageCredit?: string;
   titleTestID?: string;
+  /** Source text keeps its own language for VoiceOver. */
+  titleLanguage?: "en";
   /** Room taken by controls floating over the top of the page. */
   topSpace?: number;
   /** A drawing shown when there is no photograph. */
@@ -120,6 +123,7 @@ export function ArticleOpening({
       <Text
         style={[s.title, title.length > LONG_TITLE && s.longTitle]}
         accessibilityRole="header"
+        accessibilityLanguage={titleLanguage}
         testID={titleTestID}
       >
         {title}

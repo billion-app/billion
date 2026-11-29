@@ -1699,11 +1699,6 @@ export const pageStrings = {
     es: "Presentado",
     zh: "提出日期",
   },
-  "Open on the official {value1} site": {
-    en: "Open on the official {value1} site",
-    es: "Abrir en el sitio oficial de {value1}",
-    zh: "在{value1}官方网站打开",
-  },
   "This file exists in the official record, but no meeting agenda has published it yet.":
     {
       en: "This file exists in the official record, but no meeting agenda has published it yet.",
