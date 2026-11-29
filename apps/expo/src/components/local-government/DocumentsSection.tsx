@@ -9,7 +9,7 @@ import type { DecisionDetail } from "~/utils/local-government";
 import { ExternalLink } from "~/components/ExternalLink";
 import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { colors, fontBody, useTheme } from "~/styles";
+import { DigestHair, DigestPalette as P, sf } from "~/styles";
 import { documentCategoryLabel } from "~/utils/local-government";
 
 type Document = DecisionDetail["documents"][number];
@@ -23,54 +23,35 @@ export function DocumentsSection({
 }) {
   const { t: tx, language } = useAppTranslation();
 
-  const { theme } = useTheme();
-
   return (
     <View style={s.wrap}>
       {documents.length > 0 ? (
         <>
-          <Text style={[s.sectionLabel, { color: theme.textSecondary }]}>
+          <Text style={s.heading} accessibilityRole="header">
             {tx("Official documents")}
           </Text>
-          <View
-            style={[
-              s.docCard,
-              { backgroundColor: theme.card, borderColor: theme.border },
-            ]}
-          >
+          <View style={s.docCard}>
             {documents.map((doc, index) => (
               <ExternalLink key={doc.id} href={doc.url} asChild>
                 <TouchableOpacity
                   accessibilityRole="link"
-                  style={StyleSheet.flatten([
-                    s.docRow,
-                    index > 0 && {
-                      borderTopWidth: StyleSheet.hairlineWidth,
-                      borderTopColor: theme.border,
-                    },
-                  ])}
+                  style={[s.docRow, index > 0 && s.docDivider]}
                 >
-                  <Icon name="doc" size={15} color={theme.textSecondary} />
+                  <Icon name="doc" size={15} color={P.quiet} />
                   <View style={s.docText}>
-                    <Text
-                      style={[s.docCategory, { color: theme.foreground }]}
-                      numberOfLines={1}
-                    >
+                    <Text style={s.docCategory} numberOfLines={1}>
                       {documentCategoryLabel(doc.category, language)}
                       {doc.pageCount
                         ? tx("documents.pageCount", { count: doc.pageCount })
                         : ""}
                     </Text>
                     {doc.description ? (
-                      <Text
-                        style={[s.docDesc, { color: theme.textSecondary }]}
-                        numberOfLines={2}
-                      >
+                      <Text style={s.docDesc} numberOfLines={2}>
                         {doc.description}
                       </Text>
                     ) : null}
                   </View>
-                  <Icon name="external" size={14} color={theme.textSecondary} />
+                  <Icon name="external" size={14} color={P.quiet} />
                 </TouchableOpacity>
               </ExternalLink>
             ))}
@@ -79,24 +60,22 @@ export function DocumentsSection({
       ) : null}
 
       {publicComments.documentCount > 0 ? (
-        <View style={[s.privacyNote, { borderColor: theme.border }]}>
-          <Icon name="lock" size={14} color={theme.textSecondary} />
-          <View style={{ flex: 1 }}>
-            <Text style={[s.privacyTitle, { color: theme.foreground }]}>
+        <View style={s.privacyNote}>
+          <Icon name="lock" size={14} color={P.quiet} />
+          <View style={s.privacyText}>
+            <Text style={s.privacyTitle}>
               {tx("documents.publicComments", {
                 count: publicComments.documentCount,
               })}
             </Text>
-            <Text style={[s.privacyBody, { color: theme.textSecondary }]}>
+            <Text style={s.privacyBody}>
               {tx(
                 "Billion links to these letters without displaying commenter names or personal details.",
               )}
             </Text>
             {publicComments.officialLinks[0] ? (
               <ExternalLink href={publicComments.officialLinks[0].url}>
-                <Text style={[s.link, { color: theme.accent }]}>
-                  {tx("View in the official record")}
-                </Text>
+                <Text style={s.link}>{tx("View in the official record")}</Text>
               </ExternalLink>
             ) : null}
           </View>
@@ -113,28 +92,21 @@ export function ParticipationCard({
 }) {
   const { t: tx } = useAppTranslation();
 
-  const { theme } = useTheme();
-
   return (
-    <View style={[s.participationCard, { backgroundColor: theme.card }]}>
+    <View style={s.participation}>
       <View style={s.participationHead}>
-        <Icon name="mic" size={16} color={theme.accent} />
-        <Text
-          style={[
-            s.sectionLabel,
-            { color: theme.textSecondary, marginBottom: 0 },
-          ]}
-        >
+        <Icon name="mic" size={18} color={P.spark} />
+        <Text style={s.heading} accessibilityRole="header">
           {tx("How to participate")}
         </Text>
       </View>
-      <Text style={[s.participationBody, { color: theme.foreground }]}>
+      <Text style={s.participationBody}>
         {tx(
           "General guidance for this city — not instructions for this specific item.",
         )}
       </Text>
       {participation.note ? (
-        <Text style={[s.participationNote, { color: theme.textSecondary }]}>
+        <Text style={s.participationNote}>
           {tx("localDetail.participationGuidance")}
         </Text>
       ) : null}
@@ -147,7 +119,7 @@ export function ParticipationCard({
             <Text style={s.participationButtonText}>
               {tx("Check the current agenda for how to comment")}
             </Text>
-            <Icon name="external" size={13} color={colors.black} />
+            <Icon name="external" size={13} color={P.spark} />
           </TouchableOpacity>
         </ExternalLink>
       ) : null}
@@ -157,90 +129,77 @@ export function ParticipationCard({
 
 const s = StyleSheet.create({
   wrap: { gap: 12 },
-  sectionLabel: {
-    fontFamily: fontBody.semibold,
-    fontSize: 11,
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
-    marginBottom: 8,
+  heading: {
+    ...sf.heavy,
+    fontSize: 22,
+    lineHeight: 28,
+    letterSpacing: -0.4,
+    color: P.inkOnNight,
   },
   docCard: {
     borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
+    borderColor: DigestHair.cardBorder,
+    backgroundColor: P.card,
     overflow: "hidden",
   },
   docRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    paddingVertical: 11,
-    paddingHorizontal: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+  },
+  docDivider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: DigestHair.cardBorder,
   },
   docText: { flex: 1, minWidth: 0 },
-  docCategory: {
-    fontFamily: fontBody.medium,
-    fontSize: 13,
-  },
-  docDesc: {
-    fontFamily: fontBody.regular,
-    fontSize: 11.5,
-    marginTop: 1,
-  },
+  docCategory: { ...sf.medium, fontSize: 14, color: P.inkOnNight },
+  docDesc: { ...sf.regular, fontSize: 12.5, marginTop: 1, color: P.quiet },
   privacyNote: {
     flexDirection: "row",
     gap: 10,
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 12,
-    padding: 12,
-  },
-  privacyTitle: {
-    fontFamily: fontBody.semibold,
-    fontSize: 12.5,
-  },
-  privacyBody: {
-    fontFamily: fontBody.regular,
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: 2,
-  },
-  link: {
-    fontFamily: fontBody.semibold,
-    fontSize: 12.5,
-    marginTop: 6,
-  },
-  participationCard: {
+    borderColor: DigestHair.cardBorder,
     borderRadius: 12,
     padding: 14,
-    gap: 8,
   },
-  participationHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-  },
-  participationBody: {
-    fontFamily: fontBody.medium,
+  privacyText: { flex: 1 },
+  privacyTitle: { ...sf.semibold, fontSize: 13.5, color: P.inkOnNight },
+  privacyBody: {
+    ...sf.regular,
     fontSize: 13,
     lineHeight: 18,
+    marginTop: 2,
+    color: P.quiet,
+  },
+  link: { ...sf.semibold, fontSize: 13.5, marginTop: 6, color: P.spark },
+  participation: { gap: 8, marginTop: 12 },
+  participationHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+  participationBody: {
+    ...sf.medium,
+    fontSize: 14,
+    lineHeight: 20,
+    color: P.inkOnNight,
   },
   participationNote: {
-    fontFamily: fontBody.regular,
-    fontSize: 12,
-    lineHeight: 17,
+    ...sf.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: P.quiet,
   },
   participationButton: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    backgroundColor: colors.white,
-    borderRadius: 10,
-    paddingVertical: 10,
+    alignSelf: "flex-start",
+    gap: 7,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: DigestHair.coverBorder,
+    borderRadius: 999,
     marginTop: 4,
   },
-  participationButtonText: {
-    fontFamily: fontBody.semibold,
-    fontSize: 12.5,
-    color: colors.black,
-  },
+  participationButtonText: { ...sf.semibold, fontSize: 13.5, color: P.spark },
 });

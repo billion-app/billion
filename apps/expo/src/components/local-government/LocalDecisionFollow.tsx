@@ -1,15 +1,10 @@
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useRouter } from "expo-router";
 
-import { Text } from "~/components/Themed";
+import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useSavedContent } from "~/hooks/useSavedContent";
-import {
-  DigestHair,
-  DigestRadii,
-  fontBody,
-  DigestPalette as P,
-} from "~/styles";
+import { DigestPalette as P, sf } from "~/styles";
 
 export function LocalDecisionFollow({
   id,
@@ -22,58 +17,58 @@ export function LocalDecisionFollow({
   const router = useRouter();
   const { isSaved, toggleSave } = useSavedContent();
   const saved = isSaved(id);
+  const toggle = () => toggleSave({ id, title, type: "local_decision" });
   return (
-    <View style={s.card}>
-      <Text style={s.title}>
-        {t(saved ? "localDetail.following" : "localDetail.follow")}
-      </Text>
-      <Text style={s.note}>
-        {t(saved ? "localDetail.savedNote" : "localDetail.followNote")}
-      </Text>
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityState={{ selected: saved }}
-        onPress={() => toggleSave({ id, title, type: "local_decision" })}
-        style={s.button}
-      >
-        <Text style={s.buttonText}>
-          {t(saved ? "localDetail.unfollow" : "localDetail.follow")}
-        </Text>
-      </TouchableOpacity>
-      {saved && (
+    <View style={s.wrap}>
+      {saved ? (
+        <View style={s.row}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => router.push("/settings/notifications")}
+            style={s.main}
+          >
+            <Icon name="bookmarkFill" size={18} color={P.spark} />
+            <Text style={s.line}>{t("localDetail.followingLine")}</Text>
+            <Icon name="chevR" size={14} color={P.quiet} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ selected: true }}
+            onPress={toggle}
+            style={s.side}
+          >
+            <Text style={s.sideText}>{t("localDetail.unfollow")}</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
         <TouchableOpacity
           accessibilityRole="button"
-          onPress={() => router.push("/settings/notifications")}
-          style={s.button}
+          accessibilityLabel={t("localDetail.follow")}
+          accessibilityState={{ selected: false }}
+          onPress={toggle}
+          style={s.main}
         >
-          <Text style={s.buttonText}>{t("localDetail.alertSettings")}</Text>
+          <Icon name="bookmark" size={18} color={P.spark} />
+          <Text style={s.line}>{t("localDetail.followLine")}</Text>
         </TouchableOpacity>
       )}
+      {saved ? <Text style={s.note}>{t("localDetail.savedNote")}</Text> : null}
     </View>
   );
 }
+
 const s = StyleSheet.create({
-  card: {
-    backgroundColor: P.card,
-    borderColor: DigestHair.cardBorder,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: DigestRadii.card,
-    padding: 16,
-    gap: 8,
-    marginBottom: 20,
-  },
-  title: { fontFamily: fontBody.semibold, fontSize: 15, color: P.inkOnNight },
-  note: {
-    fontFamily: fontBody.regular,
-    fontSize: 13,
-    lineHeight: 19,
-    color: P.inkOnNight,
-  },
-  button: {
+  wrap: { gap: 4 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  main: {
+    flex: 1,
     minHeight: 44,
-    justifyContent: "center",
-    alignSelf: "flex-start",
-    paddingHorizontal: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
-  buttonText: { fontFamily: fontBody.semibold, fontSize: 13, color: P.spark },
+  line: { ...sf.semibold, flexShrink: 1, fontSize: 15, color: P.spark },
+  side: { minHeight: 44, justifyContent: "center" },
+  sideText: { ...sf.semibold, fontSize: 14, color: P.quiet },
+  note: { ...sf.regular, fontSize: 13, lineHeight: 19, color: P.quiet },
 });

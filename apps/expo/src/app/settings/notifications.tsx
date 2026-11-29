@@ -13,13 +13,7 @@ import { useCardTranslationPolling } from "~/hooks/useCardTranslationPolling";
 import { useNotificationPrefs } from "~/hooks/useNotificationPrefs";
 import { useOnboarding } from "~/hooks/useOnboarding";
 import { useSavedContent } from "~/hooks/useSavedContent";
-import {
-  DigestHair,
-  DigestSpace,
-  fontBody,
-  fontDisplay,
-  DigestPalette as P,
-} from "~/styles";
+import { DigestHair, DigestSpace, DigestPalette as P, sf } from "~/styles";
 import { prependAlert, TEST_ALERT } from "~/utils/alert-history";
 import { trpc, trpcClient } from "~/utils/api";
 import { PUBLIC_CONTENT_STALE_TIME } from "~/utils/card-translation";
@@ -307,7 +301,7 @@ const s = StyleSheet.create({
     paddingBottom: 48,
   },
   dek: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 16,
     lineHeight: 22,
     color: P.quiet,
@@ -332,13 +326,13 @@ const s = StyleSheet.create({
     borderBottomColor: DigestHair.cardBorder,
   },
   label: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 16,
     letterSpacing: -0.2,
     color: P.inkOnNight,
   },
   sub: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     lineHeight: 16,
     color: P.quiet,
@@ -352,7 +346,7 @@ const s = StyleSheet.create({
     paddingBottom: 16,
   },
   hoursDash: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 16,
     color: P.quiet,
   },
@@ -366,7 +360,7 @@ const s = StyleSheet.create({
     borderColor: DigestHair.cardBorder,
   },
   chipLabel: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 11,
     letterSpacing: 1.2,
     textTransform: "uppercase",
@@ -374,7 +368,7 @@ const s = StyleSheet.create({
   },
   chipTime: {
     marginTop: 4,
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 20,
     lineHeight: 24,
     letterSpacing: -0.4,
@@ -408,13 +402,13 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   testLabel: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 16,
     letterSpacing: -0.2,
     color: P.inkOnNight,
   },
   testSub: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     lineHeight: 16,
     color: P.quiet,

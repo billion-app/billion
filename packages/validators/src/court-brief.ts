@@ -35,6 +35,8 @@ export const CourtBriefTermSchema = z.object({
     .describe("A concise, self-contained definition in everyday language."),
 });
 export const CourtBriefSchema = z.object({
+  // Read loosely: an unknown or unsupported choice is dropped, not fatal.
+  visual: z.string().nullish(),
   takeaway: CourtBriefPointSchema,
   action: CourtBriefPointSchema.describe(
     "The recorded court or procedural action, distinct from any unresolved merits.",

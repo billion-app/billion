@@ -6,7 +6,9 @@ import { Bill } from "@acme/db/schema";
 const ENACTMENT_TEXT =
   "\\m(became (a )?public law|became law|signed by (the )?president|signed by (the )?governor|chaptered into law|enacted into law)\\M";
 
-export const billDiscoveryCondition = sql`not (
+// Bracketed as one condition: callers join it with the place filter, and a bare
+// `or` would let newly enacted laws from any state into every state's list.
+export const billDiscoveryCondition = sql`(not (
   exists (
     select 1 from jsonb_array_elements(coalesce(${Bill.actions}, '[]'::jsonb)) action
     where action->>'text' ~* ${ENACTMENT_TEXT}
@@ -23,4 +25,4 @@ export const billDiscoveryCondition = sql`not (
     or coalesce(action->'classification', '[]'::jsonb) ?| array['became-law', 'executive-signature']
   ) and nullif(action->>'date', '') is not null
 ), case when coalesce(${Bill.status}, '') ~* ${ENACTMENT_TEXT}
-  then ${Bill.lastActionAt} at time zone 'UTC' end) >= now() - interval '7 days'`;
+  then ${Bill.lastActionAt} at time zone 'UTC' end) >= now() - interval '7 days')`;

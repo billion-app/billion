@@ -223,3 +223,38 @@ void test("federal H.R. bills are not mistaken for state simple resolutions", ()
   assert.equal(lifecycle.isResolution, false);
   assert.equal(lifecycle.status, "proposed");
 });
+
+void test("a Massachusetts bill is not law until the governor signs it", () => {
+  const actions = [
+    {
+      date: "2026-06-11",
+      text: "Read third and passed to be engrossed",
+      type: "passage, reading-3",
+    },
+    { date: "2026-09-21", text: "Enacted", type: "passage" },
+  ];
+  const label = (...more: { date: string; text: string; type: string }[]) => {
+    const all = [...actions, ...more];
+    return deriveBillLifecycle({
+      billNumber: "MA H 4716 (194th)",
+      actions: all,
+      latestAction: all.at(-1)?.text,
+    }).label;
+  };
+  const laid = {
+    date: "2026-09-21",
+    text: "Enacted and laid before the Governor",
+    type: "passage",
+  };
+
+  assert.equal(label(), "Passed both chambers");
+  assert.equal(label(laid), "Presented to governor");
+  assert.equal(
+    label(laid, {
+      date: "2026-11-30",
+      text: "Signed by the Governor, Chapter 264 of the Acts of 2026",
+      type: "executive-signature",
+    }),
+    "Enacted",
+  );
+});

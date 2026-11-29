@@ -18,14 +18,7 @@ import { BallotText as Text } from "~/components/ballot-evidence/BallotText";
 import { Icon } from "~/components/ui";
 import { DefinedText } from "~/components/ui/DefinedText";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  fontBody,
-  fontDisplay,
-  fontEditorial,
-  hair,
-  DigestPalette as P,
-  planes,
-} from "~/styles";
+import { hair, DigestPalette as P, planes, sf } from "~/styles";
 
 export type EvidenceOpener = (
   ids: string[],
@@ -242,51 +235,49 @@ export const s = StyleSheet.create({
     alignSelf: "center",
   },
   panel: {
-    backgroundColor: planes.slate,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: hair[3],
-    padding: 16,
+    paddingVertical: 16,
     gap: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   heading: {
     color: P.inkOnNight,
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 23,
     lineHeight: 29,
   },
   title: {
     color: P.inkOnNight,
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 30,
     lineHeight: 37,
   },
   body: {
     color: P.inkOnNight,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 16,
     lineHeight: 24,
   },
   muted: {
-    color: "#BDC1CD",
-    fontFamily: fontBody.regular,
+    color: "#C7C7C7",
+    ...sf.regular,
     fontSize: 14,
     lineHeight: 21,
   },
   label: {
     color: P.inkOnNight,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 16,
     lineHeight: 23,
   },
   eyebrow: {
-    color: "#BDC1CD",
-    fontFamily: fontBody.semibold,
+    color: "#C7C7C7",
+    ...sf.semibold,
     fontSize: 11,
     lineHeight: 17,
     letterSpacing: 1.2,
   },
-  emphasis: { fontFamily: fontBody.bold },
+  emphasis: { ...sf.bold },
   action: {
     minHeight: 48,
     flexDirection: "row",
@@ -296,15 +287,12 @@ export const s = StyleSheet.create({
     paddingVertical: 10,
   },
   actionFilled: {
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: hair[3],
-    backgroundColor: planes.surface,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: hair[3],
   },
   link: {
     color: P.inkOnNight,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 22,
     flexShrink: 1,
@@ -325,13 +313,13 @@ export const s = StyleSheet.create({
   personHead: { flexDirection: "row", alignItems: "center", gap: 14 },
   choiceTitle: {
     color: P.inkOnNight,
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 19,
     lineHeight: 24,
   },
   choiceNote: {
     color: P.inkOnNight,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12.5,
     lineHeight: 18,
   },
@@ -367,7 +355,7 @@ export const s = StyleSheet.create({
   },
   segmentText: {
     color: P.inkOnNight,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     lineHeight: 21,
     textAlign: "center",

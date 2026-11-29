@@ -25,15 +25,7 @@ import { Icon, NavHeader } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useArticleSpeech } from "~/hooks/useArticleSpeech";
 import { useMeasureTranslation } from "~/hooks/useMeasureTranslation";
-import {
-  fontBody,
-  fontDisplay,
-  fontEditorial,
-  hair,
-  DigestPalette as P,
-  planes,
-  sp,
-} from "~/styles";
+import { hair, DigestPalette as P, planes, sf, sp } from "~/styles";
 import { trpc } from "~/utils/api";
 import { ballotElectionDate } from "~/utils/ballot-lookup";
 import { BALLOT_STALE_TIME } from "~/utils/ballot-preloading";
@@ -527,18 +519,16 @@ const s = StyleSheet.create({
   },
   lead: { gap: 14 },
   kicker: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12,
     lineHeight: 18,
     color: "rgba(255,255,255,0.70)",
   },
   voteSection: { gap: 12 },
   voteCard: {
-    backgroundColor: P.card,
-    borderColor: hair[1],
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 16,
+    paddingVertical: 16,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   voteDivider: {
     height: StyleSheet.hairlineWidth,
@@ -552,61 +542,59 @@ const s = StyleSheet.create({
     gap: 12,
   },
   outcomeLabel: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 11,
     lineHeight: 21,
     color: P.inkOnNight,
   },
   outcomeBody: {
     color: P.inkOnNight,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 23,
   },
   metaLabel: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12,
     lineHeight: 18,
     color: "rgba(255,255,255,0.70)",
   },
   record: { gap: 14 },
-  displayTitleBold: { fontFamily: fontDisplay.bold },
+  displayTitleBold: { ...sf.heavy },
   displayTitle: {
-    fontFamily: fontDisplay.regular,
+    ...sf.regular,
     fontSize: 28,
     lineHeight: 33,
     letterSpacing: -0.5,
     color: P.inkOnNight,
   },
   recordTitle: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 15,
     lineHeight: 23,
     color: P.inkOnNight,
   },
   surface: {
-    backgroundColor: P.card,
-    borderColor: hair[1],
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 16,
+    paddingVertical: 16,
     gap: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   heading: {
     flexShrink: 1,
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 18,
     lineHeight: 24,
     color: P.inkOnNight,
   },
   body: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 23,
     color: P.inkOnNight,
   },
   caption: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     lineHeight: 18,
     color: "rgba(255,255,255,0.70)",
@@ -623,14 +611,14 @@ const s = StyleSheet.create({
     gap: 12,
   },
   disclosureHeading: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 16,
     lineHeight: 21,
     color: P.inkOnNight,
   },
   disclosureBody: { paddingBottom: 16, gap: 12 },
   argumentLabel: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     lineHeight: 20,
     color: P.inkOnNight,
@@ -645,7 +633,7 @@ const s = StyleSheet.create({
   },
   sourceText: {
     flexShrink: 1,
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 13,
     lineHeight: 18,
     color: P.inkOnNight,
@@ -660,7 +648,7 @@ const s = StyleSheet.create({
     borderColor: hair[2],
   },
   retryText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 15,
     color: P.inkOnNight,
   },

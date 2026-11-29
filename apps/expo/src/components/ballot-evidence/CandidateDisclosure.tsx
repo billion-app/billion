@@ -4,15 +4,8 @@ import { Pressable, View } from "react-native";
 
 import { Text } from "~/components/Themed";
 import { Icon } from "~/components/ui";
-import {
-  colors,
-  fontBody,
-  fontEditorial,
-  hair,
-  DigestPalette as P,
-  planes,
-  sp,
-} from "~/styles";
+import { InkRule } from "~/components/viz/Ink";
+import { DigestPalette as P, sf, sp } from "~/styles";
 
 export function CandidateDisclosure({
   title,
@@ -29,17 +22,8 @@ export function CandidateDisclosure({
 }) {
   const [open, setOpen] = useState(initiallyOpen);
   return (
-    <View
-      style={{
-        gap: sp[2],
-        backgroundColor: planes.slate,
-        borderWidth: 1,
-        borderColor: hair[1],
-        borderRadius: 14,
-        paddingHorizontal: 14,
-        paddingVertical: 8,
-      }}
-    >
+    <View style={{ gap: sp[2], paddingBottom: open ? 14 : 0 }}>
+      <InkRule seed={title} flush />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label ?? title}
@@ -47,7 +31,7 @@ export function CandidateDisclosure({
         aria-expanded={open}
         onPress={() => setOpen(!open)}
         style={{
-          minHeight: 48,
+          minHeight: 60,
           flexDirection: "row",
           alignItems: "center",
           gap: sp[3],
@@ -56,24 +40,23 @@ export function CandidateDisclosure({
         <View style={{ flex: 1, gap: 4 }}>
           <Text
             style={{
-              flex: 1,
               color: P.inkOnNight,
-              fontFamily: fontEditorial.bold,
-              fontSize: 16,
-              lineHeight: 21,
+              ...sf.heavy,
+              fontSize: 21,
+              lineHeight: 26,
             }}
           >
             {title}
           </Text>
         </View>
-        <Icon name={open ? "chevD" : "chevR"} size={14} color={colors.bill} />
+        <Icon name={open ? "chevD" : "chevR"} size={16} color={P.spark} />
       </Pressable>
       {summary && (
         <Text
           style={{
-            fontFamily: fontBody.regular,
-            fontSize: 12.5,
-            lineHeight: 18,
+            ...sf.regular,
+            fontSize: 15,
+            lineHeight: 21,
             color: "rgba(255,255,255,0.70)",
           }}
         >
@@ -86,7 +69,7 @@ export function CandidateDisclosure({
 }
 export const candidateDetailText = {
   color: P.inkOnNight,
-  fontFamily: fontBody.regular,
+  ...sf.regular,
   fontSize: 14,
   lineHeight: 22,
 } as const;

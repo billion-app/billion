@@ -1,5 +1,5 @@
 /**
- * "What {City} Is Deciding" - the local-government decision list.
+ * "What {City} is deciding" - the local-government decision list.
  *
  * Entry points (Elections, the Browse jurisdiction sheet) pass an explicit
  * `jurisdiction` from the local registry, so no address is needed. Without
@@ -19,6 +19,7 @@ import {
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
+import type { DecisionRow } from "~/utils/local-government";
 import { LanguageCorner } from "~/components/LanguageButton";
 import { DecisionCard } from "~/components/local-government/DecisionCard";
 import { DecisionListSkeleton } from "~/components/local-government/DecisionSkeletons";
@@ -27,9 +28,10 @@ import { Pill, Pills } from "~/components/ui";
 import { Icon } from "~/components/ui/Icon";
 import { NavHeader } from "~/components/ui/NavHeader";
 import { Segmented } from "~/components/ui/Segmented";
+import { InkRule } from "~/components/viz/Ink";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useUserAddress } from "~/hooks/useUserAddress";
-import { DigestPalette, DigestSpace, fontBody, fontDisplay } from "~/styles";
+import { DigestPalette, DigestSpace, sf } from "~/styles";
 import { trpc } from "~/utils/api";
 import {
   detectJurisdictionKey,
@@ -181,7 +183,7 @@ export default function LocalDecisionsScreen() {
     <View style={[s.screen, { backgroundColor: DigestPalette.canvas }]}>
       <NavHeader
         large
-        title={tx("What {value1} Is Deciding", { value1: jurisdictionName })}
+        title={tx("What {value1} is deciding", { value1: jurisdictionName })}
         onBack={() => router.back()}
       />
 
@@ -219,17 +221,7 @@ export default function LocalDecisionsScreen() {
         </View>
       )}
 
-      <Text
-        style={{
-          color: DigestPalette.quiet,
-          marginHorizontal: DigestSpace.screenPadX,
-          marginBottom: 12,
-          fontSize: 12,
-        }}
-      >
-        {tx("local.home.source")}
-        {language !== "en" ? ` ${tx("local.sourceEnglish")}` : ""}
-      </Text>
+      <Text style={s.note}>{tx("local.list.note")}</Text>
       <SyncNote
         visible={!healthQuery.isLoading && (syncIsStale || error != null)}
         jurisdictionName={jurisdictionName}
@@ -242,6 +234,7 @@ export default function LocalDecisionsScreen() {
         contentContainerStyle={s.listContent}
         data={uniqueDecisions}
         keyExtractor={(row) => row.id}
+        ItemSeparatorComponent={RowSeparator}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -324,6 +317,11 @@ export default function LocalDecisionsScreen() {
   );
 }
 
+function RowSeparator({ leadingItem }: { leadingItem?: unknown }) {
+  const id = (leadingItem as DecisionRow | undefined)?.id ?? "row";
+  return <InkRule seed={id} flush />;
+}
+
 function SyncNote({
   visible,
   jurisdictionName,
@@ -400,7 +398,14 @@ const s = StyleSheet.create({
   listContent: {
     paddingHorizontal: DigestSpace.screenPadX,
     paddingBottom: 48,
-    gap: 12,
+  },
+  note: {
+    ...sf.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: DigestPalette.quiet,
+    marginHorizontal: DigestSpace.screenPadX,
+    marginBottom: 8,
   },
   footerSpinner: { marginVertical: 16 },
   syncNote: {
@@ -411,7 +416,7 @@ const s = StyleSheet.create({
     paddingBottom: 8,
   },
   syncText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12,
     lineHeight: 17,
     flex: 1,
@@ -423,13 +428,13 @@ const s = StyleSheet.create({
     gap: 8,
   },
   emptyTitle: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 18,
     textAlign: "center",
     lineHeight: 24,
   },
   emptyBody: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14,
     lineHeight: 20,
     textAlign: "center",
@@ -443,7 +448,7 @@ const s = StyleSheet.create({
     marginTop: 10,
   },
   emptyActionText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
   },
 });

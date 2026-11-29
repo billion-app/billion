@@ -1,3 +1,7 @@
+import type { VisualKey } from "@acme/validators";
+import { matchVisual } from "@acme/validators";
+
+import type { DrawnIconName } from "~/components/ui/icon-glyphs";
 import type { AppLanguage } from "~/i18n/language";
 /**
  * Jurisdiction-neutral presentation logic for local-government decisions.
@@ -90,6 +94,33 @@ const TOPIC_LABELS = {
   "ethics-government": "Ethics & open government",
   other: "Other",
 } as const;
+
+export type DecisionTopicKey = keyof typeof TOPIC_LABELS;
+
+function isTopicKey(
+  topic: string | null | undefined,
+): topic is DecisionTopicKey {
+  return topic != null && topic in TOPIC_LABELS;
+}
+
+export const TOPIC_VISUAL: Record<DecisionTopicKey, VisualKey | "match"> = {
+  "housing-land-use": "housing",
+  transportation: "transport",
+  "public-safety": "safety",
+  "budget-finance": "money",
+  "environment-utilities": "match",
+  "community-services": "families",
+  "ethics-government": "voting",
+  other: "match",
+};
+
+export function decisionSubject(
+  topic: string | null | undefined,
+  title: string,
+): VisualKey {
+  const rule = isTopicKey(topic) ? TOPIC_VISUAL[topic] : "match";
+  return rule !== "match" ? rule : (matchVisual(title) ?? "town");
+}
 
 /** Plain-language topic label; unknown keys pass through de-jargonized. */
 export function topicLabel(
@@ -288,53 +319,168 @@ export function lifecycleLabel(
   }
 }
 
-/** Screen-reader-friendly full status sentence. */
-export function lifecycleAccessibilityLabel(
-  lifecycle: DecisionLifecycle,
-  language: AppLanguage = "en",
-): string {
-  const t = appTranslator(language);
-  return t("Status: {value1}", { value1: lifecycleLabel(lifecycle, language) });
+export type MarkTone = "ahead" | "open" | "settled" | "stopped" | "quiet";
+
+export const LIFECYCLE_MARK: Record<
+  DecisionLifecycle,
+  { icon: DrawnIconName; tone: MarkTone }
+> = {
+  upcoming: { icon: "calendar", tone: "ahead" },
+  awaiting_outcome: { icon: "clock", tone: "open" },
+  approved: { icon: "check", tone: "settled" },
+  rejected: { icon: "close", tone: "stopped" },
+  deferred: { icon: "undo", tone: "open" },
+  withdrawn: { icon: "block", tone: "quiet" },
+  cancelled: { icon: "block", tone: "stopped" },
+  informational: { icon: "info", tone: "quiet" },
+  decided_other: { icon: "check", tone: "quiet" },
+  unknown: { icon: "help", tone: "quiet" },
+};
+
+export interface LifecycleMarkData {
+  lifecycle: DecisionLifecycle;
+  icon: DrawnIconName;
+  tone: MarkTone;
+  label: string;
+  when?: string;
 }
 
-/**
- * Visual treatment per lifecycle. Icon + shape + color so states stay
- * distinguishable without relying on hue alone.
- */
-export function lifecycleVisual(lifecycle: DecisionLifecycle): {
-  icon:
-    | "calendar"
-    | "clock"
-    | "check"
-    | "close"
-    | "undo"
-    | "info"
-    | "block"
-    | "help";
-  tint: "accent" | "success" | "warning" | "danger" | "muted";
-} {
-  switch (lifecycle) {
-    case "upcoming":
-      return { icon: "calendar", tint: "accent" };
-    case "awaiting_outcome":
-      return { icon: "clock", tint: "warning" };
-    case "approved":
-      return { icon: "check", tint: "success" };
-    case "rejected":
-      return { icon: "close", tint: "danger" };
-    case "deferred":
-      return { icon: "undo", tint: "warning" };
-    case "withdrawn":
-      return { icon: "block", tint: "muted" };
-    case "cancelled":
-      return { icon: "block", tint: "danger" };
-    case "informational":
-      return { icon: "info", tint: "muted" };
-    case "decided_other":
-      return { icon: "check", tint: "muted" };
-    default:
-      return { icon: "help", tint: "muted" };
-  }
+export interface DecisionFace {
+  mark: LifecycleMarkData;
+  topic: string | null;
+  subject: VisualKey;
+  where: string;
+  accessibilityLabel: string;
+}
+
+interface FaceSource {
+  title: string;
+  topic: string | null;
+  lifecycle: LifecycleInput;
+  body: string | null | undefined;
+  startsAt: Date | string | null | undefined;
+  fileNumber: string | null | undefined;
+  agendaNumber: string | null | undefined;
+}
+
+function faceOf(
+  source: FaceSource,
+  language: AppLanguage,
+  now: Date,
+): DecisionFace {
+  const t = appTranslator(language);
+  const lifecycle = classifyDecision(source.lifecycle, now);
+  const label = lifecycleLabel(lifecycle, language);
+  const when =
+    lifecycle === "upcoming" || lifecycle === "awaiting_outcome"
+      ? (relativeDay(source.startsAt ?? null, now, language) ?? undefined)
+      : undefined;
+  const date = parseDate(source.startsAt)
+    ? formatMeetingDate(source.startsAt, language)
+    : t("local.dateTbd");
+  const where = [
+    source.body?.trim(),
+    date,
+    source.fileNumber
+      ? t("local.whereFile", { file: source.fileNumber })
+      : null,
+    source.agendaNumber
+      ? t("local.agendaItem", { item: source.agendaNumber })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return {
+    mark: { lifecycle, ...LIFECYCLE_MARK[lifecycle], label, when },
+    topic: topicLabel(source.topic, language),
+    subject: decisionSubject(source.topic, source.title),
+    where,
+    accessibilityLabel: [
+      source.title,
+      [label, when].filter(Boolean).join(" · "),
+      where,
+    ].join(". "),
+  };
+}
+
+type FacedRow = Pick<
+  DecisionRow,
+  | "title"
+  | "topic"
+  | "status"
+  | "type"
+  | "outcome"
+  | "passed"
+  | "meetingCancelled"
+  | "meetingStartsAt"
+  | "body"
+  | "fileNumber"
+  | "agendaNumber"
+>;
+
+type FacedDetail = Pick<
+  DecisionDetail,
+  "title" | "topic" | "status" | "type" | "fileNumber"
+> & {
+  occurrences: readonly Pick<
+    DecisionOccurrence,
+    "action" | "passed" | "cancelled" | "startsAt" | "body" | "agendaNumber"
+  >[];
+};
+
+export function rowFace(
+  row: FacedRow,
+  language: AppLanguage,
+  now: Date = new Date(),
+): DecisionFace {
+  return faceOf(
+    {
+      title: row.title,
+      topic: row.topic,
+      lifecycle: {
+        status: row.status,
+        type: row.type,
+        outcome: row.outcome,
+        passed: row.passed,
+        meetingCancelled: row.meetingCancelled,
+        meetingStartsAt: row.meetingStartsAt,
+      },
+      body: row.body,
+      startsAt: row.meetingStartsAt,
+      fileNumber: row.fileNumber,
+      agendaNumber: row.agendaNumber,
+    },
+    language,
+    now,
+  );
+}
+
+export function detailFace(
+  detail: FacedDetail,
+  language: AppLanguage,
+  now: Date = new Date(),
+): DecisionFace {
+  const latest = latestOccurrence(detail.occurrences);
+  return faceOf(
+    {
+      title: detail.title,
+      topic: detail.topic,
+      lifecycle: {
+        status: detail.status,
+        type: detail.type,
+        outcome: latest?.action ?? null,
+        passed: latest?.passed ?? null,
+        meetingCancelled: latest?.cancelled ?? false,
+        meetingStartsAt: latest?.startsAt ?? null,
+      },
+      body: latest?.body,
+      startsAt: latest?.startsAt,
+      fileNumber: detail.fileNumber,
+      agendaNumber: latest?.agendaNumber,
+    },
+    language,
+    now,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -484,10 +630,24 @@ export function nextUpcomingOccurrence(
   );
 }
 
+export type OccurrenceState = "held" | "ahead" | "cancelled";
+
+export function occurrenceState(
+  occurrence: {
+    cancelled: boolean;
+    startsAt: Date | string | null | undefined;
+  },
+  now: Date = new Date(),
+): OccurrenceState {
+  if (occurrence.cancelled) return "cancelled";
+  const startsAt = parseDate(occurrence.startsAt);
+  return startsAt && startsAt.getTime() >= now.getTime() ? "ahead" : "held";
+}
+
 /** Chronologically last occurrence (the most recent state of the matter). */
-export function latestOccurrence(
-  occurrences: readonly DecisionOccurrence[],
-): DecisionOccurrence | null {
+export function latestOccurrence<T extends { startsAt?: Date | string | null }>(
+  occurrences: readonly T[],
+): T | null {
   return sortTimeline(occurrences).at(-1) ?? null;
 }
 

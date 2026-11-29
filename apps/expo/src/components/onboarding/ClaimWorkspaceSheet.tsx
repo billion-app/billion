@@ -24,12 +24,7 @@ import type { AppStringKey, AppTranslate } from "~/i18n/app-strings";
 import type { Sector, TrackingVector } from "~/utils/onboarding-store";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useOnboarding } from "~/hooks/useOnboarding";
-import {
-  DigestHair,
-  fontBody,
-  fontDisplay,
-  DigestPalette as P,
-} from "~/styles";
+import { DigestHair, DigestPalette as P, sf } from "~/styles";
 
 const GOLD = P.spark;
 const INK = P.ink;
@@ -200,7 +195,7 @@ const s = StyleSheet.create({
   fill: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
   scrim: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(14,21,48,0.28)",
+    backgroundColor: "rgba(0,0,0,0.28)",
   },
   sheet: {
     backgroundColor: PAPER,
@@ -216,7 +211,7 @@ const s = StyleSheet.create({
     marginBottom: 22,
   },
   headline: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 28,
     lineHeight: 34,
     letterSpacing: -0.5,
@@ -224,18 +219,18 @@ const s = StyleSheet.create({
   },
   list: { marginTop: 22, gap: 6 },
   item: {
-    fontFamily: fontDisplay.regular,
+    ...sf.regular,
     fontSize: 18,
     color: INK,
   },
   signals: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     color: DigestHair.inkHint,
     marginTop: 14,
   },
   save: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 11,
     letterSpacing: 2.2,
     color: GOLD,
@@ -248,13 +243,13 @@ const s = StyleSheet.create({
     paddingVertical: 14,
   },
   providerText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 16,
     color: INK,
   },
   explore: { alignItems: "center", paddingVertical: 18, marginTop: 8 },
   exploreText: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     color: DigestHair.inkMuted,
   },

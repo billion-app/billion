@@ -3,7 +3,7 @@ import { Image, StyleSheet, View } from "react-native";
 
 import { webUrl } from "~/components/ballot-evidence/model";
 import { Text } from "~/components/Themed";
-import { fontEditorial, hair, DigestPalette as P, planes } from "~/styles";
+import { DigestPalette as P, sf } from "~/styles";
 
 export function candidateInitials(name: string) {
   const words = name
@@ -52,13 +52,14 @@ export function CandidatePortrait({
 }
 
 const s = StyleSheet.create({
-  photo: { backgroundColor: planes.surface },
+  photo: { backgroundColor: "#33291A" },
+  // A print with a paper edge, like the other pictures, not a grey tile.
   fallback: {
-    backgroundColor: planes.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: hair[3],
+    backgroundColor: "#33291A",
+    borderWidth: 3,
+    borderColor: "#E9E0CC",
     alignItems: "center",
     justifyContent: "center",
   },
-  initials: { fontFamily: fontEditorial.bold, color: P.inkOnNight },
+  initials: { ...sf.bold, color: P.inkOnNight },
 });

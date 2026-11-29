@@ -1,82 +1,95 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { SymbolView } from "expo-symbols";
 
-import type { IconName } from "~/components/ui/Icon";
+import type { CandidateTopic } from "./CandidateArt";
 import { SourceLink } from "~/components/ballot-evidence/BallotEvidence";
 import { BallotText as Text } from "~/components/ballot-evidence/BallotText";
-import { Icon } from "~/components/ui/Icon";
+import { PaperPrint } from "~/components/viz/RowParts";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  colors,
-  fontBody,
-  fontEditorial,
-  hair,
-  DigestPalette as P,
-  planes,
-} from "~/styles";
+import { DigestPalette as P, sf } from "~/styles";
+import { CandidateArt } from "./CandidateArt";
+import { DrawnSheet } from "./DrawnSheet";
 import { financeResearchSource } from "./finance-source";
 
-/** The How to Vote disclosure language, with availability rather than candidate ratings. */
-export function CandidateResearchCard({
-  title,
+const NUMBERS = ["1.circle.fill", "2.circle.fill", "3.circle.fill"] as const;
+
+/**
+ * One question about a candidate: a picture to tap, opening the answer in a
+ * sheet. A picture with nothing behind it yet is dimmed and says so.
+ */
+export function CandidateQuestion({
   question,
-  availability,
+  topic,
   available,
-  icon,
   children,
 }: {
-  title: string;
   question: string;
-  availability: string;
-  /** Whether sourced material exists here; omitted keeps a neutral label. */
-  available?: boolean;
-  icon: IconName;
+  topic: CandidateTopic;
+  /** Whether sourced material about this person exists here. */
+  available: boolean;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const { t } = useAppTranslation();
+  const missing = t("Not in Billion yet");
   return (
-    <View style={s.card}>
+    <View style={s.tile}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${title}. ${question}. ${availability}`}
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen((value) => !value)}
-        style={({ pressed }) => [s.header, pressed && { opacity: 0.7 }]}
+        accessibilityLabel={available ? question : `${question} ${missing}`}
+        onPress={() => setOpen(true)}
+        style={({ pressed }) => [s.press, pressed && { opacity: 0.7 }]}
       >
-        <View
-          style={s.icon}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
+        <PaperPrint
+          seed={`question-${topic}`}
+          style={[s.print, !available && s.faded]}
         >
-          <Icon name={icon} size={18} color={colors.bill} />
-        </View>
-        <View style={s.headerText}>
-          <Text style={s.title}>{title}</Text>
-          <Text style={s.question}>{question}</Text>
-          <View style={[s.status, available && s.statusAvailable]}>
-            {available !== undefined && (
-              <View aria-hidden>
-                <Icon
-                  name={available ? "check" : "minus"}
-                  size={11}
-                  color={available ? colors.bill : P.quiet}
-                />
-              </View>
-            )}
-            <Text style={[s.statusText, available && s.statusTextAvailable]}>
-              {availability}
-            </Text>
-          </View>
-        </View>
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          <Icon name={open ? "chevD" : "chevR"} size={16} color={P.quiet} />
-        </View>
+          <CandidateArt topic={topic} />
+        </PaperPrint>
+        <Text style={s.question}>{question}</Text>
+        {available ? null : <Text style={s.missing}>{missing}</Text>}
       </Pressable>
-      {open && <View style={s.details}>{children}</View>}
+      <DrawnSheet
+        visible={open}
+        title={question}
+        onClose={() => setOpen(false)}
+      >
+        {children}
+      </DrawnSheet>
+    </View>
+  );
+}
+
+/** Questions to ask, each marked with Apple's numbered disc. */
+function Questions({
+  title,
+  questions,
+}: {
+  title: string;
+  questions: string[];
+}) {
+  return (
+    <View style={s.research}>
+      <Text style={s.label}>{title}</Text>
+      {questions.map((question, index) => (
+        <View key={question} style={s.ask}>
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <SymbolView
+              name={NUMBERS[index] ?? "circle.fill"}
+              size={30}
+              tintColor={P.spark}
+              resizeMode="scaleAspectFit"
+              fallback={<Text style={s.label}>{index + 1}.</Text>}
+            />
+          </View>
+          <Text style={[s.body, { flex: 1 }]}>{question}</Text>
+        </View>
+      ))}
     </View>
   );
 }
@@ -100,35 +113,21 @@ export function CandidateStatementChapter({
   return (
     <View style={s.content}>
       <Text style={s.note}>{attribution}</Text>
-      <Text style={s.note}>
-        {tx(
-          "Billion does not reprint the statement here. Open the original and use the questions below while you read.",
-        )}
-      </Text>
       {sourceUrl && sourceLabel ? (
         <SourceLink label={sourceLabel} url={sourceUrl} prominence="primary" />
       ) : (
         <Text style={s.note}>{tx("Statement source link unavailable")}</Text>
       )}
-      <View style={s.research}>
-        <Text style={s.label}>{tx("QUESTIONS TO TAKE TO THE STATEMENT")}</Text>
-        <Text style={s.body}>
-          {tx("What specific change do they say they want?")}
-        </Text>
-        <Text style={s.body}>
-          {tx("Do they name a timeline, a cost, or who else must agree?")}
-        </Text>
-        <Text style={s.body}>
-          {tx(
+      <Questions
+        title={tx("Questions to take to the statement")}
+        questions={[
+          tx("What specific change do they say they want?"),
+          tx("Do they name a timeline, a cost, or who else must agree?"),
+          tx(
             "Which claims have no linked document or outside record behind them?",
-          )}
-        </Text>
-      </View>
-      <Text style={s.note}>
-        {tx(
-          "Candidate-authored statements are advocacy. They are not a checked record of past votes or qualifications.",
-        )}
-      </Text>
+          ),
+        ]}
+      />
     </View>
   );
 }
@@ -156,26 +155,20 @@ export function CandidateMoneyChapter({
         url={resource.url}
         prominence="primary"
       />
-      <View style={s.research}>
-        <Text style={s.label}>{tx("QUESTIONS TO TAKE TO THE FILINGS")}</Text>
-        <Text style={s.body}>
-          {tx(
+      <Questions
+        title={tx("Questions to take to the filings")}
+        questions={[
+          tx(
             "Which individuals, committees, or organizations are listed as contributors?",
-          )}
-        </Text>
-        <Text style={s.body}>
-          {tx("What reporting period do the amounts cover?")}
-        </Text>
-        <Text style={s.body}>
-          {tx(
+          ),
+          tx("What reporting period do the amounts cover?"),
+          tx(
             "Are other groups reporting spending for or against the candidate?",
-          )}
-        </Text>
-      </View>
+          ),
+        ]}
+      />
       <Text style={s.note}>
-        {tx(
-          "Campaign contributions and outside spending are separate records. Match the candidate and committee before comparing reports. A donor’s listed employer is not necessarily the donor. Contributions alone do not establish how a candidate will vote.",
-        )}
+        {tx("A donation does not show how someone will vote.")}
       </Text>
     </View>
   );
@@ -189,112 +182,47 @@ export function CandidateResearchPrompt({
 }) {
   const { t: tx } = useAppTranslation();
 
-  return (
-    <View style={s.research}>
-      <Text style={s.label}>{tx("KEEP EXPLORING")}</Text>
-      {questions.map((question) => (
-        <Text key={question} style={s.body}>
-          {question}
-        </Text>
-      ))}
-    </View>
-  );
+  return <Questions title={tx("Keep exploring")} questions={questions} />;
 }
 
 const s = StyleSheet.create({
-  card: {
-    backgroundColor: planes.slate,
-    borderColor: hair[2],
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 14,
-    overflow: "hidden",
+  tile: { width: "47%" },
+  press: { alignItems: "center", gap: 10 },
+  print: {
+    alignSelf: "stretch",
+    width: "100%",
+    height: 150,
+    marginLeft: 0,
   },
-  header: {
-    minHeight: 76,
-    flexDirection: "row",
-    alignItems: "flex-start",
-    padding: 14,
-    gap: 12,
-  },
-  icon: {
-    width: 34,
-    height: 34,
-    borderRadius: 9,
-    backgroundColor: planes.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerText: { flex: 1, gap: 5 },
-  title: {
-    fontFamily: fontEditorial.bold,
-    fontSize: 16,
-    lineHeight: 21,
-    color: P.inkOnNight,
-  },
+  faded: { opacity: 0.55 },
   question: {
-    fontFamily: fontBody.regular,
-    fontSize: 12.5,
-    lineHeight: 18,
+    ...sf.heavy,
+    fontSize: 20,
+    lineHeight: 25,
+    letterSpacing: -0.4,
+    textAlign: "center",
     color: P.inkOnNight,
-    opacity: 0.75,
   },
-  status: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    marginTop: 2,
-    backgroundColor: planes.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: hair[2],
-    borderRadius: 6,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-  },
-  statusAvailable: {
-    backgroundColor: `${colors.bill}1F`,
-    borderColor: `${colors.bill}55`,
-  },
-  statusText: {
-    flexShrink: 1,
-    fontFamily: fontBody.medium,
-    fontSize: 11,
-    lineHeight: 15,
-    color: P.inkOnNight,
-    opacity: 0.75,
-  },
-  statusTextAvailable: { opacity: 1 },
-  details: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: hair[2],
-    padding: 14,
-    gap: 14,
-  },
-  content: { gap: 14 },
-  research: {
-    backgroundColor: planes.surface,
-    borderRadius: 10,
-    padding: 12,
-    gap: 10,
-  },
-  label: {
-    fontFamily: fontBody.semibold,
-    fontSize: 10,
-    lineHeight: 14,
-    letterSpacing: 1,
+  missing: {
+    ...sf.semibold,
+    fontSize: 15,
+    textAlign: "center",
     color: P.quiet,
   },
+  content: { gap: 18 },
+  research: { gap: 18, paddingTop: 10 },
+  ask: { flexDirection: "row", alignItems: "flex-start", gap: 14 },
+  label: { ...sf.bold, fontSize: 20, lineHeight: 25, color: P.spark },
   body: {
-    fontFamily: fontBody.regular,
-    fontSize: 14,
-    lineHeight: 22,
+    ...sf.regular,
+    fontSize: 19,
+    lineHeight: 27,
     color: P.inkOnNight,
   },
   note: {
-    fontFamily: fontBody.regular,
-    fontSize: 12.5,
-    lineHeight: 19,
-    color: P.inkOnNight,
-    opacity: 0.75,
+    ...sf.regular,
+    fontSize: 17,
+    lineHeight: 25,
+    color: "#CFCFCF",
   },
 });

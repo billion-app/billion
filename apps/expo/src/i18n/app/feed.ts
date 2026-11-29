@@ -8,7 +8,7 @@ export const feedStrings = {
     es: "Cámara de Representantes",
     zh: "众议院",
   },
-  "card.metadata.2": { en: "Assembly", es: "Asamblea", zh: "众议院" },
+  "card.metadata.2": { en: "Assembly", es: "Asamblea", zh: "众议会" },
   "card.metadata.3": { en: "Enacted", es: "Promulgada", zh: "已成为法律" },
   "card.metadata.4": { en: "Vetoed", es: "Vetada", zh: "已否决" },
   "card.metadata.5": { en: "Failed", es: "No aprobada", zh: "未通过" },
@@ -70,6 +70,16 @@ export const feedStrings = {
     en: "Reported by committee",
     es: "Informada por la comisión",
     zh: "委员会已报告",
+  },
+  "card.metadata.21": {
+    en: "Agreed to in Assembly",
+    es: "Aprobada en la Asamblea",
+    zh: "众议会已同意",
+  },
+  "card.metadata.22": {
+    en: "Passed Assembly",
+    es: "Aprobada en la Asamblea",
+    zh: "众议会已通过",
   },
   "greeting.morning": {
     en: "Good Morning",

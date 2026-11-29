@@ -8,7 +8,7 @@ import { Card, Icon } from "~/components/ui";
 import { posthog } from "~/config/posthog";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useBallotTranslation } from "~/hooks/useBallotTranslation";
-import { colors, fontBody, fontEditorial, hair, planes } from "~/styles";
+import { colors, sf } from "~/styles";
 import {
   ballotContestRoute,
   ballotElectionDate,
@@ -114,21 +114,19 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: hair[1],
-    backgroundColor: planes.slate,
+    paddingVertical: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   content: { flex: 1, gap: 4 },
   title: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 16,
     lineHeight: 21,
     color: "#FFFFFF",
   },
   meta: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     lineHeight: 18,
     color: "rgba(255,255,255,0.70)",

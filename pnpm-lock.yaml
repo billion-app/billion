@@ -167,15 +167,6 @@ importers:
       '@better-auth/expo':
         specifier: 'catalog:'
         version: 1.7.18(1b7e2f213cb1a0ac7e3a9ebccbfef6c8)
-      '@expo-google-fonts/albert-sans':
-        specifier: ^0.4.2
-        version: 0.4.2
-      '@expo-google-fonts/ibm-plex-serif':
-        specifier: ^0.4.1
-        version: 0.4.1
-      '@expo-google-fonts/inria-serif':
-        specifier: ^0.4.1
-        version: 0.4.1
       '@expo/dom-webview':
         specifier: ^57.0.1
         version: 57.0.1(expo@57.0.31)(react-native@0.86.3(@babel/core@7.29.13)(@react-native/metro-config@0.84.1(@babel/core@7.29.13)(bufferutil@4.1.0)(utf-8-validate@6.0.4))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.4))(react@19.2.3)
@@ -242,6 +233,9 @@ importers:
       expo-font:
         specifier: ~57.0.4
         version: 57.0.4(expo@57.0.31)(react-native@0.86.3(@babel/core@7.29.13)(@react-native/metro-config@0.84.1(@babel/core@7.29.13)(bufferutil@4.1.0)(utf-8-validate@6.0.4))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.4))(react@19.2.3)
+      expo-glass-effect:
+        specifier: ~57.0.4
+        version: 57.0.4(expo@57.0.31)(react-native@0.86.3(@babel/core@7.29.13)(@react-native/metro-config@0.84.1(@babel/core@7.29.13)(bufferutil@4.1.0)(utf-8-validate@6.0.4))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.4))(react@19.2.3)
       expo-image:
         specifier: ~57.0.5
         version: 57.0.5(expo@57.0.31)(react-native-web@0.21.2(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-native@0.86.3(@babel/core@7.29.13)(@react-native/metro-config@0.84.1(@babel/core@7.29.13)(bufferutil@4.1.0)(utf-8-validate@6.0.4))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.4))(react@19.2.3)
@@ -284,6 +278,9 @@ importers:
       expo-status-bar:
         specifier: ~57.0.1
         version: 57.0.1(expo@57.0.31)(react-native@0.86.3(@babel/core@7.29.13)(@react-native/metro-config@0.84.1(@babel/core@7.29.13)(bufferutil@4.1.0)(utf-8-validate@6.0.4))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.4))(react@19.2.3)
+      expo-symbols:
+        specifier: ~57.0.3
+        version: 57.0.3(expo-font@57.0.4)(expo@57.0.31)(react-native@0.86.3(@babel/core@7.29.13)(@react-native/metro-config@0.84.1(@babel/core@7.29.13)(bufferutil@4.1.0)(utf-8-validate@6.0.4))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.4))(react@19.2.3)
       expo-system-ui:
         specifier: ~57.0.4
         version: 57.0.4(expo@57.0.31)(react-native-web@0.21.2(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-native@0.86.3(@babel/core@7.29.13)(@react-native/metro-config@0.84.1(@babel/core@7.29.13)(bufferutil@4.1.0)(utf-8-validate@6.0.4))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.4))
@@ -2054,15 +2051,6 @@ packages:
   '@eslint/plugin-kit@0.6.1':
     resolution: {integrity: sha512-iH1B076HoAshH1mLpHMgwdGeTs0CYwL0SPMkGuSebZrwBp16v415e9NZXg2jtrqPVQjf6IANe2Vtlr5KswtcZQ==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
-
-  '@expo-google-fonts/albert-sans@0.4.2':
-    resolution: {integrity: sha512-tLiuIgK3ra9cs9fYTswRe/5m7xqUV080RUzZzljwB7VYagAPpiBsJFJ+LhSwDyaC5wzZasK7zHMAm1TrYWFPXQ==}
-
-  '@expo-google-fonts/ibm-plex-serif@0.4.1':
-    resolution: {integrity: sha512-fmgEtxo2iSMYWd4G8OnDskV7kfAxiXfekEBgiObs39itAj7vk1d71UUdwDJ8QbzygqgA0EQ3oqPB05KqP/Dwnw==}
-
-  '@expo-google-fonts/inria-serif@0.4.1':
-    resolution: {integrity: sha512-vn53cxQ3HoZ41Wj9GV9cZpn8ZBbORKPgUK2lIKHLa+kWnbpn6pLAiHVjFd8eCC0CngX9J9AHM3biMpu6qIpKoQ==}
 
   '@expo-google-fonts/material-symbols@0.4.38':
     resolution: {integrity: sha512-IJkBtN1o8u9BW5fvSii1MyHPQ7Q0HxbWcVBvOrOzgMLpVtZw7R2w94wBTVR7kZwv3w1JNTESMmLA5Sqn1+Z36A==}
@@ -9494,12 +9482,6 @@ snapshots:
       '@eslint/core': 1.1.1
       levn: 0.4.1
 
-  '@expo-google-fonts/albert-sans@0.4.2': {}
-
-  '@expo-google-fonts/ibm-plex-serif@0.4.1': {}
-
-  '@expo-google-fonts/inria-serif@0.4.1': {}
-
   '@expo-google-fonts/material-symbols@0.4.38': {}
 
   '@expo/cli@57.0.32(@expo/dom-webview@57.0.1)(@expo/metro-runtime@57.0.17)(bufferutil@4.1.0)(expo-constants@57.0.22)(expo-font@57.0.4)(expo-router@57.0.29)(expo@57.0.31)(react-dom@19.2.3(react@19.2.3))(react-native@0.86.3(@babel/core@7.29.13)(@react-native/metro-config@0.84.1(@babel/core@7.29.13)(bufferutil@4.1.0)(utf-8-validate@6.0.4))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.4))(react@19.2.3)(typescript@6.0.3)(utf-8-validate@6.0.4)':
@@ -11302,7 +11284,7 @@ snapshots:
       debug: 4.4.3
       invariant: 2.2.4
       metro: 0.84.5(bufferutil@4.1.0)
-      metro-config: 0.84.5(bufferutil@4.1.0)
+      metro-config: 0.84.5(bufferutil@4.1.0)(utf-8-validate@6.0.4)
       metro-core: 0.84.5
       semver: 7.7.4
     transitivePeerDependencies:
@@ -14532,21 +14514,6 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  metro-config@0.84.5(bufferutil@4.1.0):
-    dependencies:
-      connect: 3.7.0
-      flow-enums-runtime: 0.0.6
-      jest-validate: 29.7.0
-      metro: 0.84.5(bufferutil@4.1.0)
-      metro-cache: 0.84.5
-      metro-core: 0.84.5
-      metro-runtime: 0.84.5
-      yaml: 2.9.0
-    transitivePeerDependencies:
-      - bufferutil
-      - supports-color
-      - utf-8-validate
-
   metro-config@0.84.5(bufferutil@4.1.0)(utf-8-validate@6.0.4):
     dependencies:
       connect: 3.7.0
@@ -14832,7 +14799,7 @@ snapshots:
       metro-babel-transformer: 0.84.5
       metro-cache: 0.84.5
       metro-cache-key: 0.84.5
-      metro-config: 0.84.5(bufferutil@4.1.0)
+      metro-config: 0.84.5(bufferutil@4.1.0)(utf-8-validate@6.0.4)
       metro-core: 0.84.5
       metro-file-map: 0.84.5
       metro-resolver: 0.84.5

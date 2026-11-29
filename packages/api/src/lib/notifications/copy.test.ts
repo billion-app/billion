@@ -33,6 +33,26 @@ void test("a follow alert is the event line plus a deep link", () => {
   assert.equal(copy.kind, "follow");
 });
 
+void test("a follow alert names the California Assembly, not a House", () => {
+  const body = (billNumber: string, status: string) =>
+    followAlertCopy({ id: "bill", title: "Wildfire.", billNumber, status })
+      .body;
+
+  assert.equal(
+    body("CA SB 492 (2025-2026)", "Passed House"),
+    "CA SB 492 (2025-2026) — Passed Assembly.",
+  );
+  assert.equal(
+    body("CA HR 12 (2025-2026)", "Adopted."),
+    "CA HR 12 (2025-2026) — Agreed to in Assembly.",
+  );
+  assert.equal(body("H.R. 1234", "Passed House"), "H.R. 1234 — Passed House.");
+  assert.equal(
+    body("TX HB 1 (892)", "Passed House"),
+    "TX HB 1 (892) — Passed House.",
+  );
+});
+
 void test("Expo tokens are the only accepted device credentials", () => {
   assert.equal(isExpoPushToken("ExponentPushToken[abc]"), true);
   assert.equal(isExpoPushToken("ExpoPushToken[abc-1]"), true);

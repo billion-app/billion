@@ -15,7 +15,7 @@ import type { CandidateBrief } from "@acme/validators";
 import { SourceLink } from "~/components/ballot-evidence/BallotEvidence";
 import { BallotText as Text } from "~/components/ballot-evidence/BallotText";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { fontEditorial, hair, DigestPalette as P, planes } from "~/styles";
+import { hair, DigestPalette as P, planes, sf } from "~/styles";
 import { researchEvidenceAttribution } from "./evidence-attribution";
 import { focusControl, s, Segments } from "./ResearchUI";
 
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
   },
   quoteText: {
     color: P.inkOnNight,
-    fontFamily: fontEditorial.italic,
+    ...sf.italic,
     fontSize: 18,
     lineHeight: 27,
   },

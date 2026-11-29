@@ -1,18 +1,50 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
+import Animated, {
+  cancelAnimation,
+  Easing,
+  interpolateColor,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "~/components/ui/Icon";
+import { accentAlpha } from "~/design/accent";
 import { useLanguage } from "~/hooks/useLanguage";
 import { LANGUAGE_OPTIONS } from "~/i18n/language";
-import { fontBody, fontDisplay, hair, DigestPalette as P } from "~/styles";
+import { BillReaderPalette, hair, DigestPalette as P, sf } from "~/styles";
+import { choiceA11y } from "~/utils/choice-a11y";
+import { whenSplashHidden } from "~/utils/splash-gate";
+
+// Built here: the animation runs off the main JavaScript thread and may only
+// read finished values.
+const NIGHT_TINT = {
+  fill: [accentAlpha(0), accentAlpha(0.12)],
+  border: [accentAlpha(0), accentAlpha(0.55)],
+};
+const PAPER_TINT = {
+  fill: [accentAlpha(0, "deep"), accentAlpha(0.08, "deep")],
+  border: [accentAlpha(0, "deep"), accentAlpha(0.45, "deep")],
+};
+
+// One introduction per cold launch, shared across header mounts and navigation.
+let introductionEndsAt: number | undefined;
+const INTRODUCTION_MS = 2400;
+const AnimatedLanguageButton =
+  Animated.createAnimatedComponent(TouchableOpacity);
 
 /** For standalone recovery screens without a navigation header. */
 export function LanguageCorner() {
@@ -30,11 +62,72 @@ export function LanguageButton({
   tone = "dark",
 }: {
   compact?: boolean;
-  tone?: "dark" | "paper";
+  tone?: "dark" | "paper" | "reader";
 }) {
   const { language, setLanguage, t } = useLanguage();
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
+  const { width: screenWidth } = useWindowDimensions();
+  const [textWidth, setTextWidth] = useState(0);
+  const labelWidth = textWidth > 0 ? textWidth + 6 + (compact ? 0 : 20) : 0;
+  const reveal = useSharedValue(
+    !reduceMotion &&
+      (introductionEndsAt === undefined || Date.now() < introductionEndsAt)
+      ? 1
+      : 0,
+  );
+  useEffect(() => {
+    let disposed = false;
+    if (labelWidth === 0) return;
+    void whenSplashHidden().then(() => {
+      if (disposed) return;
+      introductionEndsAt ??= Date.now() + INTRODUCTION_MS;
+      if (reduceMotion) {
+        reveal.value = 0;
+        return;
+      }
+      const remaining = introductionEndsAt - Date.now();
+      if (remaining <= 0) {
+        reveal.value = 0;
+        return;
+      }
+      reveal.value = withDelay(
+        remaining,
+        withTiming(0, {
+          duration: 520,
+          easing: Easing.inOut(Easing.cubic),
+        }),
+      );
+    });
+    return () => {
+      disposed = true;
+      cancelAnimation(reveal);
+    };
+  }, [labelWidth, reduceMotion, reveal]);
+  const labelStyle = useAnimatedStyle(() => ({
+    width: labelWidth * reveal.value,
+    opacity: reveal.value,
+    transform: [{ translateX: 8 * (1 - reveal.value) }],
+  }));
+  const reader = tone === "reader";
+  const buttonStyle = useAnimatedStyle(() => ({
+    width: 44 + labelWidth * reveal.value,
+    backgroundColor: reader
+      ? "transparent"
+      : interpolateColor(
+          reveal.value,
+          [0, 1],
+          tone === "paper" ? PAPER_TINT.fill : NIGHT_TINT.fill,
+        ),
+    borderColor: reader
+      ? "transparent"
+      : interpolateColor(
+          reveal.value,
+          [0, 1],
+          tone === "paper" ? PAPER_TINT.border : NIGHT_TINT.border,
+        ),
+  }));
   const current = LANGUAGE_OPTIONS.find((option) => option.id === language);
   const label =
     language === "zh"
@@ -44,11 +137,13 @@ export function LanguageButton({
         : "中文 · Español";
   return (
     <>
-      <Pressable
-        style={({ pressed }) => [
+      <AnimatedLanguageButton
+        activeOpacity={0.7}
+        style={[
           s.button,
           tone === "paper" && s.paper,
-          pressed && s.pressed,
+          reader && s.reader,
+          buttonStyle,
         ]}
         onPress={() => setOpen(true)}
         accessibilityRole="button"
@@ -59,25 +154,64 @@ export function LanguageButton({
         accessibilityHint="English · 中文 · Español"
         testID="reader-language"
       >
-        <Icon
-          name="globe"
-          size={17}
-          color={tone === "paper" ? P.ink : P.spark}
-        />
+        <View style={s.globe} pointerEvents="none">
+          <Icon
+            name="globe"
+            size={23}
+            color={
+              tone === "paper"
+                ? P.ink
+                : reader
+                  ? BillReaderPalette.text
+                  : P.spark
+            }
+          />
+        </View>
+        <Animated.View
+          style={[s.labelClip, labelStyle]}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          aria-hidden
+        >
+          <View style={[s.labelRow, { width: labelWidth }]}>
+            <Text
+              maxFontSizeMultiplier={1.2}
+              style={[
+                s.label,
+                { width: textWidth },
+                tone === "paper" && s.paperLabel,
+                reader && { color: BillReaderPalette.text },
+              ]}
+              numberOfLines={1}
+            >
+              {label}
+            </Text>
+            {!compact && (
+              <Icon
+                name="chevD"
+                size={14}
+                color={tone === "paper" ? P.ink : P.quiet}
+              />
+            )}
+          </View>
+        </Animated.View>
         <Text
-          style={[s.label, tone === "paper" && s.paperLabel]}
+          maxFontSizeMultiplier={1.2}
+          style={[s.label, s.measureLabel, { width: screenWidth }]}
+          pointerEvents="none"
+          accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          aria-hidden
           numberOfLines={1}
+          onTextLayout={(event) => {
+            const measured = Math.ceil(event.nativeEvent.lines[0]?.width ?? 0);
+            if (measured > 0 && measured !== textWidth) setTextWidth(measured);
+          }}
         >
           {label}
         </Text>
-        {!compact && (
-          <Icon
-            name="chevD"
-            size={14}
-            color={tone === "paper" ? P.ink : P.quiet}
-          />
-        )}
-      </Pressable>
+      </AnimatedLanguageButton>
       <Modal
         visible={open}
         transparent
@@ -120,9 +254,7 @@ export function LanguageButton({
                         setLanguage(option.id);
                         setOpen(false);
                       }}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: selected }}
-                      aria-checked={selected}
+                      {...choiceA11y("radio", selected)}
                       accessibilityLabel={option.nativeName}
                       testID={`reader-language-${option.id}`}
                     >
@@ -155,18 +287,31 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: 11,
+    minWidth: 44,
+    paddingHorizontal: 12,
     borderWidth: 1,
-    borderColor: "rgba(212,175,55,0.55)",
+    borderColor: accentAlpha(0.55),
     borderRadius: 22,
-    backgroundColor: "rgba(212,175,55,0.12)",
+    backgroundColor: accentAlpha(0.12),
+  },
+  globe: { position: "absolute", right: 10 },
+  measureLabel: { position: "absolute", opacity: 0 },
+  labelClip: { position: "absolute", left: 12, overflow: "hidden" },
+  labelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingRight: 6,
+    gap: 6,
+  },
+  reader: {
+    backgroundColor: "transparent",
+    borderColor: "transparent",
   },
   paper: {
-    backgroundColor: "rgba(134,105,24,0.08)",
-    borderColor: "rgba(134,105,24,0.45)",
+    backgroundColor: accentAlpha(0.08, "deep"),
+    borderColor: accentAlpha(0.45, "deep"),
   },
-  label: { color: P.inkOnNight, fontFamily: fontBody.medium, fontSize: 14 },
+  label: { color: P.inkOnNight, ...sf.medium, fontSize: 14 },
   paperLabel: { color: P.ink },
   pressed: { opacity: 0.7 },
   overlay: {
@@ -187,10 +332,10 @@ const s = StyleSheet.create({
     overflow: "hidden",
   },
   menuContent: { padding: 20, gap: 12 },
-  heading: { color: P.inkOnNight, fontFamily: fontDisplay.bold, fontSize: 20 },
+  heading: { color: P.inkOnNight, ...sf.heavy, fontSize: 20 },
   note: {
     color: P.quiet,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14,
     lineHeight: 21,
   },
@@ -206,15 +351,15 @@ const s = StyleSheet.create({
     borderColor: hair[2],
   },
   selected: {
-    borderColor: "rgba(212,175,55,0.55)",
-    backgroundColor: "rgba(212,175,55,0.12)",
+    borderColor: accentAlpha(0.55),
+    backgroundColor: accentAlpha(0.12),
   },
   optionName: {
     flex: 1,
     color: P.inkOnNight,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 16,
   },
   cancel: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  cancelLabel: { color: P.quiet, fontFamily: fontBody.medium, fontSize: 14 },
+  cancelLabel: { color: P.quiet, ...sf.medium, fontSize: 14 },
 });

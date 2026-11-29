@@ -1,8 +1,16 @@
-import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ImageStyle } from "expo-image";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,17 +19,31 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
+import { useRouter, useScrollToTop } from "expo-router";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import type { AppLanguage } from "~/i18n/language";
 import type { RouterOutputs } from "~/utils/api";
 import type { StateJurisdiction } from "~/utils/jurisdiction";
 import type { ChangeItem } from "~/utils/what-changed";
-import { CAPITOL_LINE } from "~/components/digest/staticAssets";
+import {
+  BillProgressRail,
+  progressWords,
+} from "~/components/digest/BillProgressRail";
+import { ART_CAPITOL } from "~/components/digest/staticAssets";
 import { DigestGreetingBar } from "~/components/DigestGreetingBar";
-import { GoldFoilText } from "~/components/GoldBillionMark";
 import { LocalDecisionsHomeSection } from "~/components/local-government/LocalDecisionsHomeSection";
+import { Glass } from "~/components/ui/Glass";
+import { StoryLink } from "~/components/ui/StoryLink";
+import { CasePlate } from "~/components/viz/CaseFaceOff";
+import { CaughtUp } from "~/components/viz/CaughtUp";
+import { InkRule } from "~/components/viz/Ink";
+import { RingExplorer } from "~/components/viz/RingExplorer";
+import { PaperPrint, RoadToLaw } from "~/components/viz/RowParts";
+import { StageOverview } from "~/components/viz/StageOverview";
+import { StageRing } from "~/components/viz/StageRing";
+import { SubjectArt } from "~/components/viz/SubjectArt";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useCardTranslationPolling } from "~/hooks/useCardTranslationPolling";
 import { useContentJurisdiction } from "~/hooks/useContentJurisdiction";
@@ -30,11 +52,13 @@ import { useLastVisit } from "~/hooks/useLastVisit";
 import { useOnboarding } from "~/hooks/useOnboarding";
 import { useReadContent } from "~/hooks/useReadContent";
 import { useSavedContent } from "~/hooks/useSavedContent";
+import { expandTabBar, useTabBarScroll } from "~/hooks/useTabBarMinimize";
 import { useUserAddress } from "~/hooks/useUserAddress";
-import { fontBody, fontDisplay, DigestPalette as P } from "~/styles";
+import { DigestPalette as P, sf, TAB_BAR_CLEARANCE } from "~/styles";
 import { trpc } from "~/utils/api";
 import { translateCardMetadata } from "~/utils/card-metadata";
 import { PUBLIC_CONTENT_STALE_TIME } from "~/utils/card-translation";
+import { cardWords, headingTitle, sharedWords } from "~/utils/card-words";
 import { contentImageSource } from "~/utils/editorial-visuals";
 import {
   isStateJurisdiction,
@@ -42,27 +66,27 @@ import {
   JURISDICTIONS,
   jurisdictionText,
 } from "~/utils/jurisdiction";
+import { lawJourney } from "~/utils/law-journey";
 import { visibleArticles } from "~/utils/read-content";
+import { subjectFor } from "~/utils/subject-art";
+import { topicName } from "~/utils/topic-name";
 import { BRIEF_MAX, changeConnection } from "~/utils/what-changed";
 import { CardTranslationNotice } from "./CardTranslationNotice";
 
-const CANVAS = P.night;
-const CARD = P.card;
-const INK = P.inkOnNight;
 const MUTED = P.quiet;
-const NAVY = P.night;
-const SPARK = P.spark;
-const PAPER = P.paper;
-
-/** Local rail snap: card width + rail gap (keep in sync with styles). */
-const RAIL_CARD_WIDTH = 334;
-const RAIL_CARD_HEIGHT = 350;
-const RAIL_GAP = 12;
-const RAIL_INSET = 16;
+const RULE = "rgba(255,255,255,0.16)";
+const GRID_INSET = 20;
+/** Four rings span the screen so their outer edges line up with the titles. */
+const RING_EDGE = 14;
+const RINGS_ACROSS = 4;
+/** The share of the next ring left showing, to say the row moves. */
+const PEEK = 0.35;
+const RINGS_MOST = 10;
+/** Space between one ring and the next, split either side of it. */
+const RING_AIR = 12;
+const GRID_GAP = 12;
+const STACK_FONT_SCALE = 1.35;
 const ALSO_PAGE_SIZE = 12;
-
-/** Design-only cover art — not content fixtures. */
-const CAPITOL = CAPITOL_LINE;
 
 type FeaturedBill = RouterOutputs["content"]["getFeaturedBills"][number];
 type FeedItem = RouterOutputs["content"]["getByType"]["items"][number];
@@ -73,19 +97,6 @@ function jurisdictionLabel(item: DigestCard, language: AppLanguage): string {
     return jurisdictionText(item.jurisdiction, language).name;
   }
   return jurisdictionText("federal", language).name;
-}
-
-function sourceLabel(item: DigestCard, language: AppLanguage): string {
-  if (language !== "en" && item.type === "bill" && item.jurisdiction)
-    return jurisdictionText(item.jurisdiction, language).body;
-  if (
-    "sourceLabel" in item &&
-    typeof item.sourceLabel === "string" &&
-    item.sourceLabel
-  ) {
-    return item.sourceLabel;
-  }
-  return jurisdictionLabel(item, language);
 }
 
 function cardKicker(item: DigestCard, language: AppLanguage): string {
@@ -105,14 +116,11 @@ function cardDek(item: DigestCard): string {
   return item.description.trim() || "";
 }
 
-function coverMeta(item: DigestCard, language: AppLanguage): string {
-  const parts = [
-    item.billNumber,
-    translateCardMetadata(item.chamber, language),
-  ].filter(Boolean);
-  return parts.length > 0
-    ? parts.join(" · ")
-    : jurisdictionLabel(item, language);
+/** "CA SB 492 (2025-2026)" reads as "SB 492" where space is tight. */
+function shortBillNumber(billNumber: string): string {
+  return billNumber
+    .replace(/\s*\([^)]*\)\s*$/u, "")
+    .replace(/^[A-Z]{2} (?=[A-Z])/u, "");
 }
 
 function asChangeItem(item: DigestCard): ChangeItem {
@@ -133,6 +141,7 @@ function asChangeItem(item: DigestCard): ChangeItem {
 
 export function DigestHome() {
   const { t: tx, language } = useAppTranslation();
+  const tabBarScroll = useTabBarScroll();
 
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -279,69 +288,131 @@ export function DigestHome() {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
-  const onFeedScroll = useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const { contentOffset, contentSize, layoutMeasurement } =
-        event.nativeEvent;
-      const distanceFromBottom =
-        contentSize.height - contentOffset.y - layoutMeasurement.height;
-      if (distanceFromBottom < 600) loadMoreArticles();
-    },
-    [loadMoreArticles],
-  );
-
   // If a fetched page is entirely past the 24-hour read window, keep paging
   // until there is something to render or the federal feed is exhausted.
   useEffect(() => {
     if (!coverLoading && alsoCards.length === 0) loadMoreArticles();
   }, [alsoCards.length, coverLoading, loadMoreArticles]);
 
+  const {
+    width: windowWidth,
+    height: windowHeight,
+    fontScale,
+  } = useWindowDimensions();
+  // Two columns stop being readable once text is much larger than standard.
+  const stacked = fontScale > STACK_FONT_SCALE;
+  const columns = stacked ? 1 : 2;
+  // Large text takes two across so the status words stay readable.
+  const ringsAcross = fontScale > STACK_FONT_SCALE ? 2 : RINGS_ACROSS;
+  // When there are more rings than fit, part of the next one stays in sight.
+  const ringSlot = (count: number) =>
+    Math.floor(
+      count > ringsAcross
+        ? (windowWidth - RING_EDGE) / (ringsAcross + PEEK)
+        : (windowWidth - RING_EDGE * 2) / ringsAcross,
+    );
+  // The lead story must clear the tab bar on the first screen.
+  const leadArtHeight = Math.max(150, Math.min(windowHeight - 650, 300));
+  const tileWidth = Math.floor(
+    (windowWidth - GRID_INSET * 2 - GRID_GAP * (columns - 1)) / columns,
+  );
+
+  const page = useRef<ScrollView>(null);
+  // Tapping the Home tab again returns to the top.
+  useScrollToTop(page);
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = async () => {
+    setRefreshing(true);
+    try {
+      await Promise.allSettled([
+        featuredLocal.refetch(),
+        featuredFederal.refetch(),
+        refetchFederalFeed(),
+        ...(featuredEmpty ? [localFeed.refetch()] : []),
+      ]);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  /** The ring pulled up for a closer look, by record id. */
+  const [ringBill, setRingBill] = useState<string | null>(null);
+
   const openArticle = (id: string) => {
     router.push(`/article-detail?id=${id}`);
   };
 
-  const { width: windowWidth } = useWindowDimensions();
-  const railCardWidth = Math.min(RAIL_CARD_WIDTH, windowWidth - RAIL_INSET * 2);
-  const railSnap = railCardWidth + RAIL_GAP;
+  const bills = useMemo(() => {
+    const seen = new Set<string>();
+    return [...localCards, ...alsoCards].flatMap((card) => {
+      const status = "billStatus" in card ? card.billStatus : undefined;
+      if (!status || seen.has(card.id)) return [];
+      seen.add(card.id);
+      return [{ card, status, jurisdiction: card.jurisdiction }];
+    });
+  }, [alsoCards, localCards]);
 
-  const [railIndex, setRailIndex] = useState(0);
-  const railIndexRef = useRef(0);
-  const [railHeld, setRailHeld] = useState(false);
+  const twins = sharedWords(
+    alsoCards.map((card) => ({ id: card.id, description: cardDek(card) })),
+  );
+  const [hero, ...more] = localCards;
+  const explored = bills.find((bill) => bill.card.id === ringBill);
+  const ringWidth = ringSlot(Math.min(bills.length, RINGS_MOST));
 
-  const indexFromOffset = useCallback(
-    (offsetX: number) => {
-      if (localCards.length === 0) return 0;
-      return Math.max(
-        0,
-        Math.min(localCards.length - 1, Math.round(offsetX / railSnap)),
+  /** A record's own picture, or a photograph of the place it comes from. */
+  const artSource = (card: DigestCard) =>
+    contentImageSource(card.imageUri ?? card.thumbnailUrl);
+  const subjectOf = (card: DigestCard) =>
+    subjectFor({
+      visual: "visual" in card ? card.visual : null,
+      title: card.title,
+      description: card.description,
+      type: card.type,
+    });
+  /** A picture, else a drawing of the subject, else the case's two parties. */
+  const renderArt = (card: DigestCard, style: ImageStyle, mark = 52) => {
+    const own = artSource(card);
+    if (own)
+      return (
+        <Image
+          source={own}
+          style={style}
+          contentFit="cover"
+          transition={180}
+          accessibilityLabel=""
+        />
       );
-    },
-    [localCards.length, railSnap],
-  );
+    const subject = subjectOf(card);
+    if (subject)
+      return (
+        <SubjectArt subject={subject} seed={card.id} style={style as object} />
+      );
+    if (card.type === "court_case")
+      return (
+        <CasePlate title={card.title} size={mark} style={style as object} />
+      );
+    return (
+      <View style={[style as object, s.artFallback]}>
+        <Image
+          source={ART_CAPITOL}
+          style={s.artDrawing}
+          contentFit="contain"
+          accessibilityLabel=""
+        />
+      </View>
+    );
+  };
 
-  const onRailScroll = useCallback(
-    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const next = indexFromOffset(e.nativeEvent.contentOffset.x);
-      if (next === railIndexRef.current) return;
-      railIndexRef.current = next;
-      setRailIndex(next);
-    },
-    [indexFromOffset],
-  );
-
-  // Explicit offsets beat snapToInterval when content has leading inset —
-  // interval math alone can mis-align and desync railIndex vs visible card.
-  // Prefer margins over `gap`: gap has historically desynced snap math on iOS.
-  const railSnapOffsets = useMemo(
-    () => localCards.map((_, i) => i * railSnap),
-    [localCards, railSnap],
-  );
-
-  // Enough trailing pad that the last card can rest on its snap offset.
-  const railTrailingPad = Math.max(
-    RAIL_INSET,
-    windowWidth - RAIL_INSET - railCardWidth,
-  );
+  const statusOf = (card: DigestCard) =>
+    "billStatus" in card && card.billStatus
+      ? progressWords(card.billStatus, card.jurisdiction, tx)
+      : undefined;
+  const nameOf = (card: DigestCard) =>
+    card.billNumber
+      ? shortBillNumber(card.billNumber)
+      : jurisdictionLabel(card, language);
+  const previewKicker = (card: DigestCard) =>
+    [nameOf(card), statusOf(card)].filter(Boolean).join(" · ");
 
   return (
     <View
@@ -353,46 +424,110 @@ export function DigestHome() {
       <DigestGreetingBar stageReady={!localLoading} />
       <ScrollView
         showsVerticalScrollIndicator={false}
-        bounces={!railHeld}
-        directionalLockEnabled
-        scrollEnabled={!railHeld}
+        ref={page}
+        onScroll={tabBarScroll}
         onScrollBeginDrag={preloading.onScrollBegin}
         onScrollEndDrag={preloading.onScrollEndDrag}
         onMomentumScrollBegin={preloading.onScrollBegin}
         onMomentumScrollEnd={preloading.onMomentumScrollEnd}
-        onScroll={onFeedScroll}
-        scrollEventThrottle={200}
-        contentContainerStyle={{ paddingBottom: 100 + insets.bottom }}
+        scrollEventThrottle={16}
+        contentContainerStyle={{
+          paddingBottom: TAB_BAR_CLEARANCE + insets.bottom,
+        }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void refresh()}
+            tintColor={P.spark}
+          />
+        }
       >
-        <View style={s.sectionHead}>
-          <GoldFoilText text={tx("THE DAILY BRIEF")} style={s.sectionEyebrow} />
-          <Text style={s.sectionTitle}>{tx("Today’s local news")}</Text>
-          <View style={s.sectionRule} />
+        <View style={s.notice}>
+          <CardTranslationNotice
+            isError={
+              !!featuredLocal.error ||
+              !!localFeed.error ||
+              !!featuredFederal.error ||
+              !!federalFeedError ||
+              localTranslations.isError ||
+              localFeedTranslations.isError ||
+              federalTranslations.isError ||
+              federalFeedTranslations.isError
+            }
+            items={[...localCards, ...alsoCards]}
+            onRetry={() => {
+              localTranslations.retry();
+              localFeedTranslations.retry();
+              federalTranslations.retry();
+              federalFeedTranslations.retry();
+            }}
+          />
         </View>
 
-        <CardTranslationNotice
-          isError={
-            !!featuredLocal.error ||
-            !!localFeed.error ||
-            !!featuredFederal.error ||
-            !!federalFeedError ||
-            localTranslations.isError ||
-            localFeedTranslations.isError ||
-            federalTranslations.isError ||
-            federalFeedTranslations.isError
-          }
-          items={[...localCards, ...alsoCards]}
-          onRetry={() => {
-            localTranslations.retry();
-            localFeedTranslations.retry();
-            federalTranslations.retry();
-            federalFeedTranslations.retry();
-          }}
-        />
+        {bills.length > 0 ? (
+          <View style={s.ringsCard}>
+            <View style={s.ringsHead}>
+              <Text
+                maxFontSizeMultiplier={1.4}
+                style={s.ringsTitle}
+                accessibilityRole="header"
+              >
+                {tx("homeVisual.rings")}
+              </Text>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              decelerationRate="fast"
+              snapToInterval={ringWidth}
+              contentContainerStyle={s.rings}
+            >
+              {bills
+                .slice(0, RINGS_MOST)
+                .map(({ card, status, jurisdiction }) => (
+                  <Pressable
+                    key={card.id}
+                    style={({ pressed }) => [
+                      s.ring,
+                      { width: ringWidth },
+                      pressed && s.pressed,
+                    ]}
+                    onPress={() => setRingBill(card.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${topicName(card.title)}. ${translateCardMetadata(status, language, jurisdiction)}`}
+                    accessibilityHint={tx("ring.open")}
+                  >
+                    <StageRing
+                      stops={lawJourney(status, jurisdiction).stops}
+                      size={Math.min(ringWidth - RING_AIR, 92)}
+                    >
+                      {renderArt(card, s.ringArt, 32)}
+                    </StageRing>
+                    <Text
+                      maxFontSizeMultiplier={1.3}
+                      style={s.ringName}
+                      numberOfLines={3}
+                    >
+                      {topicName(card.title)}
+                    </Text>
+                  </Pressable>
+                ))}
+            </ScrollView>
+          </View>
+        ) : null}
+
+        <Text
+          maxFontSizeMultiplier={1.35}
+          style={s.sectionTitle}
+          accessibilityRole="header"
+        >
+          {tx("homeVisual.local")}
+        </Text>
+
         {localLoading ? (
           <ActivityIndicator
             color={MUTED}
-            style={{ marginVertical: 36 }}
+            style={s.loader}
             accessibilityLabel={tx("Loading local records")}
           />
         ) : localError ? (
@@ -400,7 +535,7 @@ export function DigestHome() {
             <Text style={s.emptyTitle}>{tx("Local records didn’t load")}</Text>
             <Text style={s.emptySub}>{tx("Try again in a moment.")}</Text>
           </View>
-        ) : localCards.length === 0 ? (
+        ) : !hero ? (
           <View style={s.emptyWrap}>
             <Text style={s.emptyTitle}>
               {localJurisdiction === "ma"
@@ -415,124 +550,124 @@ export function DigestHome() {
           </View>
         ) : (
           <>
-            {/* Featured rail: one card size, snap, dots. */}
-            <View
-              onTouchStart={() => setRailHeld(true)}
-              onTouchEnd={() => setRailHeld(false)}
-              onTouchCancel={() => setRailHeld(false)}
+            <StoryLink
+              id={hero.id}
+              type={hero.type}
+              title={hero.title}
+              kicker={previewKicker(hero)}
+              art={renderArt(hero, s.previewArt)}
+              frame={s.heroFrame}
+              style={s.hero}
+              accessibilityLabel={`${cardKicker(hero, language)}. ${hero.title}`}
             >
-              <ScrollView
-                horizontal
-                nestedScrollEnabled
-                directionalLockEnabled
-                alwaysBounceVertical={false}
-                alwaysBounceHorizontal
-                overScrollMode="never"
-                showsHorizontalScrollIndicator={false}
-                decelerationRate="fast"
-                snapToOffsets={railSnapOffsets}
-                snapToAlignment="start"
-                disableIntervalMomentum
-                contentContainerStyle={[
-                  s.rail,
-                  { paddingRight: railTrailingPad },
-                ]}
-                style={[s.railScroll, { height: RAIL_CARD_HEIGHT }]}
-                onScroll={onRailScroll}
-                scrollEventThrottle={16}
-                onScrollBeginDrag={preloading.onScrollBegin}
-                onMomentumScrollBegin={preloading.onScrollBegin}
-                onScrollEndDrag={() => {
-                  setRailHeld(false);
-                  preloading.onScrollEndDrag();
-                }}
-                onMomentumScrollEnd={() => {
-                  setRailHeld(false);
-                  preloading.onMomentumScrollEnd();
-                }}
-              >
-                {localCards.map((card, index) => {
-                  const img = contentImageSource(
-                    card.imageUri ?? card.thumbnailUrl,
-                  );
-                  const isLast = index === localCards.length - 1;
-                  return (
-                    <Pressable
-                      key={card.id}
-                      style={[
-                        s.card,
-                        { width: railCardWidth },
-                        !isLast ? s.cardGap : null,
-                      ]}
-                      onPress={() => openArticle(card.id)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${cardKicker(card, language)}. ${card.title}`}
-                    >
-                      <View style={s.photo}>
-                        {img ? (
-                          <Image
-                            source={img}
-                            style={s.photoImg}
-                            contentFit="cover"
-                            accessibilityLabel=""
-                          />
-                        ) : (
-                          <View style={[s.photoImg, s.photoFallback]}>
-                            <Text style={s.photoFallbackCode}>
-                              {card.jurisdictionCode ??
-                                (isStateJurisdiction(card.jurisdiction)
-                                  ? JURISDICTIONS[card.jurisdiction].code
-                                  : "CA")}
-                            </Text>
-                          </View>
-                        )}
-                        <View style={s.srcPill}>
-                          <Text style={s.srcText}>
-                            {sourceLabel(card, language)}
-                          </Text>
-                        </View>
-                      </View>
-                      <View style={s.cardBody}>
-                        <Text style={s.kicker} numberOfLines={1}>
-                          {cardKicker(card, language)}
-                        </Text>
-                        <Text style={s.cardTitle} numberOfLines={2}>
-                          {card.title}
-                        </Text>
-                        {cardDek(card) ? (
-                          <Text style={s.dek} numberOfLines={2}>
-                            {cardDek(card)}
-                          </Text>
-                        ) : null}
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
+              {renderArt(hero, s.heroArt)}
+              <View style={{ height: leadArtHeight }} />
+              <Glass panel style={s.heroPanel}>
+                <Text
+                  maxFontSizeMultiplier={1.3}
+                  style={s.kicker}
+                  numberOfLines={1}
+                >
+                  {nameOf(hero)}
+                </Text>
+                <Text
+                  maxFontSizeMultiplier={1.4}
+                  style={s.heroTitle}
+                  numberOfLines={2}
+                >
+                  {headingTitle(hero.title)}
+                </Text>
+                <BillProgressRail
+                  status={"billStatus" in hero ? hero.billStatus : undefined}
+                  jurisdiction={hero.jurisdiction}
+                />
+              </Glass>
+            </StoryLink>
 
-              <View style={s.dots}>
-                {localCards.slice(0, BRIEF_MAX).map((card, i) => (
-                  <View
+            <View style={s.grid}>
+              {more.map((card, index) => {
+                // An odd cover out takes the full row instead of leaving a hole.
+                const wide =
+                  columns === 2 && more.length % 2 === 1 && index === 0;
+                const width = wide ? windowWidth - GRID_INSET * 2 : tileWidth;
+                return (
+                  <StoryLink
                     key={card.id}
-                    style={[s.dot, i === railIndex ? s.dotOn : null]}
-                  />
-                ))}
-              </View>
+                    id={card.id}
+                    type={card.type}
+                    title={card.title}
+                    kicker={previewKicker(card)}
+                    art={renderArt(card, s.previewArt)}
+                    frame={{ width }}
+                    style={s.tile}
+                    accessibilityLabel={`${cardKicker(card, language)}. ${card.title}. ${statusOf(card) ?? ""}`}
+                  >
+                    {/* A second sheet behind, as in a stack of magazines. */}
+                    <View style={s.sheet} />
+                    <View
+                      style={[
+                        s.coverCard,
+                        { minHeight: wide ? 300 : tileWidth * 1.5 },
+                      ]}
+                    >
+                      {renderArt(card, s.coverImage)}
+                      <LinearGradient
+                        colors={[
+                          "transparent",
+                          "rgba(0,0,0,0.55)",
+                          "rgba(0,0,0,0.94)",
+                        ]}
+                        locations={[0.28, 0.6, 1]}
+                        style={StyleSheet.absoluteFill}
+                        pointerEvents="none"
+                      />
+                      <View style={s.coverText}>
+                        <Text
+                          maxFontSizeMultiplier={1.3}
+                          style={s.tileKicker}
+                          numberOfLines={1}
+                        >
+                          {nameOf(card)}
+                        </Text>
+                        <Text
+                          maxFontSizeMultiplier={1.4}
+                          style={[s.tileTitle, wide && s.tileTitleWide]}
+                          numberOfLines={4}
+                        >
+                          {headingTitle(card.title)}
+                        </Text>
+                        <BillProgressRail
+                          status={
+                            "billStatus" in card ? card.billStatus : undefined
+                          }
+                          jurisdiction={card.jurisdiction}
+                        />
+                      </View>
+                    </View>
+                  </StoryLink>
+                );
+              })}
             </View>
           </>
         )}
 
+        <StageOverview bills={bills} />
+
         <LocalDecisionsHomeSection address={address} />
-        <View style={s.sectionHeadAlso}>
-          <Text style={s.alsoTitle}>{tx("Also today")}</Text>
-          <View style={s.alsoRule} />
-        </View>
+
+        <Text
+          maxFontSizeMultiplier={1.35}
+          style={s.sectionTitle}
+          accessibilityRole="header"
+        >
+          {tx("Also today")}
+        </Text>
 
         <View style={s.alsoWrap}>
           {coverLoading ? (
             <ActivityIndicator
               color={MUTED}
-              style={{ marginVertical: 28 }}
+              style={s.loader}
               accessibilityLabel={tx("Loading unread articles")}
             />
           ) : coverError ? (
@@ -548,329 +683,268 @@ export function DigestHome() {
               </Text>
             </View>
           ) : (
-            alsoCards.map((coverItem) => {
-              const coverConnection = changeConnection(
-                asChangeItem(coverItem),
-                changeContext,
-                language,
-              );
+            alsoCards.map((item) => {
+              // Only what differs from row to row is worth saying.
+              const connection = savedIdSet.has(item.id)
+                ? changeConnection(asChangeItem(item), changeContext, language)
+                : undefined;
+              const words = cardWords({
+                title: item.title,
+                description: cardDek(item),
+                enacted:
+                  "billStatus" in item &&
+                  lawJourney(item.billStatus, item.jurisdiction).outcome ===
+                    "enacted",
+              });
+              const status = "billStatus" in item ? item.billStatus : undefined;
+              // The section is national news, so only another place is named.
+              const place =
+                item.jurisdiction && item.jurisdiction !== "federal"
+                  ? jurisdictionLabel(item, language)
+                  : undefined;
+              const official = twins.has(item.id) ? words.official : undefined;
               return (
-                <Pressable
-                  key={coverItem.id}
-                  style={s.alsoCard}
-                  onPress={() => openArticle(coverItem.id)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${coverMeta(coverItem, language)}. ${coverItem.title}`}
-                >
-                  <View style={s.cover}>
-                    <GoldFoilText
-                      text={tx("COVER · CONGRESS")}
-                      style={s.coverKicker}
-                    />
-                    <View style={s.coverRule} />
-                    <View style={s.coverGrid}>
-                      <View style={s.coverCopy}>
-                        <Text style={s.coverHeadline}>{coverItem.title}</Text>
-                        {cardDek(coverItem) ? (
-                          <Text
-                            style={s.coverDek}
-                            numberOfLines={3}
-                            ellipsizeMode="tail"
-                          >
-                            {cardDek(coverItem)}
-                          </Text>
-                        ) : null}
-                        <Text style={s.coverMeta}>
-                          {coverMeta(coverItem, language)}
+                <Fragment key={item.id}>
+                  <InkRule seed={item.id} flush />
+                  <StoryLink
+                    id={item.id}
+                    type={item.type}
+                    title={item.title}
+                    kicker={previewKicker(item)}
+                    art={renderArt(item, s.previewArt)}
+                    style={[s.row, stacked && s.rowStacked]}
+                    accessibilityLabel={[
+                      cardKicker(item, language),
+                      words.headline,
+                      words.official,
+                      statusOf(item),
+                      connection,
+                    ]
+                      .filter(Boolean)
+                      .join(". ")}
+                  >
+                    {artSource(item) || subjectOf(item) ? (
+                      <PaperPrint
+                        seed={item.id}
+                        style={stacked ? s.rowPrintStacked : undefined}
+                      >
+                        {renderArt(item, s.rowPicture)}
+                      </PaperPrint>
+                    ) : item.type === "court_case" ? (
+                      renderArt(item, s.rowParties)
+                    ) : null}
+                    <View style={s.rowCopy}>
+                      {place ? (
+                        <Text maxFontSizeMultiplier={1.5} style={s.tileKicker}>
+                          {place}
                         </Text>
-                        {coverConnection ? (
-                          <Text style={s.coverConnection}>
-                            {coverConnection}
-                          </Text>
-                        ) : null}
-                      </View>
-                      {contentImageSource(
-                        coverItem.imageUri ?? coverItem.thumbnailUrl,
-                      ) ? (
-                        <Image
-                          source={contentImageSource(
-                            coverItem.imageUri ?? coverItem.thumbnailUrl,
-                          )}
-                          style={s.coverArt}
-                          contentFit="cover"
-                          accessibilityLabel=""
-                        />
-                      ) : (
-                        <Image
-                          source={CAPITOL}
-                          style={s.coverArt}
-                          contentFit="contain"
-                          accessibilityLabel={tx("U.S. Capitol line art")}
-                        />
-                      )}
+                      ) : null}
+                      <Text
+                        maxFontSizeMultiplier={1.6}
+                        style={s.rowTitle}
+                        numberOfLines={5}
+                      >
+                        {words.headline}
+                      </Text>
+                      {official ? (
+                        <Text style={s.rowOfficial} numberOfLines={2}>
+                          {[item.billNumber && nameOf(item), official]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </Text>
+                      ) : null}
+                      {connection ? (
+                        <Text style={s.connection}>{connection}</Text>
+                      ) : null}
+                      {status ? (
+                        <View style={s.rowRoad}>
+                          <RoadToLaw
+                            status={status}
+                            jurisdiction={item.jurisdiction}
+                            seed={item.id}
+                          />
+                        </View>
+                      ) : null}
                     </View>
-                  </View>
-                </Pressable>
+                  </StoryLink>
+                </Fragment>
               );
             })
           )}
-          {isFetchingNextPage ? (
-            <ActivityIndicator
-              color={MUTED}
-              style={s.alsoLoader}
-              accessibilityLabel={tx("Loading more articles")}
-            />
-          ) : null}
         </View>
+        {coverLoading || coverError ? null : (
+          <CaughtUp
+            onOlder={hasNextPage ? loadMoreArticles : undefined}
+            loading={isFetchingNextPage}
+            onTop={() => {
+              page.current?.scrollTo({ y: 0 });
+              expandTabBar();
+            }}
+          />
+        )}
       </ScrollView>
+      {explored ? (
+        <RingExplorer
+          title={explored.card.title}
+          name={nameOf(explored.card)}
+          status={explored.status}
+          jurisdiction={explored.jurisdiction}
+          art={renderArt(explored.card, s.ringArt, 72)}
+          onClose={() => setRingBill(null)}
+          onRead={() => {
+            setRingBill(null);
+            openArticle(explored.card.id);
+          }}
+        />
+      ) : null}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: CANVAS,
-    position: "relative",
-    overflow: "hidden",
-  },
-  sectionHead: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 12,
-  },
-  sectionEyebrow: {
-    fontFamily: fontBody.bold,
-    fontSize: 10,
-    lineHeight: 14,
-    letterSpacing: 2.1,
-    color: SPARK,
-    marginBottom: 8,
-  },
-  sectionHeadAlso: {
-    paddingHorizontal: 16,
-    paddingTop: 24,
-    paddingBottom: 12,
-    flexDirection: "row",
-    alignItems: "center",
-  },
+  screen: { flex: 1, backgroundColor: P.canvas, overflow: "hidden" },
+  pressed: { opacity: 0.72, transform: [{ scale: 0.985 }] },
+  previewArt: { width: "100%", height: "100%" },
   sectionTitle: {
-    fontFamily: fontDisplay.bold,
-    fontSize: 29,
-    lineHeight: 34,
-    letterSpacing: -0.7,
-    color: INK,
+    ...sf.heavy,
+    marginTop: 26,
+    marginBottom: 12,
+    paddingHorizontal: 20,
+    fontSize: 26,
+    letterSpacing: -0.6,
+    color: P.inkOnNight,
   },
-  sectionRule: {
-    height: 1,
-    backgroundColor: "rgba(247,244,238,0.16)",
-    marginTop: 14,
-    width: "100%",
+  loader: { marginVertical: 28 },
+  notice: { paddingHorizontal: 20 },
+  ringsCard: { paddingTop: 18 },
+  ringsHead: { paddingHorizontal: 20, marginBottom: 14 },
+  ringsTitle: {
+    ...sf.heavy,
+    fontSize: 22,
+    letterSpacing: -0.5,
+    color: P.inkOnNight,
   },
-  alsoTitle: {
-    fontFamily: fontBody.bold,
+  rings: { paddingHorizontal: RING_EDGE },
+  ring: {
+    alignItems: "center",
+    gap: 4,
+  },
+  ringArt: { width: "100%", height: "100%" },
+  ringName: {
+    ...sf.bold,
+    marginTop: 4,
+    paddingHorizontal: 1,
     fontSize: 12,
+    letterSpacing: -0.2,
     lineHeight: 16,
-    letterSpacing: 1.4,
-    textTransform: "uppercase",
-    color: INK,
+    textAlign: "center",
+    color: P.inkOnNight,
   },
-  alsoRule: {
-    height: 1,
-    flex: 1,
-    backgroundColor: "rgba(247,244,238,0.16)",
-    marginLeft: 12,
-  },
-  rail: {
-    paddingLeft: RAIL_INSET,
-    paddingBottom: 0,
-    alignItems: "flex-start",
-  },
-  railScroll: {
-    flexGrow: 0,
-  },
-  card: {
-    width: RAIL_CARD_WIDTH,
-    height: RAIL_CARD_HEIGHT,
-    backgroundColor: CARD,
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: "rgba(247,244,238,0.08)",
-    overflow: "hidden",
-    alignSelf: "flex-start",
-    flexGrow: 0,
-    flexShrink: 0,
-    marginBottom: 0,
-  },
-  cardGap: {
-    marginRight: RAIL_GAP,
-  },
-  photo: {
-    position: "relative",
-  },
-  photoImg: {
-    width: "100%",
-    height: 190,
-    backgroundColor: NAVY,
-  },
-  photoFallback: {
+  artFallback: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(255,255,255,0.16)",
     alignItems: "center",
     justifyContent: "center",
   },
-  photoFallbackCode: {
-    fontFamily: fontBody.bold,
-    fontSize: 22,
-    letterSpacing: 1.2,
-    color: MUTED,
+  artDrawing: { width: "78%", height: "78%" },
+  heroFrame: { marginHorizontal: GRID_INSET },
+  hero: {
+    borderRadius: 32,
+    overflow: "hidden",
+    justifyContent: "flex-end",
+    backgroundColor: P.card,
   },
-  srcPill: {
-    position: "absolute",
-    left: 14,
-    bottom: 14,
-    backgroundColor: PAPER,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 8,
-  },
-  srcText: {
-    fontFamily: fontBody.bold,
-    fontSize: 10.5,
-    letterSpacing: 0.35,
-    color: P.ink,
-  },
-  cardBody: {
-    flex: 1,
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 16,
-  },
-  kicker: {
-    fontFamily: fontBody.bold,
-    fontSize: 10.5,
-    letterSpacing: 0.15,
-    color: MUTED,
-    marginBottom: 8,
-  },
-  cardTitle: {
-    fontFamily: fontDisplay.bold,
-    fontSize: 24,
-    lineHeight: 29,
-    letterSpacing: -0.45,
-    color: INK,
-    marginBottom: 8,
-  },
-  dek: {
-    fontFamily: fontBody.medium,
-    fontSize: 13.5,
-    lineHeight: 19,
-    color: INK,
-  },
-  dots: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 6,
-    paddingTop: 22,
-    paddingBottom: 0,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 99,
-    backgroundColor: MUTED,
-  },
-  dotOn: {
-    width: 14,
-    backgroundColor: SPARK,
-  },
-  alsoWrap: {
-    paddingHorizontal: 16,
-  },
-  alsoCard: {
-    marginBottom: 12,
-    backgroundColor: CARD,
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: "rgba(247,244,238,0.10)",
+  heroArt: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
+  heroPanel: {
+    margin: 10,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    borderRadius: 24,
     overflow: "hidden",
   },
-  alsoLoader: {
-    marginVertical: 20,
-  },
-  cover: {
-    backgroundColor: CARD,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 16,
-  },
-  coverKicker: {
-    fontFamily: fontBody.bold,
-    fontSize: 10.5,
-    letterSpacing: 1.4,
-    /* Gold is reserved for selected state (active tab, active dot). */
-    color: SPARK,
-    marginBottom: 12,
-  },
-  coverRule: {
-    height: 1,
-    backgroundColor: "rgba(247,244,238,0.14)",
-    marginBottom: 16,
-  },
-  coverGrid: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-  },
-  coverCopy: {
-    flex: 1.15,
-    paddingBottom: 0,
-  },
-  coverHeadline: {
-    fontFamily: fontDisplay.bold,
-    fontSize: 24,
-    lineHeight: 29,
-    letterSpacing: -0.45,
-    color: P.inkOnNight,
-    marginBottom: 4,
-  },
-  coverMeta: {
-    fontFamily: fontBody.regular,
-    fontSize: 11,
-    color: MUTED,
-  },
-  coverDek: {
+  kicker: { ...sf.heavy, fontSize: 14, color: P.spark },
+  heroTitle: {
+    ...sf.heavy,
     marginTop: 4,
-    marginBottom: 8,
-    fontFamily: fontBody.medium,
-    fontSize: 14,
-    lineHeight: 20,
-    color: INK,
+    fontSize: 26,
+    lineHeight: 30,
+    letterSpacing: -0.7,
+    color: P.inkOnNight,
   },
-  coverConnection: {
-    marginTop: 6,
-    fontFamily: fontBody.medium,
-    fontSize: 11,
-    color: MUTED,
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: GRID_GAP,
+    rowGap: 26,
+    marginTop: 30,
+    paddingHorizontal: GRID_INSET,
   },
-  coverArt: {
-    flex: 0.85,
-    width: 116,
-    height: 138,
-    borderRadius: 8,
+  tile: { paddingTop: 8 },
+  sheet: {
+    position: "absolute",
+    top: 0,
+    left: 12,
+    right: 12,
+    height: 40,
+    borderRadius: 18,
+    backgroundColor: "#3A3A3C",
   },
-  emptyWrap: {
+  coverCard: {
+    justifyContent: "flex-end",
+    borderRadius: 22,
+    overflow: "hidden",
+    backgroundColor: P.card,
+  },
+  coverImage: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
+  coverText: { padding: 14, paddingTop: 80, gap: 5 },
+  tileKicker: { ...sf.heavy, fontSize: 13, color: P.spark },
+  tileTitle: {
+    ...sf.heavy,
+    fontSize: 19,
+    lineHeight: 22,
+    letterSpacing: -0.5,
+    color: P.inkOnNight,
+  },
+  tileTitleWide: { fontSize: 26, lineHeight: 30, letterSpacing: -0.8 },
+  alsoWrap: {
     paddingHorizontal: 20,
-    paddingVertical: 28,
-    gap: 6,
   },
-  emptyTitle: {
-    fontFamily: fontDisplay.bold,
+  row: {
+    flexDirection: "row",
+    gap: 18,
+    paddingVertical: 20,
+  },
+  rowStacked: { flexDirection: "column" },
+  rowPrintStacked: {
+    alignSelf: "stretch",
+    width: "auto",
+    height: 166,
+  },
+  rowPicture: { flex: 1 },
+  rowParties: { alignSelf: "flex-start", width: 90, height: 100 },
+  rowCopy: { flexGrow: 1, flexShrink: 1, gap: 4 },
+  rowTitle: {
+    ...sf.bold,
     fontSize: 18,
-    color: INK,
+    lineHeight: 23,
+    letterSpacing: -0.35,
+    color: P.inkOnNight,
   },
-  emptySub: {
-    fontFamily: fontBody.medium,
-    fontSize: 13.5,
+  rowOfficial: {
+    ...sf.regular,
+    fontSize: 14,
     lineHeight: 19,
-    color: INK,
+    color: P.quiet,
   },
+  rowRoad: { marginTop: 6 },
+  connection: { ...sf.semibold, fontSize: 13, color: P.spark },
+  emptyWrap: {
+    marginHorizontal: 20,
+    paddingVertical: 22,
+    gap: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: RULE,
+  },
+  emptyTitle: { ...sf.bold, fontSize: 18, color: P.inkOnNight },
+  emptySub: { ...sf.regular, fontSize: 15, lineHeight: 21, color: P.quiet },
 });

@@ -15,14 +15,7 @@ import type {
 import { BallotText as Text } from "~/components/ballot-evidence/BallotText";
 import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  colors,
-  fontBody,
-  fontEditorial,
-  hair,
-  DigestPalette as P,
-  planes,
-} from "~/styles";
+import { colors, hair, DigestPalette as P, planes, sf } from "~/styles";
 import {
   comparisonRows,
   comparisonTopics,
@@ -442,25 +435,25 @@ export function RaceComparisonView({ race }: { race: RaceComparison }) {
 const s = StyleSheet.create({
   section: { gap: 14 },
   title: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 18,
     lineHeight: 24,
     color: P.inkOnNight,
   },
   heading: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 18,
     lineHeight: 25,
     color: P.inkOnNight,
   },
   name: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 16,
     lineHeight: 22,
     color: P.inkOnNight,
   },
   answer: {
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 17,
     lineHeight: 23,
     color: P.inkOnNight,
@@ -488,19 +481,19 @@ const s = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   attribution: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     lineHeight: 18,
     color: "rgba(255,255,255,0.70)",
   },
   body: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14,
     lineHeight: 21,
     color: P.inkOnNight,
   },
   quoteText: {
-    fontFamily: fontEditorial.italic,
+    ...sf.italic,
     fontSize: 13.5,
     lineHeight: 20,
     color: colors.white,
@@ -516,7 +509,7 @@ const s = StyleSheet.create({
   },
   sourceLabel: {
     flex: 1,
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 11.5,
     lineHeight: 18,
     color: "rgba(255,255,255,0.70)",
@@ -526,32 +519,27 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    backgroundColor: planes.surface,
-    borderWidth: 1,
-    borderColor: hair[1],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   metadata: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     lineHeight: 18,
     color: "rgba(255,255,255,0.70)",
   },
   status: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 11.5,
     lineHeight: 17,
     color: P.inkOnNight,
   },
   empty: { gap: 8 },
   card: {
-    backgroundColor: P.card,
-    borderColor: hair[1],
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 14,
+    paddingVertical: 14,
     gap: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   gapRow: {
     padding: 14,
@@ -561,9 +549,8 @@ const s = StyleSheet.create({
     gap: 6,
   },
   roster: {
-    backgroundColor: P.card,
-    borderRadius: 14,
-    paddingHorizontal: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   rosterRow: {
     paddingVertical: 12,
@@ -572,10 +559,10 @@ const s = StyleSheet.create({
     borderBottomColor: hair[1],
   },
   excerpt: {
-    backgroundColor: planes.ink,
-    borderRadius: 10,
-    padding: 12,
+    paddingVertical: 12,
     gap: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   action: {
     minHeight: 44,
@@ -591,20 +578,17 @@ const s = StyleSheet.create({
     alignSelf: "stretch",
   },
   recovery: {
-    paddingHorizontal: 14,
-    backgroundColor: planes.surface,
-    borderWidth: 1,
-    borderColor: hair[2],
-    borderRadius: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.16)",
   },
   recoveryText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12,
     lineHeight: 18,
     color: colors.white,
   },
   link: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12,
     lineHeight: 18,
     color: P.inkOnNight,

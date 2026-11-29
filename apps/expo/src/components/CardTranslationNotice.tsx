@@ -2,7 +2,7 @@ import { Text, View } from "react-native";
 
 import type { CardTranslationState } from "~/utils/card-translation";
 import { useLanguage } from "~/hooks/useLanguage";
-import { DigestPalette, fontBody } from "~/styles";
+import { DigestPalette, sf } from "~/styles";
 import { cardTranslationState } from "~/utils/card-translation";
 import { TranslationNotice } from "./TranslationNotice";
 
@@ -26,7 +26,7 @@ export function CardTranslationNotice({
           marginVertical: 10,
           paddingHorizontal: 16,
           color: DigestPalette.quiet,
-          fontFamily: fontBody.regular,
+          ...sf.regular,
           fontSize: 12,
           lineHeight: 18,
         }}

@@ -25,6 +25,7 @@ import Animated, {
 import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg";
 
 import { B_PATHS } from "~/components/BillionMarkPaths";
+import { accent } from "~/design/accent";
 import { DigestFonts, DigestPalette as P } from "~/styles";
 
 const AnimatedLinearGradient = Animated.createAnimatedComponent(LinearGradient);
@@ -192,11 +193,11 @@ export function GoldBillionMark({ size }: { size: number }) {
           y2={30}
         >
           <Stop offset="0" stopColor="#3D2A0C" />
-          <Stop offset="0.18" stopColor="#8A6410" />
+          <Stop offset="0.18" stopColor={accent.deep} />
           <Stop offset="0.38" stopColor={GOLD} />
-          <Stop offset="0.5" stopColor="#FFE9A8" />
+          <Stop offset="0.5" stopColor={accent.pale} />
           <Stop offset="0.62" stopColor={GOLD} />
-          <Stop offset="0.82" stopColor="#8A6410" />
+          <Stop offset="0.82" stopColor={accent.deep} />
           <Stop offset="1" stopColor="#3D2A0C" />
         </AnimatedLinearGradient>
         <AnimatedLinearGradient
@@ -310,7 +311,7 @@ export function GoldFoilScript({
         ]}
       >
         <Animated.Text
-          style={[scriptFlat, { width, color: "#FFE9A8" }, foil.hotFill]}
+          style={[scriptFlat, { width, color: accent.pale }, foil.hotFill]}
         >
           {text}
         </Animated.Text>
@@ -412,7 +413,11 @@ export function GoldFoilText({
             ]}
           >
             <Animated.Text
-              style={[style, { width: box.w, color: "#FFE9A8" }, foil.hotFill]}
+              style={[
+                style,
+                { width: box.w, color: accent.pale },
+                foil.hotFill,
+              ]}
               numberOfLines={numberOfLines}
             >
               {text}

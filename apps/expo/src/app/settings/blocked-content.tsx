@@ -9,7 +9,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Text } from "~/components/Themed";
 import { Icon, ScreenShell } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { DigestHair, fontBody, DigestPalette as P } from "~/styles";
+import { DigestHair, DigestPalette as P, sf } from "~/styles";
 import { queryClient, trpc } from "~/utils/api";
 
 export default function BlockedContentScreen() {
@@ -95,12 +95,12 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   name: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 16,
     color: P.inkOnNight,
   },
   type: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12,
     color: P.quiet,
     marginTop: 2,
@@ -115,12 +115,12 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   pillText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
     color: P.inkOnNight,
   },
   emptyText: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     color: P.quiet,
     marginTop: 12,

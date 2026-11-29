@@ -5,12 +5,7 @@ import type { AppStringKey } from "~/i18n/app-strings";
 import { Text } from "~/components/Themed";
 import { ScreenShell } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  DigestHair,
-  fontBody,
-  fontDisplay,
-  DigestPalette as P,
-} from "~/styles";
+import { DigestHair, DigestPalette as P, sf } from "~/styles";
 
 const LAST_UPDATED = "2026-10-18";
 const CONTACT_EMAIL = "thatxliner@gmail.com";
@@ -124,13 +119,13 @@ export default function TermsScreen() {
 
 const styles = StyleSheet.create({
   lastUpdated: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     color: P.quiet,
     marginBottom: 24,
   },
   translationNote: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 13,
     lineHeight: 19,
     color: P.inkOnNight,
@@ -138,7 +133,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   docTitle: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 24,
     letterSpacing: -0.4,
     color: P.inkOnNight,
@@ -153,13 +148,13 @@ const styles = StyleSheet.create({
     marginBottom: 22,
   },
   sectionTitle: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     color: P.inkOnNight,
     marginBottom: 6,
   },
   sectionBody: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14,
     lineHeight: 21,
     color: P.quiet,

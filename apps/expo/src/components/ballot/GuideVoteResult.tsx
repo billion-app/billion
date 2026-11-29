@@ -8,8 +8,10 @@ import { SourceLink } from "~/components/ballot-evidence/BallotEvidence";
 import { Text } from "~/components/Themed";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { usePollVisibility } from "~/hooks/usePollVisibility";
-import { fontBody, DigestPalette as P } from "~/styles";
+import { DigestPalette as P, sf } from "~/styles";
 import { trpc } from "~/utils/api";
+import { sharePercent } from "~/utils/ballot-score";
+import { CountStroke } from "./CountStroke";
 import { resultsReported } from "./guide-list-stamp";
 
 type Snapshot = RouterOutputs["civic"]["getCaliforniaGuideResults"];
@@ -18,8 +20,8 @@ export type GuideVote =
   | Reported["candidates"][string]
   | Reported["measures"][string];
 
-/** `row` is the short Elections tab line; `spoken` adds votes, reporting and time. */
-type VoteLabelForm = "full" | "row" | "spoken";
+/** `spoken` adds the reporting status and time, for screen readers. */
+type VoteLabelForm = "full" | "spoken";
 
 export function formatReportedAt(iso: string, language: string) {
   return new Date(iso).toLocaleString(language, {
@@ -52,83 +54,59 @@ export function useGuideVoteLabel(
     );
   if (!result.totalVotes) return t("No votes counted yet");
   if ("yes" in result) {
-    if (form === "row")
-      return result.yes.standing === "tied"
-        ? t("Tied")
-        : result.yes.standing === "leading"
-          ? `${t("Yes")} ${percent(result.yes.share)} · ${t("ahead")}`
-          : `${t("No")} ${percent(result.no.share)} · ${t("ahead")}`;
     const label = `${t("Yes")} ${percent(result.yes.share)} · ${t("No")} ${percent(result.no.share)} · ${t(result.yes.standing === "tied" ? "Tied" : result.yes.standing === "leading" ? "Yes is ahead" : "No is ahead")}`;
     return form === "spoken"
       ? `${label}. ${t("Yes")} ${count(result.yes.votes)}, ${t("No")} ${count(result.no.votes)}. ${result.reportingLabel}. ${new Date(result.reportedAt).toLocaleString(language)}`
       : label;
   }
-  if (form === "row")
-    return result.standing === "leading"
-      ? `${percent(result.share)} · ${t("Leading")}`
-      : result.standing === "tied"
-        ? `${percent(result.share)} · ${t("Tied")}`
-        : percent(result.share);
   const label = `${percent(result.share)} · ${t("{count} votes", { count: count(result.votes) })}${result.standing === "leading" ? ` · ${t("Leading")}` : result.standing === "tied" ? ` · ${t("Tied")}` : ` · ${t("{rank} of {total}", { rank: result.rank, total: result.fieldSize })}`}`;
   return form === "spoken"
     ? `${label}. ${result.reportingLabel}. ${new Date(result.reportedAt).toLocaleString(language)}`
     : label;
 }
 
-/**
- * `row` drops the results label and timestamp because the Elections tab
- * states them once for the whole list.
- */
+/** One person's count: their share large, drawn as a stroke, then the votes. */
 export function GuideVoteResult({
   result,
   status,
-  variant = "full",
 }: {
   result?: GuideVote;
   status: Snapshot["status"] | "loading";
-  variant?: "full" | "row";
 }) {
-  const label = useGuideVoteLabel(result, status, variant);
+  const label = useGuideVoteLabel(result, status);
   const { language, t } = useAppTranslation();
-  const full = variant === "full";
+  const count =
+    result && !("yes" in result) && result.totalVotes > 0 ? result : undefined;
+  if (!count) return <Text style={s.label}>{label}</Text>;
+  const leading = count.standing === "leading";
   return (
-    <View style={s.container} accessible={false}>
-      {result && result.totalVotes > 0 && (
-        <View
-          style={[
-            s.track,
-            "yes" in result && result.no.standing === "leading"
-              ? { backgroundColor: P.spark }
-              : undefined,
-          ]}
-          accessible={false}
-        >
-          <View
-            style={[
-              s.fill,
-              {
-                width: `${"yes" in result ? result.yes.share : result.share}%`,
-                backgroundColor: (
-                  "yes" in result
-                    ? result.yes.standing === "leading"
-                    : result.standing === "leading"
-                )
-                  ? P.spark
-                  : P.quiet,
-              },
-            ]}
-          />
-        </View>
-      )}
-      {full && result && result.totalVotes > 0 && (
-        <Text style={s.timestamp}>{t("Reported results")}</Text>
-      )}
-      <Text style={s.label}>{label}</Text>
-      {full && result && (
-        <Text style={s.timestamp}>
-          {formatReportedAt(result.reportedAt, language)}
-        </Text>
-      )}
+    <View
+      style={s.container}
+      accessible
+      accessibilityLabel={`${label}. ${t("Reported results")}, ${formatReportedAt(count.reportedAt, language)}`}
+    >
+      <Text style={[s.share, leading && s.leading]}>
+        {sharePercent(count.share)}
+      </Text>
+      <CountStroke yes={count.share} seed={`${count.rank}-${count.votes}`} />
+      <Text style={s.label}>
+        {[
+          t("{count} votes", {
+            count: new Intl.NumberFormat(language).format(count.votes),
+          }),
+          leading
+            ? t("Leading")
+            : count.standing === "tied"
+              ? t("Tied")
+              : t("{rank} of {total}", {
+                  rank: count.rank,
+                  total: count.fieldSize,
+                }),
+        ].join(" · ")}
+      </Text>
+      <Text style={s.timestamp}>
+        {t("Reported results")} · {formatReportedAt(count.reportedAt, language)}
+      </Text>
     </View>
   );
 }
@@ -211,24 +189,22 @@ export function GuideVoteDetails({
 }
 
 const s = StyleSheet.create({
-  container: { gap: 5, marginTop: 5 },
-  track: {
-    height: 4,
-    borderRadius: 2,
-    overflow: "hidden",
-    backgroundColor: `${P.quiet}55`,
+  container: { alignSelf: "stretch", alignItems: "center", gap: 8 },
+  share: {
+    ...sf.heavy,
+    fontSize: 56,
+    lineHeight: 62,
+    letterSpacing: -2,
+    color: P.inkOnNight,
+    fontVariant: ["tabular-nums"],
   },
-  fill: { height: 4 },
+  leading: { color: P.spark },
   label: {
-    fontFamily: fontBody.regular,
-    fontSize: 13,
-    lineHeight: 19,
+    ...sf.semibold,
+    fontSize: 19,
+    lineHeight: 25,
+    textAlign: "center",
     color: P.inkOnNight,
   },
-  timestamp: {
-    fontFamily: fontBody.regular,
-    fontSize: 12,
-    lineHeight: 18,
-    color: P.quiet,
-  },
+  timestamp: { ...sf.regular, fontSize: 15, lineHeight: 21, color: P.quiet },
 });

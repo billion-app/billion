@@ -1,158 +1,57 @@
 /**
- * Icon — single mapping from new-design glyph names to @expo/vector-icons.
- * Centralizing here keeps the rest of the app on design-language names
- * ("chevR", "scale", "vote") and makes swapping the icon set a one-file change.
+ * Icon — Apple's SF Symbols behind the design-language names ("chevR",
+ * "scale", "vote"). Where SF Symbols do not exist (web, Android) the set in
+ * ./icon-glyphs draws the same names. Brand marks come from a font, because a
+ * company's logo is not ours to redraw.
  */
-import { Feather, FontAwesome, Ionicons } from "@expo/vector-icons";
+import type { StyleProp, ViewStyle } from "react-native";
+import { View } from "react-native";
+import Svg, { Path } from "react-native-svg";
+import { SymbolView } from "expo-symbols";
+import { FontAwesome } from "@expo/vector-icons";
 
+import type { DrawnIconName, Stroke } from "./icon-glyphs";
 import { colors } from "~/styles";
+import { GLYPHS } from "./icon-glyphs";
+import { BADGE_COLORS, BADGE_SYMBOLS, SYMBOLS } from "./icon-symbols";
 
-type IconName =
-  | "bus"
-  | "roadworks"
-  | "search"
-  | "home"
-  | "feed"
-  | "layers"
-  | "settings"
-  | "bookmark"
-  | "bookmarkFill"
-  | "share"
-  | "chevR"
-  | "chevL"
-  | "chevD"
-  | "external"
-  | "close"
-  | "check"
-  | "pin"
-  | "calendar"
-  | "scale"
-  | "user"
-  | "accessibility"
-  | "sliders"
-  | "shield"
-  | "help"
-  | "message"
-  | "info"
-  | "alert"
-  | "mail"
-  | "inbox"
-  | "lock"
-  | "block"
-  | "doc"
-  | "trash"
-  | "undo"
-  | "plus"
-  | "bell"
-  | "clock"
-  | "filter"
-  | "flag"
-  | "globe"
-  | "vote"
-  | "edit"
-  | "heart"
-  | "download"
-  | "sparkle"
-  | "arrowUp"
-  | "arrowDown"
-  | "arrowRight"
-  | "minusCircle"
-  | "minus"
-  | "quote"
-  | "book"
-  | "users"
-  | "mic"
-  | "headphones"
-  | "play"
-  | "pause"
-  | "stop"
-  | "image"
-  | "instagram"
-  | "link"
-  | "cpu"
-  | "trendingUp"
-  | "zap"
-  | "activity"
-  | "apple"
-  | "google";
+const BRANDS = ["apple", "google", "instagram"] as const;
+type BrandName = (typeof BRANDS)[number];
+type IconName = DrawnIconName | BrandName;
 
-type Family = "ion" | "feather" | "fa";
-
-const MAP: Record<IconName, { family: Family; name: string }> = {
-  bus: { family: "ion", name: "bus-outline" },
-  roadworks: { family: "ion", name: "construct-outline" },
-  search: { family: "feather", name: "search" },
-  home: { family: "feather", name: "home" },
-  feed: { family: "feather", name: "layout" },
-  layers: { family: "feather", name: "layers" },
-  settings: { family: "feather", name: "settings" },
-  bookmark: { family: "feather", name: "bookmark" },
-  bookmarkFill: { family: "ion", name: "bookmark" },
-  share: { family: "feather", name: "share" },
-  chevR: { family: "feather", name: "chevron-right" },
-  chevL: { family: "feather", name: "chevron-left" },
-  chevD: { family: "feather", name: "chevron-down" },
-  external: { family: "feather", name: "external-link" },
-  close: { family: "feather", name: "x" },
-  check: { family: "feather", name: "check" },
-  pin: { family: "feather", name: "map-pin" },
-  calendar: { family: "feather", name: "calendar" },
-  scale: { family: "fa", name: "balance-scale" },
-  user: { family: "feather", name: "user" },
-  accessibility: { family: "ion", name: "accessibility-outline" },
-  sliders: { family: "feather", name: "sliders" },
-  shield: { family: "feather", name: "shield" },
-  help: { family: "feather", name: "help-circle" },
-  message: { family: "feather", name: "message-square" },
-  info: { family: "feather", name: "info" },
-  alert: { family: "feather", name: "alert-triangle" },
-  mail: { family: "feather", name: "mail" },
-  inbox: { family: "feather", name: "inbox" },
-  lock: { family: "feather", name: "lock" },
-  block: { family: "feather", name: "slash" },
-  doc: { family: "feather", name: "file-text" },
-  trash: { family: "feather", name: "trash-2" },
-  undo: { family: "feather", name: "rotate-ccw" },
-  plus: { family: "feather", name: "plus" },
-  bell: { family: "feather", name: "bell" },
-  clock: { family: "feather", name: "clock" },
-  filter: { family: "feather", name: "filter" },
-  flag: { family: "feather", name: "flag" },
-  globe: { family: "feather", name: "globe" },
-  vote: { family: "feather", name: "edit-3" },
-  edit: { family: "feather", name: "edit-2" },
-  heart: { family: "feather", name: "heart" },
-  download: { family: "feather", name: "download" },
-  sparkle: { family: "ion", name: "sparkles-outline" },
-  arrowUp: { family: "feather", name: "arrow-up" },
-  arrowDown: { family: "feather", name: "arrow-down" },
-  arrowRight: { family: "feather", name: "arrow-right" },
-  minusCircle: { family: "feather", name: "minus-circle" },
-  minus: { family: "feather", name: "minus" },
-  quote: { family: "fa", name: "quote-left" },
-  book: { family: "feather", name: "book-open" },
-  users: { family: "feather", name: "users" },
-  mic: { family: "feather", name: "mic" },
-  headphones: { family: "feather", name: "headphones" },
-  play: { family: "feather", name: "play" },
-  pause: { family: "feather", name: "pause" },
-  stop: { family: "feather", name: "square" },
-  image: { family: "feather", name: "image" },
-  instagram: { family: "fa", name: "instagram" },
-  link: { family: "feather", name: "link" },
-  cpu: { family: "feather", name: "cpu" },
-  trendingUp: { family: "feather", name: "trending-up" },
-  zap: { family: "feather", name: "zap" },
-  activity: { family: "feather", name: "activity" },
-  apple: { family: "fa", name: "apple" },
-  google: { family: "fa", name: "google" },
-};
+function Drawn({
+  name,
+  size,
+  color,
+}: {
+  name: DrawnIconName;
+  size: number;
+  color: string;
+}) {
+  const strokes: Stroke[] = GLYPHS[name];
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
+      {strokes.map((stroke, index) => (
+        <Path
+          key={index}
+          d={stroke.d}
+          fill={stroke.fill ? color : "none"}
+          stroke={color}
+          strokeOpacity={stroke.faint ? 0.55 : 1}
+          strokeWidth={(stroke.fill ? 0.9 : 1.9) * (stroke.weight ?? 1)}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ))}
+    </Svg>
+  );
+}
 
 export interface IconProps {
   name: IconName;
   size?: number;
   color?: string;
-  style?: React.ComponentProps<typeof Feather>["style"];
+  style?: StyleProp<ViewStyle>;
 }
 
 export function Icon({
@@ -161,35 +60,64 @@ export function Icon({
   color = colors.white,
   style,
 }: IconProps) {
-  const def = MAP[name];
-  if (def.family === "ion") {
-    return (
-      <Ionicons
-        name={def.name as React.ComponentProps<typeof Ionicons>["name"]}
-        size={size}
-        color={color}
-        style={style}
-      />
-    );
-  }
-  if (def.family === "fa") {
-    return (
-      <FontAwesome
-        name={def.name as React.ComponentProps<typeof FontAwesome>["name"]}
-        size={size}
-        color={color}
-        style={style}
-      />
-    );
-  }
   return (
-    <Feather
-      name={def.name as React.ComponentProps<typeof Feather>["name"]}
-      size={size}
-      color={color}
+    <View
       style={style}
-    />
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {(BRANDS as readonly string[]).includes(name) ? (
+        <FontAwesome name={name as BrandName} size={size} color={color} />
+      ) : (
+        <SymbolView
+          name={SYMBOLS[name as DrawnIconName]}
+          size={size}
+          tintColor={color}
+          weight="semibold"
+          resizeMode="scaleAspectFit"
+          fallback={
+            <Drawn name={name as DrawnIconName} size={size} color={color} />
+          }
+        />
+      )}
+    </View>
   );
 }
 
-export type { IconName };
+/** A white symbol on a disc of its own colour, for rows that name a thing. */
+export function IconBadge({
+  name,
+  size = 36,
+  color,
+}: {
+  name: DrawnIconName;
+  size?: number;
+  color?: string;
+}) {
+  const glyph = Math.round(size * 0.54);
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: color ?? BADGE_COLORS[name] ?? "#666666",
+      }}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <SymbolView
+        name={BADGE_SYMBOLS[name] ?? SYMBOLS[name]}
+        size={glyph}
+        tintColor="#FFFFFF"
+        weight="bold"
+        resizeMode="scaleAspectFit"
+        fallback={<Drawn name={name} size={glyph} color="#FFFFFF" />}
+      />
+    </View>
+  );
+}
+
+export type { IconName, DrawnIconName as SymbolIconName };

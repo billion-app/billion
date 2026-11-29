@@ -22,7 +22,7 @@ import {
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useCardTranslationPolling } from "~/hooks/useCardTranslationPolling";
 import { translateAppLabel } from "~/i18n/app-strings";
-import { colors, fontBody, fontDisplay, planes } from "~/styles";
+import { colors, planes, sf } from "~/styles";
 import { trpc } from "~/utils/api";
 import { translateCardMetadata } from "~/utils/card-metadata";
 import { PUBLIC_CONTENT_STALE_TIME } from "~/utils/card-translation";
@@ -156,7 +156,11 @@ export default function BillSponsorProfileScreen() {
                     : bill.billNumber,
                   title: bill.title,
                   gist: bill.description,
-                  status: translateCardMetadata(bill.status, language),
+                  status: translateCardMetadata(
+                    bill.status,
+                    language,
+                    jurisdiction,
+                  ),
                   updated: bill.introducedDate
                     ? tx("Introduced {value1}", {
                         value1: formatDate(bill.introducedDate),
@@ -200,24 +204,24 @@ const s = StyleSheet.create({
   },
   loadingText: {
     marginTop: 14,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     color: colors.textSecondary,
   },
   errorTitle: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 22,
     color: colors.white,
   },
   errorText: {
     marginTop: 8,
     textAlign: "center",
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     color: colors.textSecondary,
   },
   hero: { alignItems: "center", paddingVertical: 24 },
   eyebrow: {
     marginTop: 14,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 11,
     letterSpacing: 0.7,
     textTransform: "uppercase",
@@ -226,26 +230,26 @@ const s = StyleSheet.create({
   name: {
     marginTop: 5,
     textAlign: "center",
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 28,
     lineHeight: 34,
     color: colors.white,
   },
   role: {
     marginTop: 5,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     color: colors.white,
   },
   meta: {
     marginTop: 3,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     color: colors.textSecondary,
   },
   section: { marginTop: 24 },
   body: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 15,
     lineHeight: 22,
     color: "rgba(255,255,255,0.86)",

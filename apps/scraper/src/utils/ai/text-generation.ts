@@ -16,7 +16,9 @@ import { researchContent } from "../../research/shared.js";
 import { clampBillDescription } from "../bill-description.js";
 import { trackLLMUsage } from "../costs.js";
 import { createLogger } from "../log.js";
+import { EVERYDAY_WORDS_RULE } from "./plain-words";
 import { getTextLlm } from "./provider.js";
+import { PLAIN_START_RULE } from "./reader-rules";
 
 const logger = createLogger("ai");
 
@@ -75,6 +77,8 @@ export function buildAISummaryPrompt(
       ? "Goal: Tell a regular person what this measure would do or what official action occurred, in one quick sentence."
       : 'Goal: Tell a regular person "what happened" or "what changed" in one quick sentence.',
     "Style: Use active voice, plain English (8th-grade level), and NO jargon. Focus on the direct impact.",
+    PLAIN_START_RULE,
+    EVERYDAY_WORDS_RULE,
     "Keep the mechanism and scope precise: a condition on receiving federal funds limits funding eligibility for the covered recipients; it does not by itself ban the underlying activity or all institutions.",
   ];
   if (context) {

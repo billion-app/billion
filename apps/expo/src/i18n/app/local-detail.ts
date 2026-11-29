@@ -16,10 +16,20 @@ export const localDetailStrings = {
     es: "Título oficial · inglés original",
     zh: "官方标题 · 英文原文",
   },
-  "localDetail.reading": {
-    en: "Where it stands · Billion’s reading",
-    es: "Situación actual · interpretación de Billion",
-    zh: "当前进展 · Billion 解读",
+  "localDetail.standing": {
+    en: "Where it stands",
+    es: "Situación actual",
+    zh: "当前进展",
+  },
+  "localDetail.standingNote": {
+    en: "Billion’s reading of the record",
+    es: "Interpretación de Billion del registro",
+    zh: "Billion 对记录的解读",
+  },
+  "localDetail.recordHeading": {
+    en: "The record",
+    es: "El registro",
+    zh: "记录",
   },
   "localDetail.record": {
     en: "Official record",
@@ -56,15 +66,15 @@ export const localDetailStrings = {
     es: "Seguir esta decisión",
     zh: "关注此决策",
   },
-  "localDetail.following": {
-    en: "Following · saved on this device",
-    es: "Siguiendo · guardado en este dispositivo",
-    zh: "已关注 · 保存在此设备上",
+  "localDetail.followLine": {
+    en: "Follow to get alerts for new meetings and outcomes",
+    es: "Sigue para recibir avisos de nuevas reuniones y resultados",
+    zh: "关注以接收新会议和结果的通知",
   },
-  "localDetail.followNote": {
-    en: "Save it to return to the record and manage alerts for new meetings and published outcomes.",
-    es: "Guárdalo para volver al registro y gestionar avisos de nuevas reuniones y resultados publicados.",
-    zh: "保存以便返回记录，并管理新会议和已公布结果的通知。",
+  "localDetail.followingLine": {
+    en: "Following · Alert settings",
+    es: "Siguiendo · Ajustes de avisos",
+    zh: "已关注 · 通知设置",
   },
   "localDetail.savedNote": {
     en: "Saved here. Turn on “Things you follow” in notification settings on your phone for meeting and outcome alerts. Phone notification permission is also required.",
@@ -75,11 +85,6 @@ export const localDetailStrings = {
     en: "Unfollow",
     es: "Dejar de seguir",
     zh: "取消关注",
-  },
-  "localDetail.alertSettings": {
-    en: "Manage notification settings",
-    es: "Gestionar notificaciones",
-    zh: "管理通知设置",
   },
   "localDetail.share": {
     en: "Share this decision",

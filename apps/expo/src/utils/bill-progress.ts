@@ -32,12 +32,28 @@ const STATE_STAGES: readonly BillStage[] = [
   { id: "executive", label: "Governor" },
 ];
 
+/**
+ * States we cover whose lower house is the Assembly. The stage id and the API
+ * status label stay "house"; only the name a reader sees changes.
+ */
+const ASSEMBLY_JURISDICTIONS: readonly string[] = ["ca"];
+
+export function lowerHouseIsAssembly(
+  jurisdiction: string | undefined | null,
+): boolean {
+  return ASSEMBLY_JURISDICTIONS.includes(jurisdiction ?? "");
+}
+
 export function stagesFor(
   jurisdiction: string | undefined | null,
 ): readonly BillStage[] {
-  return jurisdiction && jurisdiction !== "federal"
-    ? STATE_STAGES
-    : FEDERAL_STAGES;
+  const stages =
+    jurisdiction && jurisdiction !== "federal" ? STATE_STAGES : FEDERAL_STAGES;
+  return lowerHouseIsAssembly(jurisdiction)
+    ? stages.map((stage) =>
+        stage.id === "house" ? { ...stage, label: "Assembly" } : stage,
+      )
+    : stages;
 }
 
 function unique(ids: BillStageId[]): BillStageId[] {
@@ -62,15 +78,17 @@ export function billProgressFromStatus(
     return { stages, reached: [], current: "committee" };
   }
 
+  // "Enacted and laid before the Governor" still waits for a signature.
+  const waiting = /\blaid before (?:the )?governor\b/.test(text);
   const enacted =
-    /\benacted\b/.test(text) ||
-    /\bsigned\b/.test(text) ||
-    /\bchaptered\b/.test(text) ||
-    /\bbecame law\b/.test(text);
+    !waiting &&
+    (/\benacted\b/.test(text) ||
+      /\bsigned\b/.test(text) ||
+      /\bchaptered\b/.test(text) ||
+      /\bbecame law\b/.test(text));
   const vetoed = /\bvetoed\b/.test(text);
-  const presented = /\bpresented to (?:the )?(?:president|governor)\b/.test(
-    text,
-  );
+  const presented =
+    waiting || /\bpresented to (?:the )?(?:president|governor)\b/.test(text);
   const both =
     /\bboth chambers\b/.test(text) || /\bagreed to by both\b/.test(text);
   const house =
@@ -123,6 +141,14 @@ export function billProgressFromStatus(
   }
 
   return { stages, reached: [], current: "committee" };
+}
+
+/**
+ * A veto reaches the executive step and ends there. Anything drawing the path
+ * must mark that last step differently, or a veto looks like a new law.
+ */
+export function billWasVetoed(status: string | undefined | null): boolean {
+  return /\bvetoed\b/i.test(status ?? "");
 }
 
 export function stageIsReached(

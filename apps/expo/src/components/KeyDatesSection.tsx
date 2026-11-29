@@ -2,7 +2,7 @@ import { StyleSheet } from "react-native";
 
 import { Text, View } from "~/components/Themed";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { DigestPalette, DigestSpace, fontBody } from "~/styles";
+import { DigestPalette, DigestSpace, sf } from "~/styles";
 import { daysUntil, formatDate } from "~/utils/dates";
 
 interface KeyDatesSectionProps {
@@ -39,7 +39,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   kicker: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 11,
     letterSpacing: 1.8,
     color: DigestPalette.spark,
@@ -54,12 +54,12 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   label: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 14,
     color: DigestPalette.quiet,
   },
   value: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     color: DigestPalette.inkOnNight,
     textAlign: "right",

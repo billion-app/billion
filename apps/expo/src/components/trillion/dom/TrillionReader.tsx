@@ -39,6 +39,7 @@ export default function TrillionReader({
   view,
   ballot,
   ref,
+  accent,
 }: {
   graph: PublicTrillionGraph;
   translationKey?: string;
@@ -59,6 +60,8 @@ export default function TrillionReader({
   onReady: () => Promise<void>;
   ref?: Ref<TrillionReaderHandle>;
   dom?: DOMProps;
+  /** The theme colour, as the web view cannot read the app's choice. */
+  accent?: string;
 }) {
   const local = useRef(localState);
   const navigation = useRef<ReaderNavigation>(undefined);
@@ -83,6 +86,7 @@ export default function TrillionReader({
         await onLocalState(value);
       },
       view,
+      accent,
       ballot,
       language,
       externalHeader,

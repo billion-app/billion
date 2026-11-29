@@ -20,10 +20,11 @@ import { ReaderTranslationState } from "~/components/ReaderTranslationState";
 import { TranslationNotice } from "~/components/TranslationNotice";
 import { NavHeader } from "~/components/ui/NavHeader";
 import { PrimaryButton } from "~/components/ui/primitives";
+import { accent } from "~/design/accent";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useArticleSpeech } from "~/hooks/useArticleSpeech";
 import { useMeasureTranslation } from "~/hooks/useMeasureTranslation";
-import { fontBody, DigestPalette as P } from "~/styles";
+import { DigestPalette as P, sf } from "~/styles";
 import { ballotElectionDate } from "~/utils/ballot-lookup";
 import { graphSpeechChunks } from "~/utils/measure-speech";
 import TrillionReader from "./dom/TrillionReader";
@@ -174,6 +175,7 @@ function ReaderHost({ graph, view, ballot }: TrillionScreenProps) {
             (readyKey !== null || !waitingForTranslation) &&
             stored?.key === storageKey && (
               <TrillionReader
+                accent={accent.main}
                 key={`${storageKey}.${attempt}`}
                 externalHeader
                 localState={stored.value}
@@ -207,7 +209,7 @@ function ReaderHost({ graph, view, ballot }: TrillionScreenProps) {
                   style: s.web,
                   // The DOM document paints before reader.css arrives with its bundle.
                   injectedJavaScriptBeforeContentLoaded: `
-              document.documentElement.style.backgroundColor = '#0E1530';
+              document.documentElement.style.backgroundColor = '#000000';
               document.documentElement.style.colorScheme = 'dark';
               true;
             `,
@@ -286,16 +288,16 @@ function ReaderHost({ graph, view, ballot }: TrillionScreenProps) {
 
 const s = StyleSheet.create({
   // The reader's navy, so the safe area and the web view read as one surface.
-  screen: { flex: 1, backgroundColor: "#0E1530" },
+  screen: { flex: 1, backgroundColor: "#000000" },
   context: {
     paddingHorizontal: 16,
     paddingBottom: 8,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 11,
     lineHeight: 16,
     color: P.quiet,
   },
   failure: { flex: 1, justifyContent: "center", padding: 24 },
   hidden: { display: "none" },
-  web: { flex: 1, backgroundColor: "#0E1530" },
+  web: { flex: 1, backgroundColor: "#000000" },
 });

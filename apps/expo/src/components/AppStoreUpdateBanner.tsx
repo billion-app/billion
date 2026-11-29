@@ -20,10 +20,9 @@ import {
   digest,
   DigestHair,
   DigestRadii,
-  fontBody,
-  fontDisplay,
   getShadow,
   planes,
+  sf,
 } from "~/styles";
 import { queryClient, trpc } from "~/utils/api";
 import { shouldShowAppStoreUpdate } from "~/utils/app-store-update";
@@ -183,13 +182,13 @@ const styles = StyleSheet.create({
   },
   copy: { flex: 1, minWidth: 0, gap: 4 },
   title: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 20,
     lineHeight: 26,
     color: digest.inkOnPaper,
   },
   subtitle: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 13,
     lineHeight: 18,
     color: DigestHair.inkSecondary,
@@ -218,13 +217,13 @@ const styles = StyleSheet.create({
   primaryText: {
     flexShrink: 1,
     textAlign: "center",
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14,
     color: planes.ink,
   },
   laterAction: { minWidth: 64 },
   laterText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 14,
     color: DigestHair.inkSecondary,
   },

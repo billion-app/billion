@@ -16,20 +16,18 @@ import {
   CandidateCoverage,
   CandidateIndependentBrief,
 } from "~/components/ballot-evidence/CandidateBrief";
-import {
-  candidateDetailText,
-  CandidateDisclosure,
-} from "~/components/ballot-evidence/CandidateDisclosure";
-import { CandidatePortrait } from "~/components/ballot/CandidatePortrait";
+import { candidateDetailText } from "~/components/ballot-evidence/CandidateDisclosure";
 import { GuideVoteDetails } from "~/components/ballot/GuideVoteResult";
+import { PortraitPrint } from "~/components/ballot/PortraitPrint";
 import { CandidateResearchBody } from "~/components/candidate-research/CandidateResearchBody";
 import {
   CandidateMoneyChapter,
-  CandidateResearchCard,
+  CandidateQuestion,
   CandidateResearchPrompt,
   CandidateStatementChapter,
 } from "~/components/candidate-research/CandidateResearchCards";
 import { CanonicalCandidateDetail } from "~/components/candidate-research/CanonicalCandidateDetail";
+import { DrawnSheet } from "~/components/candidate-research/DrawnSheet";
 import { EvidenceSheet } from "~/components/candidate-research/EvidenceSheet";
 import { CardTranslationNotice } from "~/components/CardTranslationNotice";
 import { OfficeRole } from "~/components/office-role/OfficeRole";
@@ -37,17 +35,8 @@ import { Text } from "~/components/Themed";
 import { Card, Icon, NavHeader } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { translateAppLabel } from "~/i18n/app-strings";
-import {
-  colors,
-  fontBody,
-  fontDisplay,
-  fontEditorial,
-  hair,
-  DigestPalette as P,
-  planes,
-} from "~/styles";
+import { colors, hair, DigestPalette as P, planes, sf } from "~/styles";
 import { trpc } from "~/utils/api";
-import { ballotElectionDate } from "~/utils/ballot-lookup";
 import { candidateBriefPreview } from "~/utils/candidate-brief-preview";
 import {
   candidateBackgroundReady,
@@ -59,6 +48,7 @@ import {
   statewideOfficeName,
   statewideOfficeSlug,
 } from "~/utils/candidate-explainer";
+import { candidatePhoto, partyName } from "~/utils/candidate-photos";
 import { resolveOfficeRole } from "~/utils/office-role";
 
 /** Contest routes pass JSON string arrays. Drop anything that is not a short label. */
@@ -198,6 +188,7 @@ function LegacyCandidateDetailScreen() {
     : guideResearchQuery;
   const canLoadResearch = canLoadBallotResearch || canLoadGuideResearch;
   const [now, setNow] = useState(() => Date.now());
+  const [sourcesOpen, setSourcesOpen] = useState(false);
   const [selection, setSelection] = useState<
     (EvidenceSelection & { revisionId: string }) | null
   >(null);
@@ -266,8 +257,10 @@ function LegacyCandidateDetailScreen() {
     : "https://www.usa.gov/state-election-office";
 
   const identityTags = [
-    fromBallot ? params.district?.trim() : tx("Statewide"),
-    candidate?.party ? translateAppLabel(uiLanguage, candidate.party) : "",
+    fromBallot ? params.district?.trim() : undefined,
+    candidate?.party
+      ? partyName(translateAppLabel(uiLanguage, candidate.party))
+      : "",
   ].filter((tag): tag is string => !!tag);
 
   const statementSourceLabel = sourceUrl
@@ -332,14 +325,20 @@ function LegacyCandidateDetailScreen() {
       }
     : backgroundQuery.data;
 
-  const portraitUrl = candidate?.photoUrl ?? publicBiography?.photoUrl;
-  const portraitSource = fromBallot?.photoUrl
-    ? fromBallot.citations?.find((item) => item.field === "photoUrl")?.sourceUrl
-    : guide?.photoUrl
-      ? guide.sourceUrl
-      : publicBiography?.photoUrl
-        ? publicBiography.sourceUrl
-        : undefined;
+  const lentPhoto =
+    guide && !candidate?.photoUrl ? candidatePhoto(guide) : undefined;
+  const portraitUrl =
+    candidate?.photoUrl ?? lentPhoto?.url ?? publicBiography?.photoUrl;
+  const portraitSource = lentPhoto
+    ? lentPhoto.page
+    : fromBallot?.photoUrl
+      ? fromBallot.citations?.find((item) => item.field === "photoUrl")
+          ?.sourceUrl
+      : guide?.photoUrl
+        ? guide.sourceUrl
+        : publicBiography?.photoUrl
+          ? publicBiography.sourceUrl
+          : undefined;
 
   const officeGuideAvailable =
     !!guide?.officeDuties?.length ||
@@ -353,6 +352,18 @@ function LegacyCandidateDetailScreen() {
       },
       uiLanguage,
     );
+
+  /** Said under the name only when it changes what a voter should do. */
+  const ballotNote =
+    fromBallot?.ballotStatus === "withdrewStillOnBallot" ||
+    researchedCandidate?.ballotStatus === "withdrawn_on_ballot"
+      ? {
+          icon: "alert" as const,
+          text: tx("Withdrawn; name remains on the ballot"),
+        }
+      : fromBallot?.ballotStatus === "onBallot"
+        ? { icon: "info" as const, text: tx("Listed on your ballot") }
+        : undefined;
 
   return (
     <View style={s.screen}>
@@ -411,72 +422,36 @@ function LegacyCandidateDetailScreen() {
                   {tx("Fictional preview · not published")}
                 </Text>
               ) : null}
-              <Text style={s.eyebrow}>
-                {guide && query.data
-                  ? `CALIFORNIA · ${ballotElectionDate(query.data.electionDate, uiLanguage)}`
-                  : tx("CANDIDATE RESEARCH")}
-              </Text>
-              <View style={s.identity}>
-                <CandidatePortrait
-                  name={candidate.name}
-                  photoUrl={portraitUrl}
-                  size={76}
-                  label={tx("Portrait of {value1}", { value1: candidate.name })}
-                />
-                <View style={s.identityText}>
-                  <Text accessibilityRole="header" style={s.name}>
-                    {candidate.name}
-                  </Text>
-                  <Text style={s.office}>
-                    {translateAppLabel(
+              <PortraitPrint
+                name={candidate.name}
+                photoUrl={portraitUrl}
+                style={s.portrait}
+                label={tx("Portrait of {value1}", { value1: candidate.name })}
+              />
+              <View style={s.identityText}>
+                <Text accessibilityRole="header" style={s.name}>
+                  {candidate.name}
+                </Text>
+                <Text style={s.office}>
+                  {[
+                    translateAppLabel(
                       uiLanguage,
                       guide?.officeName ??
                         backgroundOffice ??
                         tx("Office unavailable"),
-                    )}
-                  </Text>
-                  {identityTags.length ? (
-                    <View style={s.tags}>
-                      {identityTags.map((tag) => (
-                        <View key={tag} style={s.tag}>
-                          <Text style={s.tagText} numberOfLines={1}>
-                            {tag}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-                  ) : null}
-                </View>
-              </View>
-              <View style={s.statusRow}>
-                <Icon
-                  name={
-                    fromBallot?.ballotStatus === "withdrewStillOnBallot"
-                      ? "alert"
-                      : "info"
-                  }
-                  size={14}
-                  color={P.quiet}
-                />
-                <Text style={[s.muted, s.rowText]}>
-                  {fromBallot?.ballotStatus === "withdrewStillOnBallot"
-                    ? tx("Withdrawn; name remains on the ballot")
-                    : fromBallot?.ballotStatus === "onBallot"
-                      ? tx("Listed on your ballot")
-                      : researchedCandidate
-                        ? tx(
-                            researchedCandidate.ballotStatus ===
-                              "withdrawn_on_ballot"
-                              ? "Withdrawn; name remains on the ballot"
-                              : "Listed in the official candidate roster",
-                          )
-                        : guide
-                          ? tx(
-                              "Official voter guide · check your county ballot",
-                            )
-                          : tx("Ballot status unavailable")}
+                    ),
+                    ...identityTags,
+                  ].join(" · ")}
                 </Text>
               </View>
+              {ballotNote ? (
+                <View style={s.statusRow}>
+                  <Icon name={ballotNote.icon} size={18} color={P.spark} />
+                  <Text style={[s.body, { flexShrink: 1 }]}>
+                    {ballotNote.text}
+                  </Text>
+                </View>
+              ) : null}
               {guide && office && !brief && (
                 <GuideVoteDetails
                   electionDate={ELECTION_DATE}
@@ -626,259 +601,206 @@ function LegacyCandidateDetailScreen() {
                     </TouchableOpacity>
                   </Card>
                 ) : null}
-                <View style={s.researchIntro}>
-                  <Text accessibilityRole="header" style={s.sectionTitle}>
-                    {tx("Research this candidate")}
-                  </Text>
-                  <Text style={s.lede}>
-                    {tx(
-                      "Follow the sources, compare records, and look for what’s missing. These are starting points for exploring this candidate.",
-                    )}
-                  </Text>
-                  {!previewBrief &&
-                    (!canLoadResearch ||
-                      (!researchQuery.isPending && !researchQuery.isError)) && (
+                <View style={s.questions}>
+                  <CandidateQuestion
+                    topic="plans"
+                    question={tx("What do they want?")}
+                    available={!!candidate.statement}
+                  >
+                    {candidate.statement ? (
+                      <CandidateStatementChapter
+                        attribution={
+                          usingGuideStatement
+                            ? tx(
+                                "Supplied by the candidate. California does not check these claims for accuracy.",
+                              )
+                            : tx(
+                                "Supplied by a ballot provider. Claims have not been independently checked by Billion.",
+                              )
+                        }
+                        sourceLabel={statementSourceLabel}
+                        sourceUrl={sourceUrl}
+                      />
+                    ) : (
                       <Text style={s.muted}>
                         {tx(
-                          "Reviewed research is not available for this candidate yet.",
+                          "A candidate statement has not been supplied here. Check the official guide for available statements.",
                         )}
                       </Text>
                     )}
-                </View>
+                    {previewBrief && (
+                      <CandidateIndependentBrief
+                        brief={previewBrief}
+                        reviewedAt={new Date(
+                          "2026-10-02T12:00:00Z",
+                        ).toLocaleDateString(appLocale)}
+                        topics={[
+                          "priorities",
+                          "mechanisms",
+                          "effects",
+                          "tradeoffs",
+                          "unknowns",
+                        ]}
+                      />
+                    )}
+                    {!candidate.statement && (
+                      <CandidateResearchPrompt
+                        questions={[
+                          tx("What specific change do they say they want?"),
+                          tx(
+                            "Do they name a timeline, a cost, or who else must agree?",
+                          ),
+                          tx(
+                            "Which claims have no linked document or outside record behind them?",
+                          ),
+                        ]}
+                      />
+                    )}
+                    {!sourceUrl && (
+                      <SourceLink
+                        label={tx("Find your official voter guide")}
+                        url={electionOfficeUrl}
+                        prominence="primary"
+                      />
+                    )}
+                  </CandidateQuestion>
 
-                <CandidateResearchCard
-                  title={tx("Promises & priorities")}
-                  question={tx("What do they want to change?")}
-                  icon="quote"
-                  available={!!candidate.statement}
-                  availability={
-                    candidate.statement
-                      ? tx("Candidate statement available")
-                      : tx("Statement not supplied")
-                  }
-                >
-                  {candidate.statement ? (
-                    <CandidateStatementChapter
-                      attribution={
-                        usingGuideStatement
-                          ? tx(
-                              "Supplied by the candidate. California does not check these claims for accuracy.",
-                            )
-                          : tx(
-                              "Supplied by a ballot provider. Claims have not been independently checked by Billion.",
-                            )
-                      }
-                      sourceLabel={statementSourceLabel}
-                      sourceUrl={sourceUrl}
-                    />
-                  ) : (
-                    <Text style={s.muted}>
-                      {tx(
-                        "A candidate statement has not been supplied here. Check the official guide for available statements.",
+                  <CandidateQuestion
+                    topic="record"
+                    question={tx("What have they done?")}
+                    available={!!publicBiography || !!previewBrief}
+                  >
+                    {publicBiography ? (
+                      <View style={{ gap: 12 }}>
+                        <Text style={s.muted}>
+                          {tx(
+                            "{value1} biography · not an independent assessment or a record of votes",
+                            { value1: publicBiography.sourceName },
+                          )}
+                        </Text>
+                        <BallotReadingText text={publicBiography.biography} />
+                        <SourceLink
+                          prominence="primary"
+                          label={tx("Biography · {value1}", {
+                            value1: publicBiography.sourceName,
+                          })}
+                          url={publicBiography.sourceUrl}
+                        />
+                      </View>
+                    ) : null}
+                    {backgroundQuery.isPending && !publicBiography ? (
+                      <ActivityIndicator color={P.spark} />
+                    ) : null}
+
+                    {previewBrief && (
+                      <CandidateIndependentBrief
+                        brief={previewBrief}
+                        reviewedAt={new Date(
+                          "2026-10-02T12:00:00Z",
+                        ).toLocaleDateString(appLocale)}
+                        topics={["record"]}
+                      />
+                    )}
+                    {!publicBiography &&
+                      !backgroundQuery.isPending &&
+                      !previewBrief && (
+                        <Text style={s.muted}>
+                          {tx(
+                            "Background records have not been supplied here. Missing information is not a judgment of this candidate.",
+                          )}
+                        </Text>
                       )}
-                    </Text>
-                  )}
-                  {previewBrief && (
-                    <CandidateIndependentBrief
-                      brief={previewBrief}
-                      reviewedAt={new Date(
-                        "2026-10-02T12:00:00Z",
-                      ).toLocaleDateString(appLocale)}
-                      topics={[
-                        "priorities",
-                        "mechanisms",
-                        "effects",
-                        "tradeoffs",
-                        "unknowns",
-                      ]}
-                    />
-                  )}
-                  {!candidate.statement && (
                     <CandidateResearchPrompt
                       questions={[
-                        tx("What specific change do they say they want?"),
                         tx(
-                          "Do they name a timeline, a cost, or who else must agree?",
+                          "Which roles have they held, and who documented that work?",
                         ),
                         tx(
-                          "Which claims have no linked document or outside record behind them?",
+                          "If they served in public office, where are the meeting minutes or recorded votes?",
+                        ),
+                        tx(
+                          "Who wrote each source, and when was it published or retrieved?",
                         ),
                       ]}
                     />
-                  )}
-                  {!sourceUrl && (
                     <SourceLink
-                      label={tx("Find your official voter guide")}
+                      label={tx(
+                        "Find the election office and official candidate list",
+                      )}
                       url={electionOfficeUrl}
                       prominence="primary"
                     />
-                  )}
-                </CandidateResearchCard>
+                  </CandidateQuestion>
 
-                <CandidateResearchCard
-                  title={tx("Background & record")}
-                  question={tx("What have they done before?")}
-                  icon="doc"
-                  available={!!publicBiography || !!previewBrief}
-                  availability={
-                    publicBiography
-                      ? tx("Source-provided biography available")
-                      : backgroundQuery.isPending
-                        ? tx("Checking public biographies")
-                        : previewBrief
-                          ? tx("Preview research notes available")
-                          : tx("Background not supplied")
-                  }
-                >
-                  {publicBiography ? (
-                    <View style={{ gap: 12 }}>
-                      <Text style={s.muted}>
-                        {tx(
-                          "{value1} biography · not an independent assessment or a record of votes",
-                          { value1: publicBiography.sourceName },
-                        )}
-                      </Text>
-                      <BallotReadingText text={publicBiography.biography} />
-                      <SourceLink
-                        prominence="primary"
-                        label={tx("Biography · {value1}", {
-                          value1: publicBiography.sourceName,
-                        })}
-                        url={publicBiography.sourceUrl}
-                      />
-                    </View>
-                  ) : null}
-                  {backgroundQuery.isPending && !publicBiography ? (
-                    <ActivityIndicator color={P.spark} />
-                  ) : null}
-
-                  {previewBrief && (
-                    <CandidateIndependentBrief
-                      brief={previewBrief}
-                      reviewedAt={new Date(
-                        "2026-10-02T12:00:00Z",
-                      ).toLocaleDateString(appLocale)}
-                      topics={["record"]}
-                    />
-                  )}
-                  {!publicBiography &&
-                    !backgroundQuery.isPending &&
-                    !previewBrief && (
-                      <Text style={s.muted}>
-                        {tx(
-                          "Background records have not been supplied here. Missing information is not a judgment of this candidate.",
-                        )}
-                      </Text>
-                    )}
-                  <CandidateResearchPrompt
-                    questions={[
-                      tx(
-                        "Which roles have they held, and who documented that work?",
-                      ),
-                      tx(
-                        "If they served in public office, where are the meeting minutes or recorded votes?",
-                      ),
-                      tx(
-                        "Who wrote each source, and when was it published or retrieved?",
-                      ),
-                    ]}
-                  />
-                  <SourceLink
-                    label={tx(
-                      "Find the election office and official candidate list",
-                    )}
-                    url={electionOfficeUrl}
-                    prominence="primary"
-                  />
-                </CandidateResearchCard>
-
-                <CandidateResearchCard
-                  title={tx("Campaign funding")}
-                  question={tx(
-                    "Who contributes, and who spends outside the campaign?",
-                  )}
-                  icon="book"
-                  available={false}
-                  availability={tx("Donor records not connected")}
-                >
-                  <CandidateMoneyChapter
-                    state={guide ? "CA" : params.state}
-                    office={guide?.officeName ?? params.office}
-                  />
-                </CandidateResearchCard>
-
-                <CandidateResearchCard
-                  title={tx("Office powers & limits")}
-                  question={tx("Can this job deliver the promise?")}
-                  icon="info"
-                  available={officeGuideAvailable}
-                  availability={
-                    officeGuideAvailable
-                      ? tx("Office guide available")
-                      : tx("Office guide not supplied")
-                  }
-                >
-                  {(!guide?.officeDuties?.length ||
-                    resolveOfficeRole(
-                      {
-                        office: guide.officeName,
-                        state: "CA",
-                        districtId: "ocd-division/country:us/state:ca",
-                      },
-                      uiLanguage,
-                    )) && (
-                    <OfficeRole
-                      office={guide?.officeName ?? params.office}
+                  <CandidateQuestion
+                    topic="money"
+                    question={tx("Who pays for it?")}
+                    available={false}
+                  >
+                    <CandidateMoneyChapter
                       state={guide ? "CA" : params.state}
-                      districtId={
-                        guide
-                          ? "ocd-division/country:us/state:ca"
-                          : params.districtId
-                      }
+                      office={guide?.officeName ?? params.office}
                     />
-                  )}
+                  </CandidateQuestion>
 
-                  {!!guide?.officeDuties?.length && (
-                    <CandidateDisclosure
-                      title={tx("Official office responsibilities")}
-                      summary={guide.officeDuties[0]}
-                    >
-                      {guide.officeDuties.slice(1).map((duty, index) => (
-                        <Text key={index} style={s.body}>
-                          {duty}
-                        </Text>
-                      ))}
-                      <SourceLink
-                        label={tx("California official voter guide")}
-                        url={guide.sourceUrl}
+                  <CandidateQuestion
+                    topic="job"
+                    question={tx("What can this job do?")}
+                    available={officeGuideAvailable}
+                  >
+                    {(!guide?.officeDuties?.length ||
+                      resolveOfficeRole(
+                        {
+                          office: guide.officeName,
+                          state: "CA",
+                          districtId: "ocd-division/country:us/state:ca",
+                        },
+                        uiLanguage,
+                      )) && (
+                      <OfficeRole
+                        office={guide?.officeName ?? params.office}
+                        state={guide ? "CA" : params.state}
+                        districtId={
+                          guide
+                            ? "ocd-division/country:us/state:ca"
+                            : params.districtId
+                        }
                       />
-                    </CandidateDisclosure>
-                  )}
+                    )}
 
-                  <CandidateResearchPrompt
-                    questions={[
-                      tx("Which decisions actually belong to this office?"),
-                      tx(
-                        "Who controls the budget, and whose approval does a proposal need?",
-                      ),
-                      tx("How would the candidate act within those limits?"),
-                    ]}
-                  />
-                  <SourceLink
-                    label={tx("Find your election office")}
-                    url={electionOfficeUrl}
-                    prominence="primary"
-                  />
-                </CandidateResearchCard>
+                    {!!guide?.officeDuties?.length && (
+                      <View style={{ gap: 12 }}>
+                        <Text accessibilityRole="header" style={s.sectionTitle}>
+                          {tx("Official office responsibilities")}
+                        </Text>
+                        {guide.officeDuties.map((duty, index) => (
+                          <Text key={index} style={s.body}>
+                            {duty}
+                          </Text>
+                        ))}
+                        <SourceLink
+                          label={tx("California official voter guide")}
+                          url={guide.sourceUrl}
+                        />
+                      </View>
+                    )}
 
-                {!previewBrief && (
-                  <CandidateDisclosure title={tx("About this research")}>
-                    <CandidateCoverage
-                      hasStatement={!!candidate.statement}
-                      officeUrl={electionOfficeUrl}
+                    <CandidateResearchPrompt
+                      questions={[
+                        tx("Which decisions actually belong to this office?"),
+                        tx(
+                          "Who controls the budget, and whose approval does a proposal need?",
+                        ),
+                        tx("How would the candidate act within those limits?"),
+                      ]}
                     />
-                  </CandidateDisclosure>
-                )}
+                    <SourceLink
+                      label={tx("Find your election office")}
+                      url={electionOfficeUrl}
+                      prominence="primary"
+                    />
+                  </CandidateQuestion>
+                </View>
               </>
             )}
 
@@ -889,7 +811,27 @@ function LegacyCandidateDetailScreen() {
                   candidateKey={`${office}:${guide.name}`}
                 />
               ) : null}
-              <CandidateDisclosure title={tx("Sources & updates")}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => setSourcesOpen(true)}
+                style={s.sourcesRow}
+              >
+                <Icon name="link" size={20} color={P.spark} />
+                <Text style={s.sourcesText}>
+                  {tx("Sources and corrections")}
+                </Text>
+              </TouchableOpacity>
+              <DrawnSheet
+                visible={sourcesOpen}
+                title={tx("Sources and corrections")}
+                onClose={() => setSourcesOpen(false)}
+              >
+                {!judicial && !brief && !previewBrief ? (
+                  <CandidateCoverage
+                    hasStatement={!!candidate.statement}
+                    officeUrl={electionOfficeUrl}
+                  />
+                ) : null}
                 {sourceUrl ? (
                   <SourceLink
                     label={
@@ -907,14 +849,18 @@ function LegacyCandidateDetailScreen() {
                 {portraitUrl && portraitSource ? (
                   <SourceLink
                     label={
-                      fromBallot?.photoUrl
-                        ? tx("Portrait · ballot provider")
-                        : guide?.photoUrl
-                          ? tx("Portrait · California voter guide")
-                          : tx("Portrait · {value1}", {
-                              value1:
-                                publicBiography?.sourceName ?? tx("source"),
-                            })
+                      lentPhoto
+                        ? tx("Portrait · {value1}", {
+                            value1: lentPhoto.credit,
+                          })
+                        : fromBallot?.photoUrl
+                          ? tx("Portrait · ballot provider")
+                          : guide?.photoUrl
+                            ? tx("Portrait · California voter guide")
+                            : tx("Portrait · {value1}", {
+                                value1:
+                                  publicBiography?.sourceName ?? tx("source"),
+                              })
                     }
                     url={portraitSource}
                   />
@@ -959,7 +905,7 @@ function LegacyCandidateDetailScreen() {
                   label={tx("Report a correction to Billion")}
                   url="https://billion-news.app/support"
                 />
-              </CandidateDisclosure>
+              </DrawnSheet>
             </View>
           </>
         ) : null}
@@ -985,74 +931,61 @@ const s = StyleSheet.create({
     paddingBottom: 64,
     gap: 14,
   },
-  hero: {
-    gap: 12,
-    paddingBottom: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: P.border,
-  },
+  hero: { alignItems: "center", gap: 14, paddingBottom: 16 },
   fixtureLabel: {
     ...candidateDetailText,
     color: P.spark,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
   },
-  eyebrow: {
-    color: "rgba(255,255,255,0.70)",
-    fontFamily: fontBody.semibold,
-    fontSize: 11,
-    letterSpacing: 1,
-  },
-  identity: { flexDirection: "row", alignItems: "flex-start", gap: 14 },
-  identityText: { flex: 1, minWidth: 0, gap: 4 },
+  portrait: { width: "66%", marginTop: 6, marginBottom: 6 },
+  identityText: { alignItems: "center", gap: 4 },
   name: {
     color: P.inkOnNight,
-    fontFamily: fontDisplay.bold,
-    fontSize: 27,
-    lineHeight: 31,
+    ...sf.heavy,
+    fontSize: 34,
+    lineHeight: 39,
+    letterSpacing: -1,
+    textAlign: "center",
   },
-  office: { color: P.inkOnNight, fontFamily: fontBody.semibold, fontSize: 15 },
-  tags: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 4 },
-  tag: {
-    maxWidth: "100%",
-    borderRadius: 6,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: hair[3],
-    backgroundColor: planes.surface,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  tagText: {
+  office: {
     color: P.inkOnNight,
-    fontFamily: fontBody.medium,
-    fontSize: 12,
-    lineHeight: 16,
+    ...sf.semibold,
+    fontSize: 19,
+    textAlign: "center",
   },
   statusRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 8,
-    padding: 10,
-    borderRadius: 10,
-    backgroundColor: planes.slate,
   },
-  researchIntro: { gap: 6, paddingTop: 4 },
+  questions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 30,
+    paddingTop: 14,
+  },
+  sourcesRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    minHeight: 56,
+  },
+  sourcesText: { ...sf.bold, fontSize: 17, color: P.inkOnNight },
   lede: {
     color: P.inkOnNight,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14,
     lineHeight: 21,
     opacity: 0.85,
   },
-  muted: {
-    color: "rgba(255,255,255,0.70)",
-    fontFamily: fontBody.regular,
-    fontSize: 12,
-    lineHeight: 18,
-  },
+  muted: { ...candidateDetailText, fontSize: 16, lineHeight: 23 },
   rowText: { flex: 1, flexShrink: 1 },
   sectionTitle: {
     color: P.inkOnNight,
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 20,
     lineHeight: 26,
   },
@@ -1068,7 +1001,7 @@ const s = StyleSheet.create({
   },
   panelLabel: {
     color: P.inkOnNight,
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 17,
   },
   action: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8 },
@@ -1084,24 +1017,19 @@ const s = StyleSheet.create({
   actionText: {
     flexShrink: 1,
     color: colors.white,
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12,
   },
   heading: {
     color: P.inkOnNight,
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 18,
   },
-  body: {
-    color: P.inkOnNight,
-    fontFamily: fontBody.regular,
-    fontSize: 15,
-    lineHeight: 23,
-  },
+  body: { ...candidateDetailText, fontSize: 18, lineHeight: 26 },
   footer: { gap: 10, paddingTop: 8 },
   footerTitle: {
     color: P.inkOnNight,
-    fontFamily: fontEditorial.bold,
+    ...sf.bold,
     fontSize: 18,
   },
 });

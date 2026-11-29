@@ -1,11 +1,11 @@
 import { Linking, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 
-import type { IconName } from "~/components/ui";
+import type { SymbolIconName } from "~/components/ui/Icon";
 import { Text } from "~/components/Themed";
 import { ScreenShell, SettingsRow } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { fontBody, fontDisplay, DigestPalette as P } from "~/styles";
+import { DigestPalette as P, sf } from "~/styles";
 import { getAppBuildNumber, getAppVersion } from "~/utils/app-version";
 
 export default function AboutScreen() {
@@ -16,7 +16,7 @@ export default function AboutScreen() {
     ? t("about.versionBuild", { version: getAppVersion(), build })
     : t("about.version", { version: getAppVersion() });
 
-  const rows: { icon: IconName; label: string; onPress: () => void }[] = [
+  const rows: { icon: SymbolIconName; label: string; onPress: () => void }[] = [
     {
       icon: "globe",
       label: "billion-news.app",
@@ -71,20 +71,20 @@ export default function AboutScreen() {
 const s = StyleSheet.create({
   hero: { alignItems: "center", paddingTop: 28, paddingBottom: 20 },
   name: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 40,
     lineHeight: 44,
     letterSpacing: -1,
     color: P.inkOnNight,
   },
   version: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14,
     color: P.quiet,
     marginTop: 8,
   },
   upToDate: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 12,
     letterSpacing: 1.2,
     textTransform: "uppercase",
@@ -92,7 +92,7 @@ const s = StyleSheet.create({
     marginTop: 14,
   },
   blurb: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 16,
     lineHeight: 24,
     color: P.quiet,
@@ -101,12 +101,12 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
   },
   blurbEm: {
-    fontFamily: fontDisplay.italic,
+    ...sf.italic,
     fontStyle: "italic",
     color: P.inkOnNight,
   },
   footer: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12,
     color: P.quiet,
     textAlign: "center",

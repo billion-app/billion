@@ -5,12 +5,7 @@ import type { DecisionDetail } from "~/utils/local-government";
 import { ExternalLink } from "~/components/ExternalLink";
 import { Text } from "~/components/Themed";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  DigestHair,
-  DigestRadii,
-  fontBody,
-  DigestPalette as P,
-} from "~/styles";
+import { DigestHair, DigestRadii, DigestPalette as P, sf } from "~/styles";
 
 export function LocalDecisionBrief({
   brief,
@@ -98,7 +93,7 @@ function SourcePassage({
 const s = StyleSheet.create({
   wrap: { gap: 12, marginBottom: 24 },
   note: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12,
     lineHeight: 18,
     color: P.inkOnNight,
@@ -112,16 +107,16 @@ const s = StyleSheet.create({
     gap: 8,
   },
   claim: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 16,
     lineHeight: 24,
     color: P.inkOnNight,
   },
   button: { minHeight: 44, justifyContent: "center" },
-  link: { fontFamily: fontBody.semibold, fontSize: 12.5, color: P.spark },
+  link: { ...sf.semibold, fontSize: 12.5, color: P.spark },
   quoteWrap: { borderLeftWidth: 2, borderLeftColor: P.quiet, paddingLeft: 12 },
   quote: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     lineHeight: 20,
     color: P.inkOnNight,

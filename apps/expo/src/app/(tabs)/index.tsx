@@ -9,11 +9,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter, useScrollToTop } from "expo-router";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import type { ContentItem } from "~/utils/content";
@@ -24,30 +21,31 @@ import { DigestHome } from "~/components/DigestHome";
 import { ProfileMarkButton } from "~/components/DigestProfileMark";
 import { ElectionBanner } from "~/components/ElectionBanner";
 import { FeaturedBills } from "~/components/FeaturedBills";
-import {
-  JurisdictionPicker,
-  JurisdictionScopeRow,
-} from "~/components/JurisdictionPicker";
+import { JurisdictionPicker } from "~/components/JurisdictionPicker";
 import { LanguageButton } from "~/components/LanguageButton";
 import { Text } from "~/components/Themed";
 import { ContentCard, Icon, Pill, Pills, SearchInput } from "~/components/ui";
+import { Masthead } from "~/components/ui/Masthead";
+import { InkRule } from "~/components/viz/Ink";
 import { posthog } from "~/config/posthog";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useCardTranslationPolling } from "~/hooks/useCardTranslationPolling";
 import { useContentJurisdiction } from "~/hooks/useContentJurisdiction";
 import { useDebounced } from "~/hooks/useDebounce";
 import { isSaveable, useSavedContent } from "~/hooks/useSavedContent";
+import { useTabBarScroll } from "~/hooks/useTabBarMinimize";
 import { useUserAddress } from "~/hooks/useUserAddress";
 import {
   DigestHair,
   DigestPalette,
   DigestRadii,
   DigestSpace,
-  fontBody,
-  fontDisplay,
+  sf,
+  TAB_BAR_CLEARANCE,
 } from "~/styles";
 import { queryClient, trpc, trpcClient } from "~/utils/api";
 import { PUBLIC_CONTENT_STALE_TIME } from "~/utils/card-translation";
+import { sharedWords } from "~/utils/card-words";
 import { toCardItem } from "~/utils/content";
 import { daysUntil, isWithinDays } from "~/utils/dates";
 import { electionsAreLive } from "~/utils/elections-live";
@@ -74,6 +72,9 @@ const FILTERS: { id: ContentFilter }[] = [
 ];
 
 export function BrowseCatalog() {
+  const tabBarScroll = useTabBarScroll();
+  const list = useRef<FlatList<ContentItem>>(null);
+  useScrollToTop(list);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { language, t } = useAppTranslation();
@@ -81,7 +82,6 @@ export function BrowseCatalog() {
   const [query, setQuery] = useState("");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [jurisdictionPickerOpen, setJurisdictionPickerOpen] = useState(false);
-  const [railHeld, setRailHeld] = useState(false);
   const refreshInFlight = useRef(false);
   const { jurisdiction, setJurisdiction } = useContentJurisdiction();
   const jurisdictionInfo = jurisdictionText(jurisdiction, language);
@@ -222,6 +222,7 @@ export function BrowseCatalog() {
         ? withoutFeaturedBills(allItems, featuredBills)
         : allItems
   ) as ContentItem[];
+  const twins = sharedWords(items);
   const listIsLoading = isSearching ? searchQuery.isLoading : isLoading;
   const listError = isSearching ? searchQuery.error : error;
 
@@ -298,18 +299,45 @@ export function BrowseCatalog() {
   };
 
   return (
-    <SafeAreaView style={s.screen} edges={["top"]}>
+    <View style={s.screen}>
+      <Masthead
+        title={t("browse.title")}
+        subtitle={jurisdictionInfo.name}
+        onSubtitlePress={() => setJurisdictionPickerOpen(true)}
+        subtitleLabel={t("jurisdictionPicker.scopeA11y", {
+          body: jurisdictionInfo.body,
+        })}
+        subtitleTestID="jurisdiction-scope"
+        actions={
+          <>
+            <TouchableOpacity
+              style={s.savedBtn}
+              onPress={openSaved}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={t("browse.openSaved")}
+              testID="browse-saved"
+            >
+              <Icon name="bookmark" size={23} color={DigestPalette.spark} />
+            </TouchableOpacity>
+            <LanguageButton compact />
+            <ProfileMarkButton menuTop={insets.top + 52} />
+          </>
+        }
+      />
       <FlatList
+        ref={list}
         data={items}
+        onScroll={tabBarScroll}
+        scrollEventThrottle={16}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{
           paddingTop: 4,
-          paddingBottom: 120,
+          paddingBottom: TAB_BAR_CLEARANCE + insets.bottom,
         }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         directionalLockEnabled
-        scrollEnabled={!railHeld}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
@@ -320,41 +348,6 @@ export function BrowseCatalog() {
         ListHeaderComponent={
           <>
             <View style={s.headerPad}>
-              <JurisdictionScopeRow
-                jurisdiction={jurisdiction}
-                onPress={() => setJurisdictionPickerOpen(true)}
-              />
-              <View style={s.headerRow}>
-                {/* Takes the row's remaining width rather than sizing to its
-                    own measurement: the display serif loads asynchronously,
-                    and a box measured against the fallback font clips the
-                    last glyph once the real face swaps in. */}
-                <Text
-                  style={[s.display, s.headerTitle]}
-                  accessibilityRole="header"
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.7}
-                >
-                  {t("browse.title")}
-                </Text>
-                <TouchableOpacity
-                  style={s.savedBtn}
-                  onPress={openSaved}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("browse.openSaved")}
-                  testID="browse-saved"
-                >
-                  <Icon
-                    name="bookmark"
-                    size={22}
-                    color={DigestPalette.inkOnNight}
-                  />
-                </TouchableOpacity>
-                <LanguageButton compact />
-                <ProfileMarkButton menuTop={insets.top + 52} />
-              </View>
               <SearchInput
                 placeholder={t("browse.search")}
                 accessibilityLabel={t("browse.search")}
@@ -362,7 +355,7 @@ export function BrowseCatalog() {
                 onChangeText={handleSearch}
                 clearButtonMode="while-editing"
                 returnKeyType="search"
-                style={{ marginTop: 18, marginBottom: 8 }}
+                style={{ marginBottom: 8 }}
               />
             </View>
 
@@ -395,12 +388,7 @@ export function BrowseCatalog() {
               />
             </View>
 
-            <View
-              style={s.filterWrap}
-              onTouchStart={() => setRailHeld(true)}
-              onTouchEnd={() => setRailHeld(false)}
-              onTouchCancel={() => setRailHeld(false)}
-            >
+            <View style={s.filterWrap}>
               <Pills layout="scroll">
                 {filters.map((f) => (
                   <Pill
@@ -425,7 +413,7 @@ export function BrowseCatalog() {
               <FeaturedBills
                 items={featuredBills}
                 loading={featuredQuery.isLoading}
-                onLockParent={setRailHeld}
+                here={jurisdiction}
                 onOpen={(item, index) => {
                   posthog.capture("featured_bill_opened", {
                     bill_id: item.id,
@@ -437,25 +425,31 @@ export function BrowseCatalog() {
               />
             ) : null}
 
-            {!listIsLoading && !listError && items.length > 0 && (
-              <View style={s.resultsCountWrap}>
-                <Text style={s.resultsCount}>
-                  {t(
-                    isState && jurisdiction !== "ma"
-                      ? "browse.billCount"
-                      : "browse.resultCount",
-                    { count: items.length },
-                  )}
-                </Text>
-              </View>
-            )}
+            {isSearching &&
+              !listIsLoading &&
+              !listError &&
+              items.length > 0 && (
+                <View style={s.resultsCountWrap}>
+                  <Text style={s.resultsCount}>
+                    {t(
+                      isState && jurisdiction !== "ma"
+                        ? "browse.billCount"
+                        : "browse.resultCount",
+                      { count: items.length },
+                    )}
+                  </Text>
+                </View>
+              )}
           </>
         }
-        ItemSeparatorComponent={() => <View style={s.rowRule} />}
+        ItemSeparatorComponent={RowRule}
         renderItem={({ item }) => (
           <View style={s.cardWrap}>
             <ContentCard
               item={toCardItem(item, { language })}
+              here={jurisdiction}
+              typeNamed={!isSearching && filter === "court_case"}
+              twin={twins.has(item.id)}
               saved={isSaved(item.id)}
               onSave={
                 isSaveable(item.type)
@@ -639,41 +633,27 @@ export function BrowseCatalog() {
           });
         }}
       />
-    </SafeAreaView>
+    </View>
   );
+}
+
+function RowRule({ leadingItem }: { leadingItem: ContentItem }) {
+  return <InkRule seed={leadingItem.id} />;
 }
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: DigestPalette.canvas },
   headerPad: { paddingHorizontal: DigestSpace.screenPadX },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  headerTitle: { flex: 1 },
   savedBtn: {
-    width: 40,
-    height: 40,
+    marginRight: -6,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
-  },
-  display: {
-    fontFamily: fontDisplay.bold,
-    fontSize: 42,
-    color: DigestPalette.inkOnNight,
-    lineHeight: 46,
-    letterSpacing: -1.1,
   },
   filterWrap: {
     paddingTop: 10,
     paddingBottom: 4,
-  },
-  rowRule: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: DigestHair.sectionRule,
-    marginHorizontal: DigestSpace.screenPadX,
   },
   cardWrap: { paddingHorizontal: DigestSpace.screenPadX },
   resultsCountWrap: {
@@ -682,12 +662,10 @@ const s = StyleSheet.create({
     paddingTop: 12,
   },
   resultsCount: {
-    fontFamily: fontBody.semibold,
-    fontSize: 11,
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
+    ...sf.semibold,
+    fontSize: 13,
     color: DigestPalette.quiet,
-    marginBottom: 12,
+    marginBottom: 4,
   },
   center: {
     alignItems: "center",
@@ -696,17 +674,17 @@ const s = StyleSheet.create({
     gap: 8,
   },
   errorText: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 16,
     color: DigestPalette.quiet,
   },
   emptyTitle: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 18,
     color: DigestPalette.inkOnNight,
   },
   emptySub: {
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 14,
     color: DigestPalette.quiet,
     textAlign: "center",
@@ -722,7 +700,7 @@ const s = StyleSheet.create({
     backgroundColor: DigestHair.tabActivePill,
   },
   emptyActionText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
     color: DigestPalette.inkOnNight,
   },
@@ -745,7 +723,7 @@ const s = StyleSheet.create({
   otherResultsCount: { flex: 1, marginBottom: 0 },
   switchButton: { flexDirection: "row", alignItems: "center", gap: 2 },
   switchText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
     color: DigestPalette.inkOnNight,
   },

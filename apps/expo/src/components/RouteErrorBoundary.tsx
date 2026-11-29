@@ -15,7 +15,7 @@ import { Text } from "~/components/Themed";
 import { GhostButton, PrimaryButton } from "~/components/ui";
 import { posthog } from "~/config/posthog";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { colors, fontBody, fontDisplay, planes } from "~/styles";
+import { colors, planes, sf } from "~/styles";
 
 /**
  * Build a route-level `ErrorBoundary` export.
@@ -66,13 +66,13 @@ const s = StyleSheet.create({
     backgroundColor: planes.navy,
   },
   title: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 24,
     color: colors.white,
     textAlign: "center",
   },
   body: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14.5,
     lineHeight: 21,
     color: colors.textSecondary,

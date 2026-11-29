@@ -19,13 +19,7 @@ import type { Address, PollingLocation } from "@acme/api";
 import { Text } from "~/components/Themed";
 import { Icon, Kicker } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  DigestHair,
-  DigestPalette,
-  DigestSpace,
-  fontBody,
-  fontDisplay,
-} from "~/styles";
+import { DigestHair, DigestPalette, DigestSpace, sf } from "~/styles";
 
 /** Civic returns every county vote center under one address; cap each group. */
 const COLLAPSED_COUNT = 3;
@@ -183,7 +177,7 @@ export function PollingPlacesSection({
         <LocationGroup
           title={t("voting.yourPollingPlace")}
           locations={polling}
-          accent={DigestPalette.badgeTeal}
+          accent={DigestPalette.badgeLeaf}
           keyPrefix="p"
         />
       )}
@@ -201,7 +195,7 @@ export function PollingPlacesSection({
         <LocationGroup
           title={t("voting.dropBoxes")}
           locations={dropOff}
-          accent={DigestPalette.badgeBlue}
+          accent={DigestPalette.badgeAmber}
           keyPrefix="d"
         />
       )}
@@ -222,20 +216,20 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   kicker: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 10.5,
     letterSpacing: 1.4,
     color: DigestPalette.spark,
     textTransform: "uppercase",
   },
   sectionTitle: {
-    fontFamily: fontDisplay.bold,
+    ...sf.heavy,
     fontSize: 22,
     letterSpacing: -0.45,
     color: DigestPalette.inkOnNight,
   },
   groupKicker: {
-    fontFamily: fontBody.bold,
+    ...sf.bold,
     fontSize: 10.5,
     letterSpacing: 1.4,
     color: DigestPalette.spark,
@@ -251,7 +245,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   showAllText: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
     color: DigestPalette.spark,
   },
@@ -266,12 +260,12 @@ const styles = StyleSheet.create({
   locDot: { width: 4, borderRadius: 2 },
   locBody: { flex: 1, gap: 4 },
   locName: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 14.5,
     color: DigestPalette.inkOnNight,
   },
   locAddr: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     color: DigestPalette.quiet,
     lineHeight: 18,
@@ -284,20 +278,20 @@ const styles = StyleSheet.create({
   },
   locHours: {
     flex: 1,
-    fontFamily: fontBody.medium,
+    ...sf.medium,
     fontSize: 12.5,
     color: DigestPalette.quiet,
     lineHeight: 17,
   },
   locNotes: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 12.5,
     color: DigestPalette.quiet,
     lineHeight: 18,
     marginTop: 2,
   },
   directions: {
-    fontFamily: fontBody.semibold,
+    ...sf.semibold,
     fontSize: 13,
     color: DigestPalette.spark,
     marginTop: 6,
@@ -309,13 +303,13 @@ const styles = StyleSheet.create({
   },
   noticeText: {
     flex: 1,
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 13,
     color: DigestPalette.inkOnNight,
     lineHeight: 19,
   },
   empty: {
-    fontFamily: fontBody.regular,
+    ...sf.regular,
     fontSize: 14,
     color: DigestPalette.quiet,
     textAlign: "center",

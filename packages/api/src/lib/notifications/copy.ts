@@ -1,5 +1,9 @@
 import type { LocalDecisionChange } from "./local-decisions";
 import { projectBillStatus } from "../bill-status";
+import {
+  parseStateBillNumber,
+  STATE_JURISDICTIONS,
+} from "../content-jurisdiction";
 
 export const SIGNAL_CATEGORY = "billionSignal";
 
@@ -25,6 +29,21 @@ function clipTitle(title: string): string {
   return `${trimmed.slice(0, 77).trimEnd()}…`;
 }
 
+/**
+ * The projected status calls every lower house "House", and the apps parse that
+ * wording, so rename it only in the sentence a reader sees.
+ */
+function nameLowerHouse(status: string, billNumber: string): string {
+  if (status !== "Passed House" && status !== "Agreed to in House") {
+    return status;
+  }
+  const code = parseStateBillNumber(billNumber)?.stateCode;
+  const state = Object.values(STATE_JURISDICTIONS).find(
+    (definition) => definition.code === code,
+  );
+  return state ? status.replace("House", state.lowerChamber) : status;
+}
+
 /** Event line for a bill the reader asked us to watch. */
 export function followAlertCopy(bill: {
   id: string;
@@ -43,7 +62,7 @@ export function followAlertCopy(bill: {
   return {
     kind: "follow",
     title: clipTitle(bill.title),
-    body: `${bill.billNumber} — ${status}.`,
+    body: `${bill.billNumber} — ${nameLowerHouse(status, bill.billNumber)}.`,
     href: `/article-detail?id=${bill.id}`,
   };
 }
