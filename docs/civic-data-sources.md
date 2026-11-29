@@ -6,6 +6,7 @@ How to obtain keys/access for every civic integration. For local dev, copy `.env
 | -------------------------------------- | ------------ | -------------------------------- | --------------------------------------------------------------------- |
 | Democracy Works REST v2                | Yes          | Licensed access                  | `DEMOCRACY_WORKS_API_KEY`                                             |
 | Google Civic divisions API             | Yes          | Free (25k/day)                   | `GOOGLE_CIVIC_API_KEY`                                                |
+| RevAddress districts (fallback)        | Optional     | $0.003 per lookup after a grant  | `REVADDRESS_API_KEY`                                                  |
 | Open States API                        | Yes          | Free (~500 req/day default tier) | `OPEN_STATES_API_KEY`                                                 |
 | Vote Smart                             | Yes          | Free (org tier)                  | `VOTE_SMART_API_KEY`                                                  |
 | Legistar (local councils)              | No           | Free                             | —                                                                     |
@@ -18,6 +19,8 @@ How to obtain keys/access for every civic integration. For local dev, copy `.env
 **Democracy Works REST v2** supplies address-scoped elections and ballot data. Obtain an account and API key with `/elections` ballot-data access through the [provider access documentation](https://developers.democracy.works/api/v2). Configure `DEMOCRACY_WORKS_API_KEY` on the server. Local coverage is limited; see [ballot read limits](ballot-read-hardening.md).
 
 **Google Civic divisions** supplies geography for the separate elected-officials lookup through `divisionsByAddress`. Configure `GOOGLE_CIVIC_API_KEY` for that feature. Ballot reads do not use it.
+
+**RevAddress districts** is an optional fallback for that same lookup, in [clients/revaddress.ts](../packages/api/src/clients/revaddress.ts). When the Google Civic call fails and `REVADDRESS_API_KEY` is set, the confirmed address is sent to RevAddress, which returns the congressional and state legislative districts; the lawmakers still come from Open States. An address that cannot be split into street, city and state is not sent. A lookup costs 3 credits ($0.003), and a new key from <https://revaddress.com/districts/> starts with 1,000 credits that last 30 days. Fallback answers are not written to `CivicApiCache`. Leave the key unset to keep the lookup on Google alone; set it in production only after the privacy policy names RevAddress.
 
 **Open States API** — CA state bills, legislators, voting records. [Sign up](https://open.pluralpolicy.com/accounts/signup/) → verify email → [profile](https://open.pluralpolicy.com/accounts/profile/) → API Keys → Generate. Docs: <https://docs.openstates.org/api-v3/>. → `OPEN_STATES_API_KEY`.
 

@@ -76,7 +76,10 @@ retrieval time; provider metadata continues to describe the provider alone.
 
 The separate elected-officials lookup uses Google Civic's `divisionsByAddress` to
 match Open States lawmakers. Its key is optional at startup and required for that
-feature. Ballot reads do not have development mocks.
+feature. When that call fails and `REVADDRESS_API_KEY` is set, the lookup asks
+RevAddress for the same districts and joins them against the same Open States
+data; see [civic data sources](civic-data-sources.md). Ballot reads do not have
+development mocks.
 
 Address entry uses the device’s foreground location permission and OS geocoder, or manual typing. The voter confirms the resulting street address before lookup; failed geocoding keeps manual entry available. The Places router was removed. See [native address entry](data-sources-api.md#address-entry-client-side).
 

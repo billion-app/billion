@@ -20,6 +20,7 @@ export const env = createEnv({
     POSTGRES_URL: envSchemas.POSTGRES_URL!,
     DEMOCRACY_WORKS_API_KEY: envSchemas.DEMOCRACY_WORKS_API_KEY!.optional(),
     GOOGLE_CIVIC_API_KEY: envSchemas.GOOGLE_CIVIC_API_KEY!.optional(),
+    REVADDRESS_API_KEY: envSchemas.REVADDRESS_API_KEY!.optional(),
     RESEND_API_KEY: envSchemas.RESEND_API_KEY!.optional(),
     RESEND_GENERAL_UPDATES_SEGMENT_ID:
       envSchemas.RESEND_GENERAL_UPDATES_SEGMENT_ID!.optional(),

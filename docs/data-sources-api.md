@@ -249,7 +249,9 @@ Nothing is sent while someone types. Once an address is saved and says where its
 street is (a city, state or ZIP), `AddressDetails` shows the district lawmakers
 from `civic.getElectedOfficials`, the district lookup the privacy policy names.
 A street on its own is not sent. Keep any new lookup inside what that policy
-allows: it rules out sending address text for autocomplete.
+allows: it rules out sending address text for autocomplete. The optional
+RevAddress district fallback is off unless `REVADDRESS_API_KEY` is set, and the
+policy has to name RevAddress before that key is set in production.
 
 The Google Places autocomplete and place-details endpoints were removed. The
 client asks for a one-shot foreground location fix and hands the coordinate to
