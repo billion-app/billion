@@ -86,7 +86,7 @@ export function LifecycleMark({
         ]}
         maxFontSizeMultiplier={1.4}
       >
-        {mark.words}
+        {mark.label}
         {mark.when ? <Text style={s.when}>{` · ${mark.when}`}</Text> : null}
       </Text>
     </View>

@@ -434,7 +434,7 @@ function Heading({ children }: { children: string }) {
 function Rule({ seed }: { seed: string }) {
   return (
     <View style={s.rule}>
-      <InkRule seed={seed} pad={S.page} flush />
+      <InkRule seed={seed} pageMarginX={S.page} flush />
     </View>
   );
 }

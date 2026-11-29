@@ -145,6 +145,7 @@ export function ContentCard({
       title={words.headline}
       below={
         twin && words.official ? (
+          // Two versions of one bill can share a name too; the number differs.
           <Text
             style={s.official}
             numberOfLines={2}

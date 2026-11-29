@@ -341,7 +341,7 @@ export interface LifecycleMarkData {
   lifecycle: DecisionLifecycle;
   icon: DrawnIconName;
   tone: MarkTone;
-  words: string;
+  label: string;
   when?: string;
 }
 
@@ -370,7 +370,7 @@ function faceOf(
 ): DecisionFace {
   const t = appTranslator(language);
   const lifecycle = classifyDecision(source.lifecycle, now);
-  const words = lifecycleLabel(lifecycle, language);
+  const label = lifecycleLabel(lifecycle, language);
   const when =
     lifecycle === "upcoming" || lifecycle === "awaiting_outcome"
       ? (relativeDay(source.startsAt ?? null, now, language) ?? undefined)
@@ -391,13 +391,13 @@ function faceOf(
     .filter(Boolean)
     .join(" · ");
   return {
-    mark: { lifecycle, ...LIFECYCLE_MARK[lifecycle], words, when },
+    mark: { lifecycle, ...LIFECYCLE_MARK[lifecycle], label, when },
     topic: topicLabel(source.topic, language),
     subject: decisionSubject(source.topic, source.title),
     where,
     accessibilityLabel: [
       source.title,
-      [words, when].filter(Boolean).join(" · "),
+      [label, when].filter(Boolean).join(" · "),
       where,
     ].join(". "),
   };
