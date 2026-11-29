@@ -16,6 +16,7 @@ import { LawRoad } from "./law-road";
 import { Opening } from "./opening";
 import { AppStoreLink } from "./parts";
 import { STACKED_QUERY, stageGround } from "./stage-geometry";
+import { Team } from "./team";
 import { Themes } from "./themes";
 import { Translation } from "./translation";
 
@@ -120,10 +121,12 @@ export function HomePage({ qr, className }: { qr: string; className: string }) {
       <Alerts />
       <Themes accent={accent} onPick={setAccent} />
       <Closing qr={qr} />
+      <Team />
 
       <footer className="foot" data-ground="black">
         <p>AI writes the explanations. Check them against the original.</p>
         <nav aria-label="Footer">
+          <a href="#team">Team</a>
           <Link href="/support">Support</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>

@@ -1113,6 +1113,69 @@ body:has(.home) {
   height: auto;
 }
 
+/* ---------- Team ---------- */
+
+.team {
+  display: grid;
+  gap: clamp(40px, 5vw, 72px);
+  padding: clamp(96px, 11vw, 168px) var(--gutter) clamp(80px, 9vw, 140px);
+  background: var(--ground);
+  color: var(--ink);
+}
+.home .team h2 {
+  font-size: min(11.5vw, 160px);
+  line-height: 0.92;
+  letter-spacing: -0.056em;
+}
+.team-words {
+  display: grid;
+  gap: 20px;
+}
+.home .team-words p {
+  max-width: 28em;
+  font-size: clamp(18px, 1.6vw, 24px);
+  line-height: 1.4;
+  color: var(--soft);
+}
+.home .team-people {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(16px, 2vw, 32px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.team-portrait {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: clamp(24px, 2.4vw, 40px);
+  background: #1c1c1e;
+}
+.team-portrait img {
+  object-fit: cover;
+}
+.team-portrait span {
+  font-size: clamp(48px, 6vw, 96px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--accent);
+}
+.home .team h3 {
+  margin-top: 18px;
+  font-size: clamp(22px, 2.2vw, 34px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.home .team-people p {
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
 .foot {
   position: relative;
   display: flex;
@@ -1153,6 +1216,13 @@ body:has(.home) {
 }
 
 @media (max-width: 700px) {
+  .home .team-people {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 36px;
+  }
+  .home .team h2 {
+    font-size: 16vw;
+  }
   .opening-phone {
     --phone-start: 48svh;
   }
