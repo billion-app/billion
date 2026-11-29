@@ -26,6 +26,11 @@ export const localGovernmentStrings = {
     es: "De las agendas de reuniones publicadas por la ciudad.",
     zh: "来自该市公布的会议议程。",
   },
+  "local.list.note": {
+    en: "From the city's published meeting agendas. Titles are the city's own words, in English.",
+    es: "De las agendas de reuniones publicadas por la ciudad. Los títulos son las palabras de la ciudad, en inglés.",
+    zh: "来自该市公布的会议议程。标题为市政府的英文原文。",
+  },
   "local.sourceEnglish": {
     en: "Titles appear in English, as the city published them.",
     es: "Los títulos aparecen en inglés, tal como los publicó la ciudad.",

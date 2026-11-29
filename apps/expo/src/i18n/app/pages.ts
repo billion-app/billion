@@ -4067,11 +4067,6 @@ export const pageStrings = {
     es: "Sin fecha",
     zh: "未注明日期",
   },
-  "What {value1} Is Deciding": {
-    en: "What {value1} Is Deciding",
-    es: "Qué está decidiendo {value1}",
-    zh: "{value1}正在决定什么",
-  },
   Upcoming: {
     en: "Upcoming",
     es: "Próximos",
