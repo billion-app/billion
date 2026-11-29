@@ -620,6 +620,21 @@ export function nextUpcomingOccurrence(
   );
 }
 
+/** What the timeline draws for one meeting: held, still ahead, or cancelled. */
+export type OccurrenceState = "held" | "ahead" | "cancelled";
+
+export function occurrenceState(
+  occurrence: {
+    cancelled: boolean;
+    startsAt: Date | string | null | undefined;
+  },
+  now: Date = new Date(),
+): OccurrenceState {
+  if (occurrence.cancelled) return "cancelled";
+  const startsAt = parseDate(occurrence.startsAt);
+  return startsAt && startsAt.getTime() >= now.getTime() ? "ahead" : "held";
+}
+
 /** Chronologically last occurrence (the most recent state of the matter). */
 export function latestOccurrence(
   occurrences: readonly DecisionOccurrence[],

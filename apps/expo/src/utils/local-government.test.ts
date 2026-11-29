@@ -23,6 +23,7 @@ import {
   LOCAL_JURISDICTION_KEYS,
   localJurisdictionsInState,
   localJurisdictionText,
+  occurrenceState,
   rowFace,
   scopeInfo,
   selectHomeDecisions,
@@ -484,6 +485,27 @@ describe("Home decision selection", () => {
 });
 
 const LIFECYCLES = Object.keys(LIFECYCLE_MARK) as DecisionLifecycle[];
+
+describe("occurrenceState", () => {
+  it("separates held, upcoming and cancelled meetings", () => {
+    assert.equal(
+      occurrenceState({ cancelled: false, startsAt: PAST }, NOW),
+      "held",
+    );
+    assert.equal(
+      occurrenceState({ cancelled: false, startsAt: FUTURE }, NOW),
+      "ahead",
+    );
+    assert.equal(
+      occurrenceState({ cancelled: true, startsAt: FUTURE }, NOW),
+      "cancelled",
+    );
+    assert.equal(
+      occurrenceState({ cancelled: false, startsAt: null }, NOW),
+      "held",
+    );
+  });
+});
 
 describe("decision faces", () => {
   const row = {
