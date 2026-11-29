@@ -10,24 +10,27 @@ import { Swipeable } from "react-native-gesture-handler";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
-import type { ContentItem } from "~/utils/content";
+import type { SavedRow } from "~/utils/saved-content";
 import { CardTranslationNotice } from "~/components/CardTranslationNotice";
 import { EmptySearchMark } from "~/components/digest/CraftMarks";
+import { DecisionCard } from "~/components/local-government/DecisionCard";
 import { Text } from "~/components/Themed";
 import { ContentCard, NavHeader } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { useCardTranslationPolling } from "~/hooks/useCardTranslationPolling";
 import { useSavedContent } from "~/hooks/useSavedContent";
 import { DigestHair, DigestSpace, DigestPalette as P, sf } from "~/styles";
 import { trpc } from "~/utils/api";
-import { cardTranslationPolling } from "~/utils/card-translation";
+import { PUBLIC_CONTENT_STALE_TIME } from "~/utils/card-translation";
 import { toCardItem } from "~/utils/content";
+import { hydrateSavedRows } from "~/utils/saved-content";
 
 function SwipeableSavedCard({
   item,
   onPress,
   onUnsave,
 }: {
-  item: ContentItem;
+  item: SavedRow;
   onPress: () => void;
   onUnsave: () => void;
 }) {
@@ -57,11 +60,29 @@ function SwipeableSavedCard({
         </TouchableOpacity>
       )}
     >
-      <ContentCard
-        saved
-        item={toCardItem(item, { showJurisdiction: true, language })}
-        onPress={onPress}
-      />
+      {item.kind === "content" ? (
+        <ContentCard
+          saved
+          item={toCardItem(item.content, { showJurisdiction: true, language })}
+          onPress={onPress}
+        />
+      ) : item.kind === "local" ? (
+        <View style={{ paddingVertical: 12 }}>
+          <DecisionCard decision={item.decision} onPress={onPress} />
+        </View>
+      ) : (
+        <View style={{ paddingVertical: 20, gap: 8 }}>
+          <Text style={s.emptySub}>{t("local.saved.unavailable")}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={t("saved.removeA11y")}
+            onPress={onUnsave}
+            style={s.retry}
+          >
+            <Text style={s.retryText}>{t("common.remove")}</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </Swipeable>
   );
 }
@@ -69,37 +90,37 @@ function SwipeableSavedCard({
 export default function SavedArticlesScreen() {
   const router = useRouter();
   const { t, language } = useAppTranslation();
-  const { savedIds, toggleSave } = useSavedContent();
+  const { savedIds, removeSaved } = useSavedContent();
 
   const { data, isLoading, error, refetch } = useQuery({
     ...trpc.content.byIds.queryOptions({ ids: savedIds, language }),
     enabled: savedIds.length > 0,
-    refetchInterval: cardTranslationPolling,
+    staleTime: PUBLIC_CONTENT_STALE_TIME,
   });
 
-  const list = data?.items ?? [];
+  const local = useQuery({
+    ...trpc.legistar.byIds.queryOptions({ ids: savedIds }),
+    enabled: savedIds.length > 0,
+    staleTime: PUBLIC_CONTENT_STALE_TIME,
+  });
+
+  const translations = useCardTranslationPolling({
+    data,
+    language,
+    refetch,
+    enabled: savedIds.length > 0,
+  });
+  const list = hydrateSavedRows(savedIds, data?.items ?? [], local.data ?? []);
 
   return (
     <View style={s.screen}>
       <NavHeader title={t("saved.title")} onBack={() => router.back()} />
-      {isLoading && savedIds.length > 0 ? (
+      {(isLoading || local.isLoading) && savedIds.length > 0 ? (
         <ActivityIndicator
           color={P.inkOnNight}
           style={{ marginTop: 40 }}
           accessibilityLabel={t("common.loading")}
         />
-      ) : error && savedIds.length > 0 ? (
-        <View style={s.empty}>
-          <Text style={s.emptyTitle}>{t("common.didntLoad")}</Text>
-          <Text style={s.emptySub}>{t("saved.stillOnDevice")}</Text>
-          <TouchableOpacity
-            style={s.retry}
-            onPress={() => void refetch()}
-            accessibilityRole="button"
-          >
-            <Text style={s.retryText}>{t("common.tryAgain")}</Text>
-          </TouchableOpacity>
-        </View>
       ) : (
         <FlatList
           data={list}
@@ -110,9 +131,25 @@ export default function SavedArticlesScreen() {
             list.length > 0 ? (
               <>
                 <CardTranslationNotice
-                  items={list}
-                  onRetry={() => void refetch()}
+                  items={data?.items ?? []}
+                  isError={translations.isError}
+                  onRetry={translations.retry}
                 />
+                {(error !== null || local.error !== null) && (
+                  <View style={{ gap: 8, marginBottom: 16 }}>
+                    <Text style={s.emptySub}>{t("local.saved.retry")}</Text>
+                    <TouchableOpacity
+                      style={s.retry}
+                      accessibilityRole="button"
+                      onPress={() => {
+                        void refetch();
+                        void local.refetch();
+                      }}
+                    >
+                      <Text style={s.retryText}>{t("common.tryAgain")}</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
                 <Text style={s.intro}>
                   {t("saved.count", { count: list.length })}
                 </Text>
@@ -130,14 +167,16 @@ export default function SavedArticlesScreen() {
           renderItem={({ item }) => (
             <SwipeableSavedCard
               item={item}
-              onPress={() => router.push(`/article-detail?id=${item.id}`)}
-              onUnsave={() =>
-                toggleSave({
-                  id: item.id,
-                  type: item.type,
-                  title: item.title,
+              onPress={() =>
+                router.push({
+                  pathname:
+                    item.kind === "local"
+                      ? "/local-decision-detail"
+                      : "/article-detail",
+                  params: { id: item.id },
                 })
               }
+              onUnsave={() => removeSaved(item.id)}
             />
           )}
           ListEmptyComponent={

@@ -1,19 +1,11 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { Linking, Platform, Pressable, StyleSheet, View } from "react-native";
 
 import type { BallotCitation, BallotEvidence, LanguageEvidence } from "./model";
 import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import {
-  colors,
-  DigestHair,
-  hair,
-  DigestPalette as P,
-  planes,
-  sf,
-  sp,
-} from "~/styles";
+import { colors, DigestHair, DigestPalette as P, sf, sp } from "~/styles";
 import { BallotText as Text } from "./BallotText";
 import { freshnessLabel } from "./election-status";
 import {
@@ -65,13 +57,19 @@ export function SourceLink({
         <Text
           style={[
             s.linkText,
-            prominence === "primary" && s.primaryText,
+            Platform.OS === "web" && label === url && s.urlText,
             reader && s.readerLinkText,
+            // Last, so the words stay black on the filled button.
+            prominence === "primary" && s.primaryText,
           ]}
         >
           {label}
         </Text>
-        <Icon name="external" size={16} color={colors.bill} />
+        <Icon
+          name="external"
+          size={18}
+          color={prominence === "primary" ? P.ink : P.spark}
+        />
       </Pressable>
       {failed && (
         <Text accessibilityRole="alert" style={s.secondary}>
@@ -454,15 +452,13 @@ const s = StyleSheet.create({
     color: P.inkOnNight,
   },
   primary: {
-    backgroundColor: planes.slate,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: hair[1],
-    borderRadius: 10,
-    justifyContent: "center",
-    minHeight: 44,
+    backgroundColor: P.spark,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 28,
+    minHeight: 56,
   },
-  primaryText: { ...sf.semibold, color: colors.white },
+  primaryText: { ...sf.bold, color: P.ink },
   disclosure: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: DigestHair.sectionRule,
@@ -503,9 +499,12 @@ const s = StyleSheet.create({
   linkText: {
     flexShrink: 1,
     ...sf.semibold,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 16,
+    lineHeight: 22,
     color: colors.white,
+  },
+  urlText: {
+    minWidth: 0,
   },
   recoveryCard: {
     paddingVertical: 20,

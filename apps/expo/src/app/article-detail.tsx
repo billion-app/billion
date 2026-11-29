@@ -627,6 +627,7 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
   // Actions are the official legislative record from the source (congress.gov).
   const timelineSourceUrl = hasRealActions ? content.url : undefined;
   const sponsor = content.type === "bill" ? content.sponsor : undefined;
+  const sourceDate = content.sourceDate;
   const introducedDate =
     content.type === "bill" ? content.introducedDate : undefined;
   const isStateBill =
@@ -654,8 +655,18 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
     content.createdAt && content.updatedAt ? (
       <View style={[s.dates, isBill && s.billDates]} testID="article-dates">
         <Text style={s.articleDate}>
-          {tr(introducedDate ? "article.introduced" : "article.created")}{" "}
-          {formatArticleDate(introducedDate ?? content.createdAt, dateLocale)}
+          {tr(
+            sourceDate
+              ? `article.${sourceDate.kind}`
+              : introducedDate
+                ? "article.introduced"
+                : "article.created",
+          )}{" "}
+          {formatArticleDate(
+            sourceDate?.date ?? introducedDate ?? content.createdAt,
+            dateLocale,
+            sourceDate?.timeZone ?? "UTC",
+          )}
         </Text>
         <Text style={s.articleDate}>
           {tr("article.updated")}{" "}

@@ -3,7 +3,7 @@ import { Linking, Platform, Pressable, StyleSheet, View } from "react-native";
 
 import type { OfficeRoleContext } from "~/utils/office-role";
 import { BallotText as Text } from "~/components/ballot-evidence/BallotText";
-import { Card, Icon } from "~/components/ui";
+import { Icon } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { hair, DigestPalette as P, sf, sp } from "~/styles";
 import { resolveOfficeRole } from "~/utils/office-role";
@@ -43,7 +43,7 @@ export function OfficeRole(context: OfficeRoleContext) {
     );
   return (
     <View style={s.section}>
-      <Card style={s.card}>
+      <View style={s.card}>
         <Text accessibilityRole="header" style={s.heading}>
           {tx("The job")}
         </Text>
@@ -180,19 +180,14 @@ export function OfficeRole(context: OfficeRoleContext) {
             </View>
           )}
         </>
-      </Card>
+      </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
   section: { gap: sp[3], marginVertical: sp[3] },
-  card: {
-    paddingVertical: sp[4],
-    gap: 13,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "rgba(255,255,255,0.16)",
-  },
+  card: { paddingVertical: sp[2], gap: 16 },
   disclosure: {
     minHeight: 48,
     flexDirection: "row",
@@ -232,14 +227,14 @@ const s = StyleSheet.create({
   },
   relationshipLabel: {
     ...sf.semibold,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 17,
+    lineHeight: 22,
     color: P.inkOnNight,
   },
   relationshipBody: {
     ...sf.regular,
-    fontSize: 15,
-    lineHeight: 21,
+    fontSize: 19,
+    lineHeight: 27,
     color: P.inkOnNight,
   },
   sources: { borderTopWidth: 1, borderTopColor: hair[1] },
@@ -253,7 +248,7 @@ const s = StyleSheet.create({
     flex: 1,
     color: "rgba(255,255,255,0.70)",
     ...sf.medium,
-    fontSize: 11.5,
+    fontSize: 15,
   },
   details: {
     gap: sp[3],
@@ -265,32 +260,32 @@ const s = StyleSheet.create({
     color: P.inkOnNight,
     opacity: 0.72,
     ...sf.medium,
-    fontSize: 11.5,
-    lineHeight: 17,
-    marginTop: -8,
+    fontSize: 15,
+    lineHeight: 21,
+    marginTop: -10,
   },
   heading: {
     color: P.inkOnNight,
     ...sf.bold,
-    fontSize: 17,
+    fontSize: 22,
   },
   label: {
     color: P.inkOnNight,
     ...sf.semibold,
-    fontSize: 12,
+    fontSize: 17,
     flexShrink: 1,
   },
   body: {
     color: P.inkOnNight,
     ...sf.regular,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: 18,
+    lineHeight: 26,
   },
   meta: {
     color: P.inkOnNight,
     ...sf.regular,
     flexShrink: 1,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 16,
+    lineHeight: 23,
   },
 });

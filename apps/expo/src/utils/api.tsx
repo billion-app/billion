@@ -12,6 +12,7 @@ import superjson from "superjson";
 import type { AppRouter } from "@acme/api";
 
 import { authClient } from "./auth";
+import { BALLOT_STALE_TIME } from "./ballot-preloading";
 import { getBaseUrl } from "./base-url";
 
 export const queryClient = new QueryClient({
@@ -25,10 +26,10 @@ export const queryClient = new QueryClient({
 const httpOptions = {
   transformer: superjson,
   url: `${getBaseUrl()}/api/trpc`,
-  headers() {
+  async headers() {
     const headers = new Map<string, string>();
     headers.set("x-trpc-source", "expo-react");
-    const cookies = authClient.getCookie();
+    const cookies = await authClient.getCookie();
     if (cookies) headers.set("Cookie", cookies);
     return headers;
   },
@@ -45,7 +46,9 @@ export const trpcClient = createTRPCClient<AppRouter>({
       colorMode: "ansi",
     }),
     splitLink({
-      condition: (operation) => operation.path === "civic.getBallotTranslation",
+      condition: (operation) =>
+        operation.path === "civic.getBallotTranslation" ||
+        operation.path === "content.translationStatus",
       true: httpLink({ ...httpOptions, methodOverride: "POST" }),
       false: httpBatchLink(httpOptions),
     }),
@@ -55,6 +58,10 @@ export const trpcClient = createTRPCClient<AppRouter>({
 export const trpc = createTRPCOptionsProxy<AppRouter>({
   client: trpcClient,
   queryClient,
+});
+
+queryClient.setQueryDefaults(trpc.civic.getCaliforniaGuide.queryKey(), {
+  staleTime: BALLOT_STALE_TIME,
 });
 
 export { type RouterInputs, type RouterOutputs } from "@acme/api";

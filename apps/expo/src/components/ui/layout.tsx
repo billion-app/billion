@@ -52,7 +52,7 @@ export function SearchInput({
 }: Omit<TextInputProps, "style"> & { style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[l.searchWrap, style]}>
-      <View style={l.searchIcon}>
+      <View style={l.searchIcon} aria-hidden>
         <Icon name="search" size={22} color={DigestPalette.quiet} />
       </View>
       <TextInput

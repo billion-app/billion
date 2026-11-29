@@ -83,13 +83,18 @@ const scraperCostDefinitions = [
     "0.66",
   ],
   ["FLUX_IMAGE_PRICE", "Estimated price per generated BFL image.", "0.015"],
-  [
-    "GOOGLE_SEARCH_PRICE",
-    "Estimated price per Custom Search request.",
-    "0.005",
-  ],
 ] as const;
 const scraperSourceLimitDefinitions = [
+  [
+    "CA_REGIONAL_MEASURES_MAX_ITEMS",
+    "California regional measure collections per run (must be 1).",
+    "1",
+  ],
+  [
+    "CA_POLLING_MAX_ITEMS",
+    "California statewide polling reports per run (1–4).",
+    "4",
+  ],
   [
     "SANTA_CRUZ_LOCATIONS_MAX_ITEMS",
     "Santa Cruz election location collections per run (must be 1).",
@@ -545,6 +550,16 @@ export const envRegistry = [
     schema: string,
   }),
   define({
+    key: "CANDIDATE_RESEARCH_REVIEW_MODEL",
+    description:
+      "Optional Responses endpoint model for independent candidate content review. It must be allowed by the active research policy. Unset uses the next configured structured model.",
+    group: "AI",
+    secret: false,
+    example: "gpt-6-astra",
+    requirements: { scraper: "optional" },
+    schema: string,
+  }),
+  define({
     key: "SCRAPER_FALLBACK_REASONING_EFFORT",
     description:
       "Reasoning effort sent to the fallback endpoint; models differ in which values they accept.",
@@ -686,31 +701,30 @@ export const envRegistry = [
     schema: string,
   }),
   define({
-    key: "GOOGLE_API_KEY",
-    description: "Google Custom Search key.",
-    group: "Google images",
-    secret: true,
-    setupUrl: "https://console.cloud.google.com/apis/credentials",
-    requirements: { nextjs: "optional", scraper: "optional" },
-    schema: string,
-  }),
-  define({
-    key: "GOOGLE_SEARCH_ENGINE_ID",
-    description:
-      "Programmable Search Engine identifier used with GOOGLE_API_KEY.",
-    group: "Google images",
-    secret: false,
-    setupUrl: "https://programmablesearchengine.google.com/",
-    requirements: { scraper: "optional" },
-    schema: string,
-  }),
-  define({
     key: "GOOGLE_GENERATIVE_AI_API_KEY",
     description: "Gemini vision fallback for PDF-heavy scraper sources.",
     group: "Scraper vision",
     secret: true,
     setupUrl: "https://aistudio.google.com/app/apikey",
     requirements: {},
+    schema: string,
+  }),
+  define({
+    key: "SCRAPER_RENDERER_BASE_URL",
+    description:
+      "Private authenticated network-none campaign browser host URL.",
+    group: "Scraper operations",
+    secret: false,
+    requirements: { scraper: "optional" },
+    schema: string,
+  }),
+  define({
+    key: "SCRAPER_RENDERER_TOKEN",
+    description:
+      "Private campaign browser host capability token (at least 32 characters).",
+    group: "Scraper operations",
+    secret: true,
+    requirements: { scraper: "optional" },
     schema: string,
   }),
   define({

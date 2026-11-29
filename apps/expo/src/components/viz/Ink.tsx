@@ -26,10 +26,13 @@ export function InkTrail({
   stops,
   outcome,
   seed,
+  tone = P.spark,
 }: {
   stops: readonly JourneyStop[];
   outcome: LawJourney["outcome"];
   seed: string;
+  /** The colour of the steps done, when previewing another theme. */
+  tone?: string;
 }) {
   const noise = inkNoise(seed);
   const points = stops.map((_, index) => ({
@@ -50,7 +53,7 @@ export function InkTrail({
             <Path
               key={stop.id}
               d={inkStroke(from, to, noise, 3)}
-              stroke={walked ? P.spark : AHEAD}
+              stroke={walked ? tone : AHEAD}
               strokeWidth={walked ? 2.6 : 1.6}
               strokeDasharray={walked ? undefined : "1 5"}
               strokeLinecap="round"
@@ -91,9 +94,9 @@ export function InkTrail({
             <Path
               key={stop.id}
               d={inkBlob(point, sealed ? 9 : DOT, noise)}
-              fill={done ? P.spark : P.canvas}
+              fill={done ? tone : P.canvas}
               stroke={
-                done ? P.spark : stop.state === "next" ? P.inkOnNight : AHEAD
+                done ? tone : stop.state === "next" ? P.inkOnNight : AHEAD
               }
               strokeWidth={1.8}
             />

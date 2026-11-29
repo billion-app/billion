@@ -10,12 +10,14 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { ContentJurisdiction } from "~/utils/jurisdiction";
+import type { LocalJurisdictionKey } from "~/utils/local-government";
 import { AddressAutocomplete } from "~/components/AddressAutocomplete";
 import { Text } from "~/components/Themed";
 import { Icon } from "~/components/ui";
 import { IconBadge } from "~/components/ui/Icon";
 import { PlaceFlag } from "~/components/viz/PlaceFlag";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { useLocalJurisdictions } from "~/hooks/useLocalJurisdictions";
 import {
   DigestHair,
   DigestPalette,
@@ -29,6 +31,12 @@ import {
   jurisdictionText,
   SUPPORTED_STATE_JURISDICTIONS,
 } from "~/utils/jurisdiction";
+import {
+  detectJurisdictionKey,
+  LOCAL_JURISDICTIONS,
+  localJurisdictionsInState,
+  localJurisdictionText,
+} from "~/utils/local-government";
 
 export function JurisdictionPicker({
   visible,
@@ -38,6 +46,7 @@ export function JurisdictionPicker({
   onClose,
   onSaveAddress,
   onClearAddress,
+  onOpenLocal,
 }: {
   visible: boolean;
   selected: ContentJurisdiction;
@@ -46,10 +55,13 @@ export function JurisdictionPicker({
   onClose: () => void;
   onSaveAddress: (address: string) => void;
   onClearAddress?: () => void;
+  onOpenLocal: (jurisdiction: LocalJurisdictionKey) => void;
 }) {
   const insets = useSafeAreaInsets();
   const { t } = useAppTranslation();
+  const activeLocals = useLocalJurisdictions();
   const homeJurisdiction = jurisdictionFromAddress(address);
+  const homeLocal = detectJurisdictionKey(address);
   const [editingAddress, setEditingAddress] = useState(false);
 
   const close = () => {
@@ -143,15 +155,36 @@ export function JurisdictionPicker({
             <Text style={s.groupLabel} accessibilityRole="header">
               {t("jurisdictionPicker.states")}
             </Text>
-            {SUPPORTED_STATE_JURISDICTIONS.map((jurisdiction) => (
-              <JurisdictionOption
-                key={jurisdiction}
-                jurisdiction={jurisdiction}
-                selected={selected === jurisdiction}
-                isHome={homeJurisdiction === jurisdiction}
-                onPress={() => select(jurisdiction)}
-              />
-            ))}
+            {SUPPORTED_STATE_JURISDICTIONS.map((jurisdiction) => {
+              const locals = localJurisdictionsInState(jurisdiction).filter(
+                (key) => activeLocals.includes(key),
+              );
+              return (
+                <View key={jurisdiction}>
+                  <JurisdictionOption
+                    jurisdiction={jurisdiction}
+                    selected={selected === jurisdiction}
+                    isHome={homeJurisdiction === jurisdiction}
+                    onPress={() => select(jurisdiction)}
+                  />
+                  {locals.length > 0 ? (
+                    <View style={s.localGroup}>
+                      {locals.map((local) => (
+                        <LocalJurisdictionOption
+                          key={local}
+                          jurisdiction={local}
+                          isHome={homeLocal === local}
+                          onPress={() => {
+                            setEditingAddress(false);
+                            onOpenLocal(local);
+                          }}
+                        />
+                      ))}
+                    </View>
+                  ) : null}
+                </View>
+              );
+            })}
 
             <View style={s.coverageNote}>
               <Icon name="info" size={16} color={DigestPalette.quiet} />
@@ -210,6 +243,55 @@ function JurisdictionOption({
           <Icon name="check" size={18} color="#000000" />
         </View>
       ) : null}
+    </TouchableOpacity>
+  );
+}
+
+function LocalJurisdictionOption({
+  jurisdiction,
+  isHome,
+  onPress,
+}: {
+  jurisdiction: LocalJurisdictionKey;
+  isHome: boolean;
+  onPress: () => void;
+}) {
+  const { language, t } = useAppTranslation();
+  const item = localJurisdictionText(jurisdiction, language);
+  const state = jurisdictionText(
+    LOCAL_JURISDICTIONS[jurisdiction].state,
+    language,
+  ).name;
+  const title = isHome
+    ? `${item.name} · ${t("jurisdictionPicker.yourCity")}`
+    : item.name;
+  return (
+    <TouchableOpacity
+      style={s.localOption}
+      onPress={onPress}
+      activeOpacity={0.82}
+      accessibilityRole="button"
+      accessibilityLabel={t("jurisdictionPicker.localA11y", {
+        body: item.body,
+        state,
+        description: item.description,
+      })}
+      accessibilityHint={t("jurisdictionPicker.localHint")}
+      testID={`jurisdiction-local-${jurisdiction}`}
+    >
+      <View
+        style={s.localMark}
+        accessible={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <IconBadge name="scale" size={34} />
+      </View>
+      <View style={s.optionCopy}>
+        <Text style={s.localTitle}>{title}</Text>
+        <Text style={s.localDescription}>{item.description}</Text>
+      </View>
+      <Icon name="chevR" size={16} color={DigestPalette.quiet} />
     </TouchableOpacity>
   );
 }
@@ -299,6 +381,38 @@ const s = StyleSheet.create({
     borderRadius: 15,
     borderWidth: 3,
     borderColor: "transparent",
+  },
+  // A state's cities sit under it, set in from the flags.
+  localGroup: {
+    marginLeft: 40,
+    marginBottom: 12,
+    gap: 4,
+  },
+  localOption: {
+    minHeight: 60,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 10,
+  },
+  localMark: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  localTitle: {
+    ...sf.semibold,
+    fontSize: 15,
+    lineHeight: 20,
+    color: DigestPalette.inkOnNight,
+  },
+  localDescription: {
+    ...sf.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: DigestPalette.quiet,
+    marginTop: 2,
   },
   ringSelected: { borderColor: DigestPalette.spark },
   tick: {

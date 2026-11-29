@@ -83,23 +83,14 @@ export function CandidateCoverage({
   const { t: tx } = useAppTranslation();
 
   return (
-    <View
-      style={{
-        gap: 9,
-        backgroundColor: planes.surface,
-        borderWidth: 1,
-        borderColor: hair[2],
-        borderRadius: 12,
-        padding: 14,
-      }}
-    >
+    <View style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
         <Icon name="info" size={16} color={colors.bill} />
         <Text
           accessibilityRole="header"
           style={{
             ...sf.bold,
-            fontSize: 16,
+            fontSize: 20,
             color: P.inkOnNight,
             flex: 1,
           }}
@@ -109,7 +100,7 @@ export function CandidateCoverage({
             : tx("Information is limited")}
         </Text>
       </View>
-      <Text style={{ ...candidateDetailText, fontSize: 13, lineHeight: 19 }}>
+      <Text style={{ ...candidateDetailText, fontSize: 17, lineHeight: 25 }}>
         {tx(
           "{value1} Missing coverage is not a judgment of their qualifications.",
           {

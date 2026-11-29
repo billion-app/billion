@@ -215,11 +215,6 @@ export const commonStrings = {
     es: { one: "en {count} día", other: "en {count} días" },
     zh: "{count} 天后",
   },
-  "relative.daysLeft": {
-    en: { one: "{count} day left", other: "{count} days left" },
-    es: { one: "Queda {count} día", other: "Quedan {count} días" },
-    zh: "还剩 {count} 天",
-  },
 
   "topic.Healthcare": { en: "Healthcare", es: "Salud", zh: "医疗" },
   "topic.Climate": { en: "Climate", es: "Clima", zh: "气候" },
@@ -326,6 +321,18 @@ export const commonStrings = {
     es: "Proyectos de los legisladores de Texas",
     zh: "得克萨斯州议员提出的法案",
   },
+  // A city government, not Santa Clara County.
+  "place.sanjose.name": { en: "San José", es: "San José", zh: "圣何塞" },
+  "place.sanjose.body": {
+    en: "City of San José",
+    es: "Ciudad de San José",
+    zh: "圣何塞市",
+  },
+  "place.sanjose.description": {
+    en: "City Council and commission decisions",
+    es: "Decisiones del Concejo Municipal y de las comisiones",
+    zh: "市议会和各委员会的决定",
+  },
 
   "jurisdictionPicker.scopeA11y": {
     en: "Jurisdiction: {body}. Change jurisdiction",
@@ -357,6 +364,21 @@ export const commonStrings = {
     en: "your state",
     es: "tu estado",
     zh: "你所在的州",
+  },
+  "jurisdictionPicker.yourCity": {
+    en: "your city",
+    es: "tu ciudad",
+    zh: "你所在的城市",
+  },
+  "jurisdictionPicker.localA11y": {
+    en: "{body}, {state}. {description}",
+    es: "{body}, {state}. {description}",
+    zh: "{state}{body}。{description}",
+  },
+  "jurisdictionPicker.localHint": {
+    en: "Opens this city's upcoming and recent decisions",
+    es: "Abre las decisiones próximas y recientes de esta ciudad",
+    zh: "打开这座城市即将审议和最近作出的决定",
   },
   "jurisdictionPicker.coverage": {
     en: "State bill coverage currently includes California, North Carolina and Texas.",

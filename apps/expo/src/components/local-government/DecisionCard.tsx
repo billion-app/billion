@@ -7,12 +7,13 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import type { DecisionRow } from "~/utils/local-government";
 import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { useSavedContent } from "~/hooks/useSavedContent";
 import { DigestHair, DigestPalette, DigestRadii, sf } from "~/styles";
+import { followAccessibilityLabel } from "~/utils/follow-copy";
 import {
   classifyDecision,
   formatMeetingDate,
   relativeDay,
-  scopeInfo,
   topicLabel,
 } from "~/utils/local-government";
 import { LifecycleChip } from "./LifecycleChip";
@@ -25,6 +26,8 @@ export function DecisionCard({
   onPress: () => void;
 }) {
   const { t: tx, language } = useAppTranslation();
+  const { isSaved, toggleSave } = useSavedContent();
+  const saved = isSaved(decision.id);
 
   const lifecycle = classifyDecision({
     status: decision.status,
@@ -34,56 +37,51 @@ export function DecisionCard({
     meetingCancelled: decision.meetingCancelled,
     meetingStartsAt: decision.meetingStartsAt,
   });
-  const scope = scopeInfo(
-    decision.scope,
-    decision.districtNumbers,
-    decision.geographicText,
-    language,
-  );
   const topic = topicLabel(decision.topic, language);
   const when = formatMeetingDate(decision.meetingStartsAt, language);
   const relative = relativeDay(decision.meetingStartsAt, undefined, language);
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.8}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityHint={tx("Opens the full decision")}
-      style={s.card}
-    >
+    <View style={s.card}>
       <View style={s.spine} />
       <View style={s.content}>
-        <View style={s.metaRow}>
-          <LifecycleChip lifecycle={lifecycle} />
-          {topic ? (
-            <Text style={s.metaText} numberOfLines={1}>
-              {topic}
-            </Text>
-          ) : null}
-        </View>
-
-        {/* Official title — shown as-is; we never invent a summary for it. */}
-        <Text style={s.title} numberOfLines={3}>
-          {decision.title}
-        </Text>
-
-        <View style={s.facts}>
-          <View style={s.fact}>
-            <Icon name="users" size={12} color={DigestPalette.quiet} />
-            <Text style={s.factText} numberOfLines={1}>
-              {decision.body}
-            </Text>
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={`${decision.title}. ${decision.body}, ${when}.`}
+          accessibilityHint={tx("Opens the full decision")}
+        >
+          <View style={s.metaRow}>
+            <LifecycleChip lifecycle={lifecycle} />
+            {topic ? (
+              <Text style={s.metaText} numberOfLines={1}>
+                {topic}
+              </Text>
+            ) : null}
           </View>
-          <View style={s.fact}>
-            <Icon name="calendar" size={12} color={DigestPalette.quiet} />
-            <Text style={s.factText}>
-              {when}
-              {relative ? ` · ${relative}` : ""}
-            </Text>
-          </View>
-        </View>
 
+          <Text style={s.sourceCaption}>{tx("localDetail.original")}</Text>
+          <Text style={s.title} numberOfLines={3} accessibilityLanguage="en">
+            {decision.title}
+          </Text>
+
+          <View style={s.facts}>
+            <View style={s.fact}>
+              <Icon name="users" size={12} color={DigestPalette.quiet} />
+              <Text style={s.factText} numberOfLines={1}>
+                {decision.body}
+              </Text>
+            </View>
+            <View style={s.fact}>
+              <Icon name="calendar" size={12} color={DigestPalette.quiet} />
+              <Text style={s.factText}>
+                {when}
+                {relative ? ` · ${relative}` : ""}
+              </Text>
+            </View>
+          </View>
+        </TouchableOpacity>
         <View style={s.footerRow}>
           <View style={s.fileWrap}>
             {decision.fileNumber ? (
@@ -91,28 +89,49 @@ export function DecisionCard({
                 {tx("File {value1}{value2}", {
                   value1: decision.fileNumber,
                   value2: decision.agendaNumber
-                    ? ` · Agenda ${decision.agendaNumber}`
+                    ? ` · ${tx("local.agendaItem", { item: decision.agendaNumber })}`
                     : "",
                 })}
               </Text>
             ) : null}
-            {scope.label ? (
-              <View style={s.scopeBadge}>
-                <Icon name="pin" size={10} color={DigestPalette.quiet} />
-                <Text style={s.scopeText} numberOfLines={1}>
-                  {scope.label}
-                </Text>
-              </View>
-            ) : null}
           </View>
-          <Icon name="chevR" size={14} color={DigestPalette.quiet} />
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={followAccessibilityLabel(
+              "local_decision",
+              saved,
+              decision.title,
+              language,
+            )}
+            accessibilityState={{ selected: saved }}
+            style={s.follow}
+            onPress={() => {
+              toggleSave({
+                id: decision.id,
+                type: "local_decision",
+                title: decision.title,
+              });
+            }}
+          >
+            <Icon
+              name={saved ? "bookmarkFill" : "bookmark"}
+              size={18}
+              color={saved ? DigestPalette.spark : DigestPalette.quiet}
+            />
+          </TouchableOpacity>
         </View>
       </View>
-    </TouchableOpacity>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
+  follow: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   card: {
     flexDirection: "row",
     borderRadius: DigestRadii.card,
@@ -133,7 +152,13 @@ const s = StyleSheet.create({
     ...sf.medium,
     fontSize: 11.5,
     flexShrink: 1,
-    color: DigestPalette.quiet,
+    color: DigestPalette.inkOnNight,
+  },
+  sourceCaption: {
+    ...sf.regular,
+    fontSize: 10.5,
+    color: DigestPalette.inkOnNight,
+    marginBottom: 4,
   },
   title: {
     ...sf.heavy,
@@ -168,22 +193,6 @@ const s = StyleSheet.create({
     ...sf.regular,
     fontSize: 11.5,
     flexShrink: 1,
-    color: DigestPalette.quiet,
-  },
-  scopeBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: DigestPalette.border,
-    borderRadius: 999,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-  },
-  scopeText: {
-    ...sf.semibold,
-    fontSize: 10.5,
-    maxWidth: 150,
-    color: DigestPalette.quiet,
+    color: DigestPalette.inkOnNight,
   },
 });

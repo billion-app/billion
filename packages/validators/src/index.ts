@@ -17,7 +17,14 @@ export * from "./measure-relationships";
 export * from "./budget-context";
 export * from "./candidate-research";
 export * from "./candidate-research-collection";
+export * from "./california-candidate-roster";
+export * from "./candidate-evidence-dossier";
 export * from "./proposition-context";
 export * from "./trillion";
 export * from "./official-title";
 export * from "./visual-library";
+
+export * from "./fec-candidate-identity";
+
+export * from "./candidate-public-content";
+export * from "./campaign-acquisition";

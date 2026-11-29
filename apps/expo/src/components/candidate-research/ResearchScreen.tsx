@@ -1,21 +1,30 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, ScrollView, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
 import type { EvidenceSelection } from "./EvidenceSheet";
 import { SourceLink } from "~/components/ballot-evidence/BallotEvidence";
 import { BallotText as Text } from "~/components/ballot-evidence/BallotText";
+import { CandidatePortrait } from "~/components/ballot/CandidatePortrait";
 import { CardTranslationNotice } from "~/components/CardTranslationNotice";
-import { NavHeader } from "~/components/ui";
+import { NavHeader, SearchInput } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { DigestPalette as P, planes } from "~/styles";
+import { DigestPalette as P } from "~/styles";
 import { trpc } from "~/utils/api";
-import { Brief, claimLabels, PromiseDetail } from "./Brief";
+import { claimLabels, PromiseDetail } from "./Brief";
+import { CandidateCatalog } from "./CandidateCatalog";
+import { CandidateResearchBody } from "./CandidateResearchBody";
 import { EvidenceSheet } from "./EvidenceSheet";
-import { Finance } from "./Finance";
 import { candidateResearchPreview } from "./fixtures";
-import { Action, EvidenceAction, Panel, s, Segments } from "./ResearchUI";
+import {
+  Action,
+  ChoiceCard,
+  EvidenceAction,
+  Panel,
+  s,
+  Segments,
+} from "./ResearchUI";
 
 const electionLabel = (date: string, locale = "en-US") =>
   new Date(`${date}T12:00:00Z`).toLocaleDateString(locale, {
@@ -33,7 +42,7 @@ const topics = [
   { value: "tradeoffs", label: "Tradeoffs" },
   { value: "unknowns", label: "Unknowns" },
 ] as const;
-export function ResearchScreen({
+function ResearchDetailScreen({
   promisePage = false,
 }: {
   promisePage?: boolean;
@@ -87,19 +96,15 @@ export function ResearchScreen({
     refetchInterval: (query) =>
       query.state.data?.translationState === "pending" ? 3_000 : 30_000,
   });
-  const catalog = useQuery({
-    ...trpc.candidateBriefs.listRaces.queryOptions({ language }),
-    enabled: !params.race && !params.draft && !fictional && !previewUnavailable,
-    staleTime: 0,
-    refetchInterval: (query) =>
-      query.state.data?.some((row) => row.translationState === "pending")
-        ? 3_000
-        : false,
-  });
+  const expiresAt = query.data?.manifest.expiresAt;
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 10_000);
-    return () => clearInterval(timer);
-  }, []);
+    if (!expiresAt) return;
+    const timer = setTimeout(
+      () => setNow(Date.now()),
+      Math.max(0, Date.parse(expiresAt) - Date.now()) + 1,
+    );
+    return () => clearTimeout(timer);
+  }, [expiresAt]);
   const route = JSON.stringify([
     params.race,
     params.draft,
@@ -113,9 +118,14 @@ export function ResearchScreen({
     fixture ??
     (!query.isError &&
     query.data &&
-    Date.parse(query.data.manifest.expiresAt) > now
+    Date.parse(query.data.manifest.expiresAt) >
+      Math.max(now, query.dataUpdatedAt)
       ? query.data
       : null);
+  const judicial =
+    !!race &&
+    race.manifest.members.length === 1 &&
+    /court|judicial|judge|justice/i.test(race.manifest.office);
   const member = race?.manifest.members.find(
     (m) => m.candidateId === params.person,
   );
@@ -155,14 +165,14 @@ export function ResearchScreen({
     else router.replace("/(tabs)/elections");
   };
   const pageTitle = promisePage
-    ? tx("Campaign promise")
+    ? tx("Promise")
     : params.donor
-      ? tx("Donor details")
+      ? tx("Donor")
       : member
         ? tx("Candidate")
         : params.view === "compare"
-          ? tx("Compare the race")
-          : tx("Candidate research");
+          ? tx("Compare")
+          : tx("Candidates");
   return (
     <View style={s.screen}>
       <NavHeader title={pageTitle} tone="dark" onBack={back} />
@@ -171,13 +181,6 @@ export function ResearchScreen({
         contentContainerStyle={s.content}
         keyboardShouldPersistTaps="handled"
       >
-        {catalog.data && (
-          <CardTranslationNotice
-            items={catalog.data}
-            onRetry={() => void catalog.refetch()}
-            isError={catalog.isError}
-          />
-        )}
         {query.data && !params.draft && !fictional && (
           <CardTranslationNotice
             items={[query.data]}
@@ -217,21 +220,18 @@ export function ResearchScreen({
           />
         ) : !race ? (
           <>
-            {(validId && query.isFetching) ||
-            (!params.race && catalog.isPending && !previewUnavailable) ? (
+            {validId && query.isFetching ? (
               <ActivityIndicator
                 accessibilityLabel={tx("Loading candidate research")}
                 color={P.primary}
               />
             ) : null}
-            {(validId && query.isError) || (!params.race && catalog.isError) ? (
+            {validId && query.isError ? (
               <Panel title={tx("Research couldn’t load")}>
                 <Text style={s.body}>{tx("Please try again.")}</Text>
                 <Action
                   label={tx("Try again")}
-                  onPress={() =>
-                    void (params.race ? query.refetch() : catalog.refetch())
-                  }
+                  onPress={() => void query.refetch()}
                 />
               </Panel>
             ) : validId &&
@@ -248,76 +248,7 @@ export function ResearchScreen({
                   onPress={() => router.replace("/candidate-research")}
                 />
               </Panel>
-            ) : (
-              <>
-                <Text accessibilityRole="header" style={s.title}>
-                  {tx("Explore the candidates")}
-                </Text>
-                <Text style={s.body}>
-                  {tx(
-                    "Reviewed records, campaign promises and reported funding.",
-                  )}
-                </Text>
-                {catalog.data?.length
-                  ? catalog.data.map((item) => (
-                      <Panel key={item.id} title={item.office}>
-                        <Text style={s.muted}>
-                          {item.jurisdiction} ·{" "}
-                          {electionLabel(item.electionDate, appLocale)}
-                        </Text>
-                        <Text style={s.body}>
-                          {tx("{value1} candidates", {
-                            value1: item.candidateCount,
-                          })}
-                        </Text>
-                        <Action
-                          label={tx("Explore this race")}
-                          onPress={() =>
-                            router.push({
-                              pathname: "/candidate-research",
-                              params: { race: item.id },
-                            })
-                          }
-                        />
-                      </Panel>
-                    ))
-                  : !catalog.isPending && (
-                      <Panel title={tx("No reviewed races available yet")}>
-                        <Text style={s.body}>
-                          {tx(
-                            "You can still read official candidate statements in the statewide guide. Your election office has the official candidate list.",
-                          )}
-                        </Text>
-                        <SourceLink
-                          label={tx("Find your election office")}
-                          url="https://www.usa.gov/state-election-office"
-                        />
-                      </Panel>
-                    )}
-                {__DEV__ && (
-                  <Panel title={tx("Development examples")}>
-                    <Action
-                      label={tx("Open fictional candidate research")}
-                      onPress={() =>
-                        router.push({
-                          pathname: "/candidate-research",
-                          params: { preview: "full" },
-                        })
-                      }
-                    />
-                    <Action
-                      label={tx("Open missing-research example")}
-                      onPress={() =>
-                        router.push({
-                          pathname: "/candidate-research",
-                          params: { preview: "sparse" },
-                        })
-                      }
-                    />
-                  </Panel>
-                )}
-              </>
-            )}
+            ) : null}
           </>
         ) : !member || !brief ? (
           params.person ? (
@@ -345,7 +276,21 @@ export function ResearchScreen({
                   { value1: race.manifest.members.length },
                 )}
               </Text>
-              {params.view === "compare" ? (
+              {!judicial && (
+                <Segments
+                  options={[
+                    { value: "roster", label: tx("Candidates") },
+                    { value: "compare", label: tx("Compare") },
+                  ]}
+                  value={params.view === "compare" ? "compare" : "roster"}
+                  onChange={(value) =>
+                    router.setParams({
+                      view: value === "compare" ? "compare" : "",
+                    })
+                  }
+                />
+              )}
+              {params.view === "compare" && !judicial ? (
                 <>
                   <Segments
                     scrollable
@@ -365,7 +310,16 @@ export function ResearchScreen({
                       (item) => item.topic === topic,
                     );
                     return (
-                      <Panel key={person.candidateId} title={person.name}>
+                      <Panel key={person.candidateId}>
+                        <View style={s.personHead}>
+                          <CandidatePortrait name={person.name} size={40} />
+                          <Text
+                            accessibilityRole="header"
+                            style={[s.heading, s.grow]}
+                          >
+                            {person.name}
+                          </Text>
+                        </View>
                         {person.ballotStatus === "withdrawn_on_ballot" && (
                           <Text style={s.muted}>
                             {tx("Withdrawn; name remains on ballot")}
@@ -421,26 +375,11 @@ export function ResearchScreen({
                 </>
               ) : (
                 <>
-                  <Action
-                    label={tx("Compare the whole race")}
-                    onPress={() => navigate({ view: "compare" })}
-                  />
-                  <TextInput
-                    selectionColor={P.spark}
+                  <SearchInput
                     accessibilityLabel={tx("Search candidates")}
                     placeholder={tx("Search candidates")}
-                    placeholderTextColor="#C7C7C7"
                     value={search}
                     onChangeText={setSearch}
-                    style={[
-                      s.body,
-                      {
-                        minHeight: 48,
-                        borderRadius: 12,
-                        backgroundColor: planes.slate,
-                        padding: 12,
-                      },
-                    ]}
                     autoCorrect={false}
                   />
                   {race.manifest.members
@@ -450,25 +389,33 @@ export function ResearchScreen({
                         .includes(search.trim().toLocaleLowerCase()),
                     )
                     .map((person) => (
-                      <Panel key={person.candidateId}>
-                        <Text accessibilityRole="header" style={s.heading}>
-                          {person.name}
-                        </Text>
-                        <Text style={s.muted}>
-                          {person.description}
-                          {person.ballotStatus === "withdrawn_on_ballot"
-                            ? tx(" · Withdrawn; name remains on ballot")
-                            : ""}
-                        </Text>
-                        <Action
-                          label={tx("Explore {value1}", {
-                            value1: person.name,
-                          })}
-                          onPress={() =>
-                            navigate({ person: person.candidateId })
-                          }
-                        />
-                      </Panel>
+                      <ChoiceCard
+                        key={person.candidateId}
+                        leading={
+                          <CandidatePortrait name={person.name} size={48} />
+                        }
+                        title={person.name}
+                        meta={person.description ?? undefined}
+                        note={
+                          person.ballotStatus === "withdrawn_on_ballot"
+                            ? tx("Withdrawn; name remains on ballot")
+                            : person.ballotStatus === "qualified_write_in"
+                              ? tx("Qualified write-in")
+                              : undefined
+                        }
+                        accessibilityLabel={[
+                          tx("Explore {value1}", { value1: person.name }),
+                          person.description,
+                          person.ballotStatus === "withdrawn_on_ballot"
+                            ? tx("Withdrawn; name remains on ballot")
+                            : person.ballotStatus === "qualified_write_in"
+                              ? tx("Qualified write-in")
+                              : undefined,
+                        ]
+                          .filter(Boolean)
+                          .join(". ")}
+                        onPress={() => navigate({ person: person.candidateId })}
+                      />
                     ))}
                   {!race.manifest.members.some((person) =>
                     person.name
@@ -497,23 +444,30 @@ export function ResearchScreen({
           )
         ) : (
           <>
-            <View style={s.point}>
-              <Text style={s.eyebrow}>
-                {race.manifest.office.toUpperCase()} ·{" "}
-                {race.manifest.jurisdictionLabel.toUpperCase()}
-              </Text>
-              <Text
-                accessibilityRole="header"
-                style={promisePage || params.donor ? s.heading : s.title}
-              >
-                {member.name}
-              </Text>
-              <Text style={s.muted}>
-                {member.description}
-                {member.ballotStatus === "withdrawn_on_ballot"
-                  ? tx(" · Withdrawn; name remains on ballot")
-                  : ""}
-              </Text>
+            <View style={s.personHead}>
+              {!promisePage && !params.donor && (
+                <CandidatePortrait name={member.name} size={64} />
+              )}
+              <View style={[s.point, s.grow]}>
+                <Text style={s.eyebrow}>
+                  {race.manifest.office.toUpperCase()} ·{" "}
+                  {race.manifest.jurisdictionLabel.toUpperCase()}
+                </Text>
+                <Text
+                  accessibilityRole="header"
+                  style={promisePage || params.donor ? s.heading : s.title}
+                >
+                  {member.name}
+                </Text>
+                <Text style={s.muted}>
+                  {member.description}
+                  {member.ballotStatus === "withdrawn_on_ballot"
+                    ? tx(" · Withdrawn; name remains on ballot")
+                    : member.ballotStatus === "qualified_write_in"
+                      ? ` · ${tx("Qualified write-in")}`
+                      : ""}
+                </Text>
+              </View>
             </View>
             {promisePage ? (
               <PromiseDetail
@@ -526,98 +480,25 @@ export function ResearchScreen({
                 open={open}
               />
             ) : (
-              <>
-                {!params.donor && (
-                  <Segments
-                    options={[
-                      { value: "brief", label: tx("The brief") },
-                      { value: "money", label: tx("Money") },
-                      { value: "sources", label: tx("Sources") },
-                    ]}
-                    value={tab}
-                    onChange={(value) => router.setParams({ tab: value })}
-                  />
-                )}
-                {tab === "money" ? (
-                  <Finance
-                    finance={brief.research?.finance ?? null}
-                    gap={brief.research?.financeGap ?? null}
-                    donorId={params.donor}
-                    onDonor={(donor) =>
-                      navigate({
-                        person: member.candidateId,
-                        tab: "money",
-                        donor,
-                      })
-                    }
-                    open={open}
-                  />
-                ) : tab === "sources" ? (
-                  <>
-                    <Text style={s.muted}>
-                      {params.draft
-                        ? tx("Sources checked")
-                        : fictional
-                          ? tx("Example review")
-                          : tx("Reviewed")}{" "}
-                      {new Date(race.reviewedAt).toLocaleDateString(appLocale, {
-                        timeZone: "UTC",
-                      })}
-                    </Text>
-                    {brief.evidence.length ? (
-                      brief.evidence.map((evidence) => (
-                        <Panel key={evidence.id}>
-                          <Text style={s.eyebrow}>
-                            {evidence.origin === "candidate"
-                              ? tx("CANDIDATE SOURCE")
-                              : evidence.origin === "primary_record"
-                                ? tx("ORIGINAL RECORD")
-                                : tx("INDEPENDENT REPORTING")}
-                          </Text>
-                          <Text style={s.heading}>
-                            {evidence.title ?? evidence.publisher}
-                          </Text>
-                          <Text style={s.muted}>
-                            {evidence.publisher} · {evidence.locator}
-                          </Text>
-                          <EvidenceAction
-                            ids={[evidence.id]}
-                            title={evidence.title ?? evidence.publisher}
-                            label={tx("Read source passage")}
-                            open={open}
-                          />
-                        </Panel>
-                      ))
-                    ) : (
-                      <Panel title={tx("Sources unavailable")}>
-                        <Text style={s.body}>
-                          {tx(
-                            "No reviewed source passages are available for this candidate.",
-                          )}
-                        </Text>
-                      </Panel>
-                    )}
-                    <SourceLink
-                      label={tx("Report a correction")}
-                      url="https://billion-news.app/support"
-                    />
-                  </>
-                ) : (
-                  <Brief
-                    brief={brief}
-                    open={open}
-                    onPromise={(promise) =>
-                      navigate({ person: member.candidateId, promise }, true)
-                    }
-                  />
-                )}
-                {!params.donor && (
-                  <Action
-                    label={tx("Compare the whole race")}
-                    onPress={() => navigate({ view: "compare" })}
-                  />
-                )}
-              </>
+              <CandidateResearchBody
+                brief={brief}
+                judicial={judicial}
+                reviewedAt={race.reviewedAt}
+                reviewKind={
+                  params.draft ? "draft" : fictional ? "example" : "published"
+                }
+                tab={tab}
+                onTab={(value) => router.setParams({ tab: value })}
+                donorId={params.donor}
+                onDonor={(donor) =>
+                  navigate({ person: member.candidateId, tab: "money", donor })
+                }
+                onPromise={(promise) =>
+                  navigate({ person: member.candidateId, promise }, true)
+                }
+                onCompare={() => navigate({ view: "compare" })}
+                open={open}
+              />
             )}
           </>
         )}
@@ -632,5 +513,18 @@ export function ResearchScreen({
         />
       )}
     </View>
+  );
+}
+
+export function ResearchScreen(props: { promisePage?: boolean }) {
+  const params = useLocalSearchParams<{
+    race?: string;
+    draft?: string;
+    preview?: string;
+  }>();
+  return !params.race && !params.draft && !params.preview ? (
+    <CandidateCatalog />
+  ) : (
+    <ResearchDetailScreen {...props} />
   );
 }

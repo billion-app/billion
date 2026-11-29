@@ -3,6 +3,172 @@
 import type { Catalog } from "./types";
 
 export const pageStrings = {
+  "One selected contribution, not this donor’s total for the election cycle.": {
+    en: "One selected contribution, not this donor’s total for the election cycle.",
+    es: "Un aporte seleccionado, no el total de este donante para el ciclo electoral.",
+    zh: "一笔选取的捐款，并非该捐款人在本选举周期的捐款总额。",
+  },
+  "The committee reports activity below the reporting threshold. No financial report with exact totals is listed. This does not mean no money was raised or spent.":
+    {
+      en: "The committee reports activity below the reporting threshold. No financial report with exact totals is listed. This does not mean no money was raised or spent.",
+      es: "El comité declara actividad por debajo del umbral de presentación de informes. No figura ningún informe financiero con totales exactos. Esto no significa que no se haya recaudado ni gastado dinero.",
+      zh: "委员会报告称，其活动低于须提交财务报告的门槛。所列记录中没有包含确切总额的财务报告。这并不意味着没有筹款或支出。",
+    },
+  "Original committee statement": {
+    en: "Original committee statement",
+    es: "Declaración original del comité",
+    zh: "委员会声明原文",
+  },
+  "Selected contributions from the latest financial reports. This is not a complete donor list or a ranking of donors.":
+    {
+      en: "Selected contributions from the latest financial reports. This is not a complete donor list or a ranking of donors.",
+      es: "Aportes seleccionados de los informes financieros más recientes. No es una lista completa de donantes ni una clasificación de donantes.",
+      zh: "从最新财务报告中选取的捐款。这不是完整的捐款人名单，也不是捐款人排名。",
+    },
+  "How contributions were selected": {
+    en: "How contributions were selected",
+    es: "Cómo se seleccionaron los aportes",
+    zh: "捐款的选取方法",
+  },
+  "Filing numbers: {value1}": {
+    en: "Filing numbers: {value1}",
+    es: "Números de declaración: {value1}",
+    zh: "申报编号：{value1}",
+  },
+  "{value1}–{value2} election cycle": {
+    en: "{value1}–{value2} election cycle",
+    es: "Ciclo electoral {value1}–{value2}",
+    zh: "{value1}–{value2}年选举周期",
+  },
+  "Official spending reports": {
+    en: "Official spending reports",
+    es: "Informes oficiales de gastos",
+    zh: "官方支出报告",
+  },
+  "Includes independent spending in processed periodic reports for this period. Excludes 24-hour and 48-hour notices to avoid counting spending twice.":
+    {
+      en: "Includes independent spending in processed periodic reports for this period. Excludes 24-hour and 48-hour notices to avoid counting spending twice.",
+      es: "Incluye el gasto independiente de los informes periódicos procesados para este período. Excluye los avisos de 24 y 48 horas para evitar contar gastos dos veces.",
+      zh: "包括此期间已处理的定期报告中的独立支出。不包括24小时和48小时通知，以免重复计算支出。",
+    },
+  "Opposing the candidate": {
+    en: "Opposing the candidate",
+    es: "En contra del candidato",
+    zh: "反对该候选人",
+  },
+  "Supporting the candidate": {
+    en: "Supporting the candidate",
+    es: "A favor del candidato",
+    zh: "支持该候选人",
+  },
+  "Receipt totals have not been filed in a financial report.": {
+    en: "Receipt totals have not been filed in a financial report.",
+    es: "Los ingresos totales no se han declarado en un informe financiero.",
+    zh: "尚未在财务报告中申报收入总额。",
+  },
+  "Receipt breakdown": {
+    en: "Receipt breakdown",
+    es: "Desglose de ingresos",
+    zh: "收入明细",
+  },
+  "Selection sources": {
+    en: "Selection sources",
+    es: "Fuentes de la selección",
+    zh: "选取来源",
+  },
+  "Selected contributions": {
+    en: "Selected contributions",
+    es: "Aportes seleccionados",
+    zh: "所选捐款",
+  },
+  "This is a selection of contributions from these filings, not a list of every donor or the largest donors for the election cycle.":
+    {
+      en: "This is a selection of contributions from these filings, not a list of every donor or the largest donors for the election cycle.",
+      es: "Esta es una selección de aportes de estas declaraciones, no una lista de todos los donantes ni de los mayores donantes del ciclo electoral.",
+      zh: "这些是从上述申报中选取的捐款，并非本选举周期所有捐款人或最大捐款人的名单。",
+    },
+  "Donor availability": {
+    en: "Donor availability",
+    es: "Disponibilidad de datos de donantes",
+    zh: "捐款人资料情况",
+  },
+  "Exact amounts raised, spent, cash on hand and debt have not been filed in a financial report.":
+    {
+      en: "Exact amounts raised, spent, cash on hand and debt have not been filed in a financial report.",
+      es: "No se han declarado en un informe financiero los importes exactos recaudados, gastados, del efectivo disponible ni de la deuda.",
+      zh: "尚未在财务报告中申报筹款、支出、现金余额和债务的确切金额。",
+    },
+  "Itemized contributions include donor details in the filing. Unitemized contributions are reported together. Both are included in total raised.":
+    {
+      en: "Itemized contributions include donor details in the filing. Unitemized contributions are reported together. Both are included in total raised.",
+      es: "Los aportes detallados incluyen los datos del donante en la declaración. Los no detallados se declaran en conjunto. Ambos se incluyen en el total recaudado.",
+      zh: "逐笔申报的捐款在申报中包含捐款人详情。汇总申报的捐款合并报告。两者均计入筹款总额。",
+    },
+  "Individuals · unitemized": {
+    en: "Individuals · unitemized",
+    es: "Personas · aportes no detallados",
+    zh: "个人捐款 · 汇总申报",
+  },
+  "Individuals · itemized": {
+    en: "Individuals · itemized",
+    es: "Personas · aportes detallados",
+    zh: "个人捐款 · 逐笔申报",
+  },
+  Debt: {
+    en: "Debt",
+    es: "Deuda",
+    zh: "债务",
+  },
+  "Cash on hand": {
+    en: "Cash on hand",
+    es: "Efectivo disponible",
+    zh: "现金余额",
+  },
+  Spent: {
+    en: "Spent",
+    es: "Gastado",
+    zh: "支出",
+  },
+  "Total raised": {
+    en: "Total raised",
+    es: "Total recaudado",
+    zh: "筹款总额",
+  },
+  "Campaign totals": {
+    en: "Campaign totals",
+    es: "Totales de campaña",
+    zh: "竞选财务总额",
+  },
+  "Official filing history": {
+    en: "Official filing history",
+    es: "Historial oficial de declaraciones",
+    zh: "官方申报记录",
+  },
+  "Filings listed: {value1}": {
+    en: "Filings listed: {value1}",
+    es: "Declaraciones enumeradas: {value1}",
+    zh: "所列申报：{value1}",
+  },
+  "The committee states: {value1}": {
+    en: "The committee states: {value1}",
+    es: "El comité declara: {value1}",
+    zh: "委员会声明：{value1}",
+  },
+  "Latest filing: {value1}": {
+    en: "Latest filing: {value1}",
+    es: "Última declaración: {value1}",
+    zh: "最新申报：{value1}",
+  },
+  "Filing status": {
+    en: "Filing status",
+    es: "Estado de las declaraciones",
+    zh: "申报状态",
+  },
+  "Checked {value1}": {
+    en: "Checked {value1}",
+    es: "Consultado el {value1}",
+    zh: "核查于 {value1}",
+  },
   "Good Morning": {
     en: "Good Morning",
     es: "Buenos días",
@@ -855,11 +1021,6 @@ export const pageStrings = {
     es: "cargo estatal",
     zh: "全州公职",
   },
-  "Voting plan": {
-    en: "Voting plan",
-    es: "Plan de votación",
-    zh: "投票计划",
-  },
   Notes: {
     en: "Notes",
     es: "Notas",
@@ -884,11 +1045,6 @@ export const pageStrings = {
     en: "The preview isn’t available in Billion.",
     es: "La vista previa no está disponible en Billion.",
     zh: "Billion 暂无此预览。",
-  },
-  "{date} · General election": {
-    en: "{date} · General election",
-    es: "{date} · Elección general",
-    zh: "{date} · 大选",
   },
   "Statements {count}": {
     en: "Statements {count}",
@@ -1133,11 +1289,11 @@ export const pageStrings = {
     es: "Candidato no disponible",
     zh: "候选人不可用",
   },
-  "This person is not in the current official statement guide. Return to the guide to choose a candidate.":
+  "This person is not in the current official voter guide. Return to the guide to choose a candidate.":
     {
-      en: "This person is not in the current official statement guide. Return to the guide to choose a candidate.",
-      es: "Esta persona no está en la guía oficial de declaraciones actual. Vuelve a la guía para elegir un candidato.",
-      zh: "此人不在当前官方声明指南中。请返回指南选择候选人。",
+      en: "This person is not in the current official voter guide. Return to the guide to choose a candidate.",
+      es: "Esta persona no está en la guía oficial del votante actual. Vuelve a la guía para elegir un candidato.",
+      zh: "此人不在当前官方选民指南中。请返回指南选择候选人。",
     },
   "Fictional preview · not published": {
     en: "Fictional preview · not published",
@@ -1155,6 +1311,16 @@ export const pageStrings = {
       es: "Consulta las fuentes, compara registros y busca lo que falta. Estos son puntos de partida para investigar a este candidato.",
       zh: "查阅来源、比较记录并留意缺失信息。这里提供了解此候选人的起点。",
     },
+  "Listed in the official candidate roster": {
+    en: "Listed in the official candidate roster",
+    es: "Figura en la lista oficial de candidatos",
+    zh: "列于官方候选人名单",
+  },
+  "Reviewed research is not available for this candidate yet.": {
+    en: "Reviewed research is not available for this candidate yet.",
+    es: "Aún no hay una investigación revisada sobre este candidato.",
+    zh: "目前尚无这位候选人的已审核研究。",
+  },
   "Independent research has not been published for this race.": {
     en: "Independent research has not been published for this race.",
     es: "No se ha publicado investigación independiente para esta contienda.",
@@ -1487,21 +1653,6 @@ export const pageStrings = {
     en: "Could not open the link. Tap to retry.",
     es: "No se pudo abrir el enlace. Toca para reintentar.",
     zh: "无法打开链接。点按重试。",
-  },
-  "California statewide guide · local races are not included.": {
-    en: "California statewide guide · local races are not included.",
-    es: "Guía estatal de California · No incluye contiendas locales.",
-    zh: "加州全州指南 · 不包含地方选举。",
-  },
-  "Read California’s official guide": {
-    en: "Read California’s official guide",
-    es: "Leer la guía oficial de California",
-    zh: "阅读加州官方指南",
-  },
-  "Your guide notes": {
-    en: "Your guide notes",
-    es: "Tus notas de la guía",
-    zh: "你的指南笔记",
   },
   "Local decision": {
     en: "Local decision",
@@ -2106,11 +2257,6 @@ export const pageStrings = {
     es: "Abre los detalles de la propuesta",
     zh: "打开提案详情",
   },
-  "California guide": {
-    en: "California guide",
-    es: "Guía de California",
-    zh: "加州指南",
-  },
   "The official guide could not load.": {
     en: "The official guide could not load.",
     es: "No se pudo cargar la guía oficial.",
@@ -2127,16 +2273,6 @@ export const pageStrings = {
     es: "Encuentra tu oficina electoral del condado",
     zh: "查找县选举事务办公室",
   },
-  "Statement submitters only, not your full ballot.": {
-    en: "Statement submitters only, not your full ballot.",
-    es: "Solo quienes presentaron declaraciones; no es tu boleta completa.",
-    zh: "仅包含提交声明的人，并非你的完整选票。",
-  },
-  "Find my official ballot": {
-    en: "Find my official ballot",
-    es: "Encontrar mi boleta oficial",
-    zh: "查找我的官方选票",
-  },
   "Official voter guide": {
     en: "Official voter guide",
     es: "Guía oficial del votante",
@@ -2146,16 +2282,6 @@ export const pageStrings = {
     en: "Check your registration",
     es: "Comprueba tu inscripción",
     zh: "核查选民登记",
-  },
-  "County elections office": {
-    en: "County elections office",
-    es: "Oficina electoral del condado",
-    zh: "县选举事务办公室",
-  },
-  "Development scenarios": {
-    en: "Development scenarios",
-    es: "Escenarios de desarrollo",
-    zh: "开发情境",
   },
   "Ballot source: {value1}": {
     en: "Ballot source: {value1}",
@@ -2440,6 +2566,12 @@ export const pageStrings = {
       en: "Billion’s AI-assisted explanation is separate from the official record below.",
       es: "La explicación de Billion asistida por IA es independiente del registro oficial que aparece abajo.",
       zh: "Billion 的 AI 辅助解释与下方官方记录相互区分。",
+    },
+  "Billion’s AI-assisted explanation is separate from the source material below.":
+    {
+      en: "Billion’s AI-assisted explanation is separate from the source material below.",
+      es: "La explicación de Billion asistida por IA es distinta del material de las fuentes que aparece abajo.",
+      zh: "Billion 的 AI 辅助解释与下方来源材料相互区分。",
     },
   "Reviewed by {value1}": {
     en: "Reviewed by {value1}",
@@ -2768,6 +2900,8 @@ export const pageStrings = {
     es: "Toca una palabra subrayada para ver su significado.",
     zh: "点按带下划线的词语查看含义。",
   },
+  Promise: { en: "Promise", es: "Promesa", zh: "承诺" },
+  Donor: { en: "Donor", es: "Donante", zh: "捐款人" },
   "Campaign promise": {
     en: "Campaign promise",
     es: "Promesa de campaña",
@@ -2845,9 +2979,9 @@ export const pageStrings = {
     es: "Enlace a la declaración no disponible",
     zh: "声明来源链接不可用",
   },
-  "QUESTIONS TO TAKE TO THE STATEMENT": {
-    en: "QUESTIONS TO TAKE TO THE STATEMENT",
-    es: "PREGUNTAS PARA LEER LA DECLARACIÓN",
+  "Questions to take to the statement": {
+    en: "Questions to take to the statement",
+    es: "Preguntas para leer la declaración",
     zh: "阅读声明时可思考的问题",
   },
   "What specific change do they say they want?": {
@@ -2877,9 +3011,9 @@ export const pageStrings = {
       es: "Los registros de donantes aún no están conectados aquí. Eso no significa que este candidato no haya recaudado dinero.",
       zh: "这里尚未接入捐款人记录。这不意味着此候选人未筹集资金。",
     },
-  "QUESTIONS TO TAKE TO THE FILINGS": {
-    en: "QUESTIONS TO TAKE TO THE FILINGS",
-    es: "PREGUNTAS PARA LEER LAS DECLARACIONES FINANCIERAS",
+  "Questions to take to the filings": {
+    en: "Questions to take to the filings",
+    es: "Preguntas para leer las declaraciones financieras",
     zh: "查看申报文件时可思考的问题",
   },
   "Which individuals, committees, or organizations are listed as contributors?":
@@ -2904,9 +3038,9 @@ export const pageStrings = {
       es: "Las contribuciones de campaña y el gasto externo son registros distintos. Comprueba que el candidato y el comité coincidan antes de comparar informes. El empleador declarado de un donante no es necesariamente quien dona. Las contribuciones por sí solas no determinan cómo votará un candidato.",
       zh: "竞选捐款与外部支出属于不同记录。比较报告前，请核对候选人和委员会。捐款人列出的雇主未必是捐款者。仅凭捐款无法确定候选人将如何投票。",
     },
-  "KEEP EXPLORING": {
-    en: "KEEP EXPLORING",
-    es: "SIGUE EXPLORANDO",
+  "Keep exploring": {
+    en: "Keep exploring",
+    es: "Sigue explorando",
     zh: "继续探索",
   },
   Done: {
@@ -3481,16 +3615,6 @@ export const pageStrings = {
     es: "Vista previa de logística de votación sintética",
     zh: "模拟投票安排预览",
   },
-  "App version: {value1} ({value2})": {
-    en: "App version: {value1} ({value2})",
-    es: "Versión de la app: {value1} ({value2})",
-    zh: "应用版本：{value1}（{value2}）",
-  },
-  "Platform: {value1} {value2}": {
-    en: "Platform: {value1} {value2}",
-    es: "Plataforma: {value1} {value2}",
-    zh: "平台：{value1} {value2}",
-  },
   "The result is disputed. We can’t confirm who took office while the dispute remains unresolved.":
     {
       en: "The result is disputed. We can’t confirm who took office while the dispute remains unresolved.",
@@ -3673,10 +3797,10 @@ export const pageStrings = {
     es: "Figura en tu boleta",
     zh: "列于你的选票上",
   },
-  "Statement guide · not a complete candidate list": {
-    en: "Statement guide · not a complete candidate list",
-    es: "Guía de declaraciones · No es una lista completa de candidatos",
-    zh: "声明指南 · 并非完整候选人名单",
+  "Official voter guide · check your county ballot": {
+    en: "Official voter guide · check your county ballot",
+    es: "Guía oficial del votante · consulta la boleta de tu condado",
+    zh: "官方选民指南 · 请查看县级选票",
   },
   "Ballot status unavailable": {
     en: "Ballot status unavailable",
@@ -3796,11 +3920,11 @@ export const pageStrings = {
     es: "Retrato · {value1}",
     zh: "肖像 · {value1}",
   },
-  "The guide includes only people who submitted statements. It is not a complete roster. Check your county ballot for eligibility, write-in, or withdrawal updates.":
+  "This guide covers statewide offices. Check your county ballot for all contests, eligibility, write-in, or withdrawal updates.":
     {
-      en: "The guide includes only people who submitted statements. It is not a complete roster. Check your county ballot for eligibility, write-in, or withdrawal updates.",
-      es: "La guía incluye solo a quienes presentaron declaraciones. No es una lista completa. Consulta la boleta de tu condado para ver cambios de elegibilidad, candidaturas por escrito o retiros.",
-      zh: "此指南仅包含提交声明的人，并非完整名单。请查看县级选票，了解资格、手写候选人或退选信息的更新。",
+      en: "This guide covers statewide offices. Check your county ballot for all contests, eligibility, write-in, or withdrawal updates.",
+      es: "Esta guía cubre cargos estatales. Consulta la boleta de tu condado para ver todas las contiendas y cambios de elegibilidad, candidaturas por escrito o retiros.",
+      zh: "此指南涵盖全州职位。请查看县级选票，了解所有选举项目、资格、手写候选人或退选信息的更新。",
     },
   "Check your election office for eligibility, write-in, or withdrawal updates.":
     {
@@ -3918,25 +4042,10 @@ export const pageStrings = {
     es: "Excepciones y elecciones especiales",
     zh: "例外与特别选举",
   },
-  "Guide notes": {
-    en: "Guide notes",
-    es: "Notas de la guía",
-    zh: "指南笔记",
-  },
-  "California statewide guide": {
-    en: "California statewide guide",
-    es: "Guía estatal de California",
-    zh: "加州全州指南",
-  },
   "Proposition {value1}: {value2}": {
     en: "Proposition {value1}: {value2}",
     es: "Propuesta {value1}: {value2}",
     zh: "第 {value1} 号提案：{value2}",
-  },
-  "California statewide election · {value1}": {
-    en: "California statewide election · {value1}",
-    es: "Elección estatal de California · {value1}",
-    zh: "加州全州选举 · {value1}",
   },
   "Geographic area not specified in the official record.": {
     en: "Geographic area not specified in the official record.",
@@ -3978,10 +4087,10 @@ export const pageStrings = {
     es: "Próximos",
     zh: "即将进行",
   },
-  "Recently decided": {
-    en: "Recently decided",
-    es: "Decididos recientemente",
-    zh: "近期已决定",
+  "Recent meetings": {
+    en: "Recent meetings",
+    es: "Reuniones recientes",
+    zh: "近期会议",
   },
   "Couldn't load {value1} decisions": {
     en: "Couldn't load {value1} decisions",
@@ -3993,10 +4102,10 @@ export const pageStrings = {
     es: "Aún no hay próximas reuniones de {value1} en la lista",
     zh: "暂无{value1}即将举行的会议",
   },
-  "No recently decided items found{value1}": {
-    en: "No recently decided items found{value1}",
-    es: "No se encontraron asuntos decididos recientemente{value1}",
-    zh: "未找到近期已决定的事项{value1}",
+  "No recent meeting items found{value1}": {
+    en: "No recent meeting items found{value1}",
+    es: "No se encontraron asuntos de reuniones recientes{value1}",
+    zh: "未找到近期会议的事项{value1}",
   },
   "Try another topic, or check upcoming meetings.": {
     en: "Try another topic, or check upcoming meetings.",
@@ -4009,10 +4118,10 @@ export const pageStrings = {
       es: "Billion sincroniza diariamente las agendas y resultados publicados por {value1}. Vuelve pronto.",
       zh: "Billion 每天同步{value1}发布的议程及结果。请稍后再来查看。",
     },
-  "See recently decided": {
-    en: "See recently decided",
-    es: "Ver decisiones recientes",
-    zh: "查看近期决策",
+  "See recent meetings": {
+    en: "See recent meetings",
+    es: "Ver reuniones recientes",
+    zh: "查看近期会议",
   },
   "See upcoming": {
     en: "See upcoming",
@@ -4579,7 +4688,7 @@ export const pageStrings = {
   },
   "Candidate statement": {
     en: "Candidate statement",
-    es: "Declaración del candidato",
+    es: "Declaración de candidatura",
     zh: "候选人声明",
   },
   "Reviewed analysis isn’t available for this race.": {
@@ -5072,11 +5181,6 @@ export const pageStrings = {
     es: "Volver a la papeleta",
     zh: "返回选票",
   },
-  "Return to statewide guide": {
-    en: "Return to statewide guide",
-    es: "Volver a la guía estatal",
-    zh: "返回全州指南",
-  },
   "Party unavailable": {
     en: "Party unavailable",
     es: "Partido no disponible",
@@ -5379,10 +5483,10 @@ export const pageStrings = {
     es: "INVESTIGACIÓN DE CANDIDATOS",
     zh: "候选人研究",
   },
-  "No recently decided items found for this topic": {
-    en: "No recently decided items found for this topic",
-    es: "No se encontraron asuntos resueltos recientemente sobre este tema",
-    zh: "未找到此议题近期已作出决定的事项",
+  "No recent meeting items found for this topic": {
+    en: "No recent meeting items found for this topic",
+    es: "No se encontraron asuntos de reuniones recientes sobre este tema",
+    zh: "未找到此议题的近期会议事项",
   },
   "documents.pageCount": {
     en: {

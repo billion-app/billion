@@ -14,6 +14,10 @@ entry, `/candidate-promise`, with the same race/person and a `promise` claim ID;
 `read=analysis` selects its deeper explanation. Links and reloads retain identity.
 Comparison includes every roster member, including withdrawals and evidence gaps.
 
+The California guide's ordinary candidate-detail route resolves published research on the server. The resolver first requires a unique entry in the current official statement guide, then matches the expected certified office, election date and statewide jurisdiction to a unique released roster member. It returns the canonical candidate identity and release UUID, rather than constructing an identity from a display name. Unknown or ambiguous identities retain the official-source profile.
+
+When that resolution succeeds, candidate detail shows the same Brief, Money and Sources body as the research route beneath the real candidate header. Promise, donor and comparison links retain the released race identity. Loading, request failure and unpublished coverage are separate states. Expiry removes the research locally, and polling rechecks revocation. A statement-source checkmark does not certify the statement's claims.
+
 A recorded action uses a document/timeline treatment. A campaign promise uses a
 separate card. Interpretation is attributed to Billion and labeled AI-assisted
 when appropriate. The promise's short reading explains the proposal, authority,
@@ -45,6 +49,18 @@ influence. Unavailable amounts remain unavailable rather than becoming zero.
 
 ## Published data path
 
+The California [author and compiler](../apps/scraper/src/candidate-research/california-ai.ts)
+separate cited research from document coverage. The private author response contains
+claims and terms; trusted code fills each chapter's `missingEvidence` field from
+the compiled document and immutable collection gaps. These disclosures describe
+what the brief presents, without asserting that unseen archives lack an answer.
+Original collection notes remain in the review packet. Candidate-source roles
+bound prose citations; roster and finance evidence cannot become filler claims.
+A finance-only brief can contain no prose or headline while retaining reconciled
+financial records. It still requires a real author invocation and independent
+review of the final compiled bytes, including every disclosure. Old responses
+cannot be adapted or reattested under a new compiler version.
+
 The optional `research` fields extend the existing
 [candidate brief schema](../packages/validators/src/candidate-brief.ts) without
 changing old revision digests. Promise details and finance use the
@@ -71,9 +87,8 @@ reader request. Expo imports API types and calls tRPC, never the database client
 
 ## Collected drafts and publication
 
-The [CA-17 source adapter and authenticated workbench](candidate-research-collection.md)
-now collect a complete certified pilot roster, candidate positions, office powers,
-and reconciled FEC finances. Real data remains a visibly unpublished draft until
+The [source adapters and authenticated workbench](candidate-research-collection.md)
+collect the complete CA-17 House and Lieutenant Governor rosters, candidate positions and office powers. CA-17 includes reconciled FEC finances; the statewide race links to official California filings with an explicit finance gap. Real data remains a visibly unpublished draft until
 independent editorial approval. Source refresh and revocation are implemented;
 the supervisor job must be deployed to run them in production.
 
@@ -82,6 +97,8 @@ policy decision before looking up releases, within the same transaction. Only a
 provisioned publisher can approve or revoke policy through the authenticated API.
 Development fictional examples remain gated by `__DEV__`; production URL
 parameters cannot enable them. Draft previews require an editor session.
+
+The [approved pilot policy](candidate-brief-publication.md#approved-policy-for-the-2026-pilot) permits independent AI content review and trusted operator publication. Policy ownership and reviewer identities remain distinct from app login access.
 
 The pilot does not provide comprehensive candidate histories, automatic interest
 classification, nationwide matching or local finance ingestion. Physical-device
@@ -117,3 +134,25 @@ revisions and fresh independent approvals; old approvals cannot carry over.
 
 [Evidence and run instructions](evidence/443-native/README.md) distinguish native
 and web captures from fixtures, integration checks, and remaining human gates.
+
+To verify final California state-certified and San José coverage, use an approved
+renewed snapshot and its independently fetched source audit and companion archive.
+This command reads the public API; it does not generate or publish research.
+
+```sh
+node scripts/verify-california-research.mjs \
+  --base-url https://www.billion-news.app \
+  --expected-roster /absolute/path/to/approved-renewed-487-snapshot.json \
+  --policy-version ca-california-candidate-research-2026-10-30-v2 \
+  --source-audit /tmp/california-final487-http-audit.json \
+  --fresh-source-archive /tmp/california-final487-http-fresh-sources.json \
+  --out /tmp/california-public-final487-verification.json
+```
+
+Final-scope verification requires both source files. The snapshot's observed
+source text, raw hashes and retrieval timestamps must match them. Only the two
+independently acknowledged source-specific authority projections can reconcile
+those exact audit differences. Other failures, missing sources, stale or future
+retrieval times, and substantive changes fail verification. Preserve the original
+audit, including its failures. Run a new independent audit and companion fetch
+when the evidence ages; an earlier pass does not renew source freshness.

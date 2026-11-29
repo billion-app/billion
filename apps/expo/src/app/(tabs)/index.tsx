@@ -29,6 +29,7 @@ import { Masthead } from "~/components/ui/Masthead";
 import { InkRule } from "~/components/viz/Ink";
 import { posthog } from "~/config/posthog";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { useCardTranslationPolling } from "~/hooks/useCardTranslationPolling";
 import { useContentJurisdiction } from "~/hooks/useContentJurisdiction";
 import { useDebounced } from "~/hooks/useDebounce";
 import { isSaveable, useSavedContent } from "~/hooks/useSavedContent";
@@ -43,7 +44,7 @@ import {
   TAB_BAR_CLEARANCE,
 } from "~/styles";
 import { queryClient, trpc, trpcClient } from "~/utils/api";
-import { cardTranslationPolling } from "~/utils/card-translation";
+import { PUBLIC_CONTENT_STALE_TIME } from "~/utils/card-translation";
 import { sharedWords } from "~/utils/card-words";
 import { toCardItem } from "~/utils/content";
 import { daysUntil, isWithinDays } from "~/utils/dates";
@@ -61,19 +62,13 @@ const MIN_SEARCH_LENGTH = 2;
 
 const PAGE_SIZE = 20;
 
-type ContentFilter =
-  | "bill"
-  | "government_content"
-  | "court_case"
-  | "general"
-  | "all";
+type ContentFilter = "bill" | "government_content" | "court_case" | "all";
 
 const FILTERS: { id: ContentFilter }[] = [
   { id: "all" },
   { id: "bill" },
   { id: "government_content" },
   { id: "court_case" },
-  { id: "general" },
 ];
 
 export function BrowseCatalog() {
@@ -136,6 +131,7 @@ export function BrowseCatalog() {
 
   const {
     data,
+    refetch,
     isLoading,
     error,
     fetchNextPage,
@@ -146,7 +142,7 @@ export function BrowseCatalog() {
       { type: filter, limit: PAGE_SIZE, jurisdiction, language },
       {
         initialCursor: 0,
-        refetchInterval: cardTranslationPolling,
+        staleTime: PUBLIC_CONTENT_STALE_TIME,
         getNextPageParam: (lastPage) => lastPage.nextCursor,
       },
     ),
@@ -166,7 +162,7 @@ export function BrowseCatalog() {
   const featuredQuery = useQuery({
     ...trpc.content.getFeaturedBills.queryOptions({ jurisdiction, language }),
     enabled: showFeatured,
-    refetchInterval: cardTranslationPolling,
+    staleTime: PUBLIC_CONTENT_STALE_TIME,
   });
   const searchQuery = useQuery({
     ...trpc.content.search.queryOptions({
@@ -176,7 +172,7 @@ export function BrowseCatalog() {
       jurisdiction,
     }),
     enabled: isSearching,
-    refetchInterval: cardTranslationPolling,
+    staleTime: PUBLIC_CONTENT_STALE_TIME,
   });
   const otherSearchQuery = useQuery({
     ...trpc.content.search.queryOptions({
@@ -187,7 +183,32 @@ export function BrowseCatalog() {
       limit: 3,
     }),
     enabled: isSearching,
-    refetchInterval: cardTranslationPolling,
+    staleTime: PUBLIC_CONTENT_STALE_TIME,
+  });
+
+  const browseTranslations = useCardTranslationPolling({
+    data,
+    language,
+    refetch,
+    enabled: !isSearching,
+  });
+  const featuredTranslations = useCardTranslationPolling({
+    data: featuredQuery.data,
+    language,
+    refetch: featuredQuery.refetch,
+    enabled: showFeatured,
+  });
+  const searchTranslations = useCardTranslationPolling({
+    data: searchQuery.data,
+    language,
+    refetch: searchQuery.refetch,
+    enabled: isSearching,
+  });
+  const otherSearchTranslations = useCardTranslationPolling({
+    data: otherSearchQuery.data,
+    language,
+    refetch: otherSearchQuery.refetch,
+    enabled: isSearching,
   });
 
   const featuredBills = useMemo(
@@ -343,14 +364,27 @@ export function BrowseCatalog() {
                 isError={
                   !!listError ||
                   (showFeatured && !!featuredQuery.error) ||
-                  (isSearching && !!otherSearchQuery.error)
+                  (isSearching && !!otherSearchQuery.error) ||
+                  (!isSearching && browseTranslations.isError) ||
+                  (showFeatured && featuredTranslations.isError) ||
+                  (isSearching &&
+                    (searchTranslations.isError ||
+                      otherSearchTranslations.isError))
                 }
                 items={[
                   ...items,
                   ...(showFeatured ? featuredBills : []),
                   ...(isSearching ? (otherSearchQuery.data ?? []) : []),
                 ]}
-                onRetry={() => void handleRefresh()}
+                onRetry={() => {
+                  if (isSearching) {
+                    searchTranslations.retry();
+                    otherSearchTranslations.retry();
+                  } else {
+                    browseTranslations.retry();
+                    if (showFeatured) featuredTranslations.retry();
+                  }
+                }}
               />
             </View>
 
@@ -590,6 +624,13 @@ export function BrowseCatalog() {
         onSelect={(next) => {
           void setJurisdiction(next);
           setJurisdictionPickerOpen(false);
+        }}
+        onOpenLocal={(local) => {
+          setJurisdictionPickerOpen(false);
+          router.push({
+            pathname: "/local-decisions",
+            params: { jurisdiction: local },
+          });
         }}
       />
     </View>

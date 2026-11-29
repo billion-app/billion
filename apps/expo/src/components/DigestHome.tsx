@@ -33,6 +33,7 @@ import {
 } from "~/components/digest/BillProgressRail";
 import { ART_CAPITOL } from "~/components/digest/staticAssets";
 import { DigestGreetingBar } from "~/components/DigestGreetingBar";
+import { LocalDecisionsHomeSection } from "~/components/local-government/LocalDecisionsHomeSection";
 import { Glass } from "~/components/ui/Glass";
 import { StoryLink } from "~/components/ui/StoryLink";
 import { CasePlate } from "~/components/viz/CaseFaceOff";
@@ -44,7 +45,9 @@ import { StageOverview } from "~/components/viz/StageOverview";
 import { StageRing } from "~/components/viz/StageRing";
 import { SubjectArt } from "~/components/viz/SubjectArt";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { useCardTranslationPolling } from "~/hooks/useCardTranslationPolling";
 import { useContentJurisdiction } from "~/hooks/useContentJurisdiction";
+import { useIdleBallotPreloading } from "~/hooks/useIdleBallotPreloading";
 import { useLastVisit } from "~/hooks/useLastVisit";
 import { useOnboarding } from "~/hooks/useOnboarding";
 import { useReadContent } from "~/hooks/useReadContent";
@@ -54,7 +57,7 @@ import { useUserAddress } from "~/hooks/useUserAddress";
 import { DigestPalette as P, sf, TAB_BAR_CLEARANCE } from "~/styles";
 import { trpc } from "~/utils/api";
 import { translateCardMetadata } from "~/utils/card-metadata";
-import { cardTranslationPolling } from "~/utils/card-translation";
+import { PUBLIC_CONTENT_STALE_TIME } from "~/utils/card-translation";
 import { cardWords, headingTitle, sharedWords } from "~/utils/card-words";
 import { contentImageSource } from "~/utils/editorial-visuals";
 import {
@@ -170,7 +173,7 @@ export function DigestHome() {
       language,
     }),
     enabled: localJurisdiction !== "ma",
-    refetchInterval: cardTranslationPolling,
+    staleTime: PUBLIC_CONTENT_STALE_TIME,
   });
   const featuredEmpty =
     !featuredLocal.isLoading && (featuredLocal.data?.length ?? 0) === 0;
@@ -182,13 +185,13 @@ export function DigestHome() {
       language,
     }),
     enabled: featuredEmpty || !!featuredLocal.error,
-    refetchInterval: cardTranslationPolling,
+    staleTime: PUBLIC_CONTENT_STALE_TIME,
   });
 
   const featuredFederal = useQuery(
     trpc.content.getFeaturedBills.queryOptions(
       { jurisdiction: "federal", language },
-      { refetchInterval: cardTranslationPolling },
+      { staleTime: PUBLIC_CONTENT_STALE_TIME },
     ),
   );
   const {
@@ -209,11 +212,34 @@ export function DigestHome() {
       },
       {
         initialCursor: 0,
-        refetchInterval: cardTranslationPolling,
+        staleTime: PUBLIC_CONTENT_STALE_TIME,
         getNextPageParam: (lastPage) => lastPage.nextCursor,
       },
     ),
   );
+
+  const localTranslations = useCardTranslationPolling({
+    data: featuredLocal.data,
+    language,
+    refetch: featuredLocal.refetch,
+    enabled: localJurisdiction !== "ma",
+  });
+  const localFeedTranslations = useCardTranslationPolling({
+    data: localFeed.data,
+    language,
+    refetch: localFeed.refetch,
+    enabled: featuredEmpty || !!featuredLocal.error,
+  });
+  const federalTranslations = useCardTranslationPolling({
+    data: featuredFederal.data,
+    language,
+    refetch: featuredFederal.refetch,
+  });
+  const federalFeedTranslations = useCardTranslationPolling({
+    data: federalFeed,
+    language,
+    refetch: refetchFederalFeed,
+  });
 
   const localCards = useMemo((): DigestCard[] => {
     const featured = featuredLocal.data;
@@ -249,6 +275,9 @@ export function DigestHome() {
     (featuredEmpty || !!featuredLocal.error);
   const coverLoading =
     readHistoryLoading || featuredFederal.isLoading || federalFeedLoading;
+  const preloading = useIdleBallotPreloading({
+    enabled: !localLoading && !coverLoading,
+  });
   const coverError =
     !coverLoading &&
     alsoCards.length === 0 &&
@@ -386,12 +415,21 @@ export function DigestHome() {
     [nameOf(card), statusOf(card)].filter(Boolean).join(" · ");
 
   return (
-    <View style={s.screen}>
+    <View
+      style={s.screen}
+      onTouchStart={preloading.onTouchStart}
+      onTouchEnd={preloading.onTouchEnd}
+      onTouchCancel={preloading.onTouchCancel}
+    >
       <DigestGreetingBar stageReady={!localLoading} />
       <ScrollView
         showsVerticalScrollIndicator={false}
         ref={page}
         onScroll={tabBarScroll}
+        onScrollBeginDrag={preloading.onScrollBegin}
+        onScrollEndDrag={preloading.onScrollEndDrag}
+        onMomentumScrollBegin={preloading.onScrollBegin}
+        onMomentumScrollEnd={preloading.onMomentumScrollEnd}
         scrollEventThrottle={16}
         contentContainerStyle={{
           paddingBottom: TAB_BAR_CLEARANCE + insets.bottom,
@@ -410,14 +448,18 @@ export function DigestHome() {
               !!featuredLocal.error ||
               !!localFeed.error ||
               !!featuredFederal.error ||
-              !!federalFeedError
+              !!federalFeedError ||
+              localTranslations.isError ||
+              localFeedTranslations.isError ||
+              federalTranslations.isError ||
+              federalFeedTranslations.isError
             }
             items={[...localCards, ...alsoCards]}
             onRetry={() => {
-              void featuredLocal.refetch();
-              void localFeed.refetch();
-              void featuredFederal.refetch();
-              void refetchFederalFeed();
+              localTranslations.retry();
+              localFeedTranslations.retry();
+              federalTranslations.retry();
+              federalFeedTranslations.retry();
             }}
           />
         </View>
@@ -610,6 +652,8 @@ export function DigestHome() {
         )}
 
         <StageOverview bills={bills} />
+
+        <LocalDecisionsHomeSection address={address} />
 
         <Text
           maxFontSizeMultiplier={1.35}

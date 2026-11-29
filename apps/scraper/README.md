@@ -30,16 +30,32 @@ Source limits and generation budgets are different. `--max-items` limits source 
 | ----------------------- | ----------------------------------------------------------- | ---------------------------------------------- |
 | `whitehouse`            | White House presidential actions                            | `government_content`                           |
 | `federalregister`       | Federal Register presidential documents                     | `government_content`                           |
-| `legistar`              | San José meetings, matters, documents, and votes            | Normalized `local_*` tables                    |
+| `legistar`              | City of San José meetings, matters, documents, and votes    | Normalized `local_*` tables                    |
+| `legistar-santaclara`   | City of Santa Clara meetings, matters, documents, and votes | Normalized `local_*` tables                    |
 | `congress`              | Congress.gov bills, text, summaries, and actions            | `bill`                                         |
 | `open-states`           | State legislation through Open States                       | `bill`                                         |
 | `scc-cvig`              | Santa Clara County voter-guide PDFs                         | Candidate statements in `civic_api_cache`      |
 | `santa-cruz-locations`  | Election-specific Santa Cruz vote-center lists              | County locations in `civic_api_cache`          |
+| `ca-regional-measures`  | Official five-county Regional Transit Measure RTM           | Regional source records in `civic_api_cache`   |
 | `ca-official-guide`     | Date-scoped California official measure and candidate guide | Official guide records in `civic_api_cache`    |
 | `ca-election-logistics` | California SOS election-specific key dates                  | Statewide voting guidance in `civic_api_cache` |
 | `ca-sos-statements`     | California candidate-statement pages and PDF fallback       | Candidate statements in `civic_api_cache`      |
 | `scotus`                | Supreme Court opinion and order-opinion indexes/PDFs        | `court_case`                                   |
 | `ecourt-records`        | Publicly indexed Massachusetts criminal docket snapshots    | `court_case`                                   |
+
+`ca-election-polling` refreshes the PPIC likely-voter report catalog and supported
+index discoveries. It stores raw statewide polling shares separately from official
+reported votes. Check the database target before running this bounded refresh:
+
+```bash
+SCRAPER_MAX_NEW_ITEMS_PER_RUN=0 pnpm --filter @acme/scraper run start ca-election-polling --max-items 1 --concurrency 1
+```
+
+The command writes one report and uses no generation. The initial supported
+report covers the November 3, 2026 governor race and all fourteen statewide
+propositions. It does not supply individual downballot candidate polls. See
+[California statewide polling](../../docs/scraper.md#california-statewide-polling)
+for discovery coverage and revision behavior.
 
 `all` starts registered scrapers concurrently and validates the whole set's environment first. It is broader than a production scheduled refresh. The supervisor names jobs separately so it can control timing, retention, and budgets.
 
@@ -79,6 +95,75 @@ explanation of the previous decision. Other historical records are not bulk rewr
 [scrapers/disabled](src/scrapers/disabled/README.md) remain inactive.
 
 Each source declares its environment contract in an adjacent `*.config.ts`. Use those contracts and [the environment guide](../../docs/launch.md#scraper-and-scheduled-data-jobs) for required provider keys and current defaults.
+
+### Refresh local decisions
+
+San José and the City of Santa Clara have separate scraper names and body
+policies. `legistar-santaclara` does not ingest Santa Clara County. Read the
+[local-government model](../../docs/local-government-legistar.md) before adding
+another jurisdiction or changing document policy.
+
+After checking the selected database, run a bounded source refresh:
+
+```bash
+pnpm env:doctor --target scraper --scraper legistar-santaclara --file .env
+LEGISTAR_MAX_ITEMS=5 pnpm --filter @acme/scraper run start legistar-santaclara --concurrency 1
+```
+
+Use `legistar` for San José. These commands write source records and extract
+eligible official PDFs. They do not generate decision briefs. Public-comment
+attachments remain links and counts, with no text extraction or model use.
+`LEGISTAR_SKIP_DOCUMENT_TEXT=1` skips document extraction when inspecting
+source ingestion alone. A capped run does not delete unvisited meetings.
+
+Apply the committed database migration before deploying the new scraper image.
+From merged main, use the [supervisor deployment procedure](../supervisor/README.md)
+and `pnpm deploy:scraper <merged-sha>`. The supervisor defines
+`legistar-daily` and `legistar-santaclara-daily` as separate jobs. Verify each
+job's ingestion health and active records after deployment. The app's city list
+requires an active supported jurisdiction with a live decision occurrence at an
+included body, so configuration alone does not expose an empty city.
+
+### Prepare local decision briefs
+
+Check the database target and provider configuration before generation. Start
+with an inventory page that makes no model calls and writes nothing:
+
+```bash
+pnpm --filter @acme/scraper local-decision-briefs --jurisdiction santaclara --limit 1
+```
+
+The command accepts `sanjose` or `santaclara` and requires a limit from 1 to 20.
+It scans decisions in UUID order and skips briefs that already validate against
+current sources. When a full page is scanned, it prints an `--after` cursor.
+Resume with that UUID to reach later records:
+
+```bash
+pnpm --filter @acme/scraper local-decision-briefs --jurisdiction santaclara --limit 1 --after <uuid>
+```
+
+Add `--write` to authorize generation and persistence for that bounded page:
+
+```bash
+pnpm --filter @acme/scraper local-decision-briefs --jurisdiction santaclara --limit 1 --write
+```
+
+The limit bounds selected decisions, not dollars. Each eligible decision uses
+at most two model calls, one to generate and one to check quoted evidence,
+with no retries or provider fallback. The total is at most twice `--limit`. Decisions
+without eligible native page text cannot produce a brief. The output reports
+examined, attempted, and published counts. Inspect logged failures as well as
+the totals. A dry-run candidate is not proof that generation will succeed.
+
+Generation validates document hashes, current decision context, original page
+numbers, and exact supporting quotes. A separate model call receives only each
+claim and its quotes. Every claim must pass that evidence check before the
+brief is stored. Missing or duplicate verdicts reject the entire brief. The API repeats
+validation on reads and hides stale or invalid briefs without calling a model.
+After a bounded write, inspect each published claim against its official PDF
+page before expanding the rollout. Confirm that the quote supports the claim
+and that proposals are not described as adopted outcomes. Exact quote matching
+alone does not establish either fact.
 
 ### Court brief rollout and verification
 
@@ -172,6 +257,7 @@ Use the focused command for the missing asset. Check its help and preview mode f
 | `retroactive-briefs`         | Generate missing or stale structured briefs; supports `--dry-run`        |
 | `retroactive-lenses`         | Generate missing or stale perspectives; supports `--dry-run`             |
 | `content-images`             | Generate header artwork                                                  |
+| `resize-content-images`      | Resize existing stored artwork; read-only until `--apply`                |
 | `bill-interest`              | Score editorial interest; supports `--dry-run`                           |
 | `notify-followers`           | Send saved-bill updates and opted-in new-bill and executive-order alerts |
 | `prune-bills`                | Inspect retention candidates; read-only until `--apply`                  |
@@ -181,6 +267,36 @@ Use the focused command for the missing asset. Check its help and preview mode f
 `court-image-smoke` supervisor job uses `--type court_case --other-limit 1`
 with suitability review enabled; it is a real generation check, not a fixture.
 
+New generated artwork stores two immutable JPEGs. Lists use the 384-pixel card
+variant; readers use the image up to 1280 pixels wide. Both preserve aspect
+ratio and avoid enlarging small originals. Metadata is published after both
+objects pass checksum verification. Older paths keep working at their original
+size until explicitly resized.
+
+To resize existing artwork without model calls, preview a bounded batch first.
+`--target` must match the database selected by the loaded environment. Apply also
+checks that Storage belongs to that database project. The preview reads only
+metadata and downloads no images.
+
+```bash
+pnpm --filter @acme/scraper resize-content-images --target production --limit 25
+pnpm --filter @acme/scraper resize-content-images --target production --limit 25 --apply
+```
+
+Apply downloads each original once, verifies its checksum, uploads and verifies
+both variants, then updates the existing metadata only if it has not changed
+since selection. It preserves the generation revision, prompt and old objects.
+A failed upload leaves the metadata unchanged. Run another bounded batch to
+continue; already resized rows are excluded. `--limit` accepts 1 through 1000.
+The command spends Storage bandwidth but does not generate new artwork.
+
+The resize integration test uses real Postgres and a local Storage fixture.
+Use an empty, migrated local database whose name ends in `_test`:
+
+```bash
+IMAGES_TEST_DATABASE_URL=postgresql://localhost/billion_images_test pnpm --filter @acme/scraper exec tsx --test src/resize-content-images.integration.test.ts
+```
+
 For example:
 
 ```bash
@@ -189,7 +305,7 @@ pnpm --filter @acme/scraper retroactive-lenses --type bill --limit 1 --dry-run
 
 Use `reprocess-content --assets briefs` with `--type bill` or
 `--type court_case` to repair structured briefs without also regenerating
-perspectives or feed imagery. Production writes still require `--apply --yes`
+perspectives. Production writes still require `--apply --yes`
 and an explicit limit for court cases.
 
 For a bounded bill-description repair, inspect first, then generate a manifest
@@ -208,6 +324,31 @@ requires an explicit output path, and production apply requires `--yes`.
 [Maintenance and reprocessing](../../docs/scraper.md#maintenance-backfill--reprocessing-scripts) explains write gates, source recovery, and retention behavior. The source hash and each asset's cache determine whether a rerun needs generation. `SCRAPER_FORCE_AI_REGEN=1` bypasses reuse, so use it only for an intentional regeneration.
 
 ## Ballot source collection
+
+`ca-regional-measures` collects the November 3, 2026 Regional Transit Measure
+from the Public Transit Revenue Measure District and San Mateo County Elections.
+It preserves the official district overview, ballot question and extracted legal
+text in a separate `ca-regional-measures-v1` cache. The ballot question uses a
+transcription reviewed against the resolution PDF page 8, printed page 7. The
+PDF text layer misreads the commas after "everyone" and "workers" as periods.
+The parser accepts only the reviewed question or that exact extraction variant,
+after whitespace normalization. Any other question change requires source review
+and fails the refresh before a cache write. The full legal text remains exactly
+as extracted. It also records official PDF
+links for the impartial analysis and primary arguments. Those scanned documents
+are linked, not summarized. The collector makes no model calls. `CA_REGIONAL_MEASURES_MAX_ITEMS` defaults
+to 1, the only supported collection size. `--max-items` overrides this value.
+
+Check the selected database host before this bounded write:
+
+```bash
+SCRAPER_MAX_NEW_ITEMS_PER_RUN=0 pnpm --filter @acme/scraper start ca-regional-measures --max-items 1 --concurrency 1
+```
+
+The collection fails if the district scope, election date, ballot question or
+required document links cannot be verified. A failure preserves the previous
+cache. The daily supervisor job refreshes this separate seven-day cache.
+Registering the job does not deploy it.
 
 `ca-official-guide` discovers the linked measure and candidate pages in the
 California Secretary of State guide. It preserves official summaries, Yes/No
@@ -368,7 +509,17 @@ pnpm --filter @acme/scraper trillion eval /tmp/prop40-graph.json
 pnpm --filter @acme/scraper trillion store /tmp/prop40-graph.json
 ```
 
-`collect` fetches the measure's legal text, Legislative Analyst analysis and ballot arguments, the legal text of `--related` measures, and any curated historical precedent for that measure in [`trillion-precedents.ts`](src/scrapers/trillion-precedents.ts). Precedent entries are official PDFs (State Auditor, Legislative Analyst, past voter guides), with optional page ranges, or allowlisted LAO publication reports. PDFs are fingerprinted by bytes; LAO reports use their article text, including image descriptions, so navigation changes do not invalidate the record. The registry includes housing performance evidence for Prop 1 and rebate/reserve history for Prop 2; it is curated, not an exhaustive historical search. It makes no model calls and no database writes. `generate` makes two paid model calls (graph and summary) and drops any quote that fails verification; an unchanged corpus reuses the existing output without a call. `generate --base-url <url> --model <id>` uses any OpenAI-compatible endpoint instead of the configured providers, and saves the model's raw answer to `<output>.raw.json`. `check` runs the publication gate offline. `eval` prints quality signals used to tune the prompt: disputes with fewer than three arguments or only one side, ballot arguments left outside any dispute, evidence not wired into the debate, and titles that describe the source instead of stating the claim. `store` writes to the selected database's `civic_api_cache`, so check the target first; a stored graph appears only after the next guide job has refreshed its source hashes.
+`collect` fetches the measure's legal text, Legislative Analyst analysis and ballot arguments, the legal text of `--related` measures, and any curated historical precedent for that measure in [`trillion-precedents.ts`](src/scrapers/trillion-precedents.ts). Precedent entries are official PDFs (State Auditor, Legislative Analyst, past voter guides), with optional page ranges, or allowlisted LAO publication reports. PDFs are fingerprinted by bytes; LAO reports use their article text, including image descriptions, so navigation changes do not invalidate the record. The registry includes housing performance evidence for Prop 1 and rebate/reserve history for Prop 2; it is curated, not an exhaustive historical search. It makes no model calls and no database writes. `generate` makes two paid model calls (graph and summary) and drops any quote that fails verification; an unchanged corpus reuses the existing output without a call. `generate --base-url <url> --model <id>` uses any OpenAI-compatible endpoint instead of the configured providers, and saves the model's raw answer to `<output>.raw.json`. The summary’s “What it does” fields describe the proposal; standalone current rules, expiry dates and limits belong in the Analyst-backed “How it works today” background. Existing rules that define the proposal’s coverage or exceptions remain with its mechanics. `check` runs the publication gate offline. `eval` includes a repeatable clarity audit: comparisons and disputes without explanatory context, campaign arguments without an explained evidence link from the measure or Analyst, coverage labels to inspect, and a missing summary. These are editorial review leads, not proof of error or a publication gate. It also prints quality signals used to tune the prompt: disputes with fewer than three arguments or only one side, ballot arguments left outside any dispute, evidence not wired into the debate, and titles that describe the source instead of stating the claim. `store` writes to the selected database's `civic_api_cache`, so check the target first; a stored graph appears only after the next guide job has refreshed its source hashes.
+
+To deepen a reviewed graph without losing its existing detail, use an additive draft:
+
+```bash
+pnpm --filter @acme/scraper trillion expand /tmp/prop40-graph.json /tmp/prop40-expanded.json --max-model-calls 1
+```
+
+`expand` makes one model call with no retries or database writes. It adds three to ten generated explanations or unanswered questions to existing claims, with evidence links and explicit reasons. It cannot replace existing cards, links, quotations, sources, glossary entries or summaries. New cards beyond the seed depth limit fail the draft instead of causing old cards to be pruned. Already human-verified graphs are rejected before the call because expansion needs its own editorial revision. Source hashes and existing quotations are checked before the call; the prompt budget never truncates evidence. Review the additions for faithful objections, qualified replies and unsupported causal steps before using `check` and `store`. Schema validation cannot establish argument quality.
+
+The output includes a `.raw.json` draft and `.expansion.json` receipt recording the base revision, expansion model, fingerprint and added IDs. The graph retains the original seed's generation metadata so an unchanged scheduled seed reuses the expanded graph; changed sources, prompts or models still require fresh generation. Keep the receipt with the reviewed publication record. `eval` also reports structural claim–objection–reply paths and generated-card counts; these count links, not the strength of an argument or the adequacy of its evidence.
 
 **In production,** the supervisor's `trillion-propositions-daily` job (4:00, before the guide job) keeps a graph for every proposition in the current guide:
 
@@ -437,3 +588,84 @@ record is not a completed translation. Failed records are retried on the next
 walk, and failed generation retains the existing worker backoff. The automatic
 walk is intentionally limited to Chinese; other supported languages continue
 to queue when requested.
+
+## Candidate research demand
+
+The scheduled California researcher selects complete races from active,
+address-matched ballot demand. It does not backfill the statewide catalog.
+An empty demand set performs no source, discovery or model work. Provider
+demand expires with its original 24-hour observation; reading a cached ballot
+does not extend it. Existing published research keeps its independent source
+freshness and review requirements.
+
+For an explicit operator request, inspect the selected database host and the
+authoritative snapshot first. This command records only the three requested
+congressional races and a reason. It performs no source or model calls and does
+not assert that those districts form one person's ballot:
+
+```bash
+pnpm --filter @acme/scraper california-research request --snapshot latest --apply \
+  --race ca-sos-2026-11-03-110000100000 \
+  --race ca-sos-2026-11-03-110000160000 \
+  --race ca-sos-2026-11-03-110000190000 \
+  --request-reason 'User requested November 3 research for CA10, CA16 and CA19'
+```
+
+Operator demand expires after the California election day. Repeating the
+request converges on the same race records. Automatic reconciliation retains
+the approved policy, complete-race publication checks and production budgets.
+The older pilot collectors are manual jobs so they cannot bypass this scope.
+
+A one-off `reconcile --race <key>` remains available with `--apply`, the approved
+`--policy` and all normal budget flags. Add `--refresh-current` only with explicit
+race keys to refresh a release inside the ordinary 12-hour reuse window. It
+still fetches current sources and requires independent review; it does not reset
+old drafts or relax publication checks.
+
+To research fresh candidate narrative without collecting financial records, add
+`--narrative-only` to a bounded reconciliation with explicit `--race` keys. It
+requires the ordinary `--apply`, approved `--policy`, source and model budgets.
+It cannot be combined with `--finance-only`. The collector uses no prior dossier,
+retained narrative or finance cache and makes no finance-specific source requests.
+Financial records stay unavailable, with the existing public absence disclosure.
+Current eligible race releases are preserved even with `--refresh-current`.
+Fresh substantive candidate Record or Priorities, independent review, source age
+and whole-race publication checks still apply. This scope does not complete
+financial research or clear previous rejected or unknown model attempts.
+
+To update financial research without regenerating unchanged campaign prose, add
+`--finance-only` to an explicit `--refresh-current` reconciliation. Every selected
+candidate must already have a published revision with matching author and reviewer
+attestations. The command fetches the retained nonfinancial archives again and
+stops if qualified narrative context changed. Unused third-party discovery pages
+can update without supplying new claims. It collects current finance and requires a real
+new author response and independent review of the complete profile. All source,
+model and token budgets still apply. It does not clear failed attempts or change
+the automatic worker's ordinary discovery behavior.
+
+Finance-only recovery reuses validated full FEC queries acquired within the past
+12 hours, preserving their original timestamps. Only missing or changed exact
+queries require another request. This reduces repeated requests after a failed
+review without extending source freshness or clearing the failed attempt. HTTP
+failure messages identify only the source origin and path. A bounded numeric
+`Retry-After` value is included when the source supplies one.
+
+During an active API backoff, an operator can explicitly select
+`--finance-cache-only --finance-only --refresh-current --race <one-race-key> --max-races 1`.
+This mode supports one House race and excludes preparation policies, discovery and
+browser rendering. It validates each cache owner's exact dossier, identity, roster,
+query, body hash, complete pagination and original twelve-hour age. The collector
+then resolves the current full race scope and acquires both candidates before any
+model dispatch. Missing exact API queries fail before DNS or HTTP; initial API
+URLs and redirects to API hosts are forbidden. Static official files and retained
+nonfinancial archives are still fetched over HTTP. The SOS roster fetch refuses
+redirects in this mode.
+
+An immutable `finance_cache_preflight` artifact records both completed acquisitions,
+their dossier and source-set digests, each consumed raw query's original observation
+and lookup time, and the unchanged provider retry fact. CLI results and work
+checkpoints report cache hits, misses, denials and non-API transport attempts.
+These are application acquisition counters, not an independent packet trace.
+Cache-only research does not make the provider eligible, clear retry metadata,
+renew source clocks, import model approvals or relax whole-profile review and
+publication gates. Ordinary finance-only commands remain deferred during backoff.

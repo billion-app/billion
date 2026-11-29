@@ -2,13 +2,13 @@
   "name": "create-t3-turbo",
   "private": true,
   "engines": {
-    "node": ">=22.20.0",
+    "node": "^22.23.4 || ^24.22.1 || >=26.12.1",
     "pnpm": ">=10.15.1"
   },
   "packageManager": "pnpm@10.15.1",
   "scripts": {
     "build": "turbo run build",
-    "test": "turbo run test && node --test scripts/assert-ota-main.test.mjs scripts/assert-eas-update-runtime.test.mjs scripts/eas-update-policy.test.mjs scripts/deploy-scraper.test.mjs",
+    "test": "turbo run test && node --test scripts/assert-ota-main.test.mjs scripts/assert-eas-update-runtime.test.mjs scripts/eas-update-policy.test.mjs scripts/deploy-scraper.test.mjs scripts/verify-california-research.test.mjs scripts/scraper-autodeploy-idle.test.mjs",
     "clean": "git clean -xdf node_modules",
     "clean:workspaces": "turbo run clean",
     "auth:generate": "pnpm -F @acme/auth generate",

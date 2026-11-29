@@ -190,6 +190,10 @@ export function Pill({
 }) {
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityState={
+        active === undefined ? undefined : { selected: active }
+      }
       style={[
         s.pill,
         { borderBottomColor: active ? DigestPalette.spark : "transparent" },
@@ -311,7 +315,7 @@ const s = StyleSheet.create({
     fontSize: fontSize.base,
   },
   pill: {
-    // flexShrink: 0 — never compress "Briefings" into "Brief…" (CRAFT P2).
+    // Keep filter labels from shrinking into truncated text.
     flexShrink: 0,
     alignSelf: "flex-start",
     minHeight: 44,

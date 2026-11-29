@@ -204,6 +204,14 @@ export const labels: Record<string, { zh: string; es: string }> = {
   "asks about": { zh: "询问", es: "pregunta sobre" },
   answers: { zh: "回答", es: "responde" },
   conflicts: { zh: "冲突", es: "entra en conflicto" },
+  "Zoom in to read arguments · Tap a node for details": {
+    zh: "放大查看论点 · 轻点节点查看详情",
+    es: "Amplía para leer · Toca un nodo para ver los detalles",
+  },
+  "Show all arguments": {
+    zh: "显示所有论点",
+    es: "Mostrar todos los argumentos",
+  },
   "Argument map": { zh: "论点关系图", es: "Mapa de argumentos" },
   "Show details about Billion AI authorship": {
     zh: "查看 Billion AI 撰写说明",
@@ -221,10 +229,6 @@ export const labels: Record<string, { zh: string; es: string }> = {
   "challenges · favors no": {
     zh: "质疑 · 倾向反对",
     es: "cuestiona · a favor del no",
-  },
-  "qualifies · both ways": {
-    zh: "附带条件 · 双方观点",
-    es: "matiza · ambas posturas",
   },
   "Zoom in": { zh: "放大", es: "Acercar" },
   "Zoom out": { zh: "缩小", es: "Alejar" },
@@ -285,10 +289,6 @@ export const labels: Record<string, { zh: string; es: string }> = {
   "Conflicts with": { zh: "冲突于", es: "Entra en conflicto con" },
   "Part of": { zh: "属于", es: "Forma parte de" },
   "Disputed under": { zh: "争议所属", es: "Se debate en" },
-  "Cuts both ways": {
-    zh: "双方均有利弊",
-    es: "Tiene efectos en ambos sentidos",
-  },
   "Disputed facts": { zh: "有争议的事实", es: "Hechos en disputa" },
   "Values debate": { zh: "价值观分歧", es: "Debate de valores" },
   "Disputed reading of the text": {

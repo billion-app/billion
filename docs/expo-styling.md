@@ -107,17 +107,9 @@ contrast on black, black words on the colour, and no blue.
   ([choose-accent](../apps/expo/src/utils/choose-accent.ts)).
 - Worklets cannot call `accentAlpha`; build tinted values outside them.
 - The election reader is a web view and is handed the colour as a prop.
-- The colour screen shows one 3D object at a time, of the thing the name says: a
-  coin struck with the Billion mark, a carved ivory chess queen, a tangerine, a
-  rose, ginkgo leaves and a cut lime
-  ([theme-models](../apps/expo/src/utils/theme-models.ts)). It is drawn with
-  WebGL in an Expo DOM component
-  ([ThemeStage](../apps/expo/src/components/theme-stage/ThemeStage.tsx)), turns
-  by itself, follows a finger and turns only when touched under Reduce Motion.
-  Looking at a colour changes nothing until the button is pressed.
-- The objects replaced flat drawings, which were rejected as childish, and
-  letter art, rejected as unclear. Keep them crisp and lit on pure black.
-- Swipe-back is off on that screen so a sideways drag can turn the object.
+- The colour screen is a grid of six tiles: a swatch, the name in its own colour
+  and a sample road to law. Tapping a tile applies it. Illustrated, letter-art
+  and 3D versions were tried and dropped in favour of these tiles.
 - Stopped paths stay red, subject and badge colours keep their meanings, and the
   app icon, flags, photographs and picture files keep their own colours.
 

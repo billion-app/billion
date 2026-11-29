@@ -204,9 +204,14 @@ export function mountTrillionReader(root, graph, options = {}) {
         >
           <div class="map-full-head">
             <h2>${tr("Map")}</h2>
+            <label class="map-show-all">
+              <input type="checkbox" data-map-show-all>
+              <span>${tr("Show all arguments")}</span>
+            </label>
             <button class="close" type="button" id="map-close">${tr("Close")}</button>
           </div>
           <div id="cy"></div>
+          <p class="map-hint" id="map-hint" hidden>${tr("Zoom in to read arguments · Tap a node for details")}</p>
           <button type="button" class="map-more" id="map-more" hidden></button>
 
           <button type="button" class="map-main" id="map-main" hidden>
@@ -218,7 +223,7 @@ export function mountTrillionReader(root, graph, options = {}) {
               ><i></i>${tr("challenges · favors no")}</span
             >
             <span style="--c: var(--rel-mixed)"
-              ><i></i>${tr("qualifies · both ways")}</span
+              ><i></i>${tr("qualifies")}</span
             >
             <span style="--c: var(--rel-question)"><i></i>${tr("asks")}</span>
           </div>
@@ -433,11 +438,11 @@ export function mountTrillionReader(root, graph, options = {}) {
   const LEAN = {
     for: tr("Argues Yes on {number}", { number: graph.measure.number }),
     against: tr("Argues No on {number}", { number: graph.measure.number }),
-    mixed: tr("Cuts both ways"),
+    mixed: "",
   };
   // Leans toward the vote have their own colors, so green and red only ever
   // mean backing up or challenging another card.
-  const VOTE_TONE = { for: "yes", against: "no", mixed: "mixed" };
+  const VOTE_TONE = { for: "yes", against: "no", mixed: "neutral" };
   const tone = (e) =>
     e.type === "weighs" ? VOTE_TONE[e.stance] : TONE[e.type];
   const inLabel = (e) => (e.type === "weighs" ? LEAN[e.stance] : IN[e.type]);
@@ -720,6 +725,7 @@ export function mountTrillionReader(root, graph, options = {}) {
   let path = [{ t: "node", id: ROOT }];
   let tab = defaultTab(ROOT);
   const shown = new Set(); // tabs expanded past the preview, keyed focus:tab
+  let showAllArguments = false;
   let direction = "in";
   let view = options.view === "map" ? "map" : "list"; // the reader's choice persists while navigating
   const previous = options.navigation;
@@ -736,9 +742,10 @@ export function mountTrillionReader(root, graph, options = {}) {
     path = previous.path.map((step) => ({ ...step }));
     tab = previous.tab;
     view = previous.view === "map" ? "map" : "list";
+    showAllArguments = previous.showAllArguments === true;
   }
   const viewsHtml = () =>
-    `<div class="views" role="group" aria-label="${esc(tr("Show as"))}"><button type="button" data-view="list" aria-pressed="${view === "list"}">${tr("List")}</button><button type="button" data-view="map" aria-pressed="${view === "map"}">${tr("Map")}</button></div>`;
+    `<div class="views" role="group" aria-label="${esc(tr("Show as"))}"><button type="button" data-view="list" aria-pressed="${view === "list"}">${tr("List")}</button><button type="button" data-view="map" aria-pressed="${view === "map"}">${tr("Map")}</button></div>${view === "map" ? `<label class="map-show-all"><input type="checkbox" data-map-show-all${showAllArguments ? " checked" : ""}><span>${tr("Show all arguments")}</span></label>` : ""}`;
   const cur = () => path[path.length - 1];
   const focusId = () => (cur().t === "edge" ? E[cur().id].to : cur().id);
   const activeCat = () =>
@@ -790,7 +797,7 @@ export function mountTrillionReader(root, graph, options = {}) {
   }
 
   // ── Reading column ──────────────────────────────────────────────────
-  const $ = (s) => document.querySelector(s);
+  const $ = (s) => root.querySelector(s);
   const page = $("#page");
 
   function srcLabel(n) {
@@ -842,13 +849,16 @@ export function mountTrillionReader(root, graph, options = {}) {
         ? `<span class="badge-open">${tr("Unanswered")}</span>`
         : "";
     const about = measureLink(otherId);
-    const chip = KIDS.has(e.type)
-      ? dir === "out"
-        ? `<span class="relchip static">${esc(rel)}</span>`
-        : about
-          ? `<span class="relchip static r-mixed">${esc(about)}</span>`
-          : ""
-      : `<button class="relchip" type="button" data-edge="${e.id}" aria-label="${esc(tr("{label}. Open this link", { label: rel }))}">${esc(rel)} ›</button>`;
+    const chip =
+      !rel && !KIDS.has(e.type)
+        ? `<button class="relchip plain" type="button" data-edge="${e.id}">${tr("Open this link")} ›</button>`
+        : KIDS.has(e.type)
+          ? dir === "out"
+            ? `<span class="relchip static">${esc(rel)}</span>`
+            : about
+              ? `<span class="relchip static r-mixed">${esc(about)}</span>`
+              : ""
+          : `<button class="relchip" type="button" data-edge="${e.id}" aria-label="${esc(tr("{label}. Open this link", { label: rel }))}">${esc(rel)} ›</button>`;
     return `<div class="row r-${tone(e)}${o.kind === "global" ? " is-global" : ""}">
       <div class="rowhead">${chip}<span class="src">${esc(srcLabel(o))}${o.context ? ` · ${esc(o.context.period)}` : ""}</span></div>
       <button class="go" type="button" data-node="${otherId}">
@@ -1077,8 +1087,9 @@ export function mountTrillionReader(root, graph, options = {}) {
         : `<span>${esc(e.by)}</span><span class="example">${tr("Prototype example")}</span>`;
     const card = (id) =>
       `<div class="row r-neutral"><button class="go" type="button" data-node="${id}"><span class="t">${cardTitle(id)}</span><span class="src">${esc(srcLabel(N[id]))}</span></button></div>`;
-    const heading =
-      e.type === "weighs"
+    const heading = !short(e)
+      ? esc(tr("Link"))
+      : e.type === "weighs"
         ? esc(tr("Why does this {relation}?", { relation: short(e) }))
         : esc(tr("Why does this {relation} that?", { relation: short(e) }));
     return `<article class="focus r-${tone(e)}">
@@ -1110,7 +1121,9 @@ export function mountTrillionReader(root, graph, options = {}) {
       .map((p, i) => {
         const label =
           p.t === "edge"
-            ? tr("Link: {relation}", { relation: short(E[p.id]) })
+            ? short(E[p.id])
+              ? tr("Link: {relation}", { relation: short(E[p.id]) })
+              : tr("Link")
             : i === 0
               ? `← ${tr("Main case")}`
               : titleOf(p.id);
@@ -1419,6 +1432,18 @@ export function mountTrillionReader(root, graph, options = {}) {
   function litSet() {
     const c = cur();
     const focus = focusId();
+    if (showAllArguments)
+      return {
+        focus,
+        prev: null,
+        nodes: new Set(ALL_IDS),
+        edges: new Set(
+          F.edges
+            .filter((e) => visible(e.from) && visible(e.to))
+            .map((e) => e.id),
+        ),
+        hints: new Map(),
+      };
     const nodes = new Set([focus, ROOT]);
     const edges = new Set();
     if (c.t === "edge") {
@@ -1471,7 +1496,7 @@ export function mountTrillionReader(root, graph, options = {}) {
     const e = F.edges.find(
       (x) => (x.from === id && x.to === f) || (x.from === f && x.to === id),
     );
-    if (!e || KIDS.has(e.type)) return null;
+    if (!e || KIDS.has(e.type) || !short(e)) return null;
     return {
       text: e.from === id ? inLabel(e) : outLabel(e),
       tone: TONE_HEX[tone(e)],
@@ -1491,7 +1516,7 @@ export function mountTrillionReader(root, graph, options = {}) {
     const layer = document.createElement("div");
     layer.id = "cards";
     layer.setAttribute("aria-hidden", "true");
-    $("#cy").after(layer);
+    $("#cy").appendChild(layer);
     for (const id of ALL_IDS) {
       const el = document.createElement("div");
       el.className = `mcard ${N[id].kind}`;
@@ -1501,19 +1526,28 @@ export function mountTrillionReader(root, graph, options = {}) {
   }
   function placeCards() {
     const z = cy.zoom();
-    cy.nodes().forEach((n) => {
-      const el = cardEls.get(n.id());
-      if (!el) return;
-      const p = n.renderedPosition();
-      const d = n.data();
-      el.style.transform = `translate(${p.x - (d.fw * z) / 2}px, ${p.y - (d.fh * z) / 2}px) scale(${z})`;
+    // Below a readable text size, show solid nodes instead of microscopic glyphs.
+    const overview = showAllArguments && z < 0.8;
+    $("#map").classList.toggle("overview", overview);
+    $("#map-hint").hidden = !overview;
+    cy.batch(() => {
+      cy.nodes().forEach((n) => {
+        const el = cardEls.get(n.id());
+        if (!el) return;
+        const p = n.renderedPosition();
+        const d = n.data();
+        const w = overview ? 30 : d.fw;
+        const h = overview ? 30 : d.fh;
+        if (n.hasClass("lit") && (d.w !== w || d.h !== h)) n.data({ w, h });
+        el.style.transform = `translate(${p.x - (w * z) / 2}px, ${p.y - (h * z) / 2}px) scale(${z})`;
+      });
     });
   }
   // Rectangles, not circles: cards pack closely without overlapping.
   function rectCollide() {
     if (!sim) return;
     const lit = sim.nodes().filter((n) => n.lit);
-    const pad = 14;
+    const pad = showAllArguments ? 24 : 14;
     for (let i = 0; i < lit.length; i++)
       for (let j = i + 1; j < lit.length; j++) {
         const a = lit[i],
@@ -1523,6 +1557,7 @@ export function mountTrillionReader(root, graph, options = {}) {
         const ox = (a.w + b.w) / 2 + pad - Math.abs(dx);
         const oy = (a.h + b.h) / 2 + pad - Math.abs(dy);
         if (ox <= 0 || oy <= 0) continue;
+        if (a.fx != null && b.fx != null) continue;
         const wa = a.fx != null ? 0 : b.fx != null ? 1 : 0.5;
         const wb = 1 - wa;
         if (ox < oy) {
@@ -1595,7 +1630,7 @@ export function mountTrillionReader(root, graph, options = {}) {
             "underlay-padding": 6,
             "underlay-shape": "round-rectangle",
             "transition-property":
-              "width, height, background-color, border-color, border-width, opacity, text-opacity, underlay-opacity",
+              "background-color, border-color, border-width, opacity, text-opacity, underlay-opacity",
             ...ease,
           },
         },
@@ -1759,11 +1794,12 @@ export function mountTrillionReader(root, graph, options = {}) {
     // Dragging pins a card to the pointer and lets the rest of the web follow, like Obsidian.
     cy.on("grab", "node", (ev) => {
       follow = 0;
+      manual = true;
       const s = simById.get(ev.target.id());
       if (s && sim) {
         s.fx = s.x;
         s.fy = s.y;
-        sim.alphaTarget(0.3).restart();
+        sim.alpha(Math.max(sim.alpha(), 0.3)).alphaTarget(0.3).restart();
       }
     });
     cy.on("drag", "node", (ev) => {
@@ -1777,11 +1813,11 @@ export function mountTrillionReader(root, graph, options = {}) {
     cy.on("free", "node", (ev) => {
       const s = simById.get(ev.target.id());
       if (!s || !sim) return;
-      if (ev.target.id() !== focusId()) {
+      if (showAllArguments || ev.target.id() !== focusId()) {
         s.fx = null;
         s.fy = null;
       }
-      sim.alphaTarget(REDUCED ? 0 : IDLE);
+      sim.alphaTarget(REDUCED || showAllArguments ? 0 : IDLE);
     });
     // Any manual pan or zoom hands the camera back to the reader.
     $("#cy").addEventListener(
@@ -1871,7 +1907,7 @@ export function mountTrillionReader(root, graph, options = {}) {
   }
 
   function wander() {
-    if (REDUCED || !sim) return;
+    if (REDUCED || showAllArguments || !sim) return;
     const t = performance.now() / 1000;
     for (const n of sim.nodes()) {
       if (n.fx != null || !n.lit) continue;
@@ -1881,6 +1917,9 @@ export function mountTrillionReader(root, graph, options = {}) {
   }
 
   function ticked() {
+    if (showAllArguments) {
+      for (let i = 0; i < 12; i++) rectCollide();
+    }
     cy.batch(() => {
       for (const n of sim.nodes()) {
         const el = cy.getElementById(n.id);
@@ -1909,7 +1948,7 @@ export function mountTrillionReader(root, graph, options = {}) {
     const READABLE = 0.6;
     let cx = bb.x1 + bb.w / 2,
       cyy = bb.y1 + bb.h / 2;
-    if (z < READABLE) {
+    if (z < READABLE && !showAllArguments) {
       z = READABLE;
       const f = cy.getElementById(focusId()).position();
       cx = f.x;
@@ -1932,10 +1971,16 @@ export function mountTrillionReader(root, graph, options = {}) {
 
   function syncMap(navigated) {
     if (!cy) return;
+    $("#map").classList.toggle("all-arguments", showAllArguments);
+    $("#map").classList.remove("overview");
+    cy.minZoom(showAllArguments ? 0.03 : 0.15);
     const { focus, prev, nodes, edges, hints } = litSet();
     const extra =
       cur().t === "node" ? (activeCat()?.items.length ?? 0) - MAP_MAX : 0;
-    $("#map-more").hidden = extra <= 0;
+    root.querySelectorAll("[data-map-show-all]").forEach((input) => {
+      input.checked = showAllArguments;
+    });
+    $("#map-more").hidden = showAllArguments || extra <= 0;
     $("#map-more").textContent = tr("+{count} more in List", { count: extra });
     for (const [id, { edge }] of hints) {
       nodes.add(id);
@@ -2010,13 +2055,43 @@ export function mountTrillionReader(root, graph, options = {}) {
       if (lit && !s.lit) fresh.add(s.id);
       s.lit = lit;
       const d = cy.getElementById(s.id).data();
-      s.r = lit ? Math.min(d.w, d.h * 2) / 2 : 0;
-      s.w = lit ? d.w : 0;
-      s.h = lit ? d.h : 0;
+      s.r = lit ? Math.min(d.fw, d.fh * 2) / 2 : 0;
+      s.w = lit ? d.fw : 0;
+      s.h = lit ? d.fh : 0;
       s.fx = s.id === focus ? s.x : null;
       s.fy = s.id === focus ? s.y : null;
     }
-    sim.force("charge").strength((d) => (d.lit ? -240 : 0));
+    if (showAllArguments) {
+      // Connections form neighborhoods; charge and measured card collisions keep them apart.
+      for (const node of sim.nodes()) {
+        node.fx = node.id === ROOT ? 0 : null;
+        node.fy = node.id === ROOT ? 0 : null;
+      }
+      sim.force("charge").strength(-650).distanceMax(1400);
+      sim.force("x", d3.forceX(0).strength(0.008));
+      sim.force("y", d3.forceY(0).strength(0.008));
+      sim.force("tether", null);
+      sim
+        .force("link")
+        .distance(
+          (link) =>
+            Math.hypot(link.source.w, link.source.h) / 2 +
+            Math.hypot(link.target.w, link.target.h) / 2 +
+            60,
+        )
+        .strength(0.16);
+      sim.stop().alpha(1).alphaTarget(0);
+      for (let i = 0; i < 400; i++) sim.tick();
+      ticked();
+      cy.viewport(targetView());
+      firstView = false;
+      if (!REDUCED) sim.alpha(0.1).restart();
+      return;
+    }
+    sim
+      .force("charge")
+      .strength((d) => (d.lit ? -240 : 0))
+      .distanceMax(520);
     // Radial: the focus in the middle, where you came from above it, and the open tab's cards in
     // a ring around it in tab order, each grayed grandchild further out on the same spoke.
     const fpos = simById.get(focus) || { x: 0, y: 0 };
@@ -2124,15 +2199,30 @@ export function mountTrillionReader(root, graph, options = {}) {
     manual = false;
   }
 
-  function fitView() {
-    if (!cy) return;
+  function fitView(force = false) {
+    if (!cy || (manual && !force)) return;
     follow = 0;
-    cy.animate(targetView(), {
+    cy.stop(true).animate(targetView(), {
       duration: REDUCED ? 0 : 450,
       easing: "ease-in-out-cubic",
     });
   }
   function zoomBy(f) {
+    cy.stop(true);
+    if (showAllArguments && f > 1 && cy.zoom() < 0.8) {
+      const focus = cy.getElementById(focusId()).position();
+      cy.animate(
+        {
+          zoom: 0.8,
+          pan: {
+            x: cy.width() / 2 - focus.x * 0.8,
+            y: cy.height() / 2 - focus.y * 0.8,
+          },
+        },
+        { duration: REDUCED ? 0 : 200 },
+      );
+      return;
+    }
     cy.animate(
       {
         zoom: {
@@ -2158,11 +2248,18 @@ export function mountTrillionReader(root, graph, options = {}) {
     else placeMap();
     if (cy) {
       cy.resize();
-      fitView();
+      fitView(true);
     }
     (on ? $("#map-close") : $("#map-expand")).focus();
     reportBack();
   }
+  listen(root).addEventListener("change", (ev) => {
+    if (!ev.target.matches("[data-map-show-all]")) return;
+    showAllArguments = ev.target.checked;
+    manual = false;
+    syncMap(false);
+    fitView();
+  });
   $("#map-expand").addEventListener("click", () => setFull(true));
   $("#map-close").addEventListener("click", () => setFull(false));
 
@@ -2199,7 +2296,7 @@ export function mountTrillionReader(root, graph, options = {}) {
       outgoing(id).find((x) => x.to === f) ||
       outgoing(id).find((x) => visible(x.to) && !KIDS.has(x.type)) ||
       outgoing(id).find((x) => visible(x.to));
-    if (!e) return "";
+    if (!e || !outLabel(e)) return "";
     const label =
       e.to === f
         ? inLabel(e)
@@ -2261,8 +2358,8 @@ export function mountTrillionReader(root, graph, options = {}) {
     const label = e.type === "weighs" ? LEAN[e.stance] : OUT[e.type];
     const why = e.why || STRUCTURE[e.type] || "";
     openSheet(
-      `<div class="rel" style="--tone:${TONE_HEX[tone(e)]}">${esc(tr("The link · {label}", { label }))}</div>
-          <h2 id="sheet-title">${esc(label)} “${esc(N[e.to].label || titleOf(e.to))}”</h2>
+      `<div class="rel${label ? "" : " plain"}" style="--tone:${TONE_HEX[tone(e)]}">${esc(label ? tr("The link · {label}", { label }) : tr("Link"))}</div>
+          <h2 id="sheet-title">${label ? `${esc(label)} ` : ""}“${esc(N[e.to].label || titleOf(e.to))}”</h2>
           <div class="ends">${endCard(e.from, tr("From"))}<span class="end-arrow" style="color:${TONE_HEX[tone(e)]}" aria-hidden="true">↓ ${esc(label)}</span>${endCard(e.to, tr("To"))}</div>
           ${why ? `<p class="why"><strong>${tr(e.why ? "Why the link holds" : "What this link means")}</strong>${esc(why)}</p>` : ""}
           ${e.why ? `<p class="counts">${tr("A link is its own claim: it can be challenged even if both cards are true.")}</p>` : ""}
@@ -2317,7 +2414,7 @@ export function mountTrillionReader(root, graph, options = {}) {
       c.t === "edge"
         ? tr("The link: “{from}” {relation} “{to}”", {
             from: titleOf(E[c.id].from),
-            relation: short(E[c.id]),
+            relation: short(E[c.id]) || "→",
             to: titleOf(E[c.id].to),
           })
         : titleOf(c.id);
@@ -2381,7 +2478,7 @@ export function mountTrillionReader(root, graph, options = {}) {
       sim2.innerHTML = `<div class="dup"><strong>${tr("Reusing an existing claim")}</strong><span>${tr("Its original attribution stays. Explain why it applies to this target.")}</span></div>`;
     });
     $("#preview").addEventListener("click", () => {
-      const act = document.querySelector('input[name="act"]:checked').value;
+      const act = $('input[name="act"]:checked').value;
       const missing = !claim.value.trim()
         ? tr("Write the claim or question you're adding.")
         : act !== "asks" && !$("#why").value.trim()
@@ -2431,7 +2528,7 @@ export function mountTrillionReader(root, graph, options = {}) {
   }
 
   // ── Events ──────────────────────────────────────────────────────────
-  listen(document).addEventListener("click", (ev) => {
+  listen(root).addEventListener("click", (ev) => {
     const v = ev.target.closest("[data-view]");
     if (v) {
       view = v.dataset.view;
@@ -2494,11 +2591,11 @@ export function mountTrillionReader(root, graph, options = {}) {
     } else if (t.dataset.tab) {
       tab = t.dataset.tab;
       render(false);
-      document.querySelector(`[data-tab="${tab}"]`)?.focus();
+      $(`[data-tab="${tab}"]`)?.focus();
     } else closeSheet();
   });
   // Desktop: hovering a slice names it in place; a click still only previews.
-  listen(document).addEventListener("mouseover", (ev) => {
+  listen(root).addEventListener("mouseover", (ev) => {
     const t = ev.target.closest?.(".ring-sheet [data-peek]");
     const out = $("#ov-hover");
     if (!out) return;
@@ -2549,7 +2646,7 @@ export function mountTrillionReader(root, graph, options = {}) {
     ringDrag = null;
   });
   listen(root).addEventListener("focusin", (ev) => nameSlice(ev.target));
-  listen(document).addEventListener("keydown", (ev) => {
+  listen(root).addEventListener("keydown", (ev) => {
     const slice = ev.target.closest?.(".ring-sheet svg [data-peek]");
     if (slice && (ev.key === "Enter" || ev.key === " ")) {
       ev.preventDefault();
@@ -2575,7 +2672,7 @@ export function mountTrillionReader(root, graph, options = {}) {
     }
     const t = ev.target.closest?.("[role=tab]");
     if (t && (ev.key === "ArrowRight" || ev.key === "ArrowLeft")) {
-      const all = [...document.querySelectorAll("[role=tab]")];
+      const all = [...root.querySelectorAll("[role=tab]")];
       const next =
         all[
           (all.indexOf(t) + (ev.key === "ArrowRight" ? 1 : all.length - 1)) %
@@ -2783,6 +2880,7 @@ export function mountTrillionReader(root, graph, options = {}) {
     tab,
     view,
     shown: [...shown],
+    showAllArguments,
     details: [...page.querySelectorAll("details")].flatMap((detail, index) =>
       detail.open ? [index] : [],
     ),

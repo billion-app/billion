@@ -27,6 +27,15 @@ import {
   ballotSelectionDate,
   createDemocracyWorksClient,
 } from "../clients/democracy-works";
+import { recordBallotResearchDemand } from "./ballot-research-demand";
+import { loadCaliforniaGuideResults } from "./california-guide-results";
+import { selectCaliforniaGuideStandings } from "./california-guide-standings";
+import {
+  CA_POLLING_ADDRESS_HASH,
+  CA_POLLING_ENDPOINT,
+  californiaPollingReportSchema,
+  pollingCacheParams,
+} from "./california-polling";
 import { getCachedCandidate, setCachedCandidate } from "./candidate-cache";
 import { crossValidateCandidate } from "./candidate-crossvalidate";
 import { generateRoleDescription } from "./civic-ai";
@@ -48,6 +57,10 @@ import {
   currentCaliforniaGuide,
   officialGuideCacheParams,
 } from "./official-guide-cache";
+import {
+  CA_REGIONAL_MEASURES_ENDPOINT,
+  currentRegionalMeasures,
+} from "./regional-measures-cache";
 import {
   TRILLION_ADDRESS_HASH,
   TRILLION_ENDPOINT,
@@ -139,6 +152,81 @@ export async function getCaliforniaGuide() {
     >,
   );
   return currentCaliforniaGuide(value);
+}
+
+export async function getCaliforniaRegionalMeasures() {
+  const payload = currentRegionalMeasures(
+    await getCached<unknown>("__global__", CA_REGIONAL_MEASURES_ENDPOINT, {
+      electionDate: CA_GENERAL_ELECTION_DATE,
+    }),
+  );
+  if (!payload) return null;
+  return {
+    ...payload,
+    measures: payload.measures.map(
+      ({ fullText: _fullText, ...measure }) => measure,
+    ),
+  };
+}
+
+export async function getCaliforniaGuideStandings() {
+  const guide = await getCaliforniaGuide();
+  const rows = await db
+    .select({ data: CivicApiCache.responseData, params: CivicApiCache.params })
+    .from(CivicApiCache)
+    .where(
+      and(
+        eq(CivicApiCache.addressHash, CA_POLLING_ADDRESS_HASH),
+        eq(CivicApiCache.endpoint, CA_POLLING_ENDPOINT),
+        gt(CivicApiCache.expiresAt, new Date()),
+      ),
+    );
+  const reports = rows.flatMap((row) => {
+    const parsed = californiaPollingReportSchema.safeParse(row.data);
+    return parsed.success && pollingCacheParams(parsed.data) === row.params
+      ? [parsed.data]
+      : [];
+  });
+  const params = {
+    version: "2026-11-03-general-full-roster-v1",
+    electionDate: guide?.electionDate,
+  };
+  let official = await getCached<
+    Awaited<ReturnType<typeof loadCaliforniaGuideResults>>
+  >("__global__", "californiaGuideResults", params);
+  if (!official) {
+    official = await loadCaliforniaGuideResults(guide, { fullRoster: true });
+    await setCache(
+      "__global__",
+      "californiaGuideResults",
+      params,
+      official,
+      60_000,
+    );
+  }
+  return selectCaliforniaGuideStandings(guide, official, reports);
+}
+
+export async function getCaliforniaGuideResults() {
+  const guide = await getCaliforniaGuide();
+  const params = {
+    version: "2026-11-03-general-v2",
+    electionDate: guide?.electionDate,
+    type: "general",
+  };
+  const cached = await getCached<
+    Awaited<ReturnType<typeof loadCaliforniaGuideResults>>
+  >("__global__", "californiaGuideResults", params);
+  if (cached) return cached;
+  const results = await loadCaliforniaGuideResults(guide);
+  await setCache(
+    "__global__",
+    "californiaGuideResults",
+    params,
+    results,
+    5 * 60_000,
+  );
+  return results;
 }
 
 async function setCache(
@@ -238,6 +326,7 @@ export interface MeasureArgumentRef {
 }
 
 export interface Contest {
+  providerIdentity?: { provider: "democracy_works"; contestId: string };
   /** Server-signed display translation capability; never part of ballot identity. */
   translationReference?: string;
   type: string;
@@ -282,6 +371,7 @@ export interface Contest {
 }
 
 export interface Candidate {
+  providerIdentity?: { provider: "democracy_works"; candidateId: string };
   ballotStatus?: "onBallot" | "withdrewStillOnBallot";
   name: string;
   party?: string;
@@ -807,7 +897,10 @@ export async function getElectionResults(
 ): Promise<ElectionContestResult[]> {
   // Cache key is global (results aren't address-scoped); the office list
   // distinguishes entries so different selections don't collide.
-  const params = { offices: offices ?? "default" };
+  const params = {
+    version: "2026-11-03-general-v2",
+    offices: offices ?? "default",
+  };
   const cached = await getCached<ElectionContestResult[]>(
     "__global__",
     "electionResults",
@@ -847,7 +940,7 @@ export async function getDistrictElectionResults(
   const sorted = [...refs].sort((a, b) =>
     `${a.chamber}-${a.number}`.localeCompare(`${b.chamber}-${b.number}`),
   );
-  const params = { refs: sorted };
+  const params = { version: "2026-11-03-general-v2", refs: sorted };
   const cached = await getCached<ElectionContestResult[]>(
     "__global__",
     "districtResults",
@@ -905,6 +998,13 @@ export function getVoterInfo(
 }
 
 const loadVoterInfo = createVoterInfoLoader({
+  observeBallot: async (ballot) => {
+    try {
+      await recordBallotResearchDemand(db, ballot);
+    } catch {
+      console.warn("[civic] Could not queue ballot candidate research");
+    }
+  },
   getCached,
   setCache: (address, endpoint, params, result) =>
     setCache(address, endpoint, params, result, CACHE_TTL.voterinfo),
