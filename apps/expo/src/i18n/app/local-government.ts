@@ -56,6 +56,16 @@ export const localGovernmentStrings = {
     es: "Punto {item}",
     zh: "议程项目 {item}",
   },
+  "local.whereFile": {
+    en: "File {file}",
+    es: "Expediente {file}",
+    zh: "文件 {file}",
+  },
+  "local.dateTbd": {
+    en: "Date to be set",
+    es: "Fecha por definir",
+    zh: "日期待定",
+  },
   "local.saved.unavailable": {
     en: "Saved record unavailable",
     es: "Registro guardado no disponible",
