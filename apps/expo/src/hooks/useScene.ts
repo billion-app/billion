@@ -17,6 +17,7 @@ import {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { useIsFocused } from "expo-router";
 
 /**
  * True from the first time the top of the view rises above `line`, a fraction
@@ -25,16 +26,17 @@ import {
 export function useSeenOnScreen(line = 0.72) {
   const ref = useRef<View>(null);
   const { height } = useWindowDimensions();
+  const focused = useIsFocused();
   const [seen, setSeen] = useState(false);
   useEffect(() => {
-    if (seen) return;
+    if (seen || !focused) return;
     const timer = setInterval(() => {
       ref.current?.measureInWindow((_x, y) => {
         if (y > 0 && y < height * line) setSeen(true);
       });
     }, 180);
     return () => clearInterval(timer);
-  }, [height, line, seen]);
+  }, [focused, height, line, seen]);
   return { ref, seen };
 }
 
