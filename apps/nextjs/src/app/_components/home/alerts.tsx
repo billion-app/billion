@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { useMotionValueEvent } from "motion/react";
 import posthog from "posthog-js";
@@ -10,6 +10,16 @@ import icon from "../../../../public/home/app-icon.png";
 import { ALERTS, alertStep, alertView } from "./alert-steps";
 import { Phone, useSceneProgress } from "./parts";
 import { STACKED_QUERY } from "./stage-geometry";
+
+const noChange = () => () => undefined;
+const readToday = () =>
+  new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+// The server cannot know the visitor's date.
+const blankDay = () => "\u00a0";
 
 function Moon() {
   return (
@@ -38,6 +48,7 @@ export function Alerts() {
   const [step, setStep] = useState(0);
   const [still, setStill] = useState(false);
   const [chosen, setChosen] = useState<Partial<Record<AlertId, boolean>>>({});
+  const today = useSyncExternalStore(noChange, readToday, blankDay);
 
   useMotionValueEvent(progress, "change", (part) => setStep(alertStep(part)));
   useEffect(() => {
@@ -71,7 +82,7 @@ export function Alerts() {
         <div className="alerts-phone">
           <Phone>
             <div className="lock" data-night={view.night}>
-              <p className="lock-date">Saturday, November 28</p>
+              <p className="lock-date">{today}</p>
               <p className="lock-time">{view.night ? "10:30" : "9:41"}</p>
               <ul className="banners">
                 {ALERTS.map((alert) => {
