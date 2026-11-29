@@ -37,14 +37,15 @@ function Station({
   index: number;
   /** Pixels the track has moved. */
   slide: MotionValue<number>;
-  track: React.RefObject<Track>;
+  track: MotionValue<Track>;
 }) {
   // 0 in the middle of the screen, 1 a whole station away.
-  const away = useTransform(slide, (moved) => {
-    const centre = track.current.centres[index];
+  const away = useTransform(() => {
+    const { centres, view } = track.get();
+    const centre = centres[index];
     if (centre === undefined) return 0;
-    const gap = Math.abs(centre - moved - track.current.view / 2);
-    return Math.min(1, gap / (track.current.view * 0.55));
+    const gap = Math.abs(centre - slide.get() - view / 2);
+    return Math.min(1, gap / (view * 0.55));
   });
   const scale = useTransform(away, [0, 1], [1, 0.66]);
   const opacity = useTransform(away, [0.45, 1], [1, 0.32]);
@@ -72,7 +73,7 @@ export function LawRoad() {
   const section = useRef<HTMLElement>(null);
   const rail = useRef<HTMLDivElement>(null);
   const road = useRef<SVGSVGElement>(null);
-  const track = useRef<Track>(EMPTY);
+  const track = useMotionValue<Track>(EMPTY);
   const [distance, setDistance] = useState(0);
   const slide = useMotionValue(0);
   const paint = useMotionValue("inset(-60px 100% -60px 0)");
@@ -84,7 +85,7 @@ export function LawRoad() {
 
   useEffect(() => {
     const place = (progress: number) => {
-      const { distance, view, roadLeft, roadWidth } = track.current;
+      const { distance, view, roadLeft, roadWidth } = track.get();
       const moved = progress * distance;
       slide.set(moved);
       // Painted as far as the middle of the screen.
@@ -100,7 +101,7 @@ export function LawRoad() {
       if (!element || !line) return;
       const view = element.parentElement?.clientWidth ?? window.innerWidth;
       const width = element.scrollWidth;
-      track.current = {
+      const next = {
         view,
         width,
         distance: Math.max(0, width - view),
@@ -112,9 +113,8 @@ export function LawRoad() {
           (item) => item.offsetLeft + item.offsetWidth / 2,
         ),
       };
-      setDistance(track.current.distance);
-      // Force the drawings to re-read their places.
-      slide.set(-1);
+      track.set(next);
+      setDistance(next.distance);
       place(scrollYProgress.get());
     };
     measure();
@@ -127,7 +127,7 @@ export function LawRoad() {
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [paint, scrollYProgress, slide]);
+  }, [paint, scrollYProgress, slide, track]);
 
   return (
     <section
