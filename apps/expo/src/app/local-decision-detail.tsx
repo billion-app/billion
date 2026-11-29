@@ -23,7 +23,7 @@ import {
   DocumentsSection,
   ParticipationCard,
 } from "~/components/local-government/DocumentsSection";
-import { LifecycleChip } from "~/components/local-government/LifecycleChip";
+import { LifecycleMark } from "~/components/local-government/LifecycleMark";
 import { LocalDecisionBrief } from "~/components/local-government/LocalDecisionBrief";
 import { LocalDecisionFollow } from "~/components/local-government/LocalDecisionFollow";
 import { OccurrenceTimeline } from "~/components/local-government/OccurrenceTimeline";
@@ -41,12 +41,11 @@ import {
 import { trpc } from "~/utils/api";
 import { getBaseUrl } from "~/utils/base-url";
 import {
-  classifyDecision,
+  detailFace,
   formatMeetingDate,
   latestOccurrence,
   nextUpcomingOccurrence,
   parseDate,
-  topicLabel,
 } from "~/utils/local-government";
 
 export default function LocalDecisionDetailScreen() {
@@ -134,15 +133,8 @@ function DecisionBody({
   const [mode, setMode] = useState<"record" | "brief">("record");
 
   const latest = latestOccurrence(decision.occurrences);
-  const lifecycle = classifyDecision({
-    status: decision.status,
-    type: decision.type,
-    outcome: latest?.action ?? null,
-    passed: latest?.passed ?? null,
-    meetingCancelled: latest?.cancelled ?? false,
-    meetingStartsAt: latest?.startsAt ?? null,
-  });
-  const topic = topicLabel(decision.topic, language);
+  const face = detailFace(decision, language);
+  const topic = face.topic;
   const upcoming = nextUpcomingOccurrence(decision.occurrences);
 
   return (
@@ -193,7 +185,7 @@ function DecisionBody({
         <View style={s.factsCard}>
           <SectionHeading>{tx("localDetail.reading")}</SectionHeading>
           <View style={s.statusRow}>
-            <LifecycleChip lifecycle={lifecycle} size="md" />
+            <LifecycleMark mark={face.mark} seed={decision.id} size="lg" />
           </View>
           <Text style={s.scopeSentence}>{decision.jurisdiction}</Text>
           {decision.sourceUrl && (

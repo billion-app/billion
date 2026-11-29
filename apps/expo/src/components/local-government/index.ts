@@ -1,4 +1,4 @@
-export { LifecycleChip } from "./LifecycleChip";
+export { LifecycleMark } from "./LifecycleMark";
 export { DecisionCard } from "./DecisionCard";
 export {
   DecisionListSkeleton,

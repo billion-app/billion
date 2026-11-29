@@ -56,6 +56,7 @@ export function StoryRow({
   save,
   onPress,
   accessibilityLabel,
+  accessibilityHint,
   testID,
 }: {
   picture: ReactNode;
@@ -68,6 +69,7 @@ export function StoryRow({
   save?: { saved: boolean; onToggle: () => void; label: string };
   onPress?: () => void;
   accessibilityLabel: string;
+  accessibilityHint?: string;
   testID: string;
 }) {
   return (
@@ -78,6 +80,7 @@ export function StoryRow({
         activeOpacity={0.85}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
+        accessibilityHint={accessibilityHint}
         testID={testID}
       >
         {picture}

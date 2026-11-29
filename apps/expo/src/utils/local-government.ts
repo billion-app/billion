@@ -325,15 +325,6 @@ export function lifecycleLabel(
   }
 }
 
-/** Screen-reader-friendly full status sentence. */
-export function lifecycleAccessibilityLabel(
-  lifecycle: DecisionLifecycle,
-  language: AppLanguage = "en",
-): string {
-  const t = appTranslator(language);
-  return t("Status: {value1}", { value1: lifecycleLabel(lifecycle, language) });
-}
-
 /** How a lifecycle reads at a glance. Tone is a meaning, never a colour. */
 export type MarkTone = "ahead" | "open" | "settled" | "stopped" | "quiet";
 
@@ -480,46 +471,6 @@ export function detailFace(
     language,
     now,
   );
-}
-
-/**
- * Visual treatment per lifecycle. Icon + shape + color so states stay
- * distinguishable without relying on hue alone.
- */
-export function lifecycleVisual(lifecycle: DecisionLifecycle): {
-  icon:
-    | "calendar"
-    | "clock"
-    | "check"
-    | "close"
-    | "undo"
-    | "info"
-    | "block"
-    | "help";
-  tint: "accent" | "success" | "warning" | "danger" | "muted";
-} {
-  switch (lifecycle) {
-    case "upcoming":
-      return { icon: "calendar", tint: "accent" };
-    case "awaiting_outcome":
-      return { icon: "clock", tint: "warning" };
-    case "approved":
-      return { icon: "check", tint: "success" };
-    case "rejected":
-      return { icon: "close", tint: "danger" };
-    case "deferred":
-      return { icon: "undo", tint: "warning" };
-    case "withdrawn":
-      return { icon: "block", tint: "muted" };
-    case "cancelled":
-      return { icon: "block", tint: "danger" };
-    case "informational":
-      return { icon: "info", tint: "muted" };
-    case "decided_other":
-      return { icon: "check", tint: "muted" };
-    default:
-      return { icon: "help", tint: "muted" };
-  }
 }
 
 // ---------------------------------------------------------------------------

@@ -574,11 +574,6 @@ export const pageStrings = {
     es: "Estado poco claro en los registros oficiales",
     zh: "官方记录中的状态不明确",
   },
-  "Status: {value1}": {
-    en: "Status: {value1}",
-    es: "Estado: {value1}",
-    zh: "状态：{value1}",
-  },
   Yes: {
     en: "Yes",
     es: "Sí",
@@ -3388,11 +3383,6 @@ export const pageStrings = {
     en: "Opens the full decision",
     es: "Abre la decisión completa",
     zh: "打开完整决策",
-  },
-  "File {value1}{value2}": {
-    en: "File {value1}{value2}",
-    es: "Expediente {value1}{value2}",
-    zh: "文件 {value1}{value2}",
   },
   "Loading decisions": {
     en: "Loading decisions",
