@@ -167,15 +167,6 @@ importers:
       '@better-auth/expo':
         specifier: 'catalog:'
         version: 1.7.18(1b7e2f213cb1a0ac7e3a9ebccbfef6c8)
-      '@expo-google-fonts/albert-sans':
-        specifier: ^0.4.2
-        version: 0.4.2
-      '@expo-google-fonts/ibm-plex-serif':
-        specifier: ^0.4.1
-        version: 0.4.1
-      '@expo-google-fonts/inria-serif':
-        specifier: ^0.4.1
-        version: 0.4.1
       '@expo/dom-webview':
         specifier: ^57.0.1
         version: 57.0.1(expo@57.0.31)(react-native@0.86.3(@babel/core@7.29.13)(@react-native/metro-config@0.84.1(@babel/core@7.29.13)(bufferutil@4.1.0)(utf-8-validate@6.0.4))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.4))(react@19.2.3)
@@ -576,7 +567,7 @@ importers:
         version: 3.4.2
       drizzle-orm:
         specifier: ^0.45.2
-        version: 0.45.2(@neondatabase/serverless@0.10.0)(@opentelemetry/api@1.9.0)(@planetscale/database@1.19.0)(@prisma/client@5.22.0(prisma@5.22.0))(@types/better-sqlite3@7.6.13)(@types/pg@8.20.0)(@vercel/postgres@0.10.0(utf-8-validate@6.0.4))(better-sqlite3@12.8.0)(gel@2.0.0)(kysely@0.28.17)(pg@8.20.0)(postgres@3.4.4)(prisma@5.22.0)
+        version: 0.45.2(@neondatabase/serverless@0.10.0)(@opentelemetry/api@1.9.0)(@planetscale/database@1.19.0)(@prisma/client@5.22.0(prisma@5.22.0))(@types/better-sqlite3@7.6.13)(@types/pg@8.20.0)(@vercel/postgres@0.10.0)(better-sqlite3@12.8.0)(gel@2.0.0)(kysely@0.28.17)(pg@8.20.0)(postgres@3.4.4)(prisma@5.22.0)
       drizzle-zod:
         specifier: ^0.8.3
         version: 0.8.3(drizzle-orm@0.45.2(@neondatabase/serverless@0.10.0)(@opentelemetry/api@1.9.0)(@planetscale/database@1.19.0)(@prisma/client@5.22.0(prisma@5.22.0))(@types/better-sqlite3@7.6.13)(@types/pg@8.20.0)(@vercel/postgres@0.10.0(utf-8-validate@6.0.4))(better-sqlite3@12.8.0)(gel@2.0.0)(kysely@0.28.17)(pg@8.20.0)(postgres@3.4.4)(prisma@5.22.0))(zod@4.6.7)
@@ -781,7 +772,7 @@ importers:
         version: 0.10.0(utf-8-validate@6.0.4)
       drizzle-orm:
         specifier: ^0.45.2
-        version: 0.45.2(@neondatabase/serverless@0.10.0)(@opentelemetry/api@1.9.0)(@planetscale/database@1.19.0)(@prisma/client@5.22.0(prisma@5.22.0))(@types/better-sqlite3@7.6.13)(@types/pg@8.20.0)(@vercel/postgres@0.10.0(utf-8-validate@6.0.4))(better-sqlite3@12.8.0)(gel@2.0.0)(kysely@0.28.17)(pg@8.20.0)(postgres@3.4.4)(prisma@5.22.0)
+        version: 0.45.2(@neondatabase/serverless@0.10.0)(@opentelemetry/api@1.9.0)(@planetscale/database@1.19.0)(@prisma/client@5.22.0(prisma@5.22.0))(@types/better-sqlite3@7.6.13)(@types/pg@8.20.0)(@vercel/postgres@0.10.0)(better-sqlite3@12.8.0)(gel@2.0.0)(kysely@0.28.17)(pg@8.20.0)(postgres@3.4.4)(prisma@5.22.0)
       drizzle-zod:
         specifier: ^0.8.3
         version: 0.8.3(drizzle-orm@0.45.2(@neondatabase/serverless@0.10.0)(@opentelemetry/api@1.9.0)(@planetscale/database@1.19.0)(@prisma/client@5.22.0(prisma@5.22.0))(@types/better-sqlite3@7.6.13)(@types/pg@8.20.0)(@vercel/postgres@0.10.0(utf-8-validate@6.0.4))(better-sqlite3@12.8.0)(gel@2.0.0)(kysely@0.28.17)(pg@8.20.0)(postgres@3.4.4)(prisma@5.22.0))(zod@4.6.7)
@@ -2075,15 +2066,6 @@ packages:
   '@eslint/plugin-kit@0.6.1':
     resolution: {integrity: sha512-iH1B076HoAshH1mLpHMgwdGeTs0CYwL0SPMkGuSebZrwBp16v415e9NZXg2jtrqPVQjf6IANe2Vtlr5KswtcZQ==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
-
-  '@expo-google-fonts/albert-sans@0.4.2':
-    resolution: {integrity: sha512-tLiuIgK3ra9cs9fYTswRe/5m7xqUV080RUzZzljwB7VYagAPpiBsJFJ+LhSwDyaC5wzZasK7zHMAm1TrYWFPXQ==}
-
-  '@expo-google-fonts/ibm-plex-serif@0.4.1':
-    resolution: {integrity: sha512-fmgEtxo2iSMYWd4G8OnDskV7kfAxiXfekEBgiObs39itAj7vk1d71UUdwDJ8QbzygqgA0EQ3oqPB05KqP/Dwnw==}
-
-  '@expo-google-fonts/inria-serif@0.4.1':
-    resolution: {integrity: sha512-vn53cxQ3HoZ41Wj9GV9cZpn8ZBbORKPgUK2lIKHLa+kWnbpn6pLAiHVjFd8eCC0CngX9J9AHM3biMpu6qIpKoQ==}
 
   '@expo-google-fonts/material-symbols@0.4.38':
     resolution: {integrity: sha512-IJkBtN1o8u9BW5fvSii1MyHPQ7Q0HxbWcVBvOrOzgMLpVtZw7R2w94wBTVR7kZwv3w1JNTESMmLA5Sqn1+Z36A==}
@@ -9629,12 +9611,6 @@ snapshots:
       '@eslint/core': 1.1.1
       levn: 0.4.1
 
-  '@expo-google-fonts/albert-sans@0.4.2': {}
-
-  '@expo-google-fonts/ibm-plex-serif@0.4.1': {}
-
-  '@expo-google-fonts/inria-serif@0.4.1': {}
-
   '@expo-google-fonts/material-symbols@0.4.38': {}
 
   '@expo/cli@57.0.32(@expo/dom-webview@57.0.1)(@expo/metro-runtime@57.0.17)(bufferutil@4.1.0)(expo-constants@57.0.22)(expo-font@57.0.4)(expo-router@57.0.29)(expo@57.0.31)(react-dom@19.2.3(react@19.2.3))(react-native@0.86.3(@babel/core@7.29.13)(@react-native/metro-config@0.84.1(@babel/core@7.29.13)(bufferutil@4.1.0)(utf-8-validate@6.0.4))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.4))(react@19.2.3)(typescript@6.0.3)(utf-8-validate@6.0.4)':
@@ -13305,7 +13281,6 @@ snapshots:
       pg: 8.20.0
       postgres: 3.4.4
       prisma: 5.22.0
-    optional: true
 
   drizzle-zod@0.8.3(drizzle-orm@0.45.2(@neondatabase/serverless@0.10.0)(@opentelemetry/api@1.9.0)(@planetscale/database@1.19.0)(@prisma/client@5.22.0(prisma@5.22.0))(@types/better-sqlite3@7.6.13)(@types/pg@8.20.0)(@vercel/postgres@0.10.0(utf-8-validate@6.0.4))(better-sqlite3@12.8.0)(gel@2.0.0)(kysely@0.28.17)(pg@8.20.0)(postgres@3.4.4)(prisma@5.22.0))(zod@4.6.7):
     dependencies:

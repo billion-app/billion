@@ -857,10 +857,10 @@ export const settingsStrings = {
     es: "¿Tienes preguntas sobre esta Política de privacidad o tus datos? Escríbenos a {email}.",
     zh: "对本隐私政策或你的数据有疑问？请发送邮件至 {email}。",
   },
-  "theme.row": { en: "Colour", es: "Color", zh: "颜色" },
-  "theme.title": { en: "Your colour", es: "Tu color", zh: "你的颜色" },
+  "theme.row": { en: "Color", es: "Color", zh: "颜色" },
+  "theme.title": { en: "Your color", es: "Tu color", zh: "你的颜色" },
   "theme.intro": {
-    en: "Pick the colour Billion uses. The app restarts for a moment to apply it.",
+    en: "Pick the color Billion uses. The app restarts for a moment to apply it.",
     es: "Elige el color de Billion. La app se reinicia un momento para aplicarlo.",
     zh: "选择 Billion 使用的颜色。应用会短暂重启以生效。",
   },
@@ -876,7 +876,7 @@ export const settingsStrings = {
     zh: "即将完成",
   },
   "theme.reopenBody": {
-    en: "Close the app and open it again to see your new colour.",
+    en: "Close the app and open it again to see your new color.",
     es: "Cierra la app y vuelve a abrirla para ver tu nuevo color.",
     zh: "关闭应用后重新打开即可看到新颜色。",
   },
