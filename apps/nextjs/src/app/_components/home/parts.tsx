@@ -7,10 +7,12 @@ import posthog from "posthog-js";
 import { APP_STORE_URL } from "~/app/_lib/app-store";
 
 export function AppStoreLink({
+  surface = "home",
   placement,
   className,
   children,
 }: {
+  surface?: "home" | "pricing";
   placement: string;
   className: string;
   children: React.ReactNode;
@@ -22,7 +24,7 @@ export function AppStoreLink({
       target="_blank"
       rel="noopener noreferrer"
       onClick={() =>
-        posthog.capture("app_store_clicked", { surface: "home", placement })
+        posthog.capture("app_store_clicked", { surface, placement })
       }
     >
       {children}

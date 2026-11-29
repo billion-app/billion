@@ -19,6 +19,27 @@ Motion follows the reader's scroll and stops when they stop. Reduced motion lays
 
 Write for a reader with no political knowledge, say each thing once, and do not claim a feature the app does not offer.
 
+## Pricing page
+
+The home page's top bar and footer link to `/pricing`. [pricing-page.tsx](../apps/nextjs/src/app/_components/home/pricing-page.tsx) assembles it, and [pricing.css](../apps/nextjs/src/app/_components/home/pricing.css) adds to `home.css`. It should feel cinematic and still answer one question: what does a business get for the monthly price? Two earlier versions were rejected, a film that only shrank the price and a plain two-column page.
+
+1. [Street](../apps/nextjs/src/app/_components/home/pricing/street.tsx): a drawn evening street. Scrolling walks toward the shop while windows light up, then promises what $79 gets you.
+2. [Sources](../apps/nextjs/src/app/_components/home/pricing/sources.tsx): a deck of four places (city, county, state, nation).
+3. [Journey](../apps/nextjs/src/app/_components/home/pricing/journey.tsx): a pile of changes falls away from the one that matters, a stamp marks the person's check, and the sheet fills in as a readable sample alert.
+4. [Extras](../apps/nextjs/src/app/_components/home/pricing/extras.tsx): the regular summary and corrections.
+5. [Why not just search?](../apps/nextjs/src/app/_components/home/pricing/why-not-search.tsx): the buyer's main doubt. A search box finds the topic typed into it; then the box leaves, the searched topics fade back and the ones nobody asked about burst out as coloured stickers. The topics are examples and are labelled so.
+6. [Compare](../apps/nextjs/src/app/_components/home/pricing/compare.tsx): free app and paid alerts answer the same four questions, then say who should keep the free app.
+7. [Receipt](../apps/nextjs/src/app/_components/home/pricing/receipt.tsx): every item marked included, then $79, about $2.60 a day beside a drawn coffee, the button, the trial price and the limits.
+8. The free app, then the rules money has to follow over the rising Capitol.
+
+[motion.ts](../apps/nextjs/src/app/_components/home/pricing/motion.ts) holds the scroll arithmetic and has the tests. Reduced motion lays the scenes out finished; keep that block in the stylesheet in step with new scenes. Cards use `data-tone`, because the top bar takes its colour from any `data-ground` that passes under it.
+
+- What the price includes comes from the November 2026 strategy, and the service is prepared by hand. Do not add a frequency, source list or coverage promise until a pilot agreement defines one.
+- The sample alert is written from the [Governor of California's October 9, 2025 announcement](https://www.gov.ca.gov/2025/10/09/governor-newsom-signs-new-laws-to-help-restaurant-owners-keep-california-cooking/) about AB 671, read November 28, 2026. The announcement gives no start date, and the sample says so. Keep it labelled as a sample.
+- "About $2.60 a day" is twelve payments of $79 spread over 365 days. Keep "billed monthly" beside it.
+- The free column in the comparison was checked on November 29, 2026 against the [scraper registry](../apps/scraper/src/scrapers.ts) and [alert delivery](../packages/api/src/lib/notifications/deliver.ts): the app collects presidential documents from the Federal Register, not agency rules, and city decisions for San José and Santa Clara, not county government. Recheck it when sources or alerts change.
+- There is no checkout. The buttons write an email to the support address.
+
 ## Words and pictures
 
 - The official wording is section 2 of [H.R. 6213 as reported by committee](https://www.govinfo.gov/content/pkg/BILLS-119hr6213rh/html/BILLS-119hr6213rh.htm), unchanged from the introduced bill, checked November 28, 2026. Only the quote marks are restyled. The plain sentence is Billion's explanation: keep it labelled, keep "Proposed, not law" while that is true, and keep the link to the source.

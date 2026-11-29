@@ -138,6 +138,21 @@ body:has(.home) {
 .brand img {
   border-radius: 11px;
 }
+/* The link stays at the edge, so it holds still when the button appears. */
+.bar-end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.home .bar-link {
+  padding: 12px 10px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.home .bar-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
 
 /* ---------- Buttons ---------- */
 

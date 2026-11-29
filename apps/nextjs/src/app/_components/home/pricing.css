@@ -1,0 +1,1013 @@
+/* The pricing page: the homepage's colours, type and buttons (home.css). Each
+   scene shows one thing the monthly price buys. */
+
+/* Cards carry a tone, not a ground, so the top bar ignores them. */
+.pricing [data-tone] {
+  --ink: #000;
+}
+.pricing [data-tone="ivory"] {
+  --ground: #f4ecda;
+}
+.pricing [data-tone="accent"] {
+  --ground: #ffd60a;
+}
+.pricing [data-tone="tangerine"] {
+  --ground: #ff9a3d;
+}
+.pricing [data-tone="leaf"] {
+  --ground: #6fdd8b;
+}
+.pricing [data-tone="rose"] {
+  --ground: #ff8fb0;
+}
+
+.scene-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+.step {
+  display: inline-grid;
+  place-items: center;
+  width: 1.3em;
+  height: 1.3em;
+  margin-right: 0.1em;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #000;
+  font-size: 0.72em;
+  letter-spacing: 0;
+  text-shadow: none;
+  vertical-align: 0.14em;
+}
+
+/* ---------- The opening street ---------- */
+
+.street-scene {
+  height: 260svh;
+  background: var(--black);
+}
+.street {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: 43svh;
+  aspect-ratio: 1600 / 700;
+  translate: -50% 0;
+  overflow: visible;
+  font-family: inherit;
+}
+.street-words {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: clamp(14px, 2.4svh, 28px);
+  padding: calc(var(--bar-height) + 2svh) 16px 0;
+  text-align: center;
+}
+.home .street-words h1 {
+  display: grid;
+  font-size: min(10vw, 13svh);
+  line-height: 0.92;
+  letter-spacing: -0.058em;
+}
+.street-words .gold {
+  color: var(--accent);
+}
+.home .street-words p {
+  max-width: 30em;
+  font-size: clamp(17px, 2.4svh, 24px);
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.home .street-next {
+  position: absolute;
+  top: calc(var(--bar-height) + 7svh);
+  inset-inline: 0;
+  max-width: 11em;
+  margin-inline: auto;
+  padding-inline: 16px;
+  font-size: min(8.4vw, 11svh);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.052em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---------- 1. Sources: a deck of places ---------- */
+
+.sources {
+  height: 440svh;
+  background: var(--black);
+}
+.sources .scene-pin {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: clamp(20px, 4svh, 44px);
+  padding: calc(var(--bar-height) + 1svh) var(--gutter) 3svh;
+}
+.home .sources h2 {
+  font-size: min(5.4vw, 6.4svh);
+  letter-spacing: -0.045em;
+  text-align: center;
+}
+.home .deck {
+  position: relative;
+  width: min(100%, 1120px);
+  height: 100%;
+  margin-top: 28px;
+}
+.place {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  overflow: hidden;
+  padding: clamp(24px, 4vw, 64px) clamp(24px, 4vw, 64px) 0;
+  border-radius: clamp(30px, 4vw, 56px);
+  background: var(--ground);
+  color: var(--ink);
+  box-shadow: 0 -14px 40px rgb(0 0 0 / 0.35);
+  transform-origin: 50% 0;
+}
+.place-words {
+  align-self: center;
+  padding-bottom: clamp(24px, 4vw, 64px);
+}
+.home .place h3 {
+  font-size: min(11vw, 20svh);
+  line-height: 0.95;
+  letter-spacing: -0.062em;
+}
+.home .place p {
+  margin-top: 16px;
+  font-size: clamp(19px, 2.4vw, 34px);
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.place-art {
+  align-self: end;
+  height: 92%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.place-art svg {
+  width: 100%;
+  height: 100%;
+}
+.place-art :is(svg, img) {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+}
+.place-art img {
+  width: auto;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+  /* The drawing has empty space under its steps. */
+  margin-bottom: -4%;
+}
+.place-art svg {
+  object-position: bottom;
+}
+.home .sources-note {
+  font-size: clamp(16px, 2.4svh, 22px);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* ---------- 2 to 4. The journey of one alert ---------- */
+
+.journey {
+  height: 620svh;
+  background: var(--black);
+}
+.slips {
+  position: absolute;
+  inset: 0;
+}
+.slip {
+  position: absolute;
+  top: calc(50% - 6svh);
+  left: calc(50% - 4.4svh);
+  display: grid;
+  align-content: center;
+  gap: 1.5svh;
+  width: 8.8svh;
+  height: 12svh;
+  padding: 0 1.4svh;
+  border-radius: 1.6svh;
+  background: #f4ecda;
+}
+.slip:nth-child(3n) {
+  background: #d8ccae;
+}
+.slip:nth-child(7n) {
+  background: #fff;
+}
+.slip i {
+  height: 0.8svh;
+  border-radius: 1svh;
+  background: #000;
+  opacity: 0.55;
+}
+.slip i:last-child {
+  width: 60%;
+}
+.journey .scene-pin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
+  align-items: center;
+  gap: clamp(20px, 5vw, 80px);
+  padding: var(--bar-height) var(--gutter) 0;
+}
+.journey-beats {
+  position: relative;
+  display: grid;
+}
+.beat {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 3;
+}
+.home .beat h2 {
+  font-size: min(6.4vw, 11svh);
+  line-height: 0.98;
+  letter-spacing: -0.052em;
+  /* The pile passes behind the words. */
+  text-shadow:
+    0 0 18px #000,
+    0 0 6px #000;
+}
+.home .beat p {
+  max-width: 22em;
+  margin-top: 18px;
+  font-size: clamp(18px, 2.7svh, 27px);
+  font-weight: 700;
+  line-height: 1.3;
+  text-shadow:
+    0 0 14px #000,
+    0 0 5px #000;
+}
+.home .sheet {
+  position: relative;
+  z-index: 2;
+  padding: clamp(22px, 3.6svh, 40px);
+  border-radius: 32px;
+  background: var(--accent);
+  color: #000;
+}
+.sheet figcaption {
+  font-size: clamp(12px, 1.7svh, 15px);
+  font-weight: 800;
+}
+.home .sheet h3 {
+  margin: 8px 0 0;
+  font-size: clamp(21px, 3.6svh, 34px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+}
+.sheet dl {
+  margin: 2svh 0;
+}
+.field {
+  position: relative;
+  padding: 1.4svh 0;
+  border-top: 1.5px solid rgb(0 0 0 / 0.22);
+}
+.field-bar {
+  position: absolute;
+  inset: 2svh 24% auto 0;
+  height: 1.3svh;
+  border-radius: 20px;
+  background: rgb(0 0 0 / 0.2);
+  box-shadow: 0 2.6svh 0 rgb(0 0 0 / 0.12);
+}
+.field dt {
+  font-size: clamp(12px, 1.6svh, 14px);
+  font-weight: 800;
+  opacity: 0.66;
+}
+.field dd {
+  margin: 2px 0 0;
+  font-size: clamp(14px, 2.1svh, 18px);
+  font-weight: 700;
+  line-height: 1.32;
+}
+.home .sheet a {
+  font-size: clamp(12px, 1.7svh, 14px);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.stamp {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 22svh;
+  height: 22svh;
+  border: 0.9svh solid #000;
+  outline: 0.35svh solid #000;
+  outline-offset: 0.7svh;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 4.4svh;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  pointer-events: none;
+}
+.stamp small {
+  font-size: 2.1svh;
+  letter-spacing: 0;
+}
+
+/* ---------- 5. Extras ---------- */
+
+.extras {
+  display: grid;
+  justify-items: center;
+  padding: clamp(96px, 12vw, 180px) var(--gutter);
+  overflow: hidden;
+}
+.home .extras h2 {
+  font-size: min(8vw, 108px);
+  line-height: 0.98;
+  letter-spacing: -0.052em;
+  text-align: center;
+}
+.extras-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 28px);
+  width: min(100%, 1120px);
+  margin-top: clamp(40px, 6vw, 88px);
+}
+.extras article {
+  padding: clamp(28px, 3.6vw, 56px);
+  border-radius: clamp(30px, 4vw, 56px);
+  background: var(--ground);
+  color: var(--ink);
+  text-align: center;
+}
+.extras svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.home .extras h3 {
+  margin-top: 28px;
+  font-size: clamp(32px, 4vw, 58px);
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.home .extras p {
+  max-width: 20em;
+  margin: 14px auto 0;
+  font-size: clamp(18px, 1.8vw, 24px);
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+/* ---------- Why not just search? ---------- */
+
+.search {
+  height: 440svh;
+  background: var(--black);
+}
+.search .scene-pin {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+  gap: clamp(20px, 4svh, 44px);
+  padding: calc(var(--bar-height) + 3svh) var(--gutter) 3svh;
+}
+.search-beats {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.home .search .beat h2 {
+  max-width: 13em;
+  font-size: min(6.6vw, 9.4svh);
+}
+.search .beat p {
+  margin-inline: auto;
+}
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: min(100%, 760px);
+  height: clamp(66px, 11svh, 100px);
+  padding: 0 34px;
+  border-radius: 100px;
+  background: #fff;
+  color: #000;
+  font-size: clamp(24px, 4.6svh, 44px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+}
+.search-bar svg {
+  flex: none;
+  width: 0.9em;
+  height: 0.9em;
+}
+.search-bar i {
+  width: 4px;
+  height: 1.1em;
+  margin-left: -14px;
+  border-radius: 4px;
+  background: #d9b514;
+  animation: caret 1s steps(1) infinite;
+}
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+.topics {
+  align-self: center;
+  width: min(100%, 1040px);
+  text-align: center;
+}
+.home .search h2 em {
+  font-style: normal;
+  color: var(--accent);
+}
+/* A loose pile of stickers, not a table: each sits at its own tilt. */
+.topics ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(8px, 1.8svh, 18px) clamp(4px, 0.6vw, 10px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(14px, min(1.85vw, 2.85svh), 29px);
+}
+.topic {
+  position: relative;
+  padding: 0.8em 1.15em;
+  border: 2px solid #2b2719;
+  border-radius: 100px;
+  color: #7d735c;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+}
+.topic[data-size="big"] {
+  font-size: 1.2em;
+}
+.topic[data-size="huge"] {
+  font-size: 1.5em;
+}
+.topic-lit {
+  position: absolute;
+  inset: -2px;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: var(--ground);
+  color: #000;
+}
+.home .topics p {
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--quiet);
+}
+
+/* ---------- Free against paid ---------- */
+
+.compare {
+  display: grid;
+  justify-items: center;
+  padding: clamp(96px, 12vw, 180px) var(--gutter);
+  overflow: hidden;
+}
+.home .compare h2 {
+  max-width: 12em;
+  font-size: min(7vw, 100px);
+  line-height: 0.98;
+  letter-spacing: -0.052em;
+  text-align: center;
+}
+.compare h2 span {
+  color: var(--accent);
+}
+.compare-plans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 28px);
+  width: min(100%, 1120px);
+  margin-top: clamp(40px, 6vw, 80px);
+}
+.compare article {
+  display: grid;
+  /* Rows line up across the two cards. */
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  padding: clamp(26px, 3.6vw, 52px);
+  border-radius: clamp(30px, 4vw, 48px);
+  background: var(--ground);
+  color: var(--ink);
+}
+.home .compare h3 {
+  margin: 0;
+  font-size: clamp(22px, 2.2vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.home .compare-price {
+  margin-top: 4px;
+  font-size: clamp(34px, 4.4vw, 62px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.052em;
+}
+.compare dl {
+  display: grid;
+  grid-template-rows: repeat(4, auto);
+  margin: 24px 0 0;
+}
+.compare dl > div {
+  min-height: 106px;
+  padding: 18px 0;
+  border-top: 1.5px solid rgb(0 0 0 / 0.18);
+}
+.compare dt {
+  font-size: 14px;
+  font-weight: 800;
+  opacity: 0.62;
+}
+.compare dd {
+  margin: 6px 0 0;
+  font-size: clamp(18px, 1.7vw, 23px);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.home .compare-honest {
+  max-width: 30em;
+  margin-top: clamp(36px, 5vw, 64px);
+  font-size: clamp(19px, 2vw, 27px);
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---------- The receipt ---------- */
+
+.receipt-scene {
+  display: grid;
+  justify-items: center;
+  padding: calc(var(--bar-height) + 40px) var(--gutter) clamp(80px, 9vw, 140px);
+  background: var(--ground);
+  color: var(--ink);
+  text-align: center;
+}
+.home .receipt-scene h2 {
+  font-size: min(15vw, 200px);
+  line-height: 0.9;
+  letter-spacing: -0.064em;
+}
+.printer {
+  width: min(100%, 580px);
+  margin-top: clamp(36px, 5vw, 64px);
+}
+.printer-slot {
+  position: relative;
+  z-index: 1;
+  display: block;
+  height: 22px;
+  margin-inline: -18px;
+  border-radius: 40px;
+  background: #000;
+}
+.paper-window {
+  margin-top: -11px;
+  overflow: hidden;
+}
+/* Torn paper along the bottom edge. */
+.paper {
+  padding: 40px clamp(20px, 4vw, 48px) 52px;
+  background: #fff;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 14px),
+    95% 100%,
+    90% calc(100% - 14px),
+    85% 100%,
+    80% calc(100% - 14px),
+    75% 100%,
+    70% calc(100% - 14px),
+    65% 100%,
+    60% calc(100% - 14px),
+    55% 100%,
+    50% calc(100% - 14px),
+    45% 100%,
+    40% calc(100% - 14px),
+    35% 100%,
+    30% calc(100% - 14px),
+    25% 100%,
+    20% calc(100% - 14px),
+    15% 100%,
+    10% calc(100% - 14px),
+    5% 100%,
+    0 calc(100% - 14px)
+  );
+  text-align: left;
+}
+.paper ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.paper li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 2px dashed rgb(0 0 0 / 0.18);
+  font-size: clamp(16px, 1.5vw, 19px);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.paper li b {
+  font-size: 13px;
+  font-weight: 700;
+  color: #6a655a;
+}
+.home .total {
+  display: grid;
+  justify-items: center;
+  margin-top: 30px;
+  text-align: center;
+}
+.total strong {
+  font-size: clamp(130px, 17vw, 220px);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.075em;
+  padding-right: 0.075em;
+}
+.total span {
+  margin-top: 8px;
+  font-size: 20px;
+  font-weight: 800;
+}
+.daily {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 28px;
+}
+.daily .cup {
+  width: 66px;
+  height: auto;
+  padding: 14px 10px 8px;
+  box-sizing: content-box;
+  border-radius: 20px;
+  background: #000;
+  overflow: visible;
+}
+.home .daily p {
+  display: grid;
+  font-size: clamp(20px, 2vw, 26px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.daily small {
+  font-size: 15px;
+  font-weight: 700;
+  color: #6a655a;
+}
+.home .receipt-scene .pill {
+  min-height: 76px;
+  margin-top: 44px;
+  padding: 0 44px;
+  font-size: 21px;
+}
+.home .trial {
+  max-width: 34em;
+  margin-top: 32px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.home .limits {
+  max-width: 44em;
+  margin-top: 14px;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+/* ---------- Free ---------- */
+
+.free {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 100svh;
+  padding: calc(var(--bar-height) + 24px) var(--gutter) 64px;
+  overflow: hidden;
+  text-align: center;
+}
+.home .free h2 {
+  font-size: min(8vw, 10svh);
+  letter-spacing: -0.05em;
+}
+.home .free .zero {
+  font-size: min(58vw, 50svh);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.075em;
+  padding-right: 0.075em;
+  color: var(--accent);
+}
+.home .free-lead {
+  max-width: 24em;
+  font-size: clamp(19px, 2.2vw, 30px);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.home .free .pill {
+  min-height: 68px;
+  margin-top: 34px;
+  padding: 0 38px;
+  font-size: 19px;
+}
+
+/* ---------- The rules money follows ---------- */
+
+.promise {
+  display: grid;
+  justify-items: center;
+  padding: clamp(112px, 14vw, 220px) var(--gutter) 0;
+  overflow: hidden;
+  text-align: center;
+}
+.home .promise h2 {
+  max-width: 9.5em;
+  font-size: min(10vw, 150px);
+  line-height: 0.95;
+  letter-spacing: -0.056em;
+}
+.promise ul {
+  display: grid;
+  gap: clamp(20px, 2.6vw, 36px);
+  max-width: 34em;
+  margin: clamp(40px, 5vw, 72px) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(19px, 1.9vw, 27px);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.promise-capitol {
+  width: min(94vw, 720px);
+  /* The drawing has empty space under its steps. */
+  margin: clamp(40px, 5vw, 80px) 0 -4.6%;
+}
+.promise-capitol img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 899px) {
+  .journey .scene-pin {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    justify-items: center;
+    gap: 2svh;
+    padding-top: calc(var(--bar-height) + 1svh);
+  }
+  .journey-beats {
+    justify-items: center;
+    text-align: center;
+  }
+  .home .beat h2 {
+    font-size: min(9vw, 5svh);
+  }
+  .home .beat p {
+    margin-top: 8px;
+    font-size: clamp(15px, 2.1svh, 20px);
+  }
+  /* Keep the pile under the words. */
+  .slips {
+    top: 24svh;
+  }
+  /* The whole sample must fit under the words on one screen. */
+  .home .sheet {
+    align-self: start;
+    width: min(100%, 520px);
+    padding: 2.4svh 20px;
+    border-radius: 24px;
+  }
+  .home .sheet h3 {
+    font-size: min(5.4vw, 2.8svh);
+  }
+  .sheet dl {
+    margin: 1.2svh 0;
+  }
+  .field {
+    padding: 0.9svh 0;
+  }
+  .field dd {
+    font-size: clamp(13px, 1.75svh, 17px);
+  }
+  /* Leave the corner to the stamp. */
+  .home .sheet a {
+    display: inline-block;
+    max-width: calc(100% - 11svh);
+  }
+  .extras-cards,
+  .compare-plans {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 520px;
+  }
+  .compare dl > div {
+    min-height: 0;
+  }
+  .topics ul {
+    font-size: clamp(13px, min(3.6vw, 2svh), 22px);
+  }
+  .topic {
+    padding: 0.7em 0.9em;
+  }
+  .search .scene-pin {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.4svh;
+  }
+  /* The longest search must fit inside the box on a phone. */
+  .search-bar {
+    gap: 12px;
+    padding: 0 24px;
+    font-size: min(7.4vw, 4.2svh);
+  }
+  .search-bar i {
+    margin-left: -9px;
+  }
+  .home .search .beat h2 {
+    font-size: min(9vw, 5svh);
+  }
+}
+
+@media (max-width: 700px) {
+  .home .street-words h1 {
+    font-size: 14vw;
+  }
+  .home .sources h2 {
+    font-size: min(9vw, 5.2svh);
+  }
+  .place {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    text-align: center;
+  }
+  .place-words {
+    padding: 2svh 0;
+  }
+  .home .place h3 {
+    font-size: min(21vw, 11svh);
+  }
+  .home .place p {
+    margin-top: 6px;
+    font-size: min(5.2vw, 2.8svh);
+  }
+  .place-art {
+    height: 100%;
+    min-height: 0;
+  }
+  .home .extras h2 {
+    font-size: 12.4vw;
+  }
+  .home .receipt-scene h2 {
+    font-size: 24vw;
+  }
+  .home .promise h2 {
+    font-size: 13.6vw;
+  }
+  .paper li {
+    font-size: 15px;
+  }
+}
+
+/* ---------- Reduced motion: every scene laid out, finished and still ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .street-scene,
+  .sources,
+  .journey,
+  .search {
+    height: auto;
+  }
+  .scene-pin {
+    position: static;
+    height: auto;
+    overflow: visible;
+  }
+  .street-scene .scene-pin {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .street-words,
+  .street-next,
+  .place,
+  .place-art,
+  .beat,
+  .sheet,
+  .stamp,
+  .paper,
+  .zero,
+  .promise-capitol,
+  .extras article,
+  .compare article,
+  .topic,
+  .topic-lit,
+  .search-bar,
+  .field > div,
+  .sheet a {
+    transform: none !important;
+    opacity: 1 !important;
+    clip-path: none !important;
+    pointer-events: auto !important;
+  }
+  .street {
+    position: static;
+    order: 2;
+    flex: none;
+    align-self: center;
+    translate: none;
+  }
+  .home .street-next {
+    position: static;
+    order: 3;
+    padding-block: 96px 0;
+  }
+  .home .deck {
+    display: grid;
+    gap: 20px;
+    height: auto;
+  }
+  .place {
+    position: relative;
+    min-height: 420px;
+  }
+  .slips,
+  .field-bar,
+  .stamp {
+    display: none;
+  }
+  .journey .scene-pin {
+    display: grid;
+    padding-block: 120px;
+  }
+  .journey-beats,
+  .search-beats {
+    gap: 56px;
+  }
+  .search .scene-pin {
+    padding-block: 120px;
+  }
+  .search-bar {
+    display: none;
+  }
+  .topics {
+    translate: none !important;
+    scale: none !important;
+  }
+  /* The pile is hidden, so its headline goes too. */
+  .journey-beats > :first-child {
+    display: none;
+  }
+  .beat {
+    grid-area: auto;
+  }
+}
