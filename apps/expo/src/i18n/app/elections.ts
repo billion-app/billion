@@ -2,6 +2,192 @@
 import type { Catalog } from "./types";
 
 export const electionStrings = {
+  "See {count} matches in all offices": {
+    en: {
+      one: "See {count} match in all offices",
+      other: "See {count} matches in all offices",
+    },
+    es: {
+      one: "Ver {count} resultado en todos los cargos",
+      other: "Ver {count} resultados en todos los cargos",
+    },
+    zh: "在全部职位中查看 {count} 个结果",
+  },
+  "The Supreme Court is the state’s highest court. The appellate districts are its Courts of Appeal, one level below.":
+    {
+      en: "The Supreme Court is the state’s highest court. The appellate districts are its Courts of Appeal, one level below.",
+      es: "La Corte Suprema es el tribunal más alto del estado. Los distritos de apelación son sus Cortes de Apelaciones, un nivel por debajo.",
+      zh: "州最高法院是本州最高级别的法院。各上诉分区是其下一级的上诉法院。",
+    },
+  "Who ran in California": {
+    en: "Who ran in California",
+    es: "Quién compitió en California",
+    zh: "加州有哪些人参选",
+  },
+  "Who’s running in California": {
+    en: "Who’s running in California",
+    es: "Quién compite en California",
+    zh: "加州谁在参选",
+  },
+  "{count} candidates. Election Day was {date}.": {
+    en: {
+      one: "{count} candidate. Election Day was {date}.",
+      other: "{count} candidates. Election Day was {date}.",
+    },
+    es: {
+      one: "{count} candidato. El día de las elecciones fue el {date}.",
+      other: "{count} candidatos. El día de las elecciones fue el {date}.",
+    },
+    zh: "共 {count} 位候选人。选举日是{date}。",
+  },
+  "{count} candidates. Election Day is {date}.": {
+    en: {
+      one: "{count} candidate. Election Day is {date}.",
+      other: "{count} candidates. Election Day is {date}.",
+    },
+    es: {
+      one: "{count} candidato. El día de las elecciones es el {date}.",
+      other: "{count} candidatos. El día de las elecciones es el {date}.",
+    },
+    zh: "共 {count} 位候选人。选举日为{date}。",
+  },
+  "Names come from the official list. {count} have research Billion has reviewed.":
+    {
+      en: {
+        one: "Names come from the official list. {count} has research Billion has reviewed.",
+        other:
+          "Names come from the official list. {count} have research Billion has reviewed.",
+      },
+      es: {
+        one: "Los nombres vienen de la lista oficial. {count} tiene investigación revisada por Billion.",
+        other:
+          "Los nombres vienen de la lista oficial. {count} tienen investigación revisada por Billion.",
+      },
+      zh: "姓名来自官方名单。其中 {count} 人有经 Billion 审核的研究。",
+    },
+  "Names come from the official list. Billion hasn’t reviewed research on them yet.":
+    {
+      en: "Names come from the official list. Billion hasn’t reviewed research on them yet.",
+      es: "Los nombres vienen de la lista oficial. Billion aún no ha revisado investigación sobre ellos.",
+      zh: "姓名来自官方名单。Billion 尚未审核有关他们的研究。",
+    },
+  "Billion hasn’t reviewed research on any of these people yet. A name here only means the official list has it.":
+    {
+      en: "Billion hasn’t reviewed research on any of these people yet. A name here only means the official list has it.",
+      es: "Billion aún no ha revisado investigación sobre ninguna de estas personas. Que un nombre aparezca aquí solo significa que está en la lista oficial.",
+      zh: "Billion 尚未审核其中任何人的研究。姓名出现在这里，仅表示官方名单列有此人。",
+    },
+  "What this list covers": {
+    en: "What this list covers",
+    es: "Qué incluye esta lista",
+    zh: "本名单的覆盖范围",
+  },
+  "Districts are in number order. Names in each race are in alphabetical order.":
+    {
+      en: "Districts are in number order. Names in each race are in alphabetical order.",
+      es: "Los distritos están en orden numérico. Los nombres de cada contienda están en orden alfabético.",
+      zh: "选区按编号排列。每场选举内的姓名按字母顺序排列。",
+    },
+  "Clear search": { en: "Clear search", es: "Borrar búsqueda", zh: "清除搜索" },
+  Judges: { en: "Judges", es: "Jueces", zh: "法官" },
+  "Supreme Court": {
+    en: "Supreme Court",
+    es: "Corte Suprema",
+    zh: "州最高法院",
+  },
+  "Non-Partisan": { en: "Non-Partisan", es: "Sin partido", zh: "无党派" },
+  "The circled number is the district.": {
+    en: "The circled number is the district.",
+    es: "El número en el círculo es el distrito.",
+    zh: "圆圈里的数字是选区编号。",
+  },
+  "Write-in: the name is not printed on the ballot": {
+    en: "Write-in: the name is not printed on the ballot",
+    es: "Por escrito: el nombre no está impreso en la boleta",
+    zh: "手写候选人：姓名未印在选票上",
+  },
+  "Only races in the San José area are listed. SD means school district, HSD high school district, CCD community college district, and TA trustee area.":
+    {
+      en: "Only races in the San José area are listed. SD means school district, HSD high school district, CCD community college district, and TA trustee area.",
+      es: "Solo se incluyen contiendas del área de San José. SD significa distrito escolar; HSD, distrito de escuelas preparatorias; CCD, distrito de colegios comunitarios; y TA, área de un miembro de la junta.",
+      zh: "仅列出圣何塞地区的选举。SD 指学区，HSD 指高中学区，CCD 指社区学院学区，TA 指理事选区。",
+    },
+  "Every California voter picks these.": {
+    en: "Every California voter picks these.",
+    es: "Todos los votantes de California eligen estos cargos.",
+    zh: "加州每位选民都参与选出这些职位。",
+  },
+  "Writes the country’s laws in Washington.": {
+    en: "Writes the country’s laws in Washington.",
+    es: "Redacta las leyes del país en Washington.",
+    zh: "在华盛顿制定全国性法律。",
+  },
+  "One of the two groups that write California’s laws.": {
+    en: "One of the two groups that write California’s laws.",
+    es: "Uno de los dos grupos que redactan las leyes de California.",
+    zh: "制定加州法律的两院之一。",
+  },
+  "The larger of the two groups that write California’s laws.": {
+    en: "The larger of the two groups that write California’s laws.",
+    es: "El más grande de los dos grupos que redactan las leyes de California.",
+    zh: "制定加州法律的两院中人数较多的一院。",
+  },
+  "Helps oversee how property is taxed.": {
+    en: "Helps oversee how property is taxed.",
+    es: "Ayuda a supervisar cómo se cobran impuestos sobre las propiedades.",
+    zh: "协助监督房产税的征收方式。",
+  },
+  "School boards, city councils, water boards and more.": {
+    en: "School boards, city councils, water boards and more.",
+    es: "Juntas escolares, concejos municipales, juntas de agua y más.",
+    zh: "学区委员会、市议会、水务委员会等。",
+  },
+  "Nobody runs against them. Voters answer yes or no: should this judge stay?":
+    {
+      en: "Nobody runs against them. Voters answer yes or no: should this judge stay?",
+      es: "Nadie compite contra ellos. Los votantes responden sí o no: ¿debe seguir este juez?",
+      zh: "没有对手参选。选民投赞成或反对：这位法官是否应当留任？",
+    },
+  "Runs the state government and signs or rejects new laws.": {
+    en: "Runs the state government and signs or rejects new laws.",
+    es: "Dirige el gobierno estatal y firma o rechaza las nuevas leyes.",
+    zh: "领导州政府，签署或否决新法律。",
+  },
+  "Takes over if the governor can’t serve.": {
+    en: "Takes over if the governor can’t serve.",
+    es: "Asume el cargo si el gobernador no puede ejercerlo.",
+    zh: "在州长无法履职时接任。",
+  },
+  "Runs elections and keeps state records.": {
+    en: "Runs elections and keeps state records.",
+    es: "Organiza las elecciones y guarda los registros del estado.",
+    zh: "主管选举并保管州政府档案。",
+  },
+  "Pays the state’s bills and checks how money is spent.": {
+    en: "Pays the state’s bills and checks how money is spent.",
+    es: "Paga las cuentas del estado y revisa cómo se gasta el dinero.",
+    zh: "支付州政府账单，并审查资金使用情况。",
+  },
+  "Manages the state’s cash and borrowing.": {
+    en: "Manages the state’s cash and borrowing.",
+    es: "Administra el efectivo y los préstamos del estado.",
+    zh: "管理州政府的现金与借款。",
+  },
+  "The state’s top lawyer.": {
+    en: "The state’s top lawyer.",
+    es: "El principal abogado del estado.",
+    zh: "州政府的首席律师。",
+  },
+  "Polices insurance companies.": {
+    en: "Polices insurance companies.",
+    es: "Vigila a las compañías de seguros.",
+    zh: "监管保险公司。",
+  },
+  "Leads California’s public schools.": {
+    en: "Leads California’s public schools.",
+    es: "Dirige las escuelas públicas de California.",
+    zh: "领导加州公立学校。",
+  },
   "Regional measure information could not load.": {
     en: "Regional measure information could not load.",
     es: "No se pudo cargar la información de la medida regional.",
@@ -134,28 +320,11 @@ export const electionStrings = {
     es: "Candidatura por escrito habilitada",
     zh: "合格的手写候选人",
   },
-  "Office counts follow the current search.": {
-    en: "Office counts follow the current search.",
-    es: "Los recuentos por cargo corresponden a la búsqueda actual.",
-    zh: "各职位人数按当前搜索条件统计。",
-  },
-  "Couldn’t load this page.": {
-    en: "Couldn’t load this page.",
-    es: "No se pudo cargar esta página.",
-    zh: "无法加载此页。",
-  },
-  "Showing the previous page.": {
-    en: "Showing the previous page.",
-    es: "Se muestra la página anterior.",
-    zh: "正在显示上一页。",
-  },
   "County and city offices": {
     en: "County and city offices",
     es: "Cargos de condados y ciudades",
     zh: "县市职位",
   },
-  Previous: { en: "Previous", es: "Anterior", zh: "上一页" },
-  Next: { en: "Next", es: "Siguiente", zh: "下一页" },
   "Roster retrieved {date}": {
     en: "Roster retrieved {date}",
     es: "Lista consultada el {date}",
@@ -227,16 +396,6 @@ export const electionStrings = {
     es: "{candidates} candidatos · {contests} contiendas",
     zh: "{candidates} 位候选人 · {contests} 场选举",
   },
-  "Number of candidates in each office group.": {
-    en: "Number of candidates in each office group.",
-    es: "Número de candidatos en cada grupo de cargos.",
-    zh: "各职位类别的候选人数。",
-  },
-  "What this catalog covers": {
-    en: "What this catalog covers",
-    es: "Qué incluye este catálogo",
-    zh: "本目录的覆盖范围",
-  },
   "Check your official ballot for the contests you can vote in.": {
     en: "Check your official ballot for the contests you can vote in.",
     es: "Consulta tu boleta oficial para ver en qué contiendas puedes votar.",
@@ -252,30 +411,10 @@ export const electionStrings = {
     es: "Ningún candidato coincide con estos filtros.",
     zh: "没有符合这些筛选条件的候选人。",
   },
-  "Official roster only": {
-    en: "Official roster only",
-    es: "Solo lista oficial",
-    zh: "仅有官方名册信息",
-  },
   "Reviewed research": {
     en: "Reviewed research",
     es: "Investigación revisada",
     zh: "已审核研究",
-  },
-  "Alphabetical by name": {
-    en: "Alphabetical by name",
-    es: "Orden alfabético por nombre",
-    zh: "按姓名字母排序",
-  },
-  "Candidates {start}–{end} of {total}": {
-    en: "Candidates {start}–{end} of {total}",
-    es: "Candidatos {start}–{end} de {total}",
-    zh: "候选人第 {start}–{end} 位，共 {total} 位",
-  },
-  "Return to first page": {
-    en: "Return to first page",
-    es: "Volver a la primera página",
-    zh: "返回第一页",
   },
   "Candidate catalog unavailable": {
     en: "Candidate catalog unavailable",
@@ -292,30 +431,10 @@ export const electionStrings = {
     es: "Borrar búsqueda y filtros",
     zh: "清除搜索和筛选",
   },
-  "Office: {office}": {
-    en: "Office: {office}",
-    es: "Cargo: {office}",
-    zh: "职位：{office}",
-  },
   "Name, office or district": {
     en: "Name, office or district",
     es: "Nombre, cargo o distrito",
     zh: "姓名、职位或选区",
-  },
-  "Coverage details": {
-    en: "Coverage details",
-    es: "Detalles de cobertura",
-    zh: "覆盖范围详情",
-  },
-  "{listed} listed · {published} with reviewed research": {
-    en: "{listed} listed · {published} with reviewed research",
-    es: "{listed} en la lista · {published} con investigación revisada",
-    zh: "名册共 {listed} 人 · {published} 人有已审核研究",
-  },
-  "California candidates": {
-    en: "California candidates",
-    es: "Candidatos de California",
-    zh: "加州候选人",
   },
   "Show polls": { en: "Show polls", es: "Mostrar encuestas", zh: "显示民调" },
   "California · General election": {
@@ -779,11 +898,6 @@ export const electionStrings = {
     en: "All offices",
     es: "Todos los cargos",
     zh: "全部职位",
-  },
-  "Filter by office": {
-    en: "Filter by office",
-    es: "Filtrar por cargo",
-    zh: "按职位筛选",
   },
   "Opens the candidate page": {
     en: "Opens the candidate page",
