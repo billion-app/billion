@@ -2,10 +2,9 @@
 // @ts-nocheck
 /**
  * The Trillion reader (#455): the phone reading view, Cytoscape map, previews
- * and drawers. One implementation serves the Expo DOM component
- * (TrillionReader.tsx) and the HTML mockup (prototypes/trillion/mobile.html),
- * so the two cannot drift apart. Ported from the mockup's inline script; it
- * works on the DOM directly and keeps the mockup's structure.
+ * and drawers, rendered by the Expo DOM component (TrillionReader.tsx). It began
+ * as the script of an HTML mockup, since removed, so it works on the DOM
+ * directly and keeps that structure.
  */
 import cytoscape from "cytoscape";
 import {
@@ -50,7 +49,7 @@ const MONTH_SLUG = [
 const SANS = '-apple-system, system-ui, "Segoe UI", Roboto, sans-serif';
 
 export function mountTrillionReader(root, graph, options = {}) {
-  // The app passes the reader's theme colour; the web mockup keeps gold.
+  // The app passes the reader's theme colour; without one it stays gold.
   const ACCENT = options.accent ?? "#D4AF37";
   if (options.accent) {
     for (const name of ["--spark", "--primary", "--link", "--rel-applies"]) {

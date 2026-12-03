@@ -1,4 +1,4 @@
-/* The Trillion reader, shared by the Expo DOM component and the phone mockup. */
+/* The Trillion reader, as the Expo DOM component renders it. */
 /* Layout: phone-first. Focused claim, then category tabs, then a live force-directed map of that
 category, then its list. At ≥1000px the map fills a canvas beside the reading column.
 Single dark theme by choice, in the phone app's design: true black, the phone's own type,
