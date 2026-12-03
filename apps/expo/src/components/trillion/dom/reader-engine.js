@@ -46,8 +46,8 @@ const MONTH_SLUG = [
  *   the system back action to goBack() instead of leaving the screen.
  * options.onOpenUrl: called instead of following an external link.
  */
-const FONTS =
-  "https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap";
+/** The phone's own type, for the canvas, which cannot read the stylesheet. */
+const SANS = '-apple-system, system-ui, "Segoe UI", Roboto, sans-serif';
 
 export function mountTrillionReader(root, graph, options = {}) {
   // The app passes the reader's theme colour; the web mockup keeps gold.
@@ -74,33 +74,6 @@ export function mountTrillionReader(root, graph, options = {}) {
         ...(typeof opts === "object" ? opts : { capture: !!opts }),
         signal: lifetime.signal,
       }),
-  });
-  // The native skeleton stays until this stylesheet, its fonts, and the first paint settle.
-  let fontLink = [...document.querySelectorAll("link[rel=stylesheet]")].find(
-    (l) =>
-      l.href.startsWith("https://fonts.googleapis.com/css2?family=Albert+Sans"),
-  );
-  const fontsStylesheet = new Promise((resolve) => {
-    if (fontLink?.sheet || fontLink?.dataset.trillionFonts === "settled")
-      return resolve();
-    const existing = !!fontLink;
-    fontLink ??= document.createElement("link");
-    const settled = () => {
-      fontLink.dataset.trillionFonts = "settled";
-      resolve();
-    };
-    fontLink.addEventListener("load", settled, { once: true });
-    fontLink.addEventListener("error", settled, { once: true });
-    if (!existing) {
-      fontLink.dataset.trillionFonts = "loading";
-      fontLink.rel = "stylesheet";
-      fontLink.href = FONTS;
-      document.head.appendChild(fontLink);
-    } else if (fontLink.dataset.trillionFonts !== "loading") {
-      // A parser-loaded stylesheet may already have failed before this mount.
-      if (document.readyState === "complete") settled();
-      else window.addEventListener("load", settled, { once: true });
-    }
   });
   const [year, month, day] = graph.electionDate.split("-").map(Number);
   const locale =
@@ -170,7 +143,6 @@ export function mountTrillionReader(root, graph, options = {}) {
             <span class="notice-body">
               <span class="notice-head"
                 ><span class="notice-title">${tr("AI-written · Check the sources")}</span
-                ><span class="notice-action">${tr("Details")}</span
                 ><svg
                   class="chev"
                   width="14"
@@ -882,7 +854,7 @@ export function mountTrillionReader(root, graph, options = {}) {
     return `<div class="tabs" role="tablist" aria-label="${esc(tr("Connections"))}">${cats
       .map(
         (c) =>
-          `<button class="tab r-${c.tone}" role="tab" type="button" data-tab="${c.key}" aria-selected="${c.key === tab}" aria-controls="tabpanel">${c.tone !== "neutral" ? '<span class="dot"></span>' : ""}${esc(c.label)} <span class="n">${c.items.length}</span></button>`,
+          `<button class="tab r-${c.tone}" role="tab" type="button" data-tab="${c.key}" aria-selected="${c.key === tab}" aria-controls="tabpanel">${c.tone !== "neutral" ? '<span class="dot"></span>' : ""}${esc(c.label)}</button>`,
       )
       .join("")}</div>`;
   }
@@ -916,21 +888,21 @@ export function mountTrillionReader(root, graph, options = {}) {
         body += `<div class="rows">${other.map(row).join("")}</div>`;
     } else if (cat.key === "basics") {
       body = `<div class="tiles">${cat.items
-        .map(({ e }) => {
-          const k = incoming(e.from).filter((x) => KIDS.has(x.type)).length;
-          return `<button class="tile" type="button" data-node="${e.from}"><span class="t">${esc(N[e.from].title)}</span><span class="n">${isActBranch(e.from) && graph.jurisdiction === "CA" ? (k ? tr("Voting basics · {count} more", { count: k }) : tr("Voting basics")) : tr("{count} items", { count: k })}</span></button>`;
-        })
+        .map(
+          ({ e }) =>
+            `<button class="tile" type="button" data-node="${e.from}"><span class="t">${esc(N[e.from].title)}</span></button>`,
+        )
         .join("")}</div>`;
     } else if (cat.key === "disagree") {
       body = `<div class="rows">${cat.items
         .map(({ e }) => {
-          // The chip names the kind of disagreement; how far it has got is secondary.
+          // The chip names the kind of disagreement. How far it has got is said
+          // only when something there still waits for an answer.
           const st = cruxState(e.from);
-          const k = incoming(e.from).filter((x) => x.type === "weighs").length;
           const selected = !!N[e.from].highlight;
           return `<div class="row dispute-row ${selected ? "is-highlighted r-neutral" : N[e.from].dispute === "values" ? "r-values" : "r-question"}${N[e.from].dispute === "values" ? " values-dispute" : ""}">${selected ? `<span class="selection-label">${tr("Question worth weighing")} · ${tr("Selected by Billion AI")}</span>` : ""}<span class="relchip static">${esc(DISPUTE[N[e.from].dispute])}</span>
           <button class="go" type="button" data-node="${e.from}"><span class="t">${cardTitle(e.from)}</span>
-          <span class="src">${esc(st.state)} · ${tr("{count} arguments", { count: k })}</span></button>${highlightReason(e.from)}</div>`;
+          ${st.open ? `<span class="src">${esc(st.state)}</span>` : ""}</button>${highlightReason(e.from)}</div>`;
         })
         .join("")}</div>`;
     } else if (cat.key === "open") {
@@ -1136,19 +1108,6 @@ export function mountTrillionReader(root, graph, options = {}) {
     });
   }
 
-  // The main case never ends in a conclusion; it ends in a way further in.
-  function doorHtml() {
-    const cats = categories(ROOT);
-    const n = (k) => cats.find((c) => c.key === k).items.length;
-    return `<section class="door">
-      <p class="door-t">${tr("The debate starts here, not ends.")}</p>
-      <div class="door-actions">
-        ${tab !== "disagree" ? `<button class="btn ghost" type="button" data-tab="disagree">${tr("Disputes")} (${n("disagree")})</button>` : ""}
-        ${tab !== "open" ? `<button class="btn ghost" type="button" data-tab="open">${tr("Unanswered")} (${n("open")})</button>` : ""}
-      </div>
-    </section>`;
-  }
-
   // ── Whole-debate overview: a sunburst, Kialo-style ──────────────────
   // Only the debate, not the basics: disputed questions, then the arguments weighing on them
   // (colored by lean), then responses. Slice width is the amount of debate underneath, so thin
@@ -1264,10 +1223,9 @@ export function mountTrillionReader(root, graph, options = {}) {
     const sm = graph.summary;
     if (!sm) return "";
     return `<section class="summary" aria-label="${esc(tr("What it does"))}">
-      <p class="summary-k">${tr("What it does")}</p>
       <p class="summary-t">${emphasize(sm.text)}</p>
       ${sm.more ? `<details class="summary-more"><summary>${tr("Read more")}</summary><p>${emphasize(sm.more)}</p></details>` : ""}
-      <button class="linkish" type="button" data-summary-sources>${tr("From the measure text")} · ${tr("{count} quotes", { count: sm.quotes.length })}</button>
+      <button class="linkish" type="button" data-summary-sources>${tr("From the measure text")}</button>
       ${backgroundHtml()}
     </section>`;
   }
@@ -1365,7 +1323,7 @@ export function mountTrillionReader(root, graph, options = {}) {
     else {
       const cats = categories(c.id);
       page.innerHTML = `${focusCard(c.id)}${isActBranch(c.id) ? votingHtml() : ""}${cats.length > 1 ? tabsHtml(cats) : ""}${viewsHtml()}${view === "map" ? '<div id="phone-slot"></div>' : panelHtml(c.id, activeCat())}
-        ${c.id === ROOT ? savedHtml() : ""}${c.id === ROOT && view === "list" ? doorHtml() : ""}`;
+        ${c.id === ROOT ? savedHtml() : ""}`;
     }
     page.className = moveFocus
       ? direction === "back"
@@ -1406,12 +1364,10 @@ export function mountTrillionReader(root, graph, options = {}) {
     return out;
   }
 
-  // Size cards from the rendered font, so bold serif labels never clip.
+  // Size cards from the rendered font, so bold labels never clip.
   const measure = document.createElement("canvas").getContext("2d");
   function textWidth(text, isRoot) {
-    measure.font = isRoot
-      ? '700 15px "IBM Plex Serif", Georgia, serif'
-      : '400 12px "Albert Sans", sans-serif';
+    measure.font = isRoot ? `700 15px ${SANS}` : `400 12px ${SANS}`;
     return Math.ceil(measure.measureText(text).width);
   }
 
@@ -1622,7 +1578,7 @@ export function mountTrillionReader(root, graph, options = {}) {
             "text-valign": "center",
             "text-halign": "center",
             color: "#F7F4EE",
-            "font-family": "Albert Sans, sans-serif",
+            "font-family": SANS,
             "font-size": 12,
             "line-height": 1.3,
             "underlay-color": ACCENT,
@@ -1694,7 +1650,7 @@ export function mountTrillionReader(root, graph, options = {}) {
           style: {
             opacity: 1,
             "text-opacity": 1,
-            "font-family": "IBM Plex Serif, serif",
+            "font-family": SANS,
             "font-weight": 700,
             "font-size": 15,
             "border-width": 3,
@@ -1734,7 +1690,7 @@ export function mountTrillionReader(root, graph, options = {}) {
             label: "data(label)",
             "font-size": 10.5,
             "font-weight": 700,
-            "font-family": "Albert Sans, sans-serif",
+            "font-family": SANS,
             color: "data(color)",
             "text-background-color": "#000000",
             "text-background-opacity": 1,
@@ -2841,21 +2797,17 @@ export function mountTrillionReader(root, graph, options = {}) {
     const sheetElement = $("#layer .sheet");
     if (sheetElement) sheetElement.scrollTop = previous.sheetScroll ?? 0;
   }
+  // The native skeleton stays until the first frame has painted. The type is the
+  // phone's own, so there is no download to wait for or to fall back from.
   void afterReaderPaint(
-    fontsStylesheet,
+    Promise.resolve(),
     lifetime.signal,
     () => {
       cy?.resize();
       fitView();
       options.onReady?.();
     },
-    () => {
-      document.documentElement.style.setProperty("--display", "Georgia, serif");
-      document.documentElement.style.setProperty(
-        "--body",
-        "system-ui, sans-serif",
-      );
-    },
+    () => undefined,
   );
   // In the app, external links open in the system browser.
   listen(root).addEventListener("click", (ev) => {
