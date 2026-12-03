@@ -363,9 +363,15 @@ importers:
       '@types/react':
         specifier: ^19.2.14
         version: 19.2.14
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
       eslint:
         specifier: 'catalog:'
         version: 10.1.0(jiti@2.7.0)
+      playwright:
+        specifier: 1.58.2
+        version: 1.58.2
       prettier:
         specifier: 'catalog:'
         version: 3.8.1
