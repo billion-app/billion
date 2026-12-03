@@ -1,21 +1,12 @@
 // The native bridge serializes graph props again when its back state changes.
 // Mount the real DOM adapter and reproduce that parent render in a browser.
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import { createRequire } from "node:module";
-import { resolve } from "node:path";
 import test from "node:test";
-import { chromium } from "@playwright/test";
 
-const require = createRequire(resolve("apps/expo/package.json"));
-const { build } = require(
-  require.resolve("esbuild", {
-    paths: [resolve("node_modules/.pnpm/node_modules")],
-  }),
-);
+import { appDir, bundle, launch } from "./harness.mjs";
 
 await test("native back-state renders preserve the reader path and open sheets", async () => {
-  const result = await build({
+  const script = await bundle({
     stdin: {
       contents: `
         import React, { useState } from 'react';
@@ -35,14 +26,9 @@ await test("native back-state renders preserve the reader path and open sheets",
         }
         createRoot(document.getElementById('root')).render(<NativeHost />);
       `,
-      resolveDir: resolve("apps/expo"),
+      resolveDir: appDir,
       loader: "tsx",
     },
-    bundle: true,
-    write: false,
-    outfile: "bridge.js",
-    jsx: "automatic",
-    loader: { ".css": "empty" },
     plugins: [
       {
         name: "native-imperative-handle",
@@ -53,26 +39,16 @@ await test("native back-state renders preserve the reader path and open sheets",
           }));
           builder.onLoad({ filter: /.*/, namespace: "bridge-test" }, () => ({
             contents: `export { useImperativeHandle as useDOMImperativeHandle } from 'react';`,
-            resolveDir: resolve("apps/expo"),
+            resolveDir: appDir,
           }));
         },
       },
     ],
   });
-  const server = createServer((req, res) => {
-    if (req.url === "/bridge.js") {
-      res.setHeader("Content-Type", "text/javascript");
-      res.end(result.outputFiles[0].text);
-    } else res.end('<div id="root"></div><script src="/bridge.js"></script>');
-  });
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  const browser = await chromium.launch();
+  const { browser, url, close } = await launch(script);
   try {
     const page = await browser.newPage();
-    await page.route("https://fonts.googleapis.com/**", (route) =>
-      route.abort(),
-    );
-    await page.goto(`http://127.0.0.1:${server.address().port}`);
+    await page.goto(url);
     await page.locator('[data-tab="disagree"]').first().click();
     await page.locator(".dispute-row .go").first().click();
     // Let React effects run after the parent sends its newly serialized props.
@@ -184,7 +160,6 @@ await test("native back-state renders preserve the reader path and open sheets",
       /显示所有论点/,
     );
   } finally {
-    await browser.close();
-    await new Promise((r) => server.close(r));
+    await close();
   }
 });

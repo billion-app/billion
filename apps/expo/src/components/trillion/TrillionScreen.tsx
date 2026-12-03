@@ -24,8 +24,7 @@ import { accent } from "~/design/accent";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useArticleSpeech } from "~/hooks/useArticleSpeech";
 import { useMeasureTranslation } from "~/hooks/useMeasureTranslation";
-import { DigestPalette as P, sf } from "~/styles";
-import { ballotElectionDate } from "~/utils/ballot-lookup";
+import { DigestPalette as P } from "~/styles";
 import { graphSpeechChunks } from "~/utils/measure-speech";
 import TrillionReader from "./dom/TrillionReader";
 import { TrillionLoading } from "./TrillionLoading";
@@ -146,16 +145,6 @@ function ReaderHost({ graph, view, ballot }: TrillionScreenProps) {
             />
           }
         />
-      )}
-      {!waitingForTranslation && (
-        <Text style={s.context}>
-          {tx("California · {value1}", {
-            value1: ballotElectionDate(
-              graph.electionDate,
-              translation.language,
-            ),
-          })}
-        </Text>
       )}
       {translation.state === "translated" && !waitingForTranslation && (
         <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
@@ -289,14 +278,6 @@ function ReaderHost({ graph, view, ballot }: TrillionScreenProps) {
 const s = StyleSheet.create({
   // The reader's navy, so the safe area and the web view read as one surface.
   screen: { flex: 1, backgroundColor: "#000000" },
-  context: {
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-    ...sf.regular,
-    fontSize: 11,
-    lineHeight: 16,
-    color: P.quiet,
-  },
   failure: { flex: 1, justifyContent: "center", padding: 24 },
   hidden: { display: "none" },
   web: { flex: 1, backgroundColor: "#000000" },

@@ -19,10 +19,9 @@ export interface TrillionReaderHandle extends DOMImperativeFactory {
 }
 
 /**
- * The Trillion reader as an Expo DOM component. It runs the same engine as the
- * HTML mockup (prototypes/trillion/mobile.html), so the app matches it: list,
- * tabs, Cytoscape map, previews and drawers. Native code owns navigation and
- * external links through the callbacks.
+ * The Trillion reader as an Expo DOM component: list, tabs, Cytoscape map,
+ * previews and drawers. Native code owns navigation and external links through
+ * the callbacks.
  */
 export default function TrillionReader({
   graph,

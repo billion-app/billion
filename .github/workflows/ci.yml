@@ -70,6 +70,11 @@ jobs:
       - name: Test Expo tab visibility
         run: node --experimental-strip-types --test apps/expo/src/components/ui/tab-bar-visibility.test.mjs
 
+      # The Trillion reader runs in a web view. These drive it in headless
+      # Chrome, which the runner image already includes.
+      - name: Test Trillion reader in a browser
+        run: pnpm --filter @acme/expo test:reader
+
   bundle-expo:
     runs-on: ubuntu-latest
     steps:

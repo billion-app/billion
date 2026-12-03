@@ -1,13 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdir, readFile } from "node:fs/promises";
-import { createServer } from "node:http";
 import test from "node:test";
-import { chromium } from "@playwright/test";
+
+import { engineBundle, launch, readJson } from "./harness.mjs";
 
 // A deliberately edited preview of existing, quote-verified evidence, not a model run.
-const graph = JSON.parse(
-  await readFile("docs/evidence/455/prop40-graph.json", "utf8"),
-);
+const graph = await readJson("../../docs/evidence/455/prop40-graph.json");
 graph.nodes.push({
   id: "b-before",
   kind: "branch",
@@ -93,27 +90,7 @@ for (const [topic, title] of [
 }
 
 await test("decision context, selection reasons and sources work on narrow and wide readers", async () => {
-  const bundle = await readFile("prototypes/trillion/reader.bundle.js");
-  const css = await readFile(
-    "apps/expo/src/components/trillion/dom/reader.css",
-  );
-  const server = createServer((req, res) => {
-    if (req.url === "/reader.js") {
-      res.setHeader("Content-Type", "text/javascript");
-      res.end(bundle);
-    } else if (req.url === "/reader.css") {
-      res.setHeader("Content-Type", "text/css");
-      res.end(css);
-    } else {
-      res.setHeader("Content-Type", "text/html");
-      res.end(
-        '<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/reader.css"><div id="root" class="trillion-root"></div><script src="/reader.js"></script>',
-      );
-    }
-  });
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  const browser = await chromium.launch();
-  await mkdir("/tmp/billion-dispute-release", { recursive: true });
+  const { browser, url, close } = await launch(await engineBundle());
   try {
     for (const width of [390, 1280]) {
       const page = await browser.newPage({
@@ -122,7 +99,7 @@ await test("decision context, selection reasons and sources work on narrow and w
       });
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
-      await page.goto(`http://127.0.0.1:${server.address().port}`);
+      await page.goto(url);
       await page.evaluate((value) => {
         window.reader = TrillionReader.mountTrillionReader(
           document.getElementById("root"),
@@ -192,22 +169,13 @@ await test("decision context, selection reasons and sources work on narrow and w
               .map((animation) => animation.finished.catch(() => {})),
           ),
         );
-      await page.screenshot({
-        path: `/tmp/billion-dispute-release/highlights-${width}.png`,
-      });
       await reason.locator("summary").evaluate((el) => el.blur());
       await page
         .locator('[role="tablist"]')
         .evaluate((el) => el.scrollIntoView({ block: "start" }));
-      await page.screenshot({
-        path: `/tmp/billion-dispute-release/disputes-comparison-${width}.png`,
-      });
       await reason.locator("summary").click();
       await reason.locator("summary").evaluate((el) => el.blur());
       await page.mouse.move(0, 0);
-      await page.screenshot({
-        path: `/tmp/billion-dispute-release/disputes-expanded-${width}.png`,
-      });
       await page.locator('.selection-evidence [data-node="p-unspent"]').click();
       assert.match(
         await page.locator(".decision-context").textContent(),
@@ -243,9 +211,6 @@ await test("decision context, selection reasons and sources work on narrow and w
               .map((animation) => animation.finished.catch(() => {})),
           ),
         );
-      await page.screenshot({
-        path: `/tmp/billion-dispute-release/history-${width}.png`,
-      });
       await page.locator("#back").click();
       await page.locator('.tile[data-node="b-before"]').click();
       assert.deepEqual(
@@ -268,9 +233,6 @@ await test("decision context, selection reasons and sources work on narrow and w
               .map((animation) => animation.finished.catch(() => {})),
           ),
         );
-      await page.screenshot({
-        path: `/tmp/billion-dispute-release/before-${width}.png`,
-      });
       assert.ok(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -281,7 +243,6 @@ await test("decision context, selection reasons and sources work on narrow and w
       await page.close();
     }
   } finally {
-    await browser.close();
-    await new Promise((r) => server.close(r));
+    await close();
   }
 });
