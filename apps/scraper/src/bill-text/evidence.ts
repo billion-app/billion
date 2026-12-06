@@ -620,7 +620,10 @@ const ABSENCE_TOPICS: readonly {
   {
     topic: "penalties",
     claim: /\bpenalt|\bfines?\b|\bpunish/i,
-    inText: /\bpenalt(?:y|ies)\b|\bfine[sd]?\b|\bimprison/i,
+    // H.R. 7008 enforces its trading ban with a fee per violation and never says
+    // "penalty", which is how its old brief came to claim there were none.
+    inText:
+      /\bpenalt(?:y|ies)\b|\bfine[sd]?\b|\bimprison|\benforce(?:ment|d)?\b|\bviolat(?:e|es|ed|ion|ions)\b/i,
   },
   {
     topic: "funding",

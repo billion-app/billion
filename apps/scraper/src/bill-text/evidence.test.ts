@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import type {
@@ -17,6 +18,7 @@ import {
   verifyQuote,
   WriterBudgetError,
 } from "./evidence.js";
+import { parseBillXml } from "./parse.js";
 import {
   DIGEST_WRITER_INPUT_MAX,
   fullWriterInputMax,
@@ -429,4 +431,22 @@ test("a layer over its budget is refused, not silently shipped", () => {
       }),
     WriterBudgetError,
   );
+});
+
+test("H.R. 7008's old 'no penalties' claim is caught against its real text", () => {
+  const xml = readFileSync(
+    new URL("./__fixtures__/hr_7008.xml", import.meta.url),
+    "utf8",
+  );
+  const source = parseBillXml(xml, {
+    bill: { congress: 119, billType: "hr", billNumber: "H.R. 7008" },
+    version: {
+      code: "pcs",
+      label: "Placed on Calendar Senate",
+      date: null,
+      url: "https://www.congress.gov/119/bills/hr7008/BILLS-119hr7008pcs.xml",
+    },
+  });
+  const claim = "The bill does not specify penalties for violations.";
+  assert.deepEqual(findUnsupportedAbsenceClaims([claim], source).length, 1);
 });
