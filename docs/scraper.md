@@ -126,25 +126,37 @@ bill's stable identity.
 one is out of scope here; the `openStates` tRPC router already serves votes
 live for the bill detail screen.
 
-## Bill text: which version, and how much
+## Bill text: which version, and how it is stored
 
-`fetchFullText` stores the **operative** text — the most recent version by
-date, which for a passed bill is the engrossed text, not what was introduced.
-The API returns versions newest-first; a `.reverse()` here once assumed the
-opposite and stored every bill's introduced draft. H.R. 7008 passed the House
-with a substitute adding a photo-ID voting section, and none of it was in our
-copy.
+`fetchBillSource` (`apps/scraper/src/bill-text/fetch.ts`) fetches the
+**operative** text — the most recent version by date, which for a passed bill is
+the engrossed text, not what was introduced. The API returns versions
+newest-first; a `.reverse()` here once assumed the opposite and stored every
+bill's introduced draft. H.R. 7008 passed the House with a substitute adding a
+photo-ID voting section, and none of it was in our copy.
 
-Text is stored **whole or not at all**. `Bill.searchVector` is a generated
-column running `to_tsvector` over `full_text`, and Postgres rejects input over
-1,048,575 bytes, so an enormous bill cannot be stored complete. Rather than
-truncate, `fetchFullText` raises `BillTextTooLargeError` and the bill is
-skipped: a truncated bill is not a smaller bill, it is a wrong one that reads
-as complete. An earlier 1,000-word cap cut H.R. 7008 mid-section and the
-generated brief then told readers the bill specified no penalties. The walk
-treats the refusal as a deliberate skip rather than a retryable failure so one
-giant bill cannot wedge the cursor. Section-aware storage is the real fix
-(issue #191).
+The text is stored **complete, as sections**. The fetcher reads the version's
+Formatted XML and `parseBillXml` splits it into sections that together hold
+every character of the bill body. A version that lists no XML is stored as one
+flat unit from its Formatted Text. A failed download or parse throws, so the
+retry queue tries the bill again. The fetcher never substitutes flat text for a
+version that has XML, or an older version for the newest one, because either
+would present a different bill as the current one.
+
+`writeBillText` (`apps/scraper/src/bill-text/store.ts`) is the only writer of a
+bill's text. In one transaction it writes a `bill_text_version` row, one
+`bill_text_section` row per section, `Bill.textVersionId`, and `Bill.fullText`,
+which holds the complete rendering of those sections. Writing unchanged text is
+a no-op. State bills from Open States take the same path as one flat unit with
+the version code `stored`.
+
+There is no size ceiling. `Bill.searchVector` indexes only the first 250,000
+characters of `full_text`, because Postgres rejects `to_tsvector` input over
+1,048,575 bytes. That window limits search recall for the tail of a very long
+bill and nothing else. The bill detail API sends `full_text` whole up to 300,000
+characters. For a longer bill it sends a notice with the section outline and the
+official link instead (`packages/api/src/lib/content-detail.ts`), never the
+opening of the bill presented as the whole.
 
 ## Upsert and change detection
 
