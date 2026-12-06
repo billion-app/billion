@@ -337,7 +337,7 @@ export async function loadContentDetail(input: {
       // multi-megabyte bill from crossing the wire to be measured.
       fullText: sql<
         string | null
-      >`left(${Bill.fullText}, ${ORIGINAL_TEXT_MAX_CHARS + 1})`,
+      >`left(${Bill.fullText}, ${ORIGINAL_TEXT_MAX_CHARS})`,
       fullTextChars: sql<number>`coalesce(length(${Bill.fullText}), 0)::int`,
       textVersionId: Bill.textVersionId,
       thumbnailUrl: Bill.thumbnailUrl,

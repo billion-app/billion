@@ -206,8 +206,9 @@ export const Bill = pgTable(
     // summary/description (B), full text (C). Backs the `content.search`
     // procedure alongside the trigram index below for loose code matching.
     //
-    // The full-text term reads the first 250,000 characters only, because
-    // `to_tsvector` rejects input over 1 MB and an omnibus bill runs to several.
+    // The summary and full-text terms read the first 250,000 characters only,
+    // because a tsvector must stay under 1 MB of lexemes and positions and an
+    // omnibus bill runs to several megabytes of text.
     // This is a recall window for search. Nothing shown to a reader is cut by it.
     searchVector: tsvector("search_vector").generatedAlwaysAs(
       (): SQL => sql`(

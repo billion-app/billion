@@ -5,7 +5,6 @@ import { and, eq } from "@acme/db";
 import { db } from "@acme/db/client";
 import {
   Bill,
-  BillAnalysisCache,
   ContentBrief,
   ContentLens,
   CourtCase,
@@ -155,11 +154,7 @@ function contentLabel(input: ContentData): string {
 
 /** The durable cache of section notes and digests, shared by every job that reads bills. */
 export function billAnalysisCache() {
-  return createDrizzleAnalysisCache(
-    db,
-    BillAnalysisCache,
-    getStructuredModelVersion,
-  );
+  return createDrizzleAnalysisCache(db, getStructuredModelVersion);
 }
 
 /**

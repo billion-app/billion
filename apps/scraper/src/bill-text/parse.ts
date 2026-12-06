@@ -558,7 +558,7 @@ function assignLocators(units: readonly UnitDraft[]): string[] {
   });
   const seen = new Map<string, number>();
   for (const locator of short) seen.set(locator, (seen.get(locator) ?? 0) + 1);
-  // Numbering that restarts per title is ambiguous without the full path.
+  // Numbering that restarts per division or title is ambiguous without the full path.
   return units.map((unit, i) =>
     seen.get(short[i]!) === 1 && (unit.enum !== null || unit.path.length === 0)
       ? short[i]!
@@ -660,8 +660,10 @@ function assertWholeDocument(xml: string, $: CheerioAPI) {
 export function parseBillXml(xml: string, meta: BillSourceMeta): BillSource {
   const $ = load(xml, { xml: true });
   assertWholeDocument(xml, $);
-  // A reported version keeps the committee's struck text, marked deleted. It is
-  // not operative, and reading it beside its replacement adds old and new together.
+  // The bill DTD lets a reported version keep a committee's struck text marked
+  // changed="deleted". It is not operative, and reading it beside its
+  // replacement would add old and new together. The reported versions checked
+  // so far carry only changed="added", so this guards a case not yet seen.
   $('[changed="deleted"]').remove();
 
   const selector = BODY_ROOTS.join(",");

@@ -1,10 +1,10 @@
-import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { generateText, Output } from "ai";
 import { inArray } from "drizzle-orm";
 import pLimit from "p-limit";
 import { z } from "zod";
 
 import type { db } from "@acme/db/client";
+import { BillAnalysisCache } from "@acme/db/schema";
 import { BILL_ANALYSIS_VERSION, NoteFlagSchema } from "@acme/validators";
 
 import type { Piece } from "./plan.js";
@@ -116,25 +116,14 @@ export function createMemoryAnalysisCache(): AnalysisCache & {
   };
 }
 
-type AnalysisCacheTable = PgTable & {
-  key: PgColumn;
-  kind: PgColumn;
-  output: PgColumn;
-  modelVersion: PgColumn;
-};
-
 const CACHE_READ_CHUNK = 500;
 
-/**
- * The durable cache. `table` is the `bill_analysis_cache` table: `key` primary
- * key, `kind`, jsonb `output`, `modelVersion`. The caller passes it in so this
- * module does not depend on the schema that adds it.
- */
+/** The durable cache, `bill_analysis_cache`. */
 export function createDrizzleAnalysisCache(
   executor: Pick<typeof db, "select" | "insert">,
-  table: AnalysisCacheTable,
   modelVersion: () => string,
 ): AnalysisCache {
+  const table = BillAnalysisCache;
   return {
     async getMany(keys) {
       const found = new Map<string, unknown>();
