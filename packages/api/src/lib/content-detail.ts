@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 
-import { and, eq, inArray, sql } from "@acme/db";
+import { and, asc, eq, inArray, sql } from "@acme/db";
 import { clampBillDescription } from "@acme/db/bill-description";
 import { db } from "@acme/db/client";
 import {
@@ -9,6 +9,8 @@ import {
 } from "@acme/db/content-images";
 import {
   Bill,
+  BillTextSection,
+  BillTextVersion,
   BriefChangeImage,
   ContentBrief,
   ContentImage,
@@ -37,6 +39,80 @@ export function billDescription(
   summary?: string | null,
 ): string {
   return clampBillDescription(description ?? summary ?? "");
+}
+
+/** The longest bill text the reader is sent whole. */
+export const ORIGINAL_TEXT_MAX_CHARS = 300_000;
+
+interface BillTextOutline {
+  versionLabel: string;
+  sections: { locator: string; heading: string | null }[];
+}
+
+/**
+ * What the reader shows in place of a bill too long to send: a statement that
+ * this is not the text, where the text is, and the bill's sections by name. A
+ * cut-off beginning would read as the whole bill.
+ */
+export function oversizedBillNotice(input: {
+  chars: number;
+  officialUrl: string;
+  outline?: BillTextOutline;
+}): string {
+  const size = `${input.chars.toLocaleString("en-US")} characters`;
+  const lines = [
+    input.outline
+      ? `This bill is too long to show here: ${size} in ${input.outline.sections.length.toLocaleString("en-US")} sections (${input.outline.versionLabel}).`
+      : `This bill is too long to show here: ${size}.`,
+    `Read the complete official text: ${input.officialUrl}`,
+  ];
+  if (input.outline) {
+    lines.push(
+      "",
+      "Sections of this bill:",
+      ...input.outline.sections.map((section) =>
+        section.heading
+          ? `${section.locator}. ${section.heading}`
+          : section.locator,
+      ),
+    );
+  }
+  return lines.join("\n");
+}
+
+/** A bill's text as the reader receives it: whole, or the notice above. */
+async function billOriginalContent(bill: {
+  fullText: string | null;
+  fullTextChars: number;
+  textVersionId: string | null;
+  url: string;
+}): Promise<string | null> {
+  if (bill.fullTextChars <= ORIGINAL_TEXT_MAX_CHARS) return bill.fullText;
+  if (!bill.textVersionId) {
+    return oversizedBillNotice({
+      chars: bill.fullTextChars,
+      officialUrl: bill.url,
+    });
+  }
+  const [[version], sections] = await Promise.all([
+    db
+      .select({ label: BillTextVersion.label, url: BillTextVersion.url })
+      .from(BillTextVersion)
+      .where(eq(BillTextVersion.id, bill.textVersionId)),
+    db
+      .select({
+        locator: BillTextSection.locator,
+        heading: BillTextSection.heading,
+      })
+      .from(BillTextSection)
+      .where(eq(BillTextSection.versionId, bill.textVersionId))
+      .orderBy(asc(BillTextSection.ordinal)),
+  ]);
+  return oversizedBillNotice({
+    chars: bill.fullTextChars,
+    officialUrl: version?.url ?? bill.url,
+    outline: version && { versionLabel: version.label, sections },
+  });
 }
 
 interface ContentImageRef {
@@ -238,7 +314,13 @@ export async function loadContentDetail(input: {
       description: Bill.description,
       summary: Bill.summary,
       aiGeneratedArticle: Bill.aiGeneratedArticle,
-      fullText: Bill.fullText,
+      // One character past the limit is never served; it only keeps a
+      // multi-megabyte bill from crossing the wire to be measured.
+      fullText: sql<
+        string | null
+      >`left(${Bill.fullText}, ${ORIGINAL_TEXT_MAX_CHARS + 1})`,
+      fullTextChars: sql<number>`coalesce(length(${Bill.fullText}), 0)::int`,
+      textVersionId: Bill.textVersionId,
       thumbnailUrl: Bill.thumbnailUrl,
       url: Bill.url,
     })
@@ -257,7 +339,7 @@ export async function loadContentDetail(input: {
     // The people export is a network fetch, so run it alongside the other
     // per-bill lookups and treat a miss as "no headshot" rather than an
     // error — the card falls back to initials.
-    const [official, lensData, brief] = await Promise.all([
+    const [official, lensData, brief, originalContent] = await Promise.all([
       !input.translationOnly && sponsorIdentity && jurisdiction === "federal"
         ? getFederalOfficialByName(
             sponsorIdentity.name,
@@ -267,6 +349,7 @@ export async function loadContentDetail(input: {
         : undefined,
       getLensData(b.id, "bill"),
       getBrief(b.id, "bill", input.translationOnly),
+      billOriginalContent(b),
     ]);
     const sponsor = sponsorIdentity
       ? {
@@ -308,8 +391,8 @@ export async function loadContentDetail(input: {
         sourceLabel: officialSourceLabel(jurisdiction),
         sponsor,
         articleContent:
-          b.aiGeneratedArticle ?? b.fullText ?? "No content available",
-        originalContent: b.fullText ?? "Full text not available",
+          b.aiGeneratedArticle ?? originalContent ?? "No content available",
+        originalContent: originalContent ?? "Full text not available",
         url: b.url,
         actions: toBillTimelineActions(b.actions ?? []),
         status: projectBillStatus(b),
