@@ -47,6 +47,36 @@ import { VISUAL_KEYS } from "./visual-library";
 export const BILL_BRIEF_VERSION = 8;
 
 /**
+ * Bump when the section-analysis prompt or note shape changes. Every cached
+ * section note and digest is keyed on it, and a brief built under an older
+ * value is stale.
+ */
+export const BILL_ANALYSIS_VERSION = 1;
+
+/**
+ * How the writer read the bill. `full`: every section verbatim. `digest`: the
+ * bill was too long to read verbatim, so the writer read section notes reduced
+ * along the bill's structure plus a ranked set of complete sections.
+ */
+export const BillTextModeSchema = z.enum(["full", "digest"]);
+export type BillTextMode = z.infer<typeof BillTextModeSchema>;
+
+/** Mechanical topics a section note can carry. The writer sees exact counts per flag. */
+export const NoteFlagSchema = z.enum([
+  "penalty",
+  "funding",
+  "deadline",
+  "sunset",
+  "repeal",
+  "new_program",
+  "new_requirement",
+  "amends_existing_law",
+  "report_only",
+  "definitions",
+]);
+export type NoteFlag = z.infer<typeof NoteFlagSchema>;
+
+/**
  * What a provision mechanically does. Deliberately descriptive: a reader can
  * disagree with a "restricts" and still agree it is a restriction. Adding an
  * evaluative member here (e.g. "improves") would break the guarantee.
