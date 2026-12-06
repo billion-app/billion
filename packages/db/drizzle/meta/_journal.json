@@ -239,6 +239,13 @@
       "when": 1793389908751,
       "tag": "0033_supreme_miss_america",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796522957677,
+      "tag": "0034_chilly_master_mold",
+      "breakpoints": true
     }
   ]
 }

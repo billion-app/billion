@@ -27,6 +27,7 @@ import {
   framingForContentType,
   generateAIArticle,
   generateAISummary,
+  generateBillHeadline,
   generateDualLens,
   isUsableDualLens,
   needsBillSummaryRegeneration,
@@ -773,6 +774,20 @@ async function writeContent(
         claimBudget,
       });
     }
+
+    if (
+      input.type === "bill" &&
+      !budgetExhausted &&
+      (progressKind === "changed" || forceAIRegeneration)
+    ) {
+      const headline = await billHeadlineOrUndefined(input.data, label);
+      if (headline) {
+        await db
+          .update(Bill)
+          .set({ headline, headlineContentHash: newContentHash })
+          .where(and(eq(Bill.id, rowId), eq(Bill.contentHash, newContentHash)));
+      }
+    }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     // Nothing half-built survives a first store. Roll the row back and report
@@ -954,6 +969,30 @@ export function newBillReadiness(candidate: {
 }
 
 /**
+ * A headline is optional: a bill without a current one leads with its
+ * description, and `backfill-bill-headlines` fills the gap later. So a failed
+ * generation is logged and never holds a bill back.
+ */
+async function billHeadlineOrUndefined(
+  data: BillData,
+  label: string,
+): Promise<string | undefined> {
+  const source = data.summary?.trim() || data.fullText?.trim();
+  if (!source) return undefined;
+  try {
+    return await generateBillHeadline(data.title, source, {
+      billNumber: data.billNumber,
+      status: data.status,
+      actions: data.actions,
+    });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    logger.warn(`${label}: no headline this run (${detail})`);
+    return undefined;
+  }
+}
+
+/**
  * Build every required asset for a brand-new bill, then write the bill and its
  * brief in a single transaction.
  *
@@ -1002,15 +1041,18 @@ async function assembleNewBill(args: {
 
   logger.start(`Assembling ${label} before storing it`);
 
-  const brief = await buildBillBriefRecord({
-    title: data.title,
-    billNumber: data.billNumber,
-    url: data.url,
-    fullText: data.fullText,
-    officialSummary: data.summary,
-    status: data.status,
-    actions: data.actions,
-  });
+  const [brief, headline] = await Promise.all([
+    buildBillBriefRecord({
+      title: data.title,
+      billNumber: data.billNumber,
+      url: data.url,
+      fullText: data.fullText,
+      officialSummary: data.summary,
+      status: data.status,
+      actions: data.actions,
+    }),
+    billHeadlineOrUndefined(data, label),
+  ]);
   if (!brief) {
     return { status: "incomplete", reason: "brief generation failed" };
   }
@@ -1035,6 +1077,7 @@ async function assembleNewBill(args: {
       ...data,
       id: billId,
       description: clampBillDescription(description),
+      ...(headline && { headline, headlineContentHash: contentHash }),
       contentHash,
       versions: [],
     });

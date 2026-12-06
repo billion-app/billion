@@ -254,6 +254,7 @@ Use the focused command for the missing asset. Check its help and preview mode f
 | `reprocess-content`          | Inspect or repair incomplete content; read-only until `--apply`          |
 | `backfill-bill-descriptions` | Fill missing bill descriptions; writes require `--apply`                 |
 | `repair-bill-descriptions`   | Repair misleading bill summaries through a reviewed manifest             |
+| `backfill-bill-headlines`    | Write missing bill headlines for one source; writes require `--apply`    |
 | `retroactive-briefs`         | Generate missing or stale structured briefs; supports `--dry-run`        |
 | `retroactive-lenses`         | Generate missing or stale perspectives; supports `--dry-run`             |
 | `content-images`             | Generate header artwork                                                  |

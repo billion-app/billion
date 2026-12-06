@@ -10,6 +10,11 @@ import type {
   BillLifecycleAction,
   DerivedBillLifecycle,
 } from "@acme/validators";
+import {
+  BILL_HEADLINE_MAX_CHARS,
+  BILL_HEADLINE_TARGET_CHARS,
+  parseBillHeadline,
+} from "@acme/db/bill-headline";
 import { deriveBillLifecycle } from "@acme/validators";
 
 import { researchContent } from "../../research/shared.js";
@@ -55,6 +60,21 @@ export interface BillSummaryContext {
   actions?: readonly BillLifecycleAction[] | null;
 }
 
+/** What a generated line may claim, given how far the measure has come. */
+function lifecycleRules(lifecycle: DerivedBillLifecycle): string[] {
+  return [
+    "Official legislative status: " + lifecycle.label + ".",
+    lifecycle.status.startsWith("adopted_")
+      ? "This resolution's recorded adoption may be described as a completed event, but it is not a law."
+      : lifecycle.hasCompletedVote
+        ? "The card already shows the recorded chamber milestone. Focus this sentence on what the proposal would do; do not turn one chamber vote into a claim that Congress voted on the policy."
+        : "No completed chamber vote is recorded. Do not say Congress, the House, or the Senate voted to approve, block, or adopt this measure.",
+    lifecycle.isEnacted
+      ? "This measure is enacted, so present-tense effects are allowed. Do not claim it is currently in force or applies now unless the source gives an effective date or implementation detail."
+      : "This measure is not enacted. Every policy effect must use explicit conditional language such as 'would' or 'would have'; 'could' or 'aims to' may add nuance but cannot replace that framing. Never say it 'will' or that it already bans, blocks, requires, or changes something.",
+  ];
+}
+
 export function buildAISummaryPrompt(
   title: string,
   content: string,
@@ -89,22 +109,7 @@ export function buildAISummaryPrompt(
         : 'Distinguish paragraphs labeled "Existing law" from "This bill would." Summarize only changes supported by the source; do not infer new effects from the title, introduction, findings, or existing law alone.',
     );
   }
-  if (lifecycle) {
-    const adoptedResolution = lifecycle.status.startsWith("adopted_");
-    lines.push("", "Official legislative status: " + lifecycle.label + ".");
-    lines.push(
-      adoptedResolution
-        ? "This resolution's recorded adoption may be described as a completed event, but it is not a law."
-        : lifecycle.hasCompletedVote
-          ? "The card already shows the recorded chamber milestone. Focus this sentence on what the proposal would do; do not turn one chamber vote into a claim that Congress voted on the policy."
-          : "No completed chamber vote is recorded. Do not say Congress, the House, or the Senate voted to approve, block, or adopt this measure.",
-    );
-    lines.push(
-      lifecycle.isEnacted
-        ? "This measure is enacted, so present-tense effects are allowed. Do not claim it is currently in force or applies now unless the source gives an effective date or implementation detail."
-        : "This measure is not enacted. Every policy effect must use explicit conditional language such as 'would' or 'would have'; 'could' or 'aims to' may add nuance but cannot replace that framing. Never say it 'will' or that it already bans, blocks, requires, or changes something.",
-    );
-  }
+  if (lifecycle) lines.push("", ...lifecycleRules(lifecycle));
   if (context && content.length > sourceLimit) {
     lines.push(
       "",
@@ -233,6 +238,94 @@ export async function generateAISummary(
     logger.error("Error generating AI summary", error);
     throw new Error(
       `AI summary generation failed: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    );
+  }
+}
+
+function billLifecycle(context: BillSummaryContext): DerivedBillLifecycle {
+  return deriveBillLifecycle({
+    billNumber: context.billNumber,
+    actions: context.actions,
+    latestAction: context.status,
+  });
+}
+
+export function buildBillHeadlinePrompt(
+  title: string,
+  content: string,
+  context: BillSummaryContext,
+): string {
+  const sourceLimit = 32_000;
+  const lines = [
+    "Write a headline for this bill, for a list that people skim on a phone.",
+    `Aim for ${BILL_HEADLINE_TARGET_CHARS - 10} to ${BILL_HEADLINE_TARGET_CHARS} characters. Never go over ${BILL_HEADLINE_MAX_CHARS}.`,
+    "It is a headline, not a sentence: no full stop at the end, no bill number, no quotation marks.",
+    "Use sentence case: capitalize only the first word and names.",
+    "Say the one change a regular person would care about most, in plain words an 8th grader knows.",
+    PLAIN_START_RULE,
+    EVERYDAY_WORDS_RULE,
+    "Use only what the source text supports. Do not infer effects from the title, findings or existing law alone.",
+    'Example for a bill that is not law yet: "Travelers would be able to bring any amount of liquid on planes". Copy the style, not the facts.',
+    "",
+    ...lifecycleRules(billLifecycle(context)),
+  ];
+  if (content.length > sourceLimit) {
+    lines.push(
+      "",
+      `Source text is truncated to the first ${sourceLimit} characters. Do not infer provisions omitted from the excerpt.`,
+    );
+  }
+  lines.push(
+    "",
+    "Official title: " + title,
+    "",
+    "Source text: " + content.substring(0, sourceLimit),
+    "",
+    "Reply with the headline only.",
+  );
+  return lines.join("\n");
+}
+
+/**
+ * Generate the short plain-language headline that bill lists lead with. A
+ * headline that breaks the length or lifecycle rules is retried, at most twice,
+ * with the rejected text and the reason. It is never truncated: a clipped headline is worse than none, because
+ * readers then see the description instead.
+ */
+export async function generateBillHeadline(
+  title: string,
+  content: string,
+  context: BillSummaryContext,
+): Promise<string> {
+  if (rateLimitHit) throw new AIRateLimitError();
+  try {
+    const lifecycle = billLifecycle(context);
+    const basePrompt = buildBillHeadlinePrompt(title, content, context);
+    let rejected: { text: string; reason: string } | undefined;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const { text, usage } = await generateText({
+        model: getTextLlm(),
+        prompt: rejected
+          ? `${basePrompt}\n\nYou wrote "${rejected.text}". It was rejected because it ${rejected.reason}. Write a new one.`
+          : basePrompt,
+      });
+      trackLLMUsage(usage.inputTokens, usage.outputTokens);
+      const parsed = parseBillHeadline(text);
+      const reason = parsed.ok
+        ? invalidBillSummaryReason(parsed.headline, lifecycle)
+        : parsed.reason;
+      if (parsed.ok && !reason) return parsed.headline;
+      rejected = { text: text.trim(), reason: reason ?? "is invalid" };
+    }
+    throw new Error(`headline failed validation: ${rejected?.reason}`);
+  } catch (error) {
+    if (isRateLimitError(error)) {
+      rateLimitHit = true;
+      throw new AIRateLimitError();
+    }
+    throw new Error(
+      `AI headline generation failed: ${error instanceof Error ? error.message : String(error)}`,
       { cause: error },
     );
   }
