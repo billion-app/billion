@@ -389,3 +389,13 @@ test(
     );
   },
 );
+
+test("text a committee struck in a reported version is not part of the bill", () => {
+  const xml = `<?xml version="1.0"?>
+<bill bill-stage="Reported-in-House"><legis-body changed="deleted" reported-display-style="strikethrough"><section><enum>1.</enum><header>Original penalty</header><text>A violation is punishable by a fine of $100.</text></section></legis-body><legis-body changed="added" reported-display-style="italic"><section><enum>1.</enum><header>Substitute penalty</header><text>A violation is punishable by a fine of $5,000.</text></section></legis-body></bill>`;
+  const source = parseBillXml(xml, meta);
+  assert.equal(source.sections.length, 1);
+  assert.equal(source.sections[0]!.heading, "Substitute penalty");
+  assert.ok(source.sections[0]!.text.includes("$5,000"));
+  assert.ok(!source.sections.some((s) => s.text.includes("$100")));
+});

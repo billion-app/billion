@@ -649,6 +649,9 @@ function assertNotTruncated(xml: string, $: CheerioAPI) {
 export function parseBillXml(xml: string, meta: BillSourceMeta): BillSource {
   const $ = load(xml, { xml: true });
   assertNotTruncated(xml, $);
+  // A reported version keeps the committee's struck text, marked deleted. It is
+  // not operative, and reading it beside its replacement adds old and new together.
+  $('[changed="deleted"]').remove();
 
   const selector = BODY_ROOTS.join(",");
   const roots = $(selector)

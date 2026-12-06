@@ -128,7 +128,11 @@ export interface BillDigest {
  * `digest`: every section has a coverage entry and the layer fits LAYER_BUDGET.
  */
 export type Understanding =
-  | { status: "complete"; mode: Extract<BillTextMode, "full">; source: BillSource }
+  | {
+      status: "complete";
+      mode: Extract<BillTextMode, "full">;
+      source: BillSource;
+    }
   | {
       status: "complete";
       mode: Extract<BillTextMode, "digest">;
@@ -138,7 +142,10 @@ export type Understanding =
     }
   | { status: "incomplete"; reason: string; missingPieces: number };
 
-export type CompleteUnderstanding = Extract<Understanding, { status: "complete" }>;
+export type CompleteUnderstanding = Extract<
+  Understanding,
+  { status: "complete" }
+>;
 
 /** Shared by every bill in a scraper run so a run's analysis spend is capped. */
 export interface CallBudget {
