@@ -131,6 +131,24 @@ test("reads Formatted Text as one flat unit when the newest version lists no XML
   );
 });
 
+test("a cut or error-page Formatted Text download throws instead of being stored as the bill", async (t) => {
+  const page =
+    "<html><body><pre>SECTION 1. SHORT TITLE.\n  This Act may be cited as the Test Act.\nSEC. 2. PENALTY.</pre></body></html>";
+  for (const body of [
+    page.slice(0, page.indexOf("SEC. 2.")),
+    "<html><body><h1>Service unavailable</h1></body></html>",
+  ]) {
+    await t.test(body.slice(0, 30), async (t) => {
+      stubCongress(
+        t,
+        [version("Engrossed in House", "2026-07-22T04:00:00Z", "eh", ["htm"])],
+        { [doc("eh", "htm")]: body },
+      );
+      await assert.rejects(fetchBillSource(id), BillDownloadError);
+    });
+  }
+});
+
 test("an enacted bill is read from its enrolled XML, not its public law HTML", async (t) => {
   const law: ApiTextVersion = {
     type: "Public Law",
@@ -214,7 +232,8 @@ test("XML that cannot be sectioned falls back to the same version's Formatted Te
     ],
     {
       [doc("eh", "xml")]: unsectionable,
-      [doc("eh", "htm")]: "<pre>SECTION 1. The whole engrossed text.</pre>",
+      [doc("eh", "htm")]:
+        "<html><body><pre>SECTION 1. The whole engrossed text.</pre></body></html>",
       [doc("ih", "xml")]: hr7008,
     },
   );

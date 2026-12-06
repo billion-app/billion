@@ -2,7 +2,12 @@ import type { BillIdentity, BillSource, BillSourceVersion } from "./types";
 import { congressFetch, stripHtml } from "../scrapers/congress-api.js";
 import { fetchWithRetry } from "../utils/fetch.js";
 import { createLogger } from "../utils/log.js";
-import { BillParseError, parseBillXml, parseFlatText } from "./parse";
+import {
+  BillDownloadError,
+  BillParseError,
+  parseBillXml,
+  parseFlatText,
+} from "./parse";
 
 const logger = createLogger("bill-text");
 
@@ -72,6 +77,18 @@ function documentOf(version: ApiTextVersion): Document | undefined {
 }
 
 /**
+ * congress.gov serves Formatted Text as one <pre> block in a complete HTML
+ * page. A cut download has no closing tag and an error page has no <pre>, and
+ * either would otherwise be stored as the whole bill.
+ */
+function wholeFormattedText(html: string, url: string): string {
+  if (!/<pre[\s>]/i.test(html) || !/<\/html>\s*$/i.test(html)) {
+    throw new BillDownloadError(`${url} is not a complete Formatted Text page`);
+  }
+  return html;
+}
+
+/**
  * A public law's text is its enrolled bill's text, but congress.gov lists the
  * law only as HTML and USLM, and dates the enrolled version too rarely for it
  * to sort first. Reading the law as HTML would make an enacted bill one flat
@@ -138,10 +155,12 @@ export async function fetchBillSource(
       billNumber: id.billNumber,
     };
     const flat = async (url: string) =>
-      parseFlatText(stripHtml(await (await fetchWithRetry(url)).text()), {
-        bill,
-        version: { ...version, url },
-      });
+      parseFlatText(
+        stripHtml(
+          wholeFormattedText(await (await fetchWithRetry(url)).text(), url),
+        ),
+        { bill, version: { ...version, url } },
+      );
     if (document.structure === "flat") return flat(document.url);
 
     const xml = await (await fetchWithRetry(document.url)).text();

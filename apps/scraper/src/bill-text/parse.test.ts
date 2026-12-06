@@ -408,3 +408,23 @@ test("text a committee struck in a reported version is not part of the bill", ()
   assert.ok(source.sections[0]!.text.includes("$5,000"));
   assert.ok(!source.sections.some((s) => s.text.includes("$100")));
 });
+
+test("an inline struck phrase in a reported bill is not fused to its replacement", () => {
+  const xml = `<?xml version="1.0"?>
+<bill bill-stage="Reported-in-Senate"><legis-body><section><enum>2.</enum><header>Administrator</header><text>(referred to in this <deleted-phrase reported-display-style="strikethrough">section</deleted-phrase><added-phrase reported-display-style="italic">subsection</added-phrase> as the Administrator).</text></section></legis-body></bill>`;
+  const [section] = parseBillXml(xml, meta).sections;
+  assert.match(section!.text, /in this subsection as/);
+  assert.doesNotMatch(section!.text, /sectionsubsection/);
+});
+
+test("text after a list is located at the level that holds the list", () => {
+  const xml = `<?xml version="1.0"?>
+<bill><legis-body><section><enum>529.</enum><header>Limits</header><subsection><enum>(a)</enum><header>In general</header><text>No funds may be used for—</text><paragraph><enum>(1)</enum><text>travel;</text></paragraph><paragraph><enum>(2)</enum><text>lodging;</text></paragraph><continuation-text>unless the Secretary certifies the need to the committees in writing.</continuation-text></subsection></section></legis-body></bill>`;
+  const [section] = parseBillXml(xml, meta).sections;
+  const at = section!.text.indexOf("unless the Secretary");
+  assert.equal(locatorFor(section!, at), "Sec. 529(a)");
+  assert.equal(
+    locatorFor(section!, section!.text.indexOf("lodging")),
+    "Sec. 529(a)(2)",
+  );
+});

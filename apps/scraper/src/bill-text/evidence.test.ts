@@ -450,3 +450,21 @@ test("H.R. 7008's old 'no penalties' claim is caught against its real text", () 
   const claim = "The bill does not specify penalties for violations.";
   assert.deepEqual(findUnsupportedAbsenceClaims([claim], source).length, 1);
 });
+
+test("a quote that cuts a figure short is widened to the whole figure", () => {
+  const source = makeSource([
+    {
+      text: "There is appropriated for the subtitle $50,000,000 for fiscal year 2027, and the rate shall be 136.55 percent of the loan rate per pound.",
+    },
+  ]);
+  const money = locateQuote(
+    source.sections,
+    "appropriated for the subtitle $50,000",
+  );
+  assert.match(money?.text ?? "", /\$50,000,000$/);
+  const rate = locateQuote(
+    source.sections,
+    "55 percent of the loan rate per pound",
+  );
+  assert.match(rate?.text ?? "", /^136\.55 percent/);
+});

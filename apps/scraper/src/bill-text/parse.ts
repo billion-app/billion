@@ -260,6 +260,8 @@ function renderNode(node: XmlNode, w: UnitWriter, ctx: RenderContext) {
       return;
     case "continuation-text":
       w.breakLine(ctx.depth - 1);
+      // Text after a list belongs to the level that holds the list, not to its last item.
+      if (!ctx.quoted) w.anchor(ctx.chain);
       renderInline(node, w, ctx);
       return;
   }
@@ -338,6 +340,7 @@ function renderLevelBody(
         else if (firstText === "spaced") w.space();
       } else {
         w.breakLine(ctx.depth);
+        if (!ctx.quoted) w.anchor(ctx.chain);
       }
       renderInline(child, w, inner);
     } else {
@@ -660,11 +663,13 @@ function assertWholeDocument(xml: string, $: CheerioAPI) {
 export function parseBillXml(xml: string, meta: BillSourceMeta): BillSource {
   const $ = load(xml, { xml: true });
   assertWholeDocument(xml, $);
-  // The bill DTD lets a reported version keep a committee's struck text marked
-  // changed="deleted". It is not operative, and reading it beside its
-  // replacement would add old and new together. The reported versions checked
-  // so far carry only changed="added", so this guards a case not yet seen.
-  $('[changed="deleted"]').remove();
+  // A reported version keeps a committee's struck text: whole elements marked
+  // changed="deleted", and inline <deleted-phrase> spans shown in strikethrough
+  // (S. 68, Reported in Senate). It is not operative, and reading it beside its
+  // replacement fuses old and new wording into one phrase.
+  $(
+    '[changed="deleted"], deleted-phrase, [reported-display-style="strikethrough"]',
+  ).remove();
 
   const selector = BODY_ROOTS.join(",");
   const roots = $(selector)

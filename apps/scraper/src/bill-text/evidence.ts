@@ -146,15 +146,39 @@ function findSpan(
     let to = at + needle.length;
     while (from > 0 && normalized[from - 1] !== " ") from--;
     while (to < normalized.length && normalized[to] !== " ") to++;
-    let start = toOriginal[from]!;
-    let end = toOriginal[to - 1]! + 1;
-    if (section.text[start - 1] === "$") start--;
-    if (section.text[end] === "%") end++;
-    const span = { start, end };
-    if (!prefer || (start >= prefer.start && start < prefer.end)) return span;
+    const span = wholeFigures(
+      section.text,
+      toOriginal[from]!,
+      toOriginal[to - 1]! + 1,
+    );
+    if (!prefer || (span.start >= prefer.start && span.start < prefer.end))
+      return span;
     first ??= span;
   }
   return first;
+}
+
+const isDigit = (char: string | undefined) =>
+  char !== undefined && char >= "0" && char <= "9";
+
+/**
+ * Normalisation turns "$50,000,000" into separate words, so a quote of
+ * "$50,000" or "55 percent" can match inside "$50,000,000" or "136.55
+ * percent". Widen the span over the rest of any number it cuts, so the stored
+ * official span never states a figure the bill does not contain.
+ */
+function wholeFigures(text: string, start: number, end: number): Span {
+  const separator = (char: string | undefined) => char === "," || char === ".";
+  while (
+    isDigit(text[start - 1]) ||
+    (separator(text[start - 1]) && isDigit(text[start - 2]))
+  )
+    start--;
+  if (text[start - 1] === "$") start--;
+  while (isDigit(text[end]) || (separator(text[end]) && isDigit(text[end + 1])))
+    end++;
+  if (text[end] === "%") end++;
+  return { start, end };
 }
 
 function clipSpanAtWord(text: string, span: Span, max: number): Span {
