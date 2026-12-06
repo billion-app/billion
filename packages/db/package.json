@@ -19,6 +19,10 @@
       "types": "./dist/bill-description.d.ts",
       "default": "./src/bill-description.ts"
     },
+    "./bill-headline": {
+      "types": "./dist/bill-headline.d.ts",
+      "default": "./src/bill-headline.ts"
+    },
     "./content-images": {
       "types": "./dist/content-images.d.ts",
       "default": "./src/content-images.ts"

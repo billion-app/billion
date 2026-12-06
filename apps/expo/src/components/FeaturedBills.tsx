@@ -62,7 +62,9 @@ function FeaturedBillCard({
   const imageSource = contentImageSource(item.imageUri ?? item.thumbnailUrl);
   const words = cardWords({
     title: item.title,
-    description: item.featureTakeaway ?? item.description,
+    // An editor's takeaway outranks the generated headline.
+    headline: item.featureTakeaway ?? item.headline,
+    description: item.description,
     enacted:
       !!card.progress &&
       lawJourney(card.progress.status, card.progress.jurisdiction).outcome ===

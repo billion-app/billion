@@ -318,6 +318,33 @@ New bills that need an AI description generate it before the initial insert. A
 provider outage therefore leaves the source item eligible for the next scrape
 instead of persisting an incomplete bill that requires a manual repair.
 
+### Bill headlines
+
+Bill lists lead with `bill.headline`, a generated plain-language headline of
+about 60–70 characters (80 at most). The official `title` can run past 250
+characters, and the 100-character `description` is a sentence that the cap
+sometimes cuts mid-thought, so neither reads well as the first line of a card.
+The headline never replaces the official title, which stays on the record's own
+page as source text.
+
+A headline describes the source as it stood when it was written, so it is stored
+with that `content_hash` in `headline_content_hash`. The API serves it only
+while the two match; after a source change, cards fall back to the description
+until a new headline exists. New bills get one before their first insert, and a
+changed bill gets a new one in the same run. Generation is optional in both
+cases: a failure is logged and never holds a bill back.
+
+Headlines follow the description's lifecycle rules ("would" until a bill is
+enacted) and are rejected rather than cut when they run long, end in an
+ellipsis, or come back in Title Case. `backfill-bill-headlines` fills the
+archive and retries failures. It requires a source and a limit, and it writes
+only with `--apply` (and `--yes` on production):
+
+```bash
+pnpm --filter @acme/scraper backfill-bill-headlines --source congress.gov --limit 50
+pnpm --filter @acme/scraper backfill-bill-headlines --source congress.gov --limit 50 --apply --yes
+```
+
 ## Pipeline flow
 
 ```mermaid
@@ -377,6 +404,7 @@ also includes the manual retention command. All are `pnpm`-scripted in
 | `retroactive-lenses`         | `retroactive-lenses.ts`         | Missing/stale `content_lens` rows           | `--dry-run` to preview                                           |
 | `backfill-bill-descriptions` | `backfill-bill-descriptions.ts` | Bills with no source/AI description         | `--apply` (+ `--yes` on prod)                                    |
 | `repair-bill-descriptions`   | `repair-bill-descriptions.ts`   | Misleading or missing bill summaries        | Inventory first; manifest apply (+ `--yes` on prod)              |
+| `backfill-bill-headlines`    | `backfill-bill-headlines.ts`    | Bills with no current headline              | `--source`, `--limit`, `--apply` (+ `--yes` on prod)             |
 | `content-images`             | `content-images.ts`             | Missing or stale Storage-backed header art  | Inspect command limits and provider configuration before running |
 | `bill-interest`              | `bill-interest.ts`              | Missing/stale editorial ranking assessments | `--dry-run` to preview                                           |
 | `prune-bills`                | `prune-bills.ts`                | Bills outside the editorial retention set   | **Read-only by default**; needs `--apply` (+ `--yes` on prod)    |

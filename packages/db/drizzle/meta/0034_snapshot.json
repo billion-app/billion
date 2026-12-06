@@ -1,5 +1,5 @@
 {
-  "id": "4f336788-6066-4727-aa98-7d95342705e8",
+  "id": "e00b71a7-88f7-4668-b014-6b324ed18ccd",
   "prevId": "4c2d1940-c81d-4716-b213-02624fef8e88",
   "version": "7",
   "dialect": "postgresql",
@@ -30,6 +30,18 @@
         "description": {
           "name": "description",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "headline": {
+          "name": "headline",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "headline_content_hash": {
+          "name": "headline_content_hash",
+          "type": "varchar(64)",
           "primaryKey": false,
           "notNull": false
         },
@@ -78,12 +90,6 @@
         "full_text": {
           "name": "full_text",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "text_version_id": {
-          "name": "text_version_id",
-          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
@@ -157,7 +163,7 @@
           "primaryKey": false,
           "notNull": false,
           "generated": {
-            "as": "(\n        setweight(to_tsvector('english', coalesce(bill_number, '')), 'A') ||\n        setweight(to_tsvector('english', coalesce(title, '')), 'A') ||\n        setweight(to_tsvector('english', coalesce(sponsor, '')), 'B') ||\n        setweight(to_tsvector('english', coalesce(summary, '') || ' ' || coalesce(description, '')), 'B') ||\n        setweight(to_tsvector('english', left(coalesce(full_text, ''), 250000)), 'C')\n      )",
+            "as": "(\n        setweight(to_tsvector('english', coalesce(bill_number, '')), 'A') ||\n        setweight(to_tsvector('english', coalesce(title, '')), 'A') ||\n        setweight(to_tsvector('english', coalesce(sponsor, '')), 'B') ||\n        setweight(to_tsvector('english', coalesce(summary, '') || ' ' || coalesce(description, '')), 'B') ||\n        setweight(to_tsvector('english', coalesce(full_text, '')), 'C')\n      )",
             "type": "stored"
           }
         }
@@ -195,21 +201,7 @@
           "with": {}
         }
       },
-      "foreignKeys": {
-        "bill_text_version_id_bill_text_version_id_fk": {
-          "name": "bill_text_version_id_bill_text_version_id_fk",
-          "tableFrom": "bill",
-          "tableTo": "bill_text_version",
-          "columnsFrom": [
-            "text_version_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "bill_billNumber_sourceWebsite_unique": {
@@ -226,52 +218,12 @@
         "bill_description_max_100_chars": {
           "name": "bill_description_max_100_chars",
           "value": "\"bill\".\"description\" is null or char_length(\"bill\".\"description\") <= 100"
+        },
+        "bill_headline_max_80_chars": {
+          "name": "bill_headline_max_80_chars",
+          "value": "\"bill\".\"headline\" is null or char_length(\"bill\".\"headline\") <= 80"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.bill_analysis_cache": {
-      "name": "bill_analysis_cache",
-      "schema": "",
-      "columns": {
-        "key": {
-          "name": "key",
-          "type": "varchar(64)",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "varchar(8)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "output": {
-          "name": "output",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "model_version": {
-          "name": "model_version",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.bill_interest": {
@@ -414,220 +366,6 @@
           "value": "\"bill_interest\".\"attention_score\" between 0 and 100"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.bill_text_section": {
-      "name": "bill_text_section",
-      "schema": "",
-      "columns": {
-        "version_id": {
-          "name": "version_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ordinal": {
-          "name": "ordinal",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "path": {
-          "name": "path",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "enum": {
-          "name": "enum",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "heading": {
-          "name": "heading",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "locator": {
-          "name": "locator",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "text": {
-          "name": "text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "text_hash": {
-          "name": "text_hash",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "anchors": {
-          "name": "anchors",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "bill_text_section_version_id_bill_text_version_id_fk": {
-          "name": "bill_text_section_version_id_bill_text_version_id_fk",
-          "tableFrom": "bill_text_section",
-          "tableTo": "bill_text_version",
-          "columnsFrom": [
-            "version_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "bill_text_section_version_id_ordinal_pk": {
-          "name": "bill_text_section_version_id_ordinal_pk",
-          "columns": [
-            "version_id",
-            "ordinal"
-          ]
-        }
-      },
-      "uniqueConstraints": {
-        "bill_text_section_versionId_key_unique": {
-          "name": "bill_text_section_versionId_key_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "version_id",
-            "key"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.bill_text_version": {
-      "name": "bill_text_version",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "bill_id": {
-          "name": "bill_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "code": {
-          "name": "code",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "label": {
-          "name": "label",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version_date": {
-          "name": "version_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "url": {
-          "name": "url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "structure": {
-          "name": "structure",
-          "type": "varchar(8)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "text_hash": {
-          "name": "text_hash",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "section_count": {
-          "name": "section_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "char_count": {
-          "name": "char_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fetched_at": {
-          "name": "fetched_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "bill_text_version_bill_id_bill_id_fk": {
-          "name": "bill_text_version_bill_id_bill_id_fk",
-          "tableFrom": "bill_text_version",
-          "tableTo": "bill",
-          "columnsFrom": [
-            "bill_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "bill_text_version_billId_code_unique": {
-          "name": "bill_text_version_billId_code_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "bill_id",
-            "code"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.blocked_content": {

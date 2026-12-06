@@ -22,6 +22,7 @@ import { parseBillBriefRecord, parseCourtBriefRecord } from "@acme/validators";
 
 import type { ContentJurisdiction } from "./content-jurisdiction";
 import { billIntroductionDate, toBillTimelineActions } from "./bill-actions";
+import { CURRENT_BILL_HEADLINE } from "./bill-headline";
 import { parseBillSponsor, sponsorRole } from "./bill-sponsor";
 import { projectBillStatus } from "./bill-status";
 import {
@@ -319,6 +320,7 @@ export async function loadContentDetail(input: {
     .select({
       id: Bill.id,
       title: Bill.title,
+      headline: CURRENT_BILL_HEADLINE,
       billNumber: Bill.billNumber,
       sourceWebsite: Bill.sourceWebsite,
       sponsor: Bill.sponsor,
@@ -414,7 +416,12 @@ export async function loadContentDetail(input: {
         actions: toBillTimelineActions(b.actions ?? []),
         status: projectBillStatus(b),
         lensData,
-        brief,
+        // Most briefs predate their own headline and would lead the page with
+        // the official title; the bill's list headline reads better there.
+        brief:
+          brief && !brief.headline && b.headline
+            ? { ...brief, headline: b.headline }
+            : brief,
       },
     ]);
     if (!result) throw new Error(`Failed to decorate bill ${b.id}`);
