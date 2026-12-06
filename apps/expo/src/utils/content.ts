@@ -14,6 +14,8 @@ export interface ContentItem {
   translationState?: "original" | "pending" | "translated" | "unavailable";
   id: string;
   title: string;
+  /** A bill's generated headline for lists; `title` is the official one. */
+  headline?: string;
   description: string;
   type: "bill" | "government_content" | "court_case" | "general";
   governmentContentType?: string;
@@ -67,6 +69,7 @@ export function toCardItem(
       ? stateBillTag(item.billNumber, !!options.showJurisdiction)
       : item.billNumber,
     title: item.title,
+    headline: item.headline,
     gist: item.description,
     status: isBill
       ? (translateCardMetadata(item.billStatus, language, item.jurisdiction) ??
