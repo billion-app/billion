@@ -3,14 +3,13 @@ import { notFound } from "next/navigation";
 
 import { isRankingSlug, RANKINGS } from "@acme/api/rankings";
 
-import { toCardItem } from "~/lib/content-card";
 import {
   MethodNote,
+  RankedBill,
   RankedRow,
   RankingHeader,
   RankNumeral,
 } from "../_components/ranking-parts";
-import { ResultCard } from "../../browse/_components/result-card";
 import { getRanking } from "../rankings-data";
 
 export const revalidate = 3600;
@@ -55,7 +54,7 @@ export default async function RankingPage({ params }: PageProps) {
           ))}
         </ol>
       ) : (
-        <ol className="space-y-10">
+        <ol className="space-y-8 md:space-y-10">
           {data.states.map((state, index) => (
             <li key={state.jurisdiction}>
               <div className="flex items-center gap-3 md:gap-5">
@@ -70,10 +69,10 @@ export default async function RankingPage({ params }: PageProps) {
                   </p>
                 </div>
               </div>
-              <ul className="border-rule mt-3 ml-12 border-t md:ml-[76px]">
+              <ul className="border-rule mt-3 border-t md:ml-[68px]">
                 {state.items.map((item) => (
                   <li key={item.id} className="border-rule border-b">
-                    <ResultCard item={toCardItem(item)} />
+                    <RankedBill item={item} />
                   </li>
                 ))}
               </ul>
