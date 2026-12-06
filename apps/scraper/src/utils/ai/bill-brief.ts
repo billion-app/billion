@@ -589,16 +589,8 @@ export function locateBriefQuotes(
   };
 }
 
-/** Where a brief may not claim silence: its open questions and its fact tiles. */
-function absenceClaimTexts(brief: BillBrief): string[] {
-  return [
-    ...brief.unknowns,
-    ...brief.facts.flatMap((fact) => [fact.label, fact.value, fact.note ?? ""]),
-  ];
-}
-
 /**
- * Phrases in the brief's unknowns and facts that say the bill is silent on
+ * Phrases anywhere in the brief's own prose that say the bill is silent on
  * penalties, funding, deadlines or its effective date although the complete
  * text mentions that topic. This is how H.R. 7008's brief came to say the bill
  * set no penalties: they were past the point where its text was cut.
@@ -607,25 +599,32 @@ export function findAbsenceClaims(
   brief: BillBrief,
   source: BillSource,
 ): string[] {
-  return findUnsupportedAbsenceClaims(absenceClaimTexts(brief), source);
+  return findUnsupportedAbsenceClaims(readerFacingProse(brief), source);
 }
 
 /**
  * What ships when a contradicted absence claim survives the retry: each
- * offending unknown is removed, provided one that does not offend remains. A
- * brief needs at least one unknown, so when all of them offend they are kept
- * and the caller's warning is the record.
+ * offending fact tile is removed, and each offending unknown is removed
+ * provided one that does not offend remains. A brief needs at least one
+ * unknown, so when all of them offend they are kept. A claim in running prose
+ * (hook, changes, affected groups) cannot be cut out cleanly; it is kept and
+ * the caller's warning is the record.
  */
-export function dropContradictedUnknowns(
+export function dropContradictedClaims(
   brief: BillBrief,
   source: BillSource,
 ): BillBrief {
-  const kept = brief.unknowns.filter(
-    (unknown) => findUnsupportedAbsenceClaims([unknown], source).length === 0,
+  const contradicts = (texts: string[]) =>
+    findUnsupportedAbsenceClaims(texts, source).length > 0;
+  const facts = brief.facts.filter(
+    (fact) => !contradicts([fact.label, fact.value, fact.note ?? ""]),
   );
-  return kept.length === 0 || kept.length === brief.unknowns.length
-    ? brief
-    : { ...brief, unknowns: kept };
+  const unknowns = brief.unknowns.filter((unknown) => !contradicts([unknown]));
+  return {
+    ...brief,
+    facts,
+    unknowns: unknowns.length > 0 ? unknowns : brief.unknowns,
+  };
 }
 
 function comparableUrl(value: string): string {
@@ -1257,7 +1256,7 @@ export async function generateBillBrief(args: {
     verifiedQuotes: number,
     modelVersion: string,
   ): Omit<BillBriefRecord, "generatedAt"> => ({
-    ...dropContradictedUnknowns(brief, source),
+    ...dropContradictedClaims(brief, source),
     version: BILL_BRIEF_VERSION,
     source: briefSource(understanding),
     legalStatus,
@@ -1380,7 +1379,7 @@ export async function generateBillBrief(args: {
         logger.warn(
           remaining.length > 0
             ? `Brief for ${bill.billNumber}: keeping a claim the bill's text contradicts (${remaining.join(", ")})`
-            : `Brief for ${bill.billNumber}: removed unknown(s) the bill's text contradicts (${absent.join(", ")})`,
+            : `Brief for ${bill.billNumber}: removed claim(s) the bill's text contradicts (${absent.join(", ")})`,
         );
       }
 
@@ -1391,6 +1390,14 @@ export async function generateBillBrief(args: {
     } catch (error) {
       if (isRateLimitError(error)) {
         setRateLimitHit(true);
+        // The located first draft already cost a call; a rate limit on the
+        // polishing retry must not throw it away.
+        if (verifiedFallback) {
+          logger.warn(
+            `Brief for ${bill.billNumber}: rate limited on the polishing retry; keeping the located first draft`,
+          );
+          return verifiedFallback;
+        }
         throw new AIRateLimitError();
       }
       logger.warn(

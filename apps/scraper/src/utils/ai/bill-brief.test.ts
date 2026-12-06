@@ -17,7 +17,7 @@ import { parseBillXml } from "../../bill-text/parse.js";
 import {
   coerceAffectedDirections,
   deriveLegalStatus,
-  dropContradictedUnknowns,
+  dropContradictedClaims,
   dropUncitedContextPoints,
   dropUnrecognisedChangeKinds,
   findAbsenceClaims,
@@ -456,15 +456,16 @@ void test("a located quote is stored as the bill's own words, with its section a
 void test("a claim that the bill is silent is flagged when its text addresses the topic", () => {
   const silent = "The bill does not specify a deadline for the new rules.";
   const open = "The text does not define what counts as a covered investment.";
-  assert.deepEqual(findAbsenceClaims(brief({ unknowns: [open] }), hr7008), []);
+  const baseline = findAbsenceClaims(brief({ unknowns: [open] }), hr7008);
+  assert.ok(!baseline.some((claim) => open.includes(claim)));
 
   const flagged = brief({ unknowns: [silent, open] });
-  assert.equal(findAbsenceClaims(flagged, hr7008).length, 1);
-  assert.deepEqual(dropContradictedUnknowns(flagged, hr7008).unknowns, [open]);
+  assert.equal(findAbsenceClaims(flagged, hr7008).length, baseline.length + 1);
+  assert.deepEqual(dropContradictedClaims(flagged, hr7008).unknowns, [open]);
 
   const only = brief({ unknowns: [silent] });
   assert.deepEqual(
-    dropContradictedUnknowns(only, hr7008).unknowns,
+    dropContradictedClaims(only, hr7008).unknowns,
     [silent],
     "a brief keeps its last unknown",
   );
@@ -907,4 +908,30 @@ test("a failure in required content still rejects the brief", () => {
   assert.throws(() =>
     parseBriefWithSectionRecovery({ ...validBrief(), changes: [] }, "S. 3"),
   );
+});
+
+void test("an absence claim is caught in running prose and in subject-first form", () => {
+  const hook =
+    "The bill sets no penalties for anyone who trades in violation of the rules.";
+  assert.ok(
+    findAbsenceClaims(brief({ hook }), hr7008).some((c) => /penalt/.test(c)),
+  );
+  for (const unknown of [
+    "Penalties are not specified in the text.",
+    "Penalties are not set out in the bill.",
+  ]) {
+    assert.ok(
+      findAbsenceClaims(brief({ unknowns: [unknown] }), hr7008).some((c) =>
+        /penalt/i.test(c),
+      ),
+      unknown,
+    );
+  }
+  const fact = {
+    label: "Penalties",
+    value: "None",
+    note: "no penalty is specified in the bill",
+  };
+  const kept = dropContradictedClaims(brief({ facts: [fact] }), hr7008);
+  assert.deepEqual(kept.facts, []);
 });

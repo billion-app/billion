@@ -164,7 +164,8 @@ function clipSpanAtWord(text: string, span: Span, max: number): Span {
 }
 
 /**
- * The only VerifiedQuote constructor. Returns the official wording that `quote`
+ * The only VerifiedQuote constructor, used for section notes. Brief quotes go
+ * through `locateQuote`. Returns the official wording that `quote`
  * matches in `section`, at most QUOTE_MAX characters, or null when the quote is
  * not in the section or is under 20 normalised characters. `within` is the
  * piece the quote was written about; a match there wins.
@@ -608,8 +609,10 @@ export function groundingFor(understanding: CompleteUnderstanding): Grounding {
   return { kind: "bill-digest", text, key: sha256(["grounding", text]) };
 }
 
+// The last alternative catches the subject-first form, "Penalties are not
+// specified", where the topic word comes before the negation.
 const ABSENCE_CLAIM =
-  /\b(?:does not|doesn't|do not|did not|fails to|never|without|not)\s+(?:\w+\s+){0,2}?(?:specif|set|includ|establish|provid|mention|address|contain|say|state|list|defin|creat|impos|authoriz|appropriat|name|spell)\w*\b[^.;]{0,100}|\b(?:no(?! later| more| longer| less| fewer)|silent (?:on|about)|lacks?|omits?)\b[^.;]{0,60}/gi;
+  /\b(?:does not|doesn't|do not|did not|fails to|never|without|not)\s+(?:\w+\s+){0,2}?(?:specif|set|includ|establish|provid|mention|address|contain|say|state|list|defin|creat|impos|authoriz|appropriat|name|spell)\w*\b[^.;]{0,100}|\b(?:no(?! later| more| longer| less| fewer)|silent (?:on|about)|lacks?|omits?)\b[^.;]{0,60}|\b\w+(?:\s+\w+){0,3}\s+(?:is|are|was|were)\s+(?:not|never)\s+(?:\w+\s+){0,2}?(?:specif|set|includ|establish|provid|mention|address|contain|stat|list|defin|creat|impos|authoriz|appropriat|nam|spell)\w*\b[^.;]{0,60}/gi;
 
 /** A topic the brief may only call absent when the complete text never touches it. */
 const ABSENCE_TOPICS: readonly {
