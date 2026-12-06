@@ -52,6 +52,10 @@ import {
 } from "@acme/validators";
 
 import type { DualLensSource } from "./text-generation.js";
+import {
+  isQuoteGrounded,
+  normalizeForQuoteMatch,
+} from "../../bill-text/evidence.js";
 import { trackLLMUsage } from "../costs.js";
 import { createLogger } from "../log.js";
 import { PLAIN_WORDS } from "./plain-words";
@@ -489,36 +493,7 @@ function isRateLimitError(error: unknown): boolean {
  * Step 2 — quote verification
  * ------------------------------------------------------------------ */
 
-/**
- * Collapse the cosmetic differences between a quote and its source: casing,
- * smart quotes and dashes, hyphenation across line breaks, and the erratic
- * whitespace of scraped legislative text. Punctuation is dropped entirely
- * because bill text arrives with inconsistent spacing around it.
- *
- * This is deliberately lenient about *formatting* and strict about *words*:
- * dropping or reordering a word still fails, which is the failure mode that
- * matters.
- */
-export function normalizeForQuoteMatch(text: string): string {
-  return text
-    .replace(/[‘’ʼ]/g, "'")
-    .replace(/[“”]/g, '"')
-    .replace(/[‐-―]/g, "-")
-    .replace(/-\s*\n\s*/g, "") // de-hyphenate across wrapped lines
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
-
-/** Whether a quote appears verbatim (modulo formatting) in the source. */
-export function isQuoteGrounded(quote: string, normalizedSource: string) {
-  const needle = normalizeForQuoteMatch(quote);
-  // Very short fragments match by accident. This is the only length check on a
-  // quote — the schema deliberately has no floor, so that a too-short quote is
-  // dropped here rather than rejecting the whole brief.
-  if (needle.length < 20) return false;
-  return normalizedSource.includes(needle);
-}
+export { isQuoteGrounded, normalizeForQuoteMatch };
 
 export interface QuoteVerification {
   brief: BillBrief;

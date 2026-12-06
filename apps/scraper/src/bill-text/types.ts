@@ -106,7 +106,7 @@ export type SectionCoverage =
   | { status: "structural" }
   | { status: "unanalysed"; reason: string };
 
-/** One node of the layer the writer reads. A leaf covers one section; a digest covers a run. */
+/** One node of the layer the writer reads. A leaf covers one piece of one section; a digest covers a run. */
 export interface ReducedNode {
   /** Computed from group membership, never reported by a model. */
   coveredKeys: readonly SectionKey[];
@@ -118,8 +118,11 @@ export interface ReducedNode {
 }
 
 export interface BillDigest {
+  /** One entry per section. A section cut into several pieces is `analysed` when any piece has a note. */
   coverage: ReadonlyMap<SectionKey, SectionCoverage>;
   layer: readonly ReducedNode[];
+  /** Locators of every piece the model failed on, e.g. "Sec. 5 (part 2 of 3)". Empty when all were read. */
+  unanalysed: readonly string[];
 }
 
 /**
