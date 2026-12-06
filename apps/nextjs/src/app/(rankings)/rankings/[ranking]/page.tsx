@@ -4,11 +4,14 @@ import { notFound } from "next/navigation";
 import { isRankingSlug, RANKINGS } from "@acme/api/rankings";
 
 import {
+  GOLD,
   MethodNote,
   RankedBill,
   RankedRow,
   RankingHeader,
   RankNumeral,
+  RULE,
+  SOFT,
 } from "../_components/ranking-parts";
 import { getRanking } from "../rankings-data";
 
@@ -41,37 +44,38 @@ export default async function RankingPage({ params }: PageProps) {
     data.kind === "bills" ? data.items.length === 0 : data.states.length === 0;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10 md:px-8">
+    <main className="mx-auto max-w-[920px] px-5 pt-12 pb-20 md:px-10 md:pt-20">
       <RankingHeader definition={definition} updatedAt={data.updatedAt} />
       {empty ? (
-        <p className="text-quiet font-sans text-[15px]">
+        <p className={`${SOFT} text-[17px]`}>
           Nothing has moved in this window yet. Please check back soon.
         </p>
       ) : data.kind === "bills" ? (
-        <ol className="border-rule border-t">
+        <ol className={`${RULE} border-t`}>
           {data.items.map((item, index) => (
             <RankedRow key={item.id} rank={index + 1} item={item} />
           ))}
         </ol>
       ) : (
-        <ol className="space-y-8 md:space-y-10">
+        <ol className="space-y-14 md:space-y-20">
           {data.states.map((state, index) => (
             <li key={state.jurisdiction}>
-              <div className="flex items-center gap-3 md:gap-5">
+              <div className="flex items-end gap-4 md:gap-6">
                 <RankNumeral rank={index + 1} />
                 <div>
-                  <h2 className="font-display text-ink-night text-[26px] leading-tight font-bold tracking-[-0.02em]">
+                  <h2 className="text-[34px] leading-none font-extrabold tracking-[-0.045em] md:text-[52px]">
                     {state.name}
                   </h2>
-                  <p className="text-quiet font-sans text-[13px] font-medium">
-                    {state.count} {state.count === 1 ? "bill" : "bills"} moved
-                    in the past {definition.windowDays} days
+                  <p className={`${SOFT} mt-2 text-[15px] font-medium`}>
+                    <span className={`${GOLD} font-bold`}>{state.count}</span>{" "}
+                    {state.count === 1 ? "bill" : "bills"} moved in the past{" "}
+                    {definition.windowDays} days
                   </p>
                 </div>
               </div>
-              <ul className="border-rule mt-3 border-t md:ml-[68px]">
+              <ul className={`${RULE} mt-5 border-t md:ml-[88px]`}>
                 {state.items.map((item) => (
-                  <li key={item.id} className="border-rule border-b">
+                  <li key={item.id} className={`${RULE} border-b`}>
                     <RankedBill item={item} />
                   </li>
                 ))}
