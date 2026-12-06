@@ -4,7 +4,7 @@ import { ScraperCursor } from "@acme/db/schema";
 
 import type { UpsertOutcome } from "../utils/db/operations.js";
 import type { NewItemLimiter } from "../utils/new-item-limit.js";
-import type { Scraper } from "../utils/types.js";
+import type { BillData, Scraper } from "../utils/types.js";
 import { fetchBillSource } from "../bill-text/index.js";
 import { getItemLimit } from "../utils/concurrency.js";
 import { advancesCursor, cursorHighWaterMark } from "../utils/cursor.js";
@@ -255,16 +255,15 @@ async function fetchActions(
 }
 
 /**
- * Fetch one bill's detail/summary/text/actions and upsert it. Shared by the
- * incremental feed walk and the targeted `--bill` path.
+ * One bill as congress.gov publishes it now: detail, CRS summary, the complete
+ * newest text and the action record. Nothing is written.
  */
-async function processBill(
+export async function fetchBill(
   congress: number,
   billType: string,
   billNumber: string,
-  fallbackChamber: "House" | "Senate",
-  newItemLimiter: NewItemLimiter,
-): Promise<{ outcome: UpsertOutcome; sourceUpdatedAt?: Date }> {
+  fallbackChamber: "House" | "Senate" = chamberForBillType(billType),
+): Promise<BillData> {
   const detailData = await congressFetch<ApiBillDetail>(
     `/bill/${congress}/${billType}/${billNumber}`,
   );
@@ -304,43 +303,55 @@ async function processBill(
   });
   const actions = await fetchActions(congress, billType, billNumber);
 
+  return {
+    billNumber: formattedBillNumber,
+    title,
+    // Keep the official CRS summary as source material. The DB
+    // pipeline generates the compact, app-facing description.
+    description: undefined,
+    sponsor,
+    status,
+    introducedDate,
+    congress,
+    chamber: chamberValue,
+    summary,
+    source,
+    actions,
+    // Not `sourceUpdatedAt`: that is congress.gov's record-modified time,
+    // which moves on metadata refreshes and is why sorting "recent" on it
+    // surfaced year-old bills. This is the newest real legislative event.
+    lastActionAt: latestActionDate(actions),
+    url: billUrl,
+    sourceWebsite: "congress.gov",
+    sourceUpdatedAt,
+  };
+}
+
+/**
+ * Fetch one bill and upsert it. Shared by the incremental feed walk and the
+ * targeted `--bill` path.
+ */
+async function processBill(
+  congress: number,
+  billType: string,
+  billNumber: string,
+  fallbackChamber: "House" | "Senate",
+  newItemLimiter: NewItemLimiter,
+): Promise<{ outcome: UpsertOutcome; sourceUpdatedAt?: Date }> {
+  const data = await fetchBill(congress, billType, billNumber, fallbackChamber);
   const outcome = await upsertContent(
-    {
-      type: "bill",
-      data: {
-        billNumber: formattedBillNumber,
-        title,
-        // Keep the official CRS summary as source material. The DB
-        // pipeline generates the compact, app-facing description.
-        description: undefined,
-        sponsor,
-        status,
-        introducedDate,
-        congress,
-        chamber: chamberValue,
-        summary,
-        source,
-        actions,
-        // Not `sourceUpdatedAt`: that is congress.gov's record-modified time,
-        // which moves on metadata refreshes and is why sorting "recent" on it
-        // surfaced year-old bills. This is the newest real legislative event.
-        lastActionAt: latestActionDate(actions),
-        url: billUrl,
-        sourceWebsite: "congress.gov",
-        sourceUpdatedAt,
-      },
-    },
+    { type: "bill", data },
     { newItemLimiter },
   );
 
   if (outcome.status === "written") {
-    logger.success(`Processed: ${formattedBillNumber} — ${title}`);
+    logger.success(`Processed: ${data.billNumber} — ${data.title}`);
   } else {
     logger.info(
-      `${outcome.status === "skipped" ? "Skipped" : "Deferred"}: ${formattedBillNumber} — ${outcome.reason}`,
+      `${outcome.status === "skipped" ? "Skipped" : "Deferred"}: ${data.billNumber} — ${outcome.reason}`,
     );
   }
-  return { outcome, sourceUpdatedAt };
+  return { outcome, sourceUpdatedAt: data.sourceUpdatedAt ?? undefined };
 }
 
 /**
