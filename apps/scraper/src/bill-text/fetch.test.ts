@@ -131,6 +131,39 @@ test("reads Formatted Text as one flat unit when the newest version lists no XML
   );
 });
 
+test("an enacted bill is read from its enrolled XML, not its public law HTML", async (t) => {
+  const law: ApiTextVersion = {
+    type: "Public Law",
+    date: "2026-09-01T04:00:00Z",
+    formats: [
+      {
+        type: "Formatted Text",
+        url: "https://www.congress.gov/119/plaws/publ21/PLAW-119publ21.htm",
+      },
+      {
+        type: "United States Legislative Markup",
+        url: "https://www.congress.gov/119/plaws/publ21/PLAW-119publ21_uslm.xml",
+      },
+    ],
+  };
+  const downloaded = stubCongress(
+    t,
+    [
+      law,
+      version("Engrossed in House", "2026-07-22T04:00:00Z", "eh", ["xml"]),
+      version("Enrolled Bill", null, "enr", ["xml", "htm"]),
+    ],
+    { [doc("enr", "xml")]: hr7008 },
+  );
+
+  const source = await fetchBillSource(id);
+
+  assert.equal(source?.structure, "xml");
+  assert.equal(source.version.code, "enr");
+  assert.equal(source.sections.length, 3);
+  assert.deepEqual(downloaded, [doc("enr", "xml")]);
+});
+
 test("a failed XML download throws instead of falling back to flat text or an older version", async (t) => {
   const downloaded = stubCongress(
     t,

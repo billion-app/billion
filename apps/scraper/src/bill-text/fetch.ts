@@ -72,6 +72,26 @@ function documentOf(version: ApiTextVersion): Document | undefined {
 }
 
 /**
+ * A public law's text is its enrolled bill's text, but congress.gov lists the
+ * law only as HTML and USLM, and dates the enrolled version too rarely for it
+ * to sort first. Reading the law as HTML would make an enacted bill one flat
+ * unit with no section locators, so its enrolled XML is read instead.
+ */
+function enrolledInPlaceOfLaw(
+  newest: ApiTextVersion,
+  versions: readonly ApiTextVersion[],
+): ApiTextVersion {
+  const isLaw = /public law/i.test(newest.type);
+  if (!isLaw || documentOf(newest)?.structure === "xml") return newest;
+  const enrolled = versions.find(
+    (version) =>
+      /enrolled/i.test(version.type) &&
+      documentOf(version)?.structure === "xml",
+  );
+  return enrolled ?? newest;
+}
+
+/**
  * The complete newest official text of a bill.
  *
  * Returns `undefined` only when congress.gov lists no version in a format we
@@ -91,7 +111,9 @@ export async function fetchBillSource(
     `/bill/${id.congress}/${id.billType.toLowerCase()}/${id.billNumber}/text`,
   );
 
-  for (const listed of orderTextVersionsNewestFirst(data.textVersions ?? [])) {
+  const versions = data.textVersions ?? [];
+  for (const newest of orderTextVersionsNewestFirst(versions)) {
+    const listed = enrolledInPlaceOfLaw(newest, versions);
     const document = documentOf(listed);
     if (!document) continue;
 
