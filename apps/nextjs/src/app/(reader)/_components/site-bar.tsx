@@ -35,6 +35,9 @@ export function SiteBar() {
           <NavLink href="/local" active={pathname.startsWith("/local")}>
             Local
           </NavLink>
+          <NavLink href="/rankings" active={pathname.startsWith("/rankings")}>
+            Rankings
+          </NavLink>
           <NavLink href="/browse/saved" active={onSaved}>
             <Icon
               name={onSaved ? "bookmarkFill" : "bookmark"}
