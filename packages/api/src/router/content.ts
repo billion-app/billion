@@ -29,6 +29,7 @@ import { briefWithRecordStatus } from "@acme/validators";
 
 import type { ContentJurisdiction } from "../lib/content-jurisdiction";
 import { billDiscoveryCondition } from "../lib/bill-discovery";
+import { CURRENT_BILL_HEADLINE } from "../lib/bill-headline";
 import { parseBillSponsor, sponsorRole } from "../lib/bill-sponsor";
 import { projectBillStatus } from "../lib/bill-status";
 import { localizeContentCards } from "../lib/card-translation";
@@ -195,11 +196,6 @@ interface BillCardSource {
   chamber?: string | null;
   sponsor?: string | null;
 }
-
-/** A headline written for an older version of the source is not served. */
-const CURRENT_BILL_HEADLINE = sql<
-  string | null
->`case when ${Bill.headlineContentHash} = ${Bill.contentHash} then ${Bill.headline} end`;
 
 const BILL_CARD_COLUMNS = {
   id: Bill.id,
