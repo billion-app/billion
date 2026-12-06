@@ -71,6 +71,7 @@ async function findBills(limit: number): Promise<BriefCandidate[]> {
           // The same test as `isCurrentBillBrief`, in SQL.
           sql`${ContentBrief.brief}->>'version' is distinct from ${String(BILL_BRIEF_VERSION)}`,
           sql`${ContentBrief.brief}->'source'->>'analysisVersion' is distinct from ${String(BILL_ANALYSIS_VERSION)}`,
+          sql`coalesce(jsonb_array_length(${ContentBrief.brief}->'source'->'unanalysed'), 0) > 0`,
         ),
       ),
     )

@@ -682,8 +682,11 @@ export function isUsableBillBrief(value: unknown): boolean {
  */
 export function isCurrentBillBrief(value: unknown): boolean {
   const parsed = BillBriefRecordSchema.safeParse(value);
+  // A brief written around unread parts is retried until they are read, so a
+  // transient failure never becomes a permanent gap.
   return (
     parsed.success &&
-    parsed.data.source.analysisVersion === BILL_ANALYSIS_VERSION
+    parsed.data.source.analysisVersion === BILL_ANALYSIS_VERSION &&
+    parsed.data.source.unanalysed.length === 0
   );
 }

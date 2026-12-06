@@ -455,19 +455,15 @@ test("a piece the model leaves out is asked for again alone; the rest of the rep
   assert.deepEqual(understanding.digest.unanalysed, []);
 });
 
-test("a piece that fails in two calls is declared unanalysed and never cached", async () => {
+test("a piece the model answers twice without a usable note is declared unanalysed and never cached", async () => {
   const bad = midPieces[5]!.hash;
   const cache = createMemoryAnalysisCache();
   const failing = stubModel({
-    notes: (request) => {
-      if (request.pieces.length === 1 && request.pieces[0]!.hash === bad)
-        throw new Error("schema mismatch");
-      return {
-        notes: request.pieces.map((p) =>
-          p.hash === bad ? { piece: p.id, salience: "high" } : noteFor(p),
-        ),
-      };
-    },
+    notes: (request) => ({
+      notes: request.pieces.map((p) =>
+        p.hash === bad ? { piece: p.id, salience: "high" } : noteFor(p),
+      ),
+    }),
   });
   const understanding = await run(midSource, failing.model, cache);
   assertDigest(understanding);
@@ -494,7 +490,31 @@ test("a piece that fails in two calls is declared unanalysed and never cached", 
   assert.deepEqual(retry.digest.unanalysed, []);
 });
 
-test("a failed piece of a long section is named by its part, and the other parts keep their notes", async () => {
+test("a call that errors leaves its piece missing, so the bill is deferred rather than published with a gap", async () => {
+  const bad = midPieces[5]!.hash;
+  const cache = createMemoryAnalysisCache();
+  const flaky = stubModel({
+    notes: (request) => {
+      if (request.pieces.some((p) => p.hash === bad))
+        throw new Error("ECONNRESET (provider 503)");
+      return undefined;
+    },
+  });
+  const understanding = await run(midSource, flaky.model, cache);
+  assert.equal(understanding.status, "incomplete");
+  assert.ok(understanding.status === "incomplete");
+  assert.match(understanding.reason, /call failed/);
+  assert.ok(understanding.missingPieces >= 1);
+
+  const healthy = stubModel();
+  const resumed = await run(midSource, healthy.model, cache);
+  assertDigest(resumed);
+  assert.deepEqual(resumed.digest.unanalysed, []);
+  assert.ok(healthy.sentHashes().includes(bad));
+  assert.ok(healthy.sentHashes().length < midPieces.length);
+});
+
+test("a failed piece of a long section is named by its part, the other parts keep their notes, and the section is not counted as read", async () => {
   const long = `SEC. 1. LONG.\n${Array.from({ length: 700 }, (_, i) => `  (${i}) The Secretary shall carry out activity number ${i} under this section and report on it.`).join("\n")}`;
   const source = makeSource([
     { text: long, heading: "Long" },
@@ -514,7 +534,7 @@ test("a failed piece of a long section is named by its part, and the other parts
   assert.deepEqual(understanding.digest.unanalysed, ["Sec. 1 (part 2 of 3)"]);
   assert.equal(
     understanding.digest.coverage.get(source.sections[0]!.key)?.status,
-    "analysed",
+    "unanalysed",
   );
   assert.deepEqual(
     understanding.digest.layer
@@ -586,7 +606,7 @@ test("when every first call fails the bill is incomplete, not a digest of nothin
   assert.equal(down.noteRequests.length, packBatches(midPieces).length);
 });
 
-test("a digest that fails twice falls back to its notes' own gists and is not cached", async () => {
+test("a digest that fails twice defers the bill, and the next run pays only for that digest", async () => {
   const cache = createMemoryAnalysisCache();
   const notes = stubModel();
   await understandBill(ndaa, {
@@ -595,7 +615,6 @@ test("a digest that fails twice falls back to its notes' own gists and is not ca
     cache,
     label: "H.R. 8800",
   });
-  const before = cache.size;
 
   const amended = replaceSectionText(
     ndaa,
@@ -609,16 +628,20 @@ test("a digest that fails twice falls back to its notes' own gists and is not ca
     cache,
     label: "H.R. 8800",
   });
-  assertDigest(understanding);
+  assert.equal(understanding.status, "incomplete");
   assert.equal(broken.digestRequests.length, 2);
-  assert.equal(cache.size, before + 1);
-  const fallback = understanding.digest.layer.filter((n) =>
-    n.headline.startsWith("No summary could be written"),
-  );
-  assert.equal(fallback.length, 1);
-  assert.ok(fallback[0]!.coveredKeys.includes(ndaa.sections[500]!.key));
-  assert.match(fallback[0]!.body, /Requires the action described in part/);
-  assert.ok(renderLayer(understanding.digest.layer).length <= LAYER_BUDGET);
+
+  const healthy = stubModel();
+  const resumed = await understandBill(amended, {
+    budget: createCallBudget(DEFAULT_CALL_BUDGET),
+    model: healthy.model,
+    cache,
+    label: "H.R. 8800",
+  });
+  assertDigest(resumed);
+  assert.equal(healthy.noteRequests.length, 0);
+  assert.equal(healthy.digestRequests.length, 1);
+  assert.ok(renderLayer(resumed.digest.layer).length <= LAYER_BUDGET);
 });
 
 test("a bill whose first reduce level still overflows is reduced again and stays covered", async (t) => {

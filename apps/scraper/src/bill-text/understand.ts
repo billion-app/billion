@@ -443,7 +443,11 @@ async function callModel(
 
 interface NoteOutcome {
   stored: Map<string, StoredNote>;
-  /** Hashes of pieces that failed in two separate calls. */
+  /**
+   * Hashes of pieces the model answered twice without a usable note. Only
+   * these may be declared unanalysed: a call that errored says nothing about
+   * the piece, so a piece it touched stays missing and the bill is deferred.
+   */
   failed: Set<string>;
   cachedPieces: number;
   /** The model produced nothing usable, which points at the provider and not at any piece. */
@@ -463,8 +467,9 @@ async function analysePieces(
     if (hit.success) stored.set(piece.hash, hit.data);
   }
   const cachedPieces = stored.size;
-  const failures = new Map<string, number>();
+  const attempts = new Map<string, { rejected: number; errored: number }>();
   const failed = new Set<string>();
+  const exhausted = new Set<string>();
 
   const analyseBatch = async (batch: readonly Piece[]) => {
     const entries = batch.map((piece, i) => ({
@@ -504,15 +509,21 @@ async function analysePieces(
         rows.push({ key: piece.hash, kind: "note", value });
         continue;
       }
-      const count = (failures.get(piece.hash) ?? 0) + 1;
-      failures.set(piece.hash, count);
-      if (count >= 2) failed.add(piece.hash);
+      const tally = attempts.get(piece.hash) ?? { rejected: 0, errored: 0 };
+      if (result.status === "failed") tally.errored++;
+      else tally.rejected++;
+      attempts.set(piece.hash, tally);
+      if (tally.rejected >= 2) failed.add(piece.hash);
+      else if (tally.rejected + tally.errored >= 2) exhausted.add(piece.hash);
     }
     await run.cache.putMany(rows);
   };
 
   const pending = () =>
-    unique.filter((p) => !stored.has(p.hash) && !failed.has(p.hash));
+    unique.filter(
+      (p) =>
+        !stored.has(p.hash) && !failed.has(p.hash) && !exhausted.has(p.hash),
+    );
 
   let modelDown = false;
   for (
@@ -651,20 +662,11 @@ async function digestGroup(
     if (digest)
       await run.cache.putMany([{ key, kind: "digest", value: digest }]);
   }
+  // No stand-in: cutting the members' lines to fit the cap would drop
+  // sections while the header still counted them as read.
   if (!digest) {
-    logger.warn(
-      `${run.label}: a digest failed twice; its notes' gists stand in`,
-    );
-    const headline =
-      "No summary could be written; the notes' own first lines follow.";
-    digest = {
-      headline,
-      body: clip(
-        members.map((m) => m.node.headline).join(" "),
-        cap - headline.length,
-      ),
-      highlights: [],
-    };
+    logger.warn(`${run.label}: a digest failed twice; deferring the bill`);
+    return null;
   }
   const { headline, body, highlights } = digest;
   const first = members[0]!.first;
@@ -687,7 +689,7 @@ async function digestGroup(
   };
 }
 
-/** Reduce until the layer fits LAYER_BUDGET. Returns null when the call budget ran out. */
+/** Reduce until the layer fits LAYER_BUDGET. Returns null when the budget ran out or a digest failed twice. */
 async function reduce(
   run: Run,
   leaves: readonly LayerEntry[],
@@ -797,7 +799,9 @@ async function digestBill(
       status: "incomplete",
       reason: modelDown
         ? "the analysis model returned nothing usable"
-        : "call budget exhausted during section analysis",
+        : run.halt?.kind === "budget"
+          ? "call budget exhausted during section analysis"
+          : "a section-analysis call failed; finished notes are cached for the next run",
       missingPieces,
     };
   }
@@ -825,7 +829,8 @@ async function digestBill(
       continue;
     }
     const notes: SectionNote[] = [];
-    for (const piece of piecesBySection.get(section.key) ?? []) {
+    const sectionPieces = piecesBySection.get(section.key) ?? [];
+    for (const piece of sectionPieces) {
       const raw = stored.get(piece.hash);
       const note = raw ? groundNote(raw, section, piece) : null;
       const label = [pieceLocator(section, piece), section.heading]
@@ -852,11 +857,16 @@ async function digestBill(
         }),
       );
     }
+    // A section is analysed only when every piece of it is: a partly read
+    // section cannot vouch for what it does not contain.
     coverage.set(
       section.key,
-      notes.length > 0
+      notes.length === sectionPieces.length
         ? { status: "analysed", note: mergeNotes(notes) }
-        : { status: "unanalysed", reason: "the model call failed twice" },
+        : {
+            status: "unanalysed",
+            reason: `${sectionPieces.length - notes.length} of ${sectionPieces.length} parts could not be read`,
+          },
     );
   }
 
@@ -864,7 +874,10 @@ async function digestBill(
   if (!layer) {
     return {
       status: "incomplete",
-      reason: "call budget exhausted during reduction",
+      reason:
+        run.halt?.kind === "budget"
+          ? "call budget exhausted during reduction"
+          : "a digest call failed twice; notes and finished digests are cached for the next run",
       missingPieces: 0,
     };
   }

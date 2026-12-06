@@ -1,5 +1,5 @@
 {
-  "id": "c2785813-15c8-4d41-ab6b-b7adebfe7ea5",
+  "id": "974a7ff4-8a69-44d2-a16c-a9ad3db3a51b",
   "prevId": "e00b71a7-88f7-4668-b014-6b324ed18ccd",
   "version": "7",
   "dialect": "postgresql",
@@ -169,7 +169,7 @@
           "primaryKey": false,
           "notNull": false,
           "generated": {
-            "as": "(\n        setweight(to_tsvector('english', coalesce(bill_number, '')), 'A') ||\n        setweight(to_tsvector('english', coalesce(title, '')), 'A') ||\n        setweight(to_tsvector('english', coalesce(sponsor, '')), 'B') ||\n        setweight(to_tsvector('english', coalesce(summary, '') || ' ' || coalesce(description, '')), 'B') ||\n        setweight(to_tsvector('english', left(coalesce(full_text, ''), 250000)), 'C')\n      )",
+            "as": "(\n        setweight(to_tsvector('english', coalesce(bill_number, '')), 'A') ||\n        setweight(to_tsvector('english', coalesce(title, '')), 'A') ||\n        setweight(to_tsvector('english', coalesce(sponsor, '')), 'B') ||\n        setweight(to_tsvector('english', left(coalesce(summary, '') || ' ' || coalesce(description, ''), 250000)), 'B') ||\n        setweight(to_tsvector('english', left(coalesce(full_text, ''), 250000)), 'C')\n      )",
             "type": "stored"
           }
         }

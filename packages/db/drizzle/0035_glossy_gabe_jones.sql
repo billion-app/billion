@@ -42,7 +42,7 @@ ALTER TABLE "bill" ADD COLUMN "search_vector" "tsvector" GENERATED ALWAYS AS ((
         setweight(to_tsvector('english', coalesce(bill_number, '')), 'A') ||
         setweight(to_tsvector('english', coalesce(title, '')), 'A') ||
         setweight(to_tsvector('english', coalesce(sponsor, '')), 'B') ||
-        setweight(to_tsvector('english', coalesce(summary, '') || ' ' || coalesce(description, '')), 'B') ||
+        setweight(to_tsvector('english', left(coalesce(summary, '') || ' ' || coalesce(description, ''), 250000)), 'B') ||
         setweight(to_tsvector('english', left(coalesce(full_text, ''), 250000)), 'C')
       )) STORED;--> statement-breakpoint
 CREATE INDEX "bill_search_vector_idx" ON "bill" USING gin ("search_vector");--> statement-breakpoint

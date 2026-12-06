@@ -202,7 +202,9 @@ export async function fetchSummary(
     );
     if (!data.summaries?.length) return undefined;
     const latest = data.summaries[data.summaries.length - 1]!;
-    return stripHtml(latest.text).slice(0, 5000);
+    // Stored whole: a cut summary reads as a complete one. The brief prompt
+    // labels any excerpt it takes.
+    return stripHtml(latest.text);
   } catch {
     return undefined;
   }

@@ -246,6 +246,14 @@ void test("a brief is current only at version 9 under the current section analys
     }),
     false,
   );
+  assert.equal(
+    isCurrentBillBrief({
+      ...row,
+      source: { ...briefSource, unanalysed: ["Sec. 3 (part 2 of 4)"] },
+    }),
+    false,
+    "a brief written around unread parts is retried until they are read",
+  );
 });
 
 void test("v1 briefs receive client defaults at the API boundary", () => {

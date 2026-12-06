@@ -83,6 +83,20 @@ import {
 
 const logger = createLogger("ai-brief");
 
+/**
+ * Supporting context, not the bill: the official text reaches the writer whole
+ * or as section notes. These two are cut to keep the prompt bounded, and the
+ * prompt says so when they are, so their end never reads as the bill's end.
+ */
+const CRS_SUMMARY_MAX = 6_000;
+const RESEARCH_NOTES_MAX = 7_000;
+
+function excerptLabel(text: string, max: number): string {
+  return text.length > max
+    ? ` (EXCERPT: the first ${max.toLocaleString("en-US")} of ${text.length.toLocaleString("en-US")} characters; it continues past this point, so do not treat its end as the end of the bill)`
+    : "";
+}
+
 /** Attempts at structuring before giving up (each is one LLM call). */
 const MAX_ATTEMPTS = 2;
 
@@ -1163,7 +1177,7 @@ Status: ${legalStatus === "enacted" ? "enacted" : "proposed, not yet law"}
 Source URL: ${url}
 ${
   readingResearch
-    ? `\nResearch notes for historical context and optional deeper reading:\n${readingResearch.slice(0, 7000)}\n`
+    ? `\nResearch notes for historical context and optional deeper reading${excerptLabel(readingResearch, RESEARCH_NOTES_MAX)}:\n${readingResearch.slice(0, RESEARCH_NOTES_MAX)}\n`
     : ""
 }
 ${
@@ -1175,7 +1189,7 @@ ${
 }
 ${
   officialSummary
-    ? `\nOfficial CRS summary of the whole bill (nonpartisan, written by the Congressional Research Service). It can describe an earlier version of the bill than the official text below; where the two differ, the text below is the current one. Never quote from this summary: every "quote" must come verbatim from the official text below.\n${officialSummary.slice(0, 6000)}\n`
+    ? `\nOfficial CRS summary of the bill${excerptLabel(officialSummary, CRS_SUMMARY_MAX)} (nonpartisan, written by the Congressional Research Service). It can describe an earlier version of the bill than the official text below; where the two differ, the text below is the current one. Never quote from this summary: every "quote" must come verbatim from the official text below.\n${officialSummary.slice(0, CRS_SUMMARY_MAX)}\n`
     : ""
 }
 ${sourceBlock}
