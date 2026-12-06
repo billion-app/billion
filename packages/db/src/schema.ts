@@ -1,4 +1,5 @@
 import type { SQL, SQLWrapper } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -163,7 +164,14 @@ export const Bill = pgTable(
     congress: t.integer(), // e.g., 118 for 118th Congress
     chamber: t.varchar({ length: 50 }), // "House" or "Senate"
     summary: t.text(),
+    // The complete rendering of the version `textVersionId` points at. Derived:
+    // the scraper's `writeBillText` is its only writer for sectioned bills.
     fullText: t.text(),
+    // The text version the bill currently reads from. Null for a bill stored
+    // before sections existed, until it is re-fetched.
+    textVersionId: t.uuid().references((): AnyPgColumn => BillTextVersion.id, {
+      onDelete: "set null",
+    }),
     aiGeneratedArticle: t.text(), // AI-generated accessible article version
     thumbnailUrl: t.text(), // URL of the thumbnail image
     actions: t
@@ -192,13 +200,17 @@ export const Bill = pgTable(
     // Weighted full-text search vector: bill number + title (A), sponsor +
     // summary/description (B), full text (C). Backs the `content.search`
     // procedure alongside the trigram index below for loose code matching.
+    //
+    // The full-text term reads the first 250,000 characters only, because
+    // `to_tsvector` rejects input over 1 MB and an omnibus bill runs to several.
+    // This is a recall window for search. Nothing shown to a reader is cut by it.
     searchVector: tsvector("search_vector").generatedAlwaysAs(
       (): SQL => sql`(
         setweight(to_tsvector('english', coalesce(bill_number, '')), 'A') ||
         setweight(to_tsvector('english', coalesce(title, '')), 'A') ||
         setweight(to_tsvector('english', coalesce(sponsor, '')), 'B') ||
         setweight(to_tsvector('english', coalesce(summary, '') || ' ' || coalesce(description, '')), 'B') ||
-        setweight(to_tsvector('english', coalesce(full_text, '')), 'C')
+        setweight(to_tsvector('english', left(coalesce(full_text, ''), 250000)), 'C')
       )`,
     ),
   }),
@@ -224,6 +236,103 @@ export const CreateBillSchema = createInsertSchema(Bill).omit({
   createdAt: true,
   updatedAt: true,
 });
+
+export type BillTextContainerKind =
+  | "division"
+  | "title"
+  | "subtitle"
+  | "part"
+  | "subpart"
+  | "chapter"
+  | "subchapter";
+
+export interface BillTextContainerRef {
+  kind: BillTextContainerKind;
+  enum: string | null;
+  heading: string | null;
+}
+
+/** Offset of a structural label inside a section's text, e.g. "(b)(2)(A)". */
+export interface BillTextAnchor {
+  offset: number;
+  label: string;
+}
+
+/**
+ * One official text of a bill, as published at one stage ("ih", "eh", "enr").
+ * A bill keeps a row per version code it has been fetched at; `Bill.textVersionId`
+ * names the current one.
+ */
+export const BillTextVersion = pgTable(
+  "bill_text_version",
+  (t) => ({
+    id: t.uuid().notNull().primaryKey().defaultRandom(),
+    billId: t
+      .uuid()
+      .notNull()
+      .references(() => Bill.id, { onDelete: "cascade" }),
+    // Version code from the document URL; "stored" for state text.
+    code: t.varchar({ length: 16 }).notNull(),
+    label: t.text().notNull(),
+    versionDate: t.date(),
+    url: t.text().notNull(),
+    structure: t.varchar({ length: 8 }).$type<"xml" | "flat">().notNull(),
+    // sha256 over the ordered (section key, section text hash) pairs.
+    textHash: t.varchar({ length: 64 }).notNull(),
+    sectionCount: t.integer().notNull(),
+    charCount: t.integer().notNull(),
+    fetchedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => ({
+    uniqueBillCode: unique().on(table.billId, table.code),
+  }),
+);
+
+/**
+ * The sections of one text version. Together, in `ordinal` order, they hold
+ * every character of the bill body.
+ */
+export const BillTextSection = pgTable(
+  "bill_text_section",
+  (t) => ({
+    versionId: t
+      .uuid()
+      .notNull()
+      .references(() => BillTextVersion.id, { onDelete: "cascade" }),
+    ordinal: t.integer().notNull(),
+    // Path-derived, e.g. "div-a/title-ii/subtitle-b/sec-219".
+    key: t.text().notNull(),
+    kind: t
+      .varchar({ length: 16 })
+      .$type<"section" | "block" | "preamble" | "toc">()
+      .notNull(),
+    path: t.jsonb().$type<BillTextContainerRef[]>().notNull(),
+    enum: t.text(),
+    heading: t.text(),
+    // Human-readable position, e.g. "Div. A, Sec. 219".
+    locator: t.text().notNull(),
+    text: t.text().notNull(),
+    textHash: t.varchar({ length: 64 }).notNull(),
+    anchors: t.jsonb().$type<BillTextAnchor[]>().notNull(),
+  }),
+  (table) => ({
+    pk: primaryKey({ columns: [table.versionId, table.ordinal] }),
+    uniqueVersionKey: unique().on(table.versionId, table.key),
+  }),
+);
+
+/**
+ * Model output keyed by a hash of its input. No foreign key: a row is valid for
+ * any bill whose text hashes the same, so a renumbered or re-versioned section
+ * reuses it.
+ */
+export const BillAnalysisCache = pgTable("bill_analysis_cache", (t) => ({
+  key: t.varchar({ length: 64 }).notNull().primaryKey(),
+  kind: t.varchar({ length: 8 }).$type<"note" | "digest">().notNull(),
+  output: t.jsonb().notNull(),
+  modelVersion: t.text().notNull(),
+  createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+}));
 
 /**
  * Cached editorial ranking signals for a bill.
