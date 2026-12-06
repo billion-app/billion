@@ -510,7 +510,10 @@ export const contentRouter = {
           ]);
           return {
             jurisdiction,
-            name: jurisdictionName(jurisdiction),
+            name:
+              jurisdiction === "federal"
+                ? "Congress"
+                : jurisdictionName(jurisdiction),
             code: jurisdictionCode(jurisdiction),
             count: counted?.count ?? 0,
             items: rows.map((row) => toBillCard(row.bill)),

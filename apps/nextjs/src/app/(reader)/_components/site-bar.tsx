@@ -21,14 +21,18 @@ export function SiteBar() {
 
   return (
     <header className="bg-night/90 border-chrome sticky top-0 z-30 border-b backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-[1240px] items-center gap-6 px-4 md:px-8">
+      <div className="mx-auto flex h-14 max-w-[1240px] items-center gap-3 px-4 md:gap-6 md:px-8">
         <Link
           href="/browse"
-          className="font-display text-ink-night text-[21px] font-bold tracking-[-0.02em] no-underline"
+          className="font-display text-ink-night shrink-0 text-[21px] font-bold tracking-[-0.02em] no-underline"
         >
           Billion
         </Link>
-        <nav className="flex items-center gap-1" aria-label="Reader">
+        {/* On a phone the links scroll inside the bar rather than widening the page. */}
+        <nav
+          className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
+          aria-label="Reader"
+        >
           <NavLink href="/browse" active={onBrowse}>
             Browse
           </NavLink>
@@ -52,10 +56,9 @@ export function SiteBar() {
             ) : null}
           </NavLink>
         </nav>
-        <div className="flex-1" />
         <Link
           href="/"
-          className="border-card-border text-ink-night hover:bg-slate rounded-full border px-3 py-[7px] font-sans text-[13px] font-semibold whitespace-nowrap no-underline transition-colors md:px-4"
+          className="border-card-border text-ink-night hover:bg-slate shrink-0 rounded-full border px-3 py-[7px] font-sans text-[13px] font-semibold whitespace-nowrap no-underline transition-colors md:px-4"
         >
           <span className="hidden sm:inline">Get the app</span>
           <span className="sm:hidden">Get app</span>
@@ -79,7 +82,7 @@ function NavLink({
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex items-center gap-[6px] rounded-[10px] px-3 py-[7px] font-sans text-[14px] font-semibold no-underline transition-colors",
+        "flex shrink-0 items-center gap-[6px] rounded-[10px] px-2 py-[7px] font-sans text-[14px] font-semibold no-underline transition-colors md:px-3",
         active
           ? "text-spark bg-[rgba(212,175,55,0.10)]"
           : "text-quiet hover:text-ink-night",
