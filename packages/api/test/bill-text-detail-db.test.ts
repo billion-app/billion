@@ -20,7 +20,7 @@ void test(
       await import("../src/lib/content-detail");
 
     const billIds: string[] = [];
-    const insertBill = async (fullText: string) => {
+    const insertBill = async (fullText: string, url?: string) => {
       const id = randomUUID();
       billIds.push(id);
       await db.insert(Bill).values({
@@ -29,7 +29,7 @@ void test(
         billNumber: `H.R. ${id}`,
         sourceWebsite: "congress.gov",
         fullText,
-        url: `https://example.org/bill/${id}`,
+        url: url ?? `https://example.org/bill/${id}`,
       });
       return id;
     };
@@ -55,7 +55,12 @@ void test(
     await t.test(
       "a bill over the limit gets a notice with its sections and official link",
       async () => {
-        const id = await insertBill(textOf(ORIGINAL_TEXT_MAX_CHARS + 1));
+        const billUrl =
+          "https://www.congress.gov/bill/119th-congress/house-bill/8800";
+        const id = await insertBill(
+          textOf(ORIGINAL_TEXT_MAX_CHARS + 1),
+          billUrl,
+        );
         const versionUrl = `https://example.org/BILLS-119hr1eh.xml?${id}`;
         const [version] = await db
           .insert(BillTextVersion)
@@ -108,7 +113,8 @@ void test(
           detail.originalContent,
           [
             "This bill is too long to show here: 300,001 characters in 2 sections (Engrossed in House).",
-            `Read the complete official text: ${versionUrl}`,
+            // The page a person reads, not the XML the scraper parsed.
+            `Read the complete official text: ${billUrl}/text`,
             "",
             "Sections of this bill:",
             "Sec. 1. Short title",

@@ -80,6 +80,23 @@ export function oversizedBillNotice(input: {
   return lines.join("\n");
 }
 
+/**
+ * Where a person reads the bill's official text. congress.gov serves each
+ * bill's text at `<bill url>/text`; the stored version URL is the raw XML the
+ * scraper parses, which a browser shows as markup.
+ */
+export function officialTextUrl(billUrl: string): string {
+  let host: string;
+  try {
+    host = new URL(billUrl).hostname;
+  } catch {
+    return billUrl;
+  }
+  return host === "congress.gov" || host.endsWith(".congress.gov")
+    ? `${billUrl.replace(/\/+$/, "")}/text`
+    : billUrl;
+}
+
 /** A bill's text as the reader receives it: whole, or the notice above. */
 async function billOriginalContent(bill: {
   fullText: string | null;
@@ -91,12 +108,12 @@ async function billOriginalContent(bill: {
   if (!bill.textVersionId) {
     return oversizedBillNotice({
       chars: bill.fullTextChars,
-      officialUrl: bill.url,
+      officialUrl: officialTextUrl(bill.url),
     });
   }
   const [[version], sections] = await Promise.all([
     db
-      .select({ label: BillTextVersion.label, url: BillTextVersion.url })
+      .select({ label: BillTextVersion.label })
       .from(BillTextVersion)
       .where(eq(BillTextVersion.id, bill.textVersionId)),
     db
@@ -110,7 +127,7 @@ async function billOriginalContent(bill: {
   ]);
   return oversizedBillNotice({
     chars: bill.fullTextChars,
-    officialUrl: version?.url ?? bill.url,
+    officialUrl: officialTextUrl(bill.url),
     outline: version && { versionLabel: version.label, sections },
   });
 }
