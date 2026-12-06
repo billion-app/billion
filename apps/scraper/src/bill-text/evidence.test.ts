@@ -451,20 +451,28 @@ test("H.R. 7008's old 'no penalties' claim is caught against its real text", () 
   assert.deepEqual(findUnsupportedAbsenceClaims([claim], source).length, 1);
 });
 
-test("a quote that cuts a figure short is widened to the whole figure", () => {
+test("a quote that cuts a figure is not located inside a larger figure", () => {
   const source = makeSource([
     {
-      text: "There is appropriated for the subtitle $50,000,000 for fiscal year 2027, and the rate shall be 136.55 percent of the loan rate per pound.",
+      text: "There is appropriated for the subtitle $50,000,000 for fiscal year 2027, and the rate shall be 136.55 percent of the loan rate per pound. Of which not less than $28,000,000 is for grants, of which not less than 2 percent shall be transferred.",
     },
   ]);
-  const money = locateQuote(
-    source.sections,
-    "appropriated for the subtitle $50,000",
+  assert.equal(
+    locateQuote(source.sections, "appropriated for the subtitle $50,000"),
+    null,
   );
-  assert.match(money?.text ?? "", /\$50,000,000$/);
-  const rate = locateQuote(
-    source.sections,
-    "55 percent of the loan rate per pound",
+  assert.equal(
+    locateQuote(source.sections, "55 percent of the loan rate per pound"),
+    null,
   );
-  assert.match(rate?.text ?? "", /^136\.55 percent/);
+  assert.equal(
+    locateQuote(source.sections, "of which not less than 2 percent shall")
+      ?.text,
+    "of which not less than 2 percent shall",
+  );
+  assert.match(
+    locateQuote(source.sections, "appropriated for the subtitle $50,000,000")
+      ?.text ?? "",
+    /\$50,000,000$/,
+  );
 });

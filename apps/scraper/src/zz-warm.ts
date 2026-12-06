@@ -1,0 +1,12 @@
+import { eq } from "@acme/db";
+import { db } from "@acme/db/client";
+import { Bill } from "@acme/db/schema";
+import { createCallBudget, fetchBillSource, understandBill } from "./bill-text/index.js";
+import { billAnalysisCache } from "./utils/db/operations.js";
+const source = (await fetchBillSource({ congress: 119, billType: "hr", billNumber: "8800" }))!;
+const t0 = Date.now();
+const budget = createCallBudget(400);
+const u = await understandBill(source, { budget, cache: billAnalysisCache(), concurrency: 1, label: "H.R. 8800" });
+console.log(JSON.stringify({ status: u.status, ...(u.status === "complete" && u.mode === "digest" ? { calls: u.calls, layer: u.digest.layer.length, unanalysed: u.digest.unanalysed } : u), used: budget.used, seconds: (Date.now() - t0) / 1000 }));
+void db; void Bill; void eq;
+process.exit(0);

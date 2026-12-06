@@ -146,11 +146,12 @@ function findSpan(
     let to = at + needle.length;
     while (from > 0 && normalized[from - 1] !== " ") from--;
     while (to < normalized.length && normalized[to] !== " ") to++;
-    const span = wholeFigures(
+    const span = attachSigns(
       section.text,
       toOriginal[from]!,
       toOriginal[to - 1]! + 1,
     );
+    if (cutsFigure(section.text, span)) continue;
     if (!prefer || (span.start >= prefer.start && span.start < prefer.end))
       return span;
     first ??= span;
@@ -161,22 +162,26 @@ function findSpan(
 const isDigit = (char: string | undefined) =>
   char !== undefined && char >= "0" && char <= "9";
 
+const isSeparator = (char: string | undefined) => char === "," || char === ".";
+
 /**
  * Normalisation turns "$50,000,000" into separate words, so a quote of
  * "$50,000" or "55 percent" can match inside "$50,000,000" or "136.55
- * percent". Widen the span over the rest of any number it cuts, so the stored
- * official span never states a figure the bill does not contain.
+ * percent". Such a match is not the quote: skip it, so the quote is found where
+ * the bill says exactly that, or dropped. Widening it instead would store a
+ * figure the model never cited.
  */
-function wholeFigures(text: string, start: number, end: number): Span {
-  const separator = (char: string | undefined) => char === "," || char === ".";
-  while (
+function cutsFigure(text: string, { start, end }: Span): boolean {
+  const before =
     isDigit(text[start - 1]) ||
-    (separator(text[start - 1]) && isDigit(text[start - 2]))
-  )
-    start--;
+    (isSeparator(text[start - 1]) && isDigit(text[start - 2]));
+  const after =
+    isDigit(text[end]) || (isSeparator(text[end]) && isDigit(text[end + 1]));
+  return before || after;
+}
+
+function attachSigns(text: string, start: number, end: number): Span {
   if (text[start - 1] === "$") start--;
-  while (isDigit(text[end]) || (separator(text[end]) && isDigit(text[end + 1])))
-    end++;
   if (text[end] === "%") end++;
   return { start, end };
 }
@@ -636,7 +641,7 @@ export function groundingFor(understanding: CompleteUnderstanding): Grounding {
 // The last alternative catches the subject-first form, "Penalties are not
 // specified", where the topic word comes before the negation.
 const ABSENCE_CLAIM =
-  /\b(?:does not|doesn't|do not|did not|fails to|never|without|not)\s+(?:\w+\s+){0,2}?(?:specif|set|includ|establish|provid|mention|address|contain|say|state|list|defin|creat|impos|authoriz|appropriat|name|spell)\w*\b[^.;]{0,100}|\b(?:no(?! later| more| longer| less| fewer)|silent (?:on|about)|lacks?|omits?)\b[^.;]{0,60}|\b\w+(?:\s+\w+){0,3}\s+(?:is|are|was|were)\s+(?:not|never)\s+(?:\w+\s+){0,2}?(?:specif|set|includ|establish|provid|mention|address|contain|stat|list|defin|creat|impos|authoriz|appropriat|nam|spell)\w*\b[^.;]{0,60}/gi;
+  /\b(?:does not|doesn't|do not|did not|fails to|never|without|not|nothing in (?:the|this) (?:bill|text|act|measure))\s+(?:\w+\s+){0,2}?(?:specif|set|includ|establish|provid|mention|address|contain|say|state|list|defin|creat|impos|authoriz|appropriat|name|spell)\w*\b[^.;]{0,100}|\b(?:no(?! later| more| longer| less| fewer)|silent (?:on|about)|lacks?|omits?)\b[^.;]{0,60}|\b\w+(?:\s+\w+){0,3}\s+(?:is|are|was|were)\s+(?:not|never)\s+(?:\w+\s+){0,2}?(?:specif|set|includ|establish|provid|mention|address|contain|stat|list|defin|creat|impos|authoriz|appropriat|nam|spell)\w*\b[^.;]{0,60}|\b\w+(?:\s+\w+){0,3}\s+(?:isn't|aren't|wasn't|weren't)\s+(?:\w+\s+){0,2}?(?:specif|set|includ|establish|provid|mention|address|stat|list|defin|creat|impos|nam|spell)\w*\b[^.;]{0,60}|\b(?:leaves?|left)\s+(?:\w+\s+){0,3}?(?:unspecified|undefined|unaddressed|unstated|open)\b[^.;]{0,40}|\b\w+(?:\s+\w+){0,2}\s*:\s*(?:none|not specified|unspecified|not stated|n\/a)\b/gi;
 
 /** A topic the brief may only call absent when the complete text never touches it. */
 const ABSENCE_TOPICS: readonly {
@@ -655,7 +660,9 @@ const ABSENCE_TOPICS: readonly {
   {
     topic: "funding",
     claim: /\bfund|\bappropriat|\bmoney\b|\bcost/i,
-    inText: /\bappropriat|\$\s?\d|\bfunds? (?:made )?available/i,
+    // "appropriate" (suitable) and a dollar fee are not funding.
+    inText:
+      /\bappropriat(?:ed|ion|ions)\b|\bfunds? (?:are |is )?(?:made )?available\b/i,
   },
   {
     topic: "deadlines",
@@ -694,7 +701,9 @@ export function findUnsupportedAbsenceClaims(
   };
   const unsupported = new Set<string>();
   for (const text of texts) {
-    for (const [phrase] of text.matchAll(ABSENCE_CLAIM)) {
+    for (const [phrase] of text
+      .replace(/[\u2018\u2019]/g, "'")
+      .matchAll(ABSENCE_CLAIM)) {
       const contradicted = ABSENCE_TOPICS.some(
         (topic) => topic.claim.test(phrase) && textMentions(topic),
       );

@@ -617,7 +617,7 @@ export function dropContradictedClaims(
   const contradicts = (texts: string[]) =>
     findUnsupportedAbsenceClaims(texts, source).length > 0;
   const facts = brief.facts.filter(
-    (fact) => !contradicts([fact.label, fact.value, fact.note ?? ""]),
+    (fact) => !contradicts([`${fact.label}: ${fact.value}`, fact.note ?? ""]),
   );
   const unknowns = brief.unknowns.filter((unknown) => !contradicts([unknown]));
   return {
@@ -896,7 +896,7 @@ function readerFacingProse(brief: BillBrief): string[] {
     brief.headline ?? "",
     brief.summary,
     brief.hook,
-    ...brief.facts.flatMap((f) => [f.label, f.value, f.note ?? ""]),
+    ...brief.facts.flatMap((f) => [`${f.label}: ${f.value}`, f.note ?? ""]),
     ...brief.changes.flatMap((c) => [
       c.title,
       c.before,

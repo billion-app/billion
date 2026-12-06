@@ -935,3 +935,31 @@ void test("an absence claim is caught in running prose and in subject-first form
   const kept = dropContradictedClaims(brief({ facts: [fact] }), hr7008);
   assert.deepEqual(kept.facts, []);
 });
+
+void test("the absence check reads common phrasings and does not treat a fee as funding", () => {
+  for (const claim of [
+    "The bill doesn\u2019t specify any penalties.",
+    "Nothing in the bill sets a penalty.",
+    "The bill leaves penalties unspecified.",
+    "Penalties aren\u2019t spelled out.",
+  ]) {
+    assert.ok(
+      findAbsenceClaims(brief({ unknowns: [claim] }), hr7008).some((phrase) =>
+        /penalt/i.test(phrase),
+      ),
+      claim,
+    );
+  }
+  const tile = { label: "Penalties", value: "None" };
+  assert.deepEqual(
+    dropContradictedClaims(brief({ facts: [tile] }), hr7008).facts,
+    [],
+  );
+  assert.deepEqual(
+    findAbsenceClaims(
+      brief({ unknowns: ["The bill does not appropriate any money."] }),
+      hr7008,
+    ).filter((c) => /appropriate any money/.test(c)),
+    [],
+  );
+});
