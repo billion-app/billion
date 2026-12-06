@@ -12,8 +12,18 @@ import {
   CreateGovernmentContentSchema,
 } from "@acme/db/schema";
 
+import type { BillSource } from "../bill-text/index.js";
+
 // Infer TypeScript types from Zod schemas (which are derived from Drizzle)
-export type BillData = z.infer<typeof CreateBillSchema>;
+/**
+ * A bill as a scraper hands it over. The text arrives as `source`, a complete
+ * sectioned document; `Bill.fullText` and `Bill.textVersionId` are derived from
+ * it by `writeBillText` and are never supplied directly.
+ */
+export type BillData = Omit<
+  z.infer<typeof CreateBillSchema>,
+  "fullText" | "textVersionId"
+> & { source?: BillSource };
 export type GovernmentContentData = z.infer<
   typeof CreateGovernmentContentSchema
 >;
