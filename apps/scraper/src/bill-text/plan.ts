@@ -25,6 +25,8 @@ export const DIGEST_INPUT_MAX = 48_000;
 export const LAYER_BUDGET = 56_000;
 /** Label line and separators around a layer node; `nodeCap` reserves it per group. */
 export const NODE_OVERHEAD = 150;
+/** A few large groups should still fill the layer rather than leave most of it unused. */
+export const NODE_CAP_MAX = 6_000;
 export const NODE_LABEL_MAX = 136;
 export const NODE_HEADLINE_MAX = 160;
 export const NODE_HIGHLIGHTS_MAX = 5;
@@ -316,5 +318,5 @@ export function planGroups(
  */
 export function nodeCap(groups: number): number {
   const share = Math.floor(LAYER_BUDGET / Math.max(1, groups)) - NODE_OVERHEAD;
-  return Math.min(2_000, Math.max(500, share));
+  return Math.min(NODE_CAP_MAX, Math.max(500, share));
 }

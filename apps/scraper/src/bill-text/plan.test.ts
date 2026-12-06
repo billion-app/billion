@@ -6,6 +6,7 @@ import {
   BATCH_MAX_CHARS,
   BATCH_MAX_PIECES,
   LAYER_BUDGET,
+  NODE_CAP_MAX,
   NODE_OVERHEAD,
   nodeCap,
   packBatches,
@@ -211,7 +212,8 @@ test("groups partition any item list into consecutive runs that fit", () => {
 });
 
 test("the node cap makes up to 86 groups fit the layer by arithmetic", () => {
-  assert.equal(nodeCap(1), 2_000);
+  assert.equal(nodeCap(1), NODE_CAP_MAX);
+  assert.equal(nodeCap(9), 6_000);
   assert.equal(nodeCap(50), 970);
   assert.equal(nodeCap(500), 500);
   for (let groups = 1; groups <= 86; groups++) {

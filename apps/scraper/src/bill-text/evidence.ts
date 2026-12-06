@@ -28,6 +28,7 @@ import {
   SECTION_LABEL_MAX,
   sha256,
 } from "./plan.js";
+import { locatorFor } from "./parse.js";
 
 const MIN_QUOTE_CHARS = 20;
 
@@ -154,17 +155,6 @@ function findSpan(
     first ??= span;
   }
   return first;
-}
-
-/** "Sec. 219(b)(2)" from the last structural label at or before `offset`. */
-export function locatorFor(section: BillSection, offset: number): string {
-  if (section.kind !== "section") return section.locator;
-  let label = "";
-  for (const anchor of section.anchors) {
-    if (anchor.offset > offset) break;
-    label = anchor.label;
-  }
-  return `${section.locator}${label}`;
 }
 
 function clipSpanAtWord(text: string, span: Span, max: number): Span {
