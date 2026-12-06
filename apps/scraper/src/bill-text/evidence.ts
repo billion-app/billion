@@ -282,7 +282,10 @@ function takeWhileFits(
 }
 
 function sectionLabel(tag: string, section: BillSection): string {
-  return `${tag} [${section.key}] ${section.locator}`.slice(0, SECTION_LABEL_MAX);
+  return `${tag} [${section.key}] ${section.locator}`.slice(
+    0,
+    SECTION_LABEL_MAX,
+  );
 }
 
 function fullTextEntry(section: BillSection): string {
@@ -375,7 +378,9 @@ function flagIndex(analysed: readonly Analysed[]): string {
   const title =
     "FLAG INDEX (exact number of sections whose notes carry each flag; 0 means no analysed section carries it)\n";
   const flags = NoteFlagSchema.options;
-  const lineMax = Math.floor((FLAG_INDEX_BUDGET - title.length - 1) / flags.length);
+  const lineMax = Math.floor(
+    (FLAG_INDEX_BUDGET - title.length - 1) / flags.length,
+  );
   const lines = flags.map((flag: NoteFlag) => {
     const carrying = analysed.filter((a) => a.note.flags.includes(flag));
     const head = `${flag}: ${carrying.length}`;
@@ -415,7 +420,13 @@ function outlineEntries(source: BillSource, maxDepth: number): OutlineEntry[] {
         continue;
       }
       open.length = depth;
-      const entry = { depth, container, first: section, last: section, sections: 1 };
+      const entry = {
+        depth,
+        container,
+        first: section,
+        last: section,
+        sections: 1,
+      };
       open.push(entry);
       entries.push(entry);
     }
@@ -428,7 +439,9 @@ function outlineLine(entry: OutlineEntry): string {
     ? [
         `${entry.container.kind[0]!.toUpperCase()}${entry.container.kind.slice(1)}`,
         entry.container.enum,
-        entry.container.heading ? `— ${clip(entry.container.heading, 90)}` : null,
+        entry.container.heading
+          ? `— ${clip(entry.container.heading, 90)}`
+          : null,
       ]
         .filter(Boolean)
         .join(" ")
@@ -552,7 +565,9 @@ function digestGrounding(understanding: DigestUnderstanding): string {
 
   const ranked = layer
     .map((node, index) => ({ node, index }))
-    .sort((a, b) => b.node.maxSalience - a.node.maxSalience || a.index - b.index);
+    .sort(
+      (a, b) => b.node.maxSalience - a.node.maxSalience || a.index - b.index,
+    );
   const headlines = new Map<number, string>();
   for (const { node, index } of ranked) {
     const line = `## ${node.label}\n${node.headline}\n`;
@@ -563,7 +578,8 @@ function digestGrounding(understanding: DigestUnderstanding): string {
   const bodies = new Map<number, string>();
   for (const { node, index } of ranked) {
     const body = `${node.body}\n`;
-    if (!headlines.has(index) || node.body === "" || body.length > room) continue;
+    if (!headlines.has(index) || node.body === "" || body.length > room)
+      continue;
     bodies.set(index, body);
     room -= body.length;
   }
@@ -624,12 +640,15 @@ const ABSENCE_TOPICS: readonly {
   {
     topic: "deadlines",
     claim: /\bdeadline|\bdue dates?\b|\btime ?limit|\btimeline/i,
-    inText: /\b(?:not|no) later than\b|\bwithin \d+ (?:days?|months?|years?)\b|\bdeadline/i,
+    inText:
+      /\b(?:not|no) later than\b|\bwithin \d+ (?:days?|months?|years?)\b|\bdeadline/i,
   },
   {
     topic: "effective date",
-    claim: /\beffective date|\btakes? effect|\bgo(?:es)? into effect|\bstart date/i,
-    inText: /\beffective date\b|\btakes? effect\b|\bshall apply (?:to|beginning|with respect)/i,
+    claim:
+      /\beffective date|\btakes? effect|\bgo(?:es)? into effect|\bstart date/i,
+    inText:
+      /\beffective date\b|\btakes? effect\b|\bshall apply (?:to|beginning|with respect)/i,
   },
 ];
 

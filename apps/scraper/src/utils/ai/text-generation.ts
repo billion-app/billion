@@ -34,7 +34,7 @@ export function setRateLimitHit(v: boolean) {
   rateLimitHit = v;
 }
 
-function isRateLimitError(error: unknown): boolean {
+export function isRateLimitError(error: unknown): boolean {
   // Vercel AI SDK: APICallError has statusCode, RetryError wraps it in lastError
   if (error instanceof APICallError) return error.statusCode === 429;
   if (error instanceof RetryError) return isRateLimitError(error.lastError);

@@ -35,7 +35,10 @@ export function anchorsFor(text: string): Anchor[] {
       const depth = match[1]!.length / 2;
       chain.length = depth - 1;
       chain[depth - 1] = match[2]!;
-      anchors.push({ offset: offset + match[1]!.length, label: chain.join("") });
+      anchors.push({
+        offset: offset + match[1]!.length,
+        label: chain.join(""),
+      });
     }
     offset += line.length + 1;
   }
@@ -58,7 +61,9 @@ export function makeSource(
     return {
       key: [
         ...path.map((c) => `${c.kind.slice(0, 3)}-${slug(c.enum ?? "x")}`),
-        kind === "preamble" ? "preamble" : `sec-${slug(enumText ?? `o${ordinal}`)}`,
+        kind === "preamble"
+          ? "preamble"
+          : `sec-${slug(enumText ?? `o${ordinal}`)}`,
       ].join("/") as SectionKey,
       kind,
       ordinal,
@@ -108,8 +113,26 @@ const CLAUSES = [
 ];
 
 const ROMAN = [
-  "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII",
-  "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX",
+  "I",
+  "II",
+  "III",
+  "IV",
+  "V",
+  "VI",
+  "VII",
+  "VIII",
+  "IX",
+  "X",
+  "XI",
+  "XII",
+  "XIII",
+  "XIV",
+  "XV",
+  "XVI",
+  "XVII",
+  "XVIII",
+  "XIX",
+  "XX",
 ];
 
 function sectionBody(
@@ -149,21 +172,23 @@ export const NDAA_TABLE_ENUM = "3105";
 export function makeNdaaShapedSource(): BillSource {
   const random = mulberry32(8800);
   const titlesPerDivision = [17, 8, 5, 4, 3];
-  const containers: ContainerRef[][] = titlesPerDivision.flatMap((titles, d) => {
-    const division: ContainerRef = {
-      kind: "division",
-      enum: "ABCDE"[d]!,
-      heading: `Division ${"ABCDE"[d]} Authorizations and Related Matters`,
-    };
-    return Array.from({ length: titles }, (_, t) => [
-      division,
-      {
-        kind: "title" as const,
-        enum: ROMAN[t]!,
-        heading: `Title ${ROMAN[t]} of Division ${"ABCDE"[d]} Programs`,
-      },
-    ]);
-  });
+  const containers: ContainerRef[][] = titlesPerDivision.flatMap(
+    (titles, d) => {
+      const division: ContainerRef = {
+        kind: "division",
+        enum: "ABCDE"[d]!,
+        heading: `Division ${"ABCDE"[d]} Authorizations and Related Matters`,
+      };
+      return Array.from({ length: titles }, (_, t) => [
+        division,
+        {
+          kind: "title" as const,
+          enum: ROMAN[t]!,
+          heading: `Title ${ROMAN[t]} of Division ${"ABCDE"[d]} Programs`,
+        },
+      ]);
+    },
+  );
 
   const specs: SectionSpec[] = [
     {
@@ -200,7 +225,8 @@ export function makeNdaaShapedSource(): BillSource {
       if (enumText === NDAA_TABLE_ENUM) {
         const rows = Array.from(
           { length: 1_400 },
-          (_, r) => `Line ${r + 1} | Account ${r + 1} for procurement | $${r + 7},500,000`,
+          (_, r) =>
+            `Line ${r + 1} | Account ${r + 1} for procurement | $${r + 7},500,000`,
         ).join("\n");
         specs.push({
           enum: enumText,
@@ -227,4 +253,28 @@ export function makeNdaaShapedSource(): BillSource {
     }
   });
   return makeSource(specs);
+}
+
+/** The same source with one section's text replaced, as a new text version would deliver it. */
+export function replaceSectionText(
+  source: BillSource,
+  ordinal: number,
+  text: string,
+): BillSource {
+  const sections = source.sections.map((section) =>
+    section.ordinal === ordinal
+      ? {
+          ...section,
+          text,
+          textHash: hash(`${section.heading ?? ""}\n${text}`),
+          anchors: anchorsFor(text),
+        }
+      : section,
+  );
+  return {
+    ...source,
+    sections,
+    textHash: hash(sections.map((s) => `${s.key}:${s.textHash}`).join("\n")),
+    charCount: sections.reduce((sum, s) => sum + s.text.length, 0),
+  };
 }

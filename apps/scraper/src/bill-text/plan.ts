@@ -248,7 +248,10 @@ export interface GroupRange {
   end: number;
 }
 
-function sameContainer(a: ContainerRef | undefined, b: ContainerRef | undefined) {
+function sameContainer(
+  a: ContainerRef | undefined,
+  b: ContainerRef | undefined,
+) {
   if (!a || !b) return a === b;
   return a.kind === b.kind && a.enum === b.enum && a.heading === b.heading;
 }
@@ -264,7 +267,8 @@ export function planGroups(
   max: number = DIGEST_INPUT_MAX,
 ): GroupRange[] {
   const prefix = [0];
-  for (const item of items) prefix.push(prefix[prefix.length - 1]! + item.chars);
+  for (const item of items)
+    prefix.push(prefix[prefix.length - 1]! + item.chars);
   const size = (start: number, end: number) => prefix[end]! - prefix[start]!;
 
   const mergeAdjacent = (groups: GroupRange[]): GroupRange[] => {
