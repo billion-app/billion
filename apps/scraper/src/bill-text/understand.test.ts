@@ -26,6 +26,7 @@ import {
 import {
   createCallBudget,
   createMemoryAnalysisCache,
+  planBill,
   understandBill,
 } from "./understand.js";
 
@@ -652,5 +653,75 @@ test("a bill whose first reduce level still overflows is reduced again and stays
   }
   t.diagnostic(
     `two levels: ${understanding.calls.notes} note calls, ${firstLevel} then ${stub.digestRequests.length - firstLevel} digest calls, layer ${understanding.digest.layer.length} nodes`,
+  );
+});
+
+test("a budget that is already spent reports the budget, not a model outage", async () => {
+  const stub = stubModel();
+  const spent = await understandBill(ndaa, {
+    budget: createCallBudget(0),
+    model: stub.model,
+    label: "H.R. 8800",
+  });
+  assert.deepEqual(spent, {
+    status: "incomplete",
+    reason: "call budget exhausted during section analysis",
+    missingPieces: ndaaPieces.length,
+  });
+  assert.equal(stub.noteRequests.length, 0);
+});
+
+test("planBill counts the calls a run would make and makes none", async () => {
+  const cache = createMemoryAnalysisCache();
+  const pieceCount = new Set(ndaaPieces.map((piece) => piece.hash)).size;
+
+  const cold = await planBill(ndaa, cache);
+  assert.deepEqual(cold, {
+    mode: "digest",
+    units: NDAA_SECTION_COUNT,
+    chars: ndaa.charCount,
+    pieces: pieceCount,
+    cachedPieces: 0,
+    noteBatches: packBatches(ndaaPieces).length,
+    groups: null,
+    cachedGroups: null,
+    writerInputChars: null,
+    writerInputMax: DIGEST_WRITER_INPUT_MAX,
+  });
+  assert.equal(cache.size, 0);
+
+  const stub = stubModel();
+  const understood = await understandBill(ndaa, {
+    budget: createCallBudget(DEFAULT_CALL_BUDGET),
+    model: stub.model,
+    cache,
+    label: "H.R. 8800",
+  });
+  assertDigest(understood);
+  const rows = cache.size;
+
+  const warm = await planBill(ndaa, cache);
+  assert.equal(warm.cachedPieces, pieceCount);
+  assert.equal(warm.noteBatches, 0);
+  assert.equal(warm.groups, understood.calls.digests);
+  assert.equal(warm.cachedGroups, understood.calls.digests);
+  assert.equal(warm.writerInputChars, composeWriterInput(understood).chars);
+  assert.equal(cache.size, rows);
+});
+
+test("planBill reads a small bill as full mode with its exact writer input", async () => {
+  const source = makeSource([
+    {
+      enum: "1",
+      heading: "Short title",
+      text: "This Act may be cited as the Test Act.",
+    },
+  ]);
+  const plan = await planBill(source, createMemoryAnalysisCache());
+  assert.equal(plan.mode, "full");
+  assert.equal(plan.pieces, 0);
+  assert.equal(
+    plan.writerInputChars,
+    composeWriterInput({ status: "complete", mode: "full", source }).chars,
   );
 });

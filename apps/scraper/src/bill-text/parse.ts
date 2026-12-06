@@ -20,6 +20,15 @@ export class BillParseError extends Error {
   override name = "BillParseError";
 }
 
+/**
+ * What was downloaded is not a whole bill document: a cut file, an HTML error
+ * page, or nothing. A property of the download, not of the bill, so a retry
+ * answers it and a fallback to another format does not.
+ */
+export class BillDownloadError extends Error {
+  override name = "BillDownloadError";
+}
+
 export interface BillSourceMeta {
   bill: BillIdentity;
   version: BillSourceVersion;
@@ -636,19 +645,21 @@ function buildSource(
   };
 }
 
-function assertNotTruncated(xml: string, $: CheerioAPI) {
+function assertWholeDocument(xml: string, $: CheerioAPI) {
   const root = $.root().children().get(0);
-  if (!root) throw new BillParseError("Bill XML has no root element");
+  if (!root || root.name.toLowerCase() === "html") {
+    throw new BillDownloadError("Response is not a bill XML document");
+  }
   // The parser closes open elements at end of input, so a cut download would
   // otherwise parse as a shorter bill.
   if (!xml.trimEnd().endsWith(`</${root.name}>`)) {
-    throw new BillParseError(`Bill XML ends before </${root.name}>`);
+    throw new BillDownloadError(`Bill XML ends before </${root.name}>`);
   }
 }
 
 export function parseBillXml(xml: string, meta: BillSourceMeta): BillSource {
   const $ = load(xml, { xml: true });
-  assertNotTruncated(xml, $);
+  assertWholeDocument(xml, $);
   // A reported version keeps the committee's struck text, marked deleted. It is
   // not operative, and reading it beside its replacement adds old and new together.
   $('[changed="deleted"]').remove();

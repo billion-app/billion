@@ -8,7 +8,7 @@ import {
   orderTextVersionsNewestFirst,
   versionCodeFromUrl,
 } from "./fetch";
-import { BillParseError } from "./parse";
+import { BillDownloadError, BillParseError } from "./parse";
 
 const hr7008 = readFileSync(
   new URL("./__fixtures__/hr_7008.xml", import.meta.url),
@@ -148,11 +148,65 @@ test("a failed XML download throws instead of falling back to flat text or an ol
   assert.deepEqual(downloaded, [doc("eh", "xml")]);
 });
 
-test("XML that does not parse throws BillParseError", async (t) => {
+test("a cut XML download throws for the retry queue even when flat text is listed", async (t) => {
+  const downloaded = stubCongress(
+    t,
+    [
+      version("Engrossed in House", "2026-07-22T04:00:00Z", "eh", [
+        "xml",
+        "htm",
+      ]),
+    ],
+    {
+      [doc("eh", "xml")]: hr7008.slice(0, hr7008.length / 2),
+      [doc("eh", "htm")]: "flat text",
+    },
+  );
+
+  await assert.rejects(fetchBillSource(id), BillDownloadError);
+  assert.deepEqual(downloaded, [doc("eh", "xml")]);
+});
+
+const unsectionable = "<bill><form>no body element</form></bill>";
+
+test("XML that cannot be sectioned falls back to the same version's Formatted Text", async (t) => {
+  const downloaded = stubCongress(
+    t,
+    [
+      version("Engrossed in House", "2026-07-22T04:00:00Z", "eh", [
+        "xml",
+        "htm",
+      ]),
+      version("Introduced in House", "2026-01-12T05:00:00Z", "ih", ["xml"]),
+    ],
+    {
+      [doc("eh", "xml")]: unsectionable,
+      [doc("eh", "htm")]: "<pre>SECTION 1. The whole engrossed text.</pre>",
+      [doc("ih", "xml")]: hr7008,
+    },
+  );
+
+  const source = await fetchBillSource(id);
+
+  assert.deepEqual(downloaded, [doc("eh", "xml"), doc("eh", "htm")]);
+  assert.equal(source?.structure, "flat");
+  assert.deepEqual(source.version, {
+    code: "eh",
+    label: "Engrossed in House",
+    date: "2026-07-22",
+    url: doc("eh", "htm"),
+  });
+  assert.deepEqual(
+    source.sections.map((section) => section.text),
+    ["SECTION 1. The whole engrossed text."],
+  );
+});
+
+test("XML that cannot be sectioned throws BillParseError when the version lists no flat text", async (t) => {
   stubCongress(
     t,
     [version("Engrossed in House", "2026-07-22T04:00:00Z", "eh", ["xml"])],
-    { [doc("eh", "xml")]: hr7008.slice(0, hr7008.length / 2) },
+    { [doc("eh", "xml")]: unsectionable },
   );
 
   await assert.rejects(fetchBillSource(id), BillParseError);

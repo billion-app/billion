@@ -4,6 +4,7 @@ import test from "node:test";
 
 import type { BillSection, BillSource } from "./types";
 import {
+  BillDownloadError,
   BillParseError,
   locatorFor,
   parseBillXml,
@@ -326,7 +327,7 @@ test("flat text is one complete unit", () => {
   assert.throws(() => parseFlatText(" \n ", meta), BillParseError);
 });
 
-test("a document that is not a complete bill throws BillParseError", () => {
+test("a download that is not a whole bill document throws BillDownloadError", () => {
   const xml = fixture("hr_7008.xml");
   const cases: [string, string][] = [
     [
@@ -334,12 +335,20 @@ test("a document that is not a complete bill throws BillParseError", () => {
       "<html><body><h1>503 Service Unavailable</h1></body></html>",
     ],
     ["a download cut mid-file", xml.slice(0, Math.floor(xml.length / 2))],
+    ["an empty string", ""],
+  ];
+  for (const [label, input] of cases) {
+    assert.throws(() => parseBillXml(input, meta), BillDownloadError, label);
+  }
+});
+
+test("a whole document that cannot be sectioned throws BillParseError", () => {
+  const cases: [string, string][] = [
     [
       "a bill with no body",
       "<bill><form><legis-num>H. R. 1</legis-num></form></bill>",
     ],
     ["an empty body", "<bill><legis-body>  </legis-body></bill>"],
-    ["an empty string", ""],
   ];
   for (const [label, input] of cases) {
     assert.throws(() => parseBillXml(input, meta), BillParseError, label);

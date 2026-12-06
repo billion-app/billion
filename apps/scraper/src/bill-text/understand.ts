@@ -31,6 +31,7 @@ import { trackLLMUsage } from "../utils/costs.js";
 import { createLogger } from "../utils/log.js";
 import {
   clip,
+  composeWriterInput,
   noteBody,
   renderLayer,
   sectionChars,
@@ -39,7 +40,9 @@ import {
 import {
   ANALYSIS_CONCURRENCY,
   breadcrumb,
+  DIGEST_WRITER_INPUT_MAX,
   FULL_TEXT_BUDGET,
+  fullWriterInputMax,
   LAYER_BUDGET,
   NODE_HEADLINE_MAX,
   NODE_HIGHLIGHTS_MAX,
@@ -388,6 +391,8 @@ interface Run {
   label: string;
   halt: Halt;
   calls: { notes: number; digests: number };
+  /** What the run set out to do, counted whether or not the budget let it. */
+  planned: { noteBatches: number; groups: number; cachedGroups: number };
 }
 
 /**
@@ -519,12 +524,15 @@ async function analysePieces(
     const before = stored.size;
     // A piece that failed once is retried alone, so one bad piece cannot take its neighbours down with it.
     const batches = packBatches(pending(), isRetry ? { maxPieces: 1 } : {});
+    if (!isRetry) run.planned.noteBatches = batches.length;
     await runAll(
       run,
       batches.map((batch) => () => analyseBatch(batch)),
     );
     // Two or more separate first calls with nothing to show is an outage. Retrying each piece alone would spend the budget on it.
-    modelDown = !isRetry && batches.length >= 2 && stored.size === before;
+    // A run the budget halted made no calls at all, which says nothing about the model.
+    modelDown =
+      !run.halt && !isRetry && batches.length >= 2 && stored.size === before;
   }
   modelDown ||= unique.length > 0 && stored.size === 0 && !run.halt;
   return { stored, failed, cachedPieces, modelDown };
@@ -705,6 +713,8 @@ async function reduce(
       };
     });
     const cached = await run.cache.getMany(plans.map((p) => p.key));
+    run.planned.groups += plans.length;
+    run.planned.cachedGroups += plans.filter((p) => cached.has(p.key)).length;
     const next: (LayerEntry | null)[] = plans.map(() => null);
     await runAll(
       run,
@@ -752,8 +762,11 @@ export async function understandBill(
   if (sectionChars(source) <= FULL_TEXT_BUDGET) {
     return { status: "complete", mode: "full", source };
   }
+  return digestBill(source, newRun(deps));
+}
 
-  const run: Run = {
+function newRun(deps: UnderstandDeps): Run {
+  return {
     budget: deps.budget,
     model: deps.model ?? createLlmNoteModel(),
     cache: deps.cache ?? createMemoryAnalysisCache(),
@@ -761,7 +774,14 @@ export async function understandBill(
     label: deps.label,
     halt: null,
     calls: { notes: 0, digests: 0 },
+    planned: { noteBatches: 0, groups: 0, cachedGroups: 0 },
   };
+}
+
+async function digestBill(
+  source: BillSource,
+  run: Run,
+): Promise<Understanding> {
   const sectionByKey = new Map(source.sections.map((s) => [s.key, s]));
   const pieces = toPieces(source);
   const { stored, failed, cachedPieces, modelDown } = await analysePieces(
@@ -859,5 +879,89 @@ export async function understandBill(
     source,
     digest: { coverage, layer: layer.map((entry) => entry.node), unanalysed },
     calls: { ...run.calls, cachedPieces },
+  };
+}
+
+/** What a run of `understandBill` would do for a bill, read from the cache alone. */
+export interface BillPlan {
+  mode: "full" | "digest";
+  units: number;
+  chars: number;
+  /** Pieces a model reads. Zero in full mode, where nothing is analysed. */
+  pieces: number;
+  cachedPieces: number;
+  /** Note calls a run would open with, for the pieces that have no cached note. */
+  noteBatches: number;
+  /**
+   * Digest calls, counted as far as the cache reaches. Groups are planned from
+   * the sizes of the notes, so this is `null` until every note is cached, and
+   * it stops at the first reduction level with a digest missing.
+   */
+  groups: number | null;
+  cachedGroups: number | null;
+  /** Exact once every note and digest is cached. Until then only `writerInputMax` is known. */
+  writerInputChars: number | null;
+  writerInputMax: number;
+}
+
+/**
+ * Plan a bill without calling a model: the same code path as `understandBill`,
+ * run against a budget of zero, so every call it would make is counted and
+ * refused.
+ */
+export async function planBill(
+  source: BillSource,
+  cache: AnalysisCache,
+): Promise<BillPlan> {
+  const base = {
+    units: source.sections.length,
+    chars: sectionChars(source),
+  };
+  if (base.chars <= FULL_TEXT_BUDGET) {
+    return {
+      ...base,
+      mode: "full",
+      pieces: 0,
+      cachedPieces: 0,
+      noteBatches: 0,
+      groups: 0,
+      cachedGroups: 0,
+      writerInputChars: composeWriterInput({
+        status: "complete",
+        mode: "full",
+        source,
+      }).chars,
+      writerInputMax: fullWriterInputMax(source.sections.length),
+    };
+  }
+
+  const refuse = () =>
+    Promise.reject(new Error("planBill never calls a model"));
+  const run = newRun({
+    budget: createCallBudget(0),
+    cache,
+    model: { notes: refuse, digest: refuse },
+    label: "plan",
+  });
+  const pieces = new Set(toPieces(source).map((piece) => piece.hash));
+  const cachedNotes = await cache.getMany([...pieces]);
+  const cachedPieces = [...pieces].filter(
+    (hash) => RawNoteSchema.safeParse(cachedNotes.get(hash)).success,
+  ).length;
+  const understanding = await digestBill(source, run);
+  const notesCached = cachedPieces === pieces.size;
+  return {
+    ...base,
+    mode: "digest",
+    pieces: pieces.size,
+    cachedPieces,
+    noteBatches: run.planned.noteBatches,
+    groups: notesCached ? run.planned.groups : null,
+    cachedGroups: notesCached ? run.planned.cachedGroups : null,
+    writerInputChars:
+      understanding.status === "complete"
+        ? composeWriterInput(understanding).chars
+        : null,
+    writerInputMax: DIGEST_WRITER_INPUT_MAX,
   };
 }

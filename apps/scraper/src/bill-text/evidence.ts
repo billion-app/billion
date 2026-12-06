@@ -14,6 +14,7 @@ import type {
   VerifiedQuote,
   WriterInput,
 } from "./types.js";
+import { locatorFor } from "./parse.js";
 import {
   DIGEST_WRITER_INPUT_MAX,
   EVIDENCE_BUDGET,
@@ -28,7 +29,6 @@ import {
   SECTION_LABEL_MAX,
   sha256,
 } from "./plan.js";
-import { locatorFor } from "./parse.js";
 
 const MIN_QUOTE_CHARS = 20;
 

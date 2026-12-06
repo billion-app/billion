@@ -1,11 +1,11 @@
+/**
+ * The public surface of the bill-text module. Code outside this directory
+ * imports from here only; `bill-text-guard.test.ts` fails on any other path.
+ */
 export type * from "./types";
-export type { BillSourceMeta } from "./parse";
-export {
-  BillParseError,
-  locatorFor,
-  parseBillXml,
-  parseFlatText,
-} from "./parse";
+export type { BillPlan, UnderstandDeps } from "./understand";
+export type { StoredBill } from "./stored";
+export { parseFlatText } from "./parse";
 export { fetchBillSource } from "./fetch";
 export {
   billIdentity,
@@ -13,3 +13,19 @@ export {
   renderFullText,
   writeBillText,
 } from "./store";
+export { sourceForStoredBill } from "./stored";
+export { DEFAULT_CALL_BUDGET } from "./plan";
+export {
+  createCallBudget,
+  createDrizzleAnalysisCache,
+  planBill,
+  understandBill,
+} from "./understand";
+export {
+  composeWriterInput,
+  findUnsupportedAbsenceClaims,
+  groundingFor,
+  isQuoteGrounded,
+  locateQuote,
+  normalizeForQuoteMatch,
+} from "./evidence";
