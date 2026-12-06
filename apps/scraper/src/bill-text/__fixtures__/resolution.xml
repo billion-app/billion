@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<resolution resolution-stage="Introduced-in-House" resolution-type="house-resolution">
+<form><legis-num>H. RES. 0000</legis-num><official-title>Synthetic resolution: recognizing public libraries.</official-title></form>
+<preamble>
+<whereas><text>Whereas public libraries serve more than 170,000,000 registered borrowers;</text></whereas>
+<whereas><text>Whereas libraries provide free access to the internet in rural communities; and</text></whereas>
+<whereas><text>Whereas the first week of April is observed as library week: Now, therefore, be it</text></whereas>
+</preamble>
+<resolution-body>
+<section display-inline="yes-display-inline" section-type="undesignated-section"><enum/><text>That the House of Representatives—</text>
+<paragraph><enum>(1)</enum><text>recognizes the contribution of public libraries; and</text></paragraph>
+<paragraph><enum>(2)</enum><text>encourages the people of the United States to visit a library.</text></paragraph>
+</section>
+</resolution-body>
+</resolution>
