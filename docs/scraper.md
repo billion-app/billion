@@ -137,8 +137,11 @@ photo-ID voting section, and none of it was in our copy.
 
 The text is stored **complete, as sections**. The fetcher reads the version's
 Formatted XML and `parseBillXml` splits it into sections that together hold
-every character of the bill body. A version that lists no XML is stored as one
-flat unit from its Formatted Text. A failed or cut download throws, so the retry
+every character of the bill body. A public law is the exception: congress.gov
+lists it only as HTML and USLM and seldom dates the enrolled version, so the
+law sorts first. The enrolled bill is the law's text, so its XML is read
+instead. Any other version that lists no XML is stored as one flat unit from
+its Formatted Text. A failed or cut download throws, so the retry
 queue tries the bill again, and the fetcher never substitutes an older version
 for the newest one, which would present a different bill as the current one.
 XML that downloads whole but cannot be divided into sections fails the same way

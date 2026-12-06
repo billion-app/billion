@@ -149,9 +149,13 @@ Notes and digests are cached by content in `bill_analysis_cache`. A new text
 version pays only for the sections whose text changed. A run stops analysing
 when its call budget is spent (see
 [the scraper guide](../apps/scraper/README.md#reading-long-bills)); the bill is
-then deferred and the next run resumes from the cache. A piece the model fails
-on twice is recorded as not analysed. The writer is told it knows nothing about
-that part, and its locator is stored with the brief.
+then deferred and the next run resumes from the cache. A model call that errors
+(an outage, a timeout) also defers the bill, as does a digest that fails twice:
+a transient failure must not become a hole in a published brief. Only a piece
+the model answers twice without a usable note is recorded as not analysed. The
+writer is told it knows nothing about that part, a section counts as analysed
+only when every piece of it was, and the part's locator is stored with the
+brief.
 
 Research, the dual lens and a card summary written without a CRS summary read
 the same understanding through `groundingFor()`: the complete sectioned text in
@@ -227,13 +231,16 @@ whole bill. The prompt states the rule for each mode. In full mode the model
 must check every section first. In digest mode it may say so only when the flag
 index shows zero for that topic and no part is listed as not analysed.
 
-A keyword check backs the rule for four topics: penalties, funding, deadlines
-and the effective date. An open question or fact tile that says the bill is
-silent on one of them is compared with the complete section text. If the text
-mentions that topic, the brief is regenerated once with the phrase named, in
-the same retry as the framing lint. If the claim survives the retry, the
-offending open question is removed when another one remains. Otherwise the
-brief is kept and a warning is logged. The check flags a contradiction by
+A keyword check backs the rule for four topics: penalties (including
+enforcement and violations, since H.R. 7008 enforces its ban with a fee and
+never says "penalty"), funding, deadlines and the effective date. Any of the
+brief's own prose that says the bill is silent on one of them is compared with
+the complete section text. If the text mentions that topic, the brief is
+regenerated once with the phrase named, in the same retry as the framing lint.
+If the claim survives the retry, an offending fact tile is removed, and an
+offending open question is removed when another one remains. A claim in
+running prose (the hook, a change, an affected group) is kept and a warning is
+logged. The check flags a contradiction by
 keyword. It does not prove one, and it does not cover other topics.
 
 ## Storage
@@ -252,9 +259,9 @@ they can be regenerated, versioned, or dropped without touching scraped rows.
 version's code and label, the hash of the complete text, the section count, the
 mode (`full` or `digest`), the analysis version, and the locators of any parts
 that were not analysed. `isCurrentBillBrief` reuses a stored row only when the
-row itself is version 9 and was built under the current
-`BILL_ANALYSIS_VERSION`, so older rows are regenerated when the scraper next
-processes their bills.
+row itself is version 9, was built under the current `BILL_ANALYSIS_VERSION`,
+and lists no parts that were not analysed. Older rows, and rows written around
+an unread part, are regenerated when the scraper next processes their bills.
 
 The API separately accepts shipped version 1 and 5 through 8 records and fills
 in what the client needs (a summary, affected-group takeaways, an empty reading
