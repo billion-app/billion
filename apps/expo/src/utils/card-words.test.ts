@@ -68,3 +68,51 @@ void test("records that share a plain line are told apart", () => {
     ["a", "c"],
   );
 });
+
+void test("a generated headline leads ahead of the description", () => {
+  assert.deepEqual(
+    cardWords({
+      title:
+        "Relating to the admission to public schools of children unlawfully present in the United States",
+      headline: "Schools could turn away children without legal status",
+      description:
+        "Would let Texas public schools refuse to enroll children who are in the country without",
+      enacted: false,
+    }),
+    {
+      headline: "Schools could turn away children without legal status",
+      official:
+        "Relating to the admission to public schools of children unlawfully present in the United States",
+    },
+  );
+});
+
+void test("without a usable headline the description still leads", () => {
+  assert.equal(
+    cardWords({
+      title: "An Act relative to water",
+      headline: null,
+      description: "Would change how Dalton’s water board is chosen.",
+      enacted: false,
+    }).headline,
+    "Would change how Dalton’s water board is chosen.",
+  );
+  assert.equal(
+    cardWords({
+      title: "An Act relative to water",
+      headline: "Would change how Dalton picks its water board",
+      description: "Would change how Dalton’s water board is chosen.",
+      enacted: true,
+    }).headline,
+    "An Act relative to water",
+  );
+});
+
+void test("rows that share a headline are twins even with different descriptions", () => {
+  const twins = sharedWords([
+    { id: "a", headline: "Same words", description: "One" },
+    { id: "b", headline: "Same words", description: "Two" },
+    { id: "c", description: "Same words" },
+  ]);
+  assert.deepEqual([...twins].sort(), ["a", "b", "c"]);
+});

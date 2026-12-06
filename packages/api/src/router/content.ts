@@ -30,6 +30,7 @@ import { briefWithRecordStatus } from "@acme/validators";
 
 import type { ContentJurisdiction } from "../lib/content-jurisdiction";
 import { billDiscoveryCondition } from "../lib/bill-discovery";
+import { CURRENT_BILL_HEADLINE } from "../lib/bill-headline";
 import { parseBillSponsor, sponsorRole } from "../lib/bill-sponsor";
 import { projectBillStatus } from "../lib/bill-status";
 import { localizeContentCards } from "../lib/card-translation";
@@ -156,6 +157,8 @@ export async function getThumbnailForContent(
 const ContentCardSchema = z.object({
   id: z.string(),
   title: z.string(),
+  // A bill's generated plain-language headline; `title` stays the official one.
+  headline: z.string().optional(),
   description: z.string(),
   type: z.enum(["bill", "government_content", "court_case", "general"]),
   governmentContentType: z.string().optional(),
@@ -183,6 +186,7 @@ export type ContentCard = z.infer<typeof ContentCardSchema>;
 interface BillCardSource {
   id: string;
   title: string;
+  headline?: string | null;
   description?: string | null;
   summary?: string | null;
   thumbnailUrl?: string | null;
@@ -200,6 +204,7 @@ interface BillCardSource {
 const BILL_CARD_COLUMNS = {
   id: Bill.id,
   title: Bill.title,
+  headline: CURRENT_BILL_HEADLINE,
   description: Bill.description,
   summary: Bill.summary,
   thumbnailUrl: Bill.thumbnailUrl,
@@ -237,6 +242,7 @@ export function toBillCard(
   return {
     id: bill.id,
     title: bill.title,
+    headline: bill.headline ?? undefined,
     description: billDescription(bill.description, bill.summary),
     type: "bill",
     isAIGenerated: false,
@@ -604,6 +610,7 @@ export const contentRouter = {
             .select({
               id: Bill.id,
               title: Bill.title,
+              headline: CURRENT_BILL_HEADLINE.as("headline"),
               description: sql<string>`coalesce(${Bill.description}, ${Bill.summary}, '')`,
               type: sql<string>`'bill'`,
               governmentContentType: sql<string | null>`null`,
@@ -629,6 +636,7 @@ export const contentRouter = {
             .select({
               id: GovernmentContent.id,
               title: GovernmentContent.title,
+              headline: sql<string | null>`null`,
               description: sql<string>`coalesce(${GovernmentContent.description}, '')`,
               type: sql<string>`'government_content'`,
               governmentContentType: sql<
@@ -651,6 +659,7 @@ export const contentRouter = {
             .select({
               id: CourtCase.id,
               title: CourtCase.title,
+              headline: sql<string | null>`null`,
               description: sql<string>`coalesce(${CourtCase.description}, '')`,
               type: sql<string>`'court_case'`,
               governmentContentType: sql<string | null>`null`,
@@ -908,6 +917,7 @@ export const contentRouter = {
           .select({
             id: Bill.id,
             title: Bill.title,
+            headline: CURRENT_BILL_HEADLINE.as("headline"),
             description:
               sql<string>`coalesce(${Bill.description}, ${Bill.summary}, '')`.as(
                 "description",
@@ -937,6 +947,7 @@ export const contentRouter = {
           .select({
             id: GovernmentContent.id,
             title: GovernmentContent.title,
+            headline: sql<string | null>`null`,
             description:
               sql<string>`coalesce(${GovernmentContent.description}, '')`.as(
                 "description",
@@ -962,6 +973,7 @@ export const contentRouter = {
           .select({
             id: CourtCase.id,
             title: CourtCase.title,
+            headline: sql<string | null>`null`,
             description: sql<string>`coalesce(${CourtCase.description}, '')`.as(
               "description",
             ),
@@ -1100,6 +1112,7 @@ export const contentRouter = {
           .select({
             id: Bill.id,
             title: Bill.title,
+            headline: CURRENT_BILL_HEADLINE,
             description: Bill.description,
             summary: Bill.summary,
             billNumber: Bill.billNumber,
@@ -1173,6 +1186,7 @@ export const contentRouter = {
           .select({
             id: Bill.id,
             title: Bill.title,
+            headline: CURRENT_BILL_HEADLINE,
             description: Bill.description,
             thumbnailUrl: Bill.thumbnailUrl,
             billNumber: Bill.billNumber,
@@ -1278,6 +1292,7 @@ export const contentRouter = {
                 .select({
                   id: Bill.id,
                   title: Bill.title,
+                  headline: CURRENT_BILL_HEADLINE,
                   description: Bill.description,
                   thumbnailUrl: Bill.thumbnailUrl,
                   billNumber: Bill.billNumber,

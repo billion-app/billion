@@ -30,6 +30,8 @@ export interface ContentCardItem {
   governmentContentType?: string;
   tag?: string;
   title: string;
+  /** A short generated headline, preferred over the gist as the lead line. */
+  headline?: string;
   gist?: string;
   status?: string;
   activityAt?: Date;
@@ -88,6 +90,7 @@ export function ContentCard({
     : undefined;
   const words = cardWords({
     title: item.title,
+    headline: item.headline,
     description: item.gist,
     enacted: journey?.outcome === "enacted",
   });

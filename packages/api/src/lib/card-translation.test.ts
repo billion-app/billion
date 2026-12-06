@@ -134,3 +134,26 @@ void test("card prompt context is scoped; existing reader hashes stay unchanged"
     return Promise.resolve(texts);
   });
 });
+
+void test("a headline is translated with the card and never shown half-translated", () => {
+  const withHeadline = {
+    ...card,
+    headline: "Researchers would see wildfire insurance data",
+  };
+  assert.deepEqual(
+    cardTranslationRequest(withHeadline, "es").segments.map((x) => x.key),
+    ["card.title", "card.headline", "card.description"],
+  );
+  const partial = applyCardTranslation(withHeadline, {
+    "card.title": "Incendios forestales",
+    "card.description": "California crearía reglas.",
+  });
+  assert.equal(partial.translationState, "pending");
+  assert.equal(partial.headline, withHeadline.headline);
+  const full = applyCardTranslation(withHeadline, {
+    "card.title": "Incendios forestales",
+    "card.headline": "Investigadores verían datos de seguros",
+    "card.description": "California crearía reglas.",
+  });
+  assert.equal(full.headline, "Investigadores verían datos de seguros");
+});
