@@ -58,7 +58,7 @@ export const QUOTE_MAX = 400;
 /** A full-mode writer block: the header plus every section under its label line. */
 export function fullWriterInputMax(sectionCount: number): number {
   return (
-    HEADER_BUDGET + FULL_TEXT_BUDGET + sectionCount * (SECTION_LABEL_MAX + 2)
+    HEADER_BUDGET + FULL_TEXT_BUDGET + sectionCount * (SECTION_LABEL_MAX + 3)
   );
 }
 
