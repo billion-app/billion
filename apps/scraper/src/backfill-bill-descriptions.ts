@@ -12,12 +12,14 @@ import { eq, isNull, or, sql } from "@acme/db";
 import { db } from "@acme/db/client";
 import { Bill } from "@acme/db/schema";
 
-import { databaseTarget, databaseTargetMessage } from "./env.js";
+import type { BillSource } from "./bill-text/index.js";
 import {
-  fetchFullText,
-  fetchSummary,
-  parseBillUrl,
-} from "./scrapers/congress.js";
+  fetchBillSource,
+  renderFullText,
+  writeBillText,
+} from "./bill-text/index.js";
+import { databaseTarget, databaseTargetMessage } from "./env.js";
+import { fetchSummary, parseBillUrl } from "./scrapers/congress.js";
 import {
   AIRateLimitError,
   generateAISummary,
@@ -87,7 +89,8 @@ async function loadCandidates(limit?: number): Promise<Candidate[]> {
 async function resolve(candidate: Candidate): Promise<{
   description?: string;
   summary?: string;
-  fullText?: string;
+  /** Text fetched for a bill that had none stored. */
+  source?: BillSource;
   outcome: Outcome;
   detail?: string;
 }> {
@@ -119,15 +122,11 @@ async function resolve(candidate: Candidate): Promise<{
     };
   }
 
-  let fullText = candidate.fullText ?? undefined;
-  const fetchedFullText = !fullText
-    ? await fetchFullText(
-        candidate.congress,
-        parsed.billType,
-        parsed.billNumber,
-      )
-    : undefined;
-  fullText ??= fetchedFullText;
+  const source = candidate.fullText
+    ? undefined
+    : await fetchBillSource({ congress: candidate.congress, ...parsed });
+  const fullText =
+    candidate.fullText ?? (source ? renderFullText(source) : undefined);
 
   if (!fullText) {
     return {
@@ -143,7 +142,7 @@ async function resolve(candidate: Candidate): Promise<{
   });
   return {
     description,
-    fullText: fetchedFullText,
+    source,
     outcome: "ai-summary",
   };
 }
@@ -237,15 +236,18 @@ async function main(): Promise<void> {
         try {
           const resolved = await resolve(candidate);
           if (resolved.description) {
-            await db
-              .update(Bill)
-              .set({
-                description: resolved.description,
-                ...(resolved.summary && { summary: resolved.summary }),
-                ...(resolved.fullText && { fullText: resolved.fullText }),
-                updatedAt: new Date(),
-              })
-              .where(eq(Bill.id, candidate.id));
+            const { description, summary, source } = resolved;
+            await db.transaction(async (tx) => {
+              await tx
+                .update(Bill)
+                .set({
+                  description,
+                  ...(summary && { summary }),
+                  updatedAt: new Date(),
+                })
+                .where(eq(Bill.id, candidate.id));
+              if (source) await writeBillText(tx, candidate.id, source);
+            });
           }
           if (resolved.outcome === "skipped") {
             logger.info(`${candidate.billNumber} skipped: ${resolved.detail}`);

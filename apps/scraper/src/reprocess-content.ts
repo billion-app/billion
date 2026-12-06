@@ -12,8 +12,16 @@ import {
 } from "@acme/db/schema";
 import { parseCourtBriefRecord } from "@acme/validators";
 
+import type { StoredBill, Understanding } from "./bill-text/index.js";
 import type { ReprocessMode } from "./utils/reprocessing-policy.js";
 import type { CourtCaseData } from "./utils/types.js";
+import {
+  createCallBudget,
+  DEFAULT_CALL_BUDGET,
+  groundingFor,
+  renderFullText,
+  sourceForStoredBill,
+} from "./bill-text/index.js";
 import { databaseTarget, databaseTargetMessage } from "./env.js";
 import {
   AIRateLimitError,
@@ -21,6 +29,7 @@ import {
 } from "./utils/ai/text-generation.js";
 import { getCostSummary, resetCosts } from "./utils/costs.js";
 import {
+  understandBillText,
   upsertBillBrief,
   upsertContentLens,
   upsertCourtBrief,
@@ -58,6 +67,8 @@ interface ContentItem {
   articleType: string;
   /** Structured brief presence. Always false for types that have no brief. */
   hasBrief: boolean;
+  /** Set for bills: where `sourceForStoredBill` finds the complete text. */
+  bill?: StoredBill;
   billNumber: string | null;
   officialSummary: string | null;
   status: string | null;
@@ -105,6 +116,8 @@ async function loadContentItems(
         contentHash: Bill.contentHash,
         briefId: ContentBrief.id,
         billNumber: Bill.billNumber,
+        congress: Bill.congress,
+        sourceWebsite: Bill.sourceWebsite,
         officialSummary: Bill.summary,
         status: Bill.status,
         actions: Bill.actions,
@@ -121,11 +134,12 @@ async function loadContentItems(
     const rows = afterId
       ? await query.where(gt(Bill.id, afterId))
       : await query;
-    return rows.map(({ briefId, ...row }) => ({
+    return rows.map(({ briefId, congress, sourceWebsite, ...row }) => ({
       ...row,
       type,
       articleType: "bill",
       hasBrief: briefId !== null,
+      bill: { ...row, congress, sourceWebsite },
     }));
   }
 
@@ -219,14 +233,12 @@ async function updateContentAssets(
 }
 
 async function updateSourceText(
-  item: ContentItem,
+  item: ContentItem & { type: "government_content" | "court_case" },
   fullText: string,
   contentHash: string,
 ): Promise<void> {
   const update = { fullText, contentHash, updatedAt: new Date() };
-  if (item.type === "bill") {
-    await db.update(Bill).set(update).where(eq(Bill.id, item.id));
-  } else if (item.type === "government_content") {
+  if (item.type === "government_content") {
     await db
       .update(GovernmentContent)
       .set(update)
@@ -236,6 +248,9 @@ async function updateSourceText(
   }
 }
 
+// Shared by every bill in the run that is too long to read whole.
+const analysisBudget = createCallBudget(DEFAULT_CALL_BUDGET);
+
 async function processItem(
   item: ContentItem,
   mode: ReprocessMode,
@@ -243,9 +258,32 @@ async function processItem(
 ): Promise<ProcessResult> {
   let fullText = item.fullText;
   let contentHash = item.contentHash;
-  if (!isUsableExplanationSource(fullText, item.type)) {
+  // A bill's brief and lens read the understood bill, never `fullText`. The
+  // reading is started by whichever of them generates first.
+  let understand: (() => Promise<Understanding>) | undefined;
+  if (item.bill) {
+    const source = await sourceForStoredBill(item.bill);
+    fullText = source ? renderFullText(source) : null;
+    if (!source || !isUsableExplanationSource(fullText, item.type)) {
+      return {
+        id: item.id,
+        type: item.type,
+        status: "partial",
+        errors: ["no usable bill text is stored or published"],
+      };
+    }
+    let understood: Promise<Understanding> | undefined;
+    understand = () =>
+      (understood ??= understandBillText(source, {
+        budget: analysisBudget,
+        label: item.bill!.billNumber,
+      }));
+  } else if (
+    item.type !== "bill" &&
+    !isUsableExplanationSource(fullText, item.type)
+  ) {
     logger.start(`${item.type}:${item.id} re-fetching missing source text`);
-    const refreshed = await refreshSourceText(item);
+    const refreshed = await refreshSourceText({ ...item, type: item.type });
     if (!isUsableExplanationSource(refreshed, item.type)) {
       return {
         id: item.id,
@@ -258,8 +296,16 @@ async function processItem(
     contentHash = createContentHash(
       JSON.stringify({ previous: item.contentHash, fullText }),
     );
-    await updateSourceText(item, fullText, contentHash);
+    await updateSourceText({ ...item, type: item.type }, fullText, contentHash);
     logger.success(`${item.type}:${item.id} recovered source text`);
+  }
+  if (!fullText) {
+    return {
+      id: item.id,
+      type: item.type,
+      status: "partial",
+      errors: ["source text is empty"],
+    };
   }
 
   const errors: string[] = [];
@@ -320,27 +366,32 @@ async function processItem(
   // why a "fill in what is missing" pass could leave a bill with art and an
   // article and still nothing the app wants to render.
   let briefPresent = item.hasBrief;
-  if (shouldGenerateBrief && (item.billNumber || item.courtData)) {
+  if (shouldGenerateBrief && (understand || item.courtData)) {
     try {
-      briefPresent = item.courtData
-        ? await upsertCourtBrief({
-            contentId: item.id,
-            contentHash,
-            data: { ...item.courtData, fullText },
-            force: mode === "replace",
-          })
-        : await upsertBillBrief({
-            contentId: item.id,
-            contentHash,
+      if (item.courtData) {
+        briefPresent = await upsertCourtBrief({
+          contentId: item.id,
+          contentHash,
+          data: { ...item.courtData, fullText },
+          force: mode === "replace",
+        });
+      } else if (understand) {
+        const outcome = await upsertBillBrief({
+          contentId: item.id,
+          contentHash,
+          bill: {
             title: item.title,
             billNumber: item.billNumber!,
             url: item.url,
-            fullText,
             officialSummary: item.officialSummary,
             status: item.status,
             actions: item.actions,
-            priorArticle: effectiveArticle,
-          });
+          },
+          understand,
+        });
+        briefPresent = outcome.status === "ready";
+        if (outcome.status === "deferred") errors.push(outcome.reason);
+      }
       if (briefPresent && item.courtData) {
         const [stored] = await db
           .select()
@@ -372,17 +423,18 @@ async function processItem(
 
   if (assets === "all") {
     try {
-      const lensGenerated = await upsertContentLens(
-        item.id,
-        item.type,
-        contentHash,
-        item.title,
-        fullText,
-        item.articleType,
-        effectiveArticle,
-        undefined,
-        item.url,
-      );
+      const understanding = await understand?.();
+      if (understanding?.status === "incomplete") {
+        throw new Error(`bill analysis incomplete: ${understanding.reason}`);
+      }
+      const lensGenerated = await upsertContentLens({
+        contentId: item.id,
+        contentType: item.type,
+        title: item.title,
+        text: understanding ? groundingFor(understanding) : fullText,
+        articleType: item.articleType,
+        sourceUrl: item.url,
+      });
       if (!lensGenerated) {
         errors.push("Dual-Lens failed structural quality validation");
       }

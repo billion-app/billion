@@ -22,10 +22,12 @@ import { eq } from "@acme/db";
 import { db } from "@acme/db/client";
 import { ScraperCursor } from "@acme/db/schema";
 
+import type { BillSource } from "../bill-text/index.js";
 import type { UpsertOutcome } from "../utils/db/operations.js";
 import type { NewItemLimiter } from "../utils/new-item-limit.js";
 import type { Scraper } from "../utils/types.js";
 import type { NormalizedStateBill } from "./open-states-normalize.js";
+import { billIdentity, parseFlatText } from "../bill-text/index.js";
 import { getItemLimit } from "../utils/concurrency.js";
 import { advancesCursor, cursorHighWaterMark } from "../utils/cursor.js";
 import { setExpectedTotal } from "../utils/db/metrics.js";
@@ -40,10 +42,6 @@ import { fetchWithRetry } from "../utils/fetch.js";
 import { latestActionDate } from "../utils/last-action.js";
 import { createLogger } from "../utils/log.js";
 import { createNewItemLimiter } from "../utils/new-item-limit.js";
-import {
-  assertWithinTsvectorLimit,
-  BillTextTooLargeError,
-} from "./congress.js";
 import { readBulkBills } from "./open-states-bulk.js";
 import {
   normalizeBill,
@@ -212,16 +210,15 @@ export function leginfoTextFallbackUrl(sourceUrl: string): string | undefined {
 }
 
 /**
- * Fetch the operative bill text from the state's own site.
+ * Fetch the operative bill text from the state's own site, as one flat unit:
+ * states publish HTML and PDF with no section markup we can trust.
  *
  * Optional by design: a bill with an abstract but no retrievable text is still
- * worth storing, and states publish text on their own schedule. Oversize is the
- * one failure that propagates — see `BillTextTooLargeError`, which exists so a
- * bill is never stored silently truncated.
+ * worth storing, and states publish text on their own schedule.
  */
-async function fetchFullText(
+async function fetchSource(
   bill: NormalizedStateBill,
-): Promise<string | undefined> {
+): Promise<BillSource | undefined> {
   if (!bill.textLink) return undefined;
   try {
     let res = await fetchWithRetry(bill.textLink.url);
@@ -243,10 +240,17 @@ async function fetchFullText(
     const text = isPdf
       ? await extractPdfText(new Uint8Array(await res.arrayBuffer()))
       : stripHtml(await res.text());
-    if (!text) return undefined;
-    return assertWithinTsvectorLimit(text, bill.billNumber) || undefined;
-  } catch (error) {
-    if (error instanceof BillTextTooLargeError) throw error;
+    if (!text.trim()) return undefined;
+    return parseFlatText(text, {
+      bill: billIdentity(bill.billNumber, null),
+      version: {
+        code: "stored",
+        label: bill.textLink.note ?? "Bill text",
+        date: null,
+        url: bill.textLink.url,
+      },
+    });
+  } catch {
     logger.warn(
       `${bill.billNumber}: could not fetch text from ${bill.textLink.url}`,
     );
@@ -260,7 +264,7 @@ async function processBill(
   newItemLimiter: NewItemLimiter,
 ): Promise<{ outcome: UpsertOutcome; sourceUpdatedAt?: Date }> {
   const normalized = normalizeBill(bill, { stateCode });
-  const fullText = await fetchFullText(normalized);
+  const source = await fetchSource(normalized);
 
   const outcome = await upsertContent(
     {
@@ -279,7 +283,7 @@ async function processBill(
         congress: undefined,
         chamber: normalized.chamber,
         summary: normalized.summary,
-        fullText,
+        source,
         actions: normalized.actions,
         // The sort key for every "recent" listing. State bills share the feed
         // with federal ones, so a CA bill chaptered last week has to rank
@@ -369,10 +373,6 @@ async function importBulk(
         } catch (error) {
           if (error instanceof UnnormalizableBillError) {
             unnormalizable += 1;
-            logger.warn(`Skipping ${error.message}`);
-            return;
-          }
-          if (error instanceof BillTextTooLargeError) {
             logger.warn(`Skipping ${error.message}`);
             return;
           }
@@ -523,10 +523,7 @@ async function scrapeRecentState(
         try {
           await processBill(bill, stateCode, newItemLimiter);
         } catch (error) {
-          if (
-            error instanceof UnnormalizableBillError ||
-            error instanceof BillTextTooLargeError
-          ) {
+          if (error instanceof UnnormalizableBillError) {
             logger.warn(`Skipping ${error.message}`);
             return;
           }
@@ -647,13 +644,10 @@ async function scrapeState(stateCode: string, maxBills: number): Promise<void> {
       }
       return queue(outcome.reason);
     } catch (error) {
-      // Both of these are deliberate refusals rather than failures to retry:
-      // the bill will be exactly as unnormalizable or as oversized next run, so
-      // queueing it would burn an attempt a day forever.
-      if (
-        error instanceof UnnormalizableBillError ||
-        error instanceof BillTextTooLargeError
-      ) {
+      // A deliberate refusal rather than a failure to retry: the bill will be
+      // exactly as unnormalizable next run, so queueing it would burn an attempt
+      // a day forever.
+      if (error instanceof UnnormalizableBillError) {
         logger.warn(`Skipping ${error.message}`);
         await clearRetry(scraperKey, itemKey);
         return { ok: true, sourceUpdatedAt: feedUpdatedAt };
@@ -710,10 +704,7 @@ async function scrapeState(stateCode: string, maxBills: number): Promise<void> {
               await recordRetry(scraperKey, itemKey, outcome.reason);
             }
           } catch (error) {
-            if (
-              error instanceof UnnormalizableBillError ||
-              error instanceof BillTextTooLargeError
-            ) {
+            if (error instanceof UnnormalizableBillError) {
               logger.warn(`Skipping ${itemKey}: ${error.message}`);
               await clearRetry(scraperKey, itemKey);
               return;

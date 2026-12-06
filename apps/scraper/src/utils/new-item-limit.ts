@@ -11,8 +11,19 @@
  * source, not just what a run costs.
  */
 
+import type { CallBudget } from "../bill-text/index.js";
+import { createCallBudget, DEFAULT_CALL_BUDGET } from "../bill-text/index.js";
+
 export interface NewItemLimiter {
   tryConsume(): boolean;
+  /**
+   * The run's cap on section-analysis calls, shared by every bill the run
+   * touches. A bill too long to read whole is analysed section by section, and
+   * one such bill can need hundreds of calls. A bill that cannot finish inside
+   * what is left is deferred with its finished notes cached, so the next run
+   * pays only for the rest.
+   */
+  readonly analysisCalls: CallBudget;
 }
 
 const DEFAULT_MAX_NEW_ITEMS_PER_RUN = 10;
@@ -40,9 +51,11 @@ export function budgetFromEnv(
 
 export function createNewItemLimiter(
   max: number = budgetFromEnv(),
+  analysisCalls: CallBudget = createCallBudget(DEFAULT_CALL_BUDGET),
 ): NewItemLimiter {
   let count = 0;
   return {
+    analysisCalls,
     tryConsume(): boolean {
       if (count >= max) return false;
       count++;

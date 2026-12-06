@@ -6,6 +6,7 @@ import { eq, sql } from "@acme/db";
 import { db } from "@acme/db/client";
 import { ResearchCache, ResearchDocument } from "@acme/db/schema";
 
+import { windowedExcerpt } from "../utils/ai/source-excerpt.js";
 import { createResearchLibrary } from "./library.js";
 import { createSharedResearch, researchKey } from "./shared.js";
 import { hash, researchStore } from "./store.js";
@@ -23,8 +24,9 @@ test(
     const input = {
       title: "Housing affordability safeguards",
       type: "bill",
-      fullText:
+      grounding: windowedExcerpt(
         "Official housing affordability safeguards evidence for a proposed law.",
+      ),
       sourceUrl: `https://fixture.gov/${suffix}`,
     };
     const secondary = `https://fixture.edu/${suffix}`;

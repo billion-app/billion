@@ -4,64 +4,10 @@ import TurndownService from "turndown";
 import { fetchWithRetry } from "./fetch.js";
 import { isUsableSourceText } from "./reprocessing-policy.js";
 
+/** Bills are not refreshed here: `sourceForStoredBill` fetches and stores their text. */
 export interface SourceRefreshInput {
-  type: "bill" | "government_content" | "court_case";
+  type: "government_content" | "court_case";
   url: string;
-}
-
-const CONGRESS_BILL_TYPES: Record<string, string> = {
-  "house-bill": "hr",
-  "senate-bill": "s",
-  "house-joint-resolution": "hjres",
-  "senate-joint-resolution": "sjres",
-  "house-concurrent-resolution": "hconres",
-  "senate-concurrent-resolution": "sconres",
-  "house-simple-resolution": "hres",
-  "senate-simple-resolution": "sres",
-};
-
-interface CongressTextVersion {
-  formats?: Array<{ type?: string; url?: string }>;
-}
-
-function stripHtml(html: string): string {
-  const $ = cheerio.load(html);
-  $("script, style, nav, header, footer, form, noscript, svg").remove();
-  return $.root().text().replace(/\s+/g, " ").trim();
-}
-
-async function fetchCongressText(url: string): Promise<string | undefined> {
-  const parsed = new URL(url);
-  const match = parsed.pathname.match(
-    /^\/bill\/(\d+)(?:st|nd|rd|th)-congress\/([^/]+)\/(\d+)/i,
-  );
-  if (!match) return undefined;
-
-  const [, congress, slug, number] = match;
-  const billType = CONGRESS_BILL_TYPES[slug!.toLowerCase()];
-  const apiKey = process.env.CONGRESS_API_KEY;
-  if (!billType || !apiKey) return undefined;
-
-  const endpoint = new URL(
-    `https://api.congress.gov/v3/bill/${congress}/${billType}/${number}/text`,
-  );
-  endpoint.searchParams.set("api_key", apiKey);
-  endpoint.searchParams.set("format", "json");
-  const response = await fetchWithRetry(endpoint.toString());
-  const data = (await response.json()) as {
-    textVersions?: CongressTextVersion[];
-  };
-
-  for (const version of [...(data.textVersions ?? [])].reverse()) {
-    const format = version.formats?.find(
-      (candidate) => candidate.type === "Formatted Text" && candidate.url,
-    );
-    if (!format?.url) continue;
-    const textResponse = await fetchWithRetry(format.url);
-    const text = stripHtml(await textResponse.text());
-    if (isUsableSourceText(text)) return text;
-  }
-  return undefined;
 }
 
 async function fetchFederalRegisterText(
@@ -97,9 +43,6 @@ export async function refreshSourceText(
   input: SourceRefreshInput,
 ): Promise<string | undefined> {
   try {
-    if (input.type === "bill" && input.url.includes("congress.gov/bill/")) {
-      return await fetchCongressText(input.url);
-    }
     if (
       input.type === "government_content" &&
       input.url.includes("federalregister.gov/documents/")

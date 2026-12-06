@@ -3,10 +3,7 @@ import test from "node:test";
 
 import {
   advancesCursor,
-  assertWithinTsvectorLimit,
-  BillTextTooLargeError,
   cursorHighWaterMark,
-  orderTextVersionsNewestFirst,
   parseBillIdentifier,
   parseBillUrl,
   retryReasonForRecentOutcome,
@@ -71,66 +68,6 @@ test("parseBillIdentifier round-trips through parseBillUrl", () => {
       `https://www.congress.gov/bill/119th-congress/house-bill/${parsed.billNumber}`,
     ),
     parsed,
-  );
-});
-
-test("assertWithinTsvectorLimit leaves normal bill text untouched", () => {
-  const text =
-    "SECTION 1. SHORT TITLE. This Act may be cited as the Example Act.";
-  assert.equal(assertWithinTsvectorLimit(text, "H.R. 1"), text);
-});
-
-test("assertWithinTsvectorLimit refuses oversized text instead of truncating", () => {
-  // Multibyte punctuation: a character count would undercount the byte size.
-  const huge = "section § one — text ".repeat(80_000);
-  assert.ok(Buffer.byteLength(huge, "utf8") > 1_048_575);
-
-  // A truncated bill reads as complete and misinforms; an absent one does not.
-  assert.throws(
-    () => assertWithinTsvectorLimit(huge, "H.R. 1"),
-    (error: unknown) =>
-      error instanceof BillTextTooLargeError &&
-      error.label === "H.R. 1" &&
-      error.bytes === Buffer.byteLength(huge, "utf8"),
-  );
-});
-
-const textVersion = (type: string, date: string | null) => ({
-  type,
-  date,
-  formats: [{ type: "Formatted Text", url: `https://example.test/${type}` }],
-});
-
-test("orderTextVersionsNewestFirst picks the operative text, not the introduced draft", () => {
-  // The real H.R. 7008 payload order: congress.gov returns newest-first, and a
-  // plain reverse() picked "Introduced in House" — missing the photo-ID
-  // provisions added by the substitute the House actually passed.
-  const versions = [
-    textVersion("Engrossed in House", "2026-07-22T04:00:00Z"),
-    textVersion("Reported in House", "2026-02-03T05:00:00Z"),
-    textVersion("Introduced in House", "2026-01-12T05:00:00Z"),
-  ];
-
-  assert.equal(
-    orderTextVersionsNewestFirst(versions)[0]!.type,
-    "Engrossed in House",
-  );
-  // Same answer regardless of the order the API hands us.
-  assert.equal(
-    orderTextVersionsNewestFirst([...versions].reverse())[0]!.type,
-    "Engrossed in House",
-  );
-});
-
-test("orderTextVersionsNewestFirst sorts undated versions last", () => {
-  const ordered = orderTextVersionsNewestFirst([
-    textVersion("Undated", null),
-    textVersion("Introduced in House", "2026-01-12T05:00:00Z"),
-    textVersion("Engrossed in House", "2026-07-22T04:00:00Z"),
-  ]);
-  assert.deepEqual(
-    ordered.map((v) => v.type),
-    ["Engrossed in House", "Introduced in House", "Undated"],
   );
 });
 

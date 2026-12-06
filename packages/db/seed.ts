@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
 
-import type { BillBriefRecord } from "@acme/validators";
+import type { ServedBillBrief } from "@acme/validators";
 
 import { clampBillDescription } from "./src/bill-description";
 import { db } from "./src/client";
@@ -408,16 +408,16 @@ Free speech advocates are split: some see algorithmic curation as protected expr
 }));
 
 /**
- * Structured briefs for the seeded bills, in the same shape the scraper writes.
- * Seeded so local contributors can see the brief UI without an LLM key — and so
- * the quote-verification contract is visible by example: every `quote.text`
- * below appears verbatim in the matching bill's `fullText`, which is exactly
- * what `verifyBriefQuotes` enforces in the pipeline.
+ * Structured briefs for the seeded bills, in the version 8 shape the app still
+ * serves. Seeded so local contributors can see the brief UI without an LLM key.
+ * The seeded bills have no sectioned text, so these carry no `source` and the
+ * scraper would regenerate them. Every `quote.text` below appears verbatim in
+ * the matching bill's `fullText`, as the pipeline requires of a real brief.
  *
  * Indexed to match `bills` above.
  */
 const billBriefs: (Omit<
-  BillBriefRecord,
+  ServedBillBrief,
   "generatedAt" | "modelVersion"
 > | null)[] = [
   {

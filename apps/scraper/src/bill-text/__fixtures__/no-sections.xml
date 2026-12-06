@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<amendment-doc amend-type="house-amendment" amend-stage="proposed">
+<amendment-form><legis-num>Amendment to H.R. 0000</legis-num><official-title>Synthetic amendment whose body has no sections.</official-title></amendment-form>
+<amendment-body>
+<amendment><amendment-instruction><text>Page 4, line 12, strike <quote>$500,000</quote> and insert <quote>$750,000</quote>.</text></amendment-instruction></amendment>
+<amendment><amendment-instruction><text>Page 9, after line 3, insert the following:</text></amendment-instruction>
+<amendment-block><paragraph><enum>(3)</enum><header>Audit</header><text>The Inspector General shall audit the loan program every 2 years.</text></paragraph></amendment-block>
+</amendment>
+</amendment-body>
+</amendment-doc>

@@ -126,25 +126,44 @@ bill's stable identity.
 one is out of scope here; the `openStates` tRPC router already serves votes
 live for the bill detail screen.
 
-## Bill text: which version, and how much
+## Bill text: which version, and how it is stored
 
-`fetchFullText` stores the **operative** text — the most recent version by
-date, which for a passed bill is the engrossed text, not what was introduced.
-The API returns versions newest-first; a `.reverse()` here once assumed the
-opposite and stored every bill's introduced draft. H.R. 7008 passed the House
-with a substitute adding a photo-ID voting section, and none of it was in our
-copy.
+`fetchBillSource` (`apps/scraper/src/bill-text/fetch.ts`) fetches the
+**operative** text — the most recent version by date, which for a passed bill is
+the engrossed text, not what was introduced. The API returns versions
+newest-first; a `.reverse()` here once assumed the opposite and stored every
+bill's introduced draft. H.R. 7008 passed the House with a substitute adding a
+photo-ID voting section, and none of it was in our copy.
 
-Text is stored **whole or not at all**. `Bill.searchVector` is a generated
-column running `to_tsvector` over `full_text`, and Postgres rejects input over
-1,048,575 bytes, so an enormous bill cannot be stored complete. Rather than
-truncate, `fetchFullText` raises `BillTextTooLargeError` and the bill is
-skipped: a truncated bill is not a smaller bill, it is a wrong one that reads
-as complete. An earlier 1,000-word cap cut H.R. 7008 mid-section and the
-generated brief then told readers the bill specified no penalties. The walk
-treats the refusal as a deliberate skip rather than a retryable failure so one
-giant bill cannot wedge the cursor. Section-aware storage is the real fix
-(issue #191).
+The text is stored **complete, as sections**. The fetcher reads the version's
+Formatted XML and `parseBillXml` splits it into sections that together hold
+every character of the bill body. A public law is the exception: congress.gov
+lists it only as HTML and USLM and seldom dates the enrolled version, so the
+law sorts first. The enrolled bill is the law's text, so its XML is read
+instead. Any other version that lists no XML is stored as one flat unit from
+its Formatted Text. A failed or cut download throws, so the retry
+queue tries the bill again, and the fetcher never substitutes an older version
+for the newest one, which would present a different bill as the current one.
+XML that downloads whole but cannot be divided into sections fails the same way
+on every retry, so that version's Formatted Text is read as one flat unit
+instead, with a warning. The words are the same; only section locators are lost.
+
+`writeBillText` (`apps/scraper/src/bill-text/store.ts`) is the only writer of a
+bill's text. In one transaction it writes a `bill_text_version` row, one
+`bill_text_section` row per section, `Bill.textVersionId`, and `Bill.fullText`,
+which holds the complete rendering of those sections. Writing unchanged text is
+a no-op. State bills from Open States take the same path as one flat unit with
+the version code `stored`.
+
+There is no size ceiling. `Bill.searchVector` indexes only the first 250,000
+characters of `full_text`, because Postgres rejects `to_tsvector` input over
+1,048,575 bytes. That window limits search recall for the tail of a very long
+bill and nothing else: no brief, lens or summary reads through it. Searching
+each section separately would remove it. That is follow-up work in #241 and is
+not implemented. The bill detail API sends `full_text` whole up to 300,000
+characters. For a longer bill it sends a notice with the section outline and the
+official link instead (`packages/api/src/lib/content-detail.ts`), never the
+opening of the bill presented as the whole.
 
 ## Upsert and change detection
 
@@ -242,11 +261,8 @@ Each new/changed item runs through:
 
 1. **Summary** (`text-generation.ts`) — ≤100-char punchy summary, 8th-grade reading level.
 2. **Article, for non-bill content** (`text-generation.ts`) — structured 4-section markdown: _What This Means For You_, _Overview_, _Impact & Implications_, _The Debate_; balanced across perspectives. Stored in `ai_generated_article`. Throws a typed `AIRateLimitError` on 429.
-3. **Brief** (`bill-brief.ts`, bills only) — the structured document that replaces the markdown wall of text in the app: hook, stat tiles, before/after changes, affected groups, unknowns, glossary, optional prose. Quotes are verified verbatim against the source and stripped if they don't match; loaded political phrasing in the model's own voice triggers one regeneration. The brief also receives the official CRS summary as authoritative,
-   explicitly non-quotable context, so provisions past its source window are still
-   known to it; quotes are verified against the official text alone. Cached in
-   `content_brief` by `contentHash`. See [Article generation](./article-generation.md).
-4. **Dual lens** (`text-generation.ts`) — proponent/opponent arguments grounded in an agentic web-research loop, cached in `content_lens`. This is the most expensive step and the only one whose output is not reproducible: the same input can return different arguments, and the row is overwritten in place with no history. It is therefore cached on **its own inputs** (title + full text + article type + model version), not on the bill's overall `contentHash` — that hash also covers status and summary, so a routine action update ("Referred to committee" → "Received in the Senate") used to invalidate it and re-roll the dice. One such re-roll lost a finding that H.R. 7008 carried unrelated voter-ID provisions.
+3. **Brief** (`bill-brief.ts`, bills only) — the structured document that replaces the markdown wall of text in the app: hook, stat tiles, before/after changes, affected groups, unknowns, glossary, optional prose. It is written from the complete bill: verbatim when the bill fits 60,000 characters, otherwise from notes on every section (`understandBill` in `bill-text/`). Each quote is found in the bill's sections and stored as the official span with a computed locator, or stripped if it is not there. Loaded political phrasing, or a claim that the bill is silent on something its text addresses, triggers one regeneration. The official CRS summary is non-quotable context. Cached in `content_brief` by `contentHash`. See [Article generation](./article-generation.md#the-pipeline).
+4. **Dual lens** (`text-generation.ts`) — proponent/opponent arguments grounded in an agentic web-research loop, cached in `content_lens`. This is the most expensive step and the only one whose output is not reproducible: the same input can return different arguments, and the row is overwritten in place with no history. It is therefore cached on **its own inputs** (title + what it reads + article type + model version), not on the bill's overall `contentHash` — that hash also covers status and summary, so a routine action update ("Referred to committee" → "Received in the Senate") used to invalidate it and re-roll the dice. One such re-roll lost a finding that H.R. 7008 carried unrelated voter-ID provisions. A bill's lens reads the same understanding as its brief and is keyed on it. A court or government document has no sectioned source yet, so its lens and research read the first 24,000 characters (`windowedExcerpt`, the only place a source is cut), and its cache key is still its whole text.
 5. **Imagery** uses source/search thumbnails and separately generated header art. `content-images.ts` writes header art to object storage and records metadata in `content_image`. Per-change brief artwork uses a separate path. See [the data layer](data-layer.md#source-records-and-derived-content).
 
 The retired video feed no longer generates marketing cards or stores a `video` row.
@@ -387,6 +403,7 @@ also includes the manual retention command. All are `pnpm`-scripted in
 | ---------------------------- | ------------------------------- | ------------------------------------------- | ---------------------------------------------------------------- |
 | `reprocess-content`          | `reprocess-content.ts`          | Any derived asset across all content tables | **Read-only by default**; needs `--apply` (+ `--yes` on prod)    |
 | `retroactive-briefs`         | `retroactive-briefs.ts`         | Missing/stale bill `content_brief` rows     | `--dry-run` to preview                                           |
+| `bill-text`                  | `bill-text/cli.ts`              | One federal bill's text, analysis and brief | `--plan` makes no model call and writes nothing                  |
 | `retroactive-lenses`         | `retroactive-lenses.ts`         | Missing/stale `content_lens` rows           | `--dry-run` to preview                                           |
 | `backfill-bill-descriptions` | `backfill-bill-descriptions.ts` | Bills with no source/AI description         | `--apply` (+ `--yes` on prod)                                    |
 | `repair-bill-descriptions`   | `repair-bill-descriptions.ts`   | Misleading or missing bill summaries        | Inventory first; manifest apply (+ `--yes` on prod)              |

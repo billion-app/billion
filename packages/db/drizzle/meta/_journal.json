@@ -246,6 +246,13 @@
       "when": 1796522957677,
       "tag": "0034_chilly_master_mold",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796538751963,
+      "tag": "0035_glossy_gabe_jones",
+      "breakpoints": true
     }
   ]
 }

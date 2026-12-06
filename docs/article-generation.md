@@ -74,7 +74,7 @@ Briefs use direct, declarative headlines and familiar descriptions of what would
 
 Plain text is valid. The writer no longer regenerates a brief because each paragraph lacks a bold phrase. Excess emphasis in short fields can trigger the existing bounded retry; quotations stay untouched. The prompt also forbids a manufactured twist and warns against treating deleted or superseded amendment language as an additional operative provision.
 
-These are writing-guidance changes within the existing v8 shape. They apply when ordinary generation next runs. They do not invalidate existing caches, rewrite published records, or initiate a backfill. A local editorial draft is review evidence, not a production content update.
+These are writing-guidance changes within the existing brief shape. They apply when ordinary generation next runs. They do not invalidate existing caches, rewrite published records, or initiate a backfill. A local editorial draft is review evidence, not a production content update.
 
 ### No assumed subject knowledge
 
@@ -106,9 +106,60 @@ drift into argument, and the argument layer keeps its own provenance.
 
 ## The pipeline
 
-`generateBillBrief()` in
+A brief is written from the complete official bill. No step cuts a bill to a
+fixed number of characters: an earlier version read the first 24,000, and
+H.R. 7008's brief said the bill set no penalties because they sat past the cut.
+
+`understandBill()` in
+[`apps/scraper/src/bill-text/`](../apps/scraper/src/bill-text/index.ts) reads
+the bill first, and `generateBillBrief()` in
 [`apps/scraper/src/utils/ai/bill-brief.ts`](../apps/scraper/src/utils/ai/bill-brief.ts)
-has a research pass, a structured writing pass, and deterministic verification.
+writes from that reading. It has a research pass, a structured writing pass, and
+deterministic checks.
+
+### 0. Read the bill: full or digest mode
+
+The bill arrives as sections (see
+[the scraper pipeline](./scraper.md#bill-text-which-version-and-how-it-is-stored)). How the writer reads them
+depends on one number, `FULL_TEXT_BUDGET` (60,000 characters of section text).
+
+- **Full mode.** A bill at or under the budget is read verbatim. Every section
+  goes into the prompt under a label line with its key, such as
+  `FULL TEXT [sec-2] Sec. 2`. Nothing is analysed and no extra model call is
+  made. Most bills are in this mode.
+- **Digest mode.** A longer bill cannot fit in one prompt, so every section is
+  read separately first. Each piece of at most 24,000 characters gets a
+  structured note: what it does, how much it matters, which mechanical topics
+  it touches (penalty, funding, deadline, sunset and so on), and quotes that
+  code has verified against that section. A piece is cut only at a structural
+  seam, and the pieces of a section add up to the whole section. When the notes
+  do not fit the writer's budget they are condensed along the bill's own
+  structure, division by division. A table of contents is stored but never sent
+  to a model.
+
+In digest mode the writer reads five blocks, each with its own size limit, so
+the prompt stays under 90,000 characters whatever the size of the bill:
+coverage (how many sections were analysed, and any that were not), a flag index
+(the exact number of sections that carry each topic), an outline, the notes
+covering every section, and an evidence pack of the highest-ranked sections.
+A section in the pack is included whole or as its note with verified quotes. It
+is never cut.
+
+Notes and digests are cached by content in `bill_analysis_cache`. A new text
+version pays only for the sections whose text changed. A run stops analysing
+when its call budget is spent (see
+[the scraper guide](../apps/scraper/README.md#reading-long-bills)); the bill is
+then deferred and the next run resumes from the cache. A model call that errors
+(an outage, a timeout) also defers the bill, as does a digest that fails twice:
+a transient failure must not become a hole in a published brief. Only a piece
+the model answers twice without a usable note is recorded as not analysed. The
+writer is told it knows nothing about that part, a section counts as analysed
+only when every piece of it was, and the part's locator is stored with the
+brief.
+
+Research, the dual lens and a card summary written without a CRS summary read
+the same understanding through `groundingFor()`: the complete sectioned text in
+full mode, and in digest mode at most 24,000 characters of outline and notes.
 
 ### 1. Research history and deeper reading (agentic LLM loop)
 
@@ -116,33 +167,43 @@ The model first investigates why the policy has not already been adopted:
 earlier bills, documented disagreements, legal or budget limits, implementation
 tradeoffs, and changed circumstances. It separately searches for useful
 follow-up reading, opens at least three promising pages, and records only
-successfully opened URLs. Snippets are never treated as evidence.
+successfully opened URLs. Snippets are never treated as evidence. A digest is
+our own notes, so it is never stored in the research library as the official
+document.
 
 ### 2. Structure (LLM)
 
-One schema-validated call (AI SDK `Output.object`) grounded in the official
-text plus, when available, the existing long-form article. That article already
-did the careful nonpartisan reading, so this pass is mostly restructuring —
-cheaper and more consistent than reading the statute cold. The model sees a
-24k-character window of source text plus the verified research. It may produce
-an expandable `whyNotBefore` explanation, but only with citations to opened
-pages, and may also write one focused `deepDive` article for readers who opt
-into more depth.
+One schema-validated call (AI SDK `Output.object`) over the source block from
+step 0, the CRS summary when congress.gov has one, and the verified research.
+The CRS summary is context only and is never quoted. It may produce an
+expandable `whyNotBefore` explanation, but only with citations to opened pages,
+and may also write one focused `deepDive` article for readers who opt into more
+depth.
 
-### 3. Verify quotes and research links (deterministic)
+Each quote the model writes carries `section`, the key of the section it copied
+from. The model does not write locators.
 
-Every `quote.text` is checked against the **whole** source document, not just
-the window the model saw. Matching normalizes away formatting — casing, smart
-quotes, em dashes, hyphenation across line breaks, and the erratic whitespace
-of scraped legislative text — while staying strict about words, so a dropped or
-reordered word still fails.
+### 3. Locate quotes and verify research links (deterministic)
 
-Unverified quotes are **stripped, and the surrounding claim is kept**. A brief
-may end up saying less than the model wrote, but it never puts words in a
-bill's mouth. The kept count is stored as `verifiedQuotes`. Outside reading
-links are checked against the URLs opened by the research loop; invented links
-are dropped. The historical-context section is removed entirely unless at least
-two distinct opened sources remain after verification.
+`locateQuote()` looks up every `quote.text` in the bill's sections. It searches
+the section the model cited first and then every other section, so a wrong
+citation is corrected and not trusted. Matching normalizes away formatting —
+casing, smart quotes, em dashes, hyphenation across line breaks, and the erratic
+whitespace of scraped legislative text — while staying strict about words, so a
+dropped or reordered word still fails.
+
+What is stored is not what the model typed. It is the official span from the
+section, the section's key (`sectionKey`), and a locator computed from the
+span's position, such as `Sec. 2(b)` or `Div. A, Sec. 219(b)(2)`. Text inside a
+quoted amendment takes the locator of the bill provision that contains it. A
+flat source such as a state bill has the locator `Full text`.
+
+A quote that is nowhere in the bill is **stripped, and the surrounding claim is
+kept**. A brief may end up saying less than the model wrote, but it never puts
+words in a bill's mouth. The kept count is stored as `verifiedQuotes`. Outside
+reading links are checked against the URLs opened by the research loop; invented
+links are dropped. The historical-context section is removed entirely unless at
+least two distinct opened sources remain after verification.
 
 ### 4. Lint framing and jargon (deterministic)
 
@@ -163,6 +224,25 @@ Quotes are exempt on purpose. A sponsor is free to call their own bill "common
 sense", and reproducing that verbatim is reporting. We just don't say it in our
 voice.
 
+### 5. Check absence claims (deterministic)
+
+A brief may say the bill does not set something only when that is true of the
+whole bill. The prompt states the rule for each mode. In full mode the model
+must check every section first. In digest mode it may say so only when the flag
+index shows zero for that topic and no part is listed as not analysed.
+
+A keyword check backs the rule for four topics: penalties (including
+enforcement and violations, since H.R. 7008 enforces its ban with a fee and
+never says "penalty"), funding, deadlines and the effective date. Any of the
+brief's own prose that says the bill is silent on one of them is compared with
+the complete section text. If the text mentions that topic, the brief is
+regenerated once with the phrase named, in the same retry as the framing lint.
+If the claim survives the retry, an offending fact tile is removed, and an
+offending open question is removed when another one remains. A claim in
+running prose (the hook, a change, an affected group) is kept and a warning is
+logged. The check flags a contradiction by
+keyword. It does not prove one, and it does not cover other topics.
+
 ## Storage
 
 `content_brief`, one row per content item, keyed on `(contentType, contentId)`
@@ -175,12 +255,20 @@ lifecycle so a failed or rate-limited refresh cannot preserve a misleading
 present-tense description forever. Briefs live outside the content tables so
 they can be regenerated, versioned, or dropped without touching scraped rows.
 
-`BILL_BRIEF_VERSION` gates generation and cache reuse. The scraper reuses only
-records that match the current schema, so older rows are regenerated when it
-encounters them. The API separately accepts shipped v1 and v5 records and
-normalizes them into the current client shape (including affected-group
-takeaways and an empty reading list where needed). Invalid or unknown shapes
-are still dropped, so the client can treat every present brief as renderable.
+`BILL_BRIEF_VERSION` is 9. A version 9 record carries `source`: the text
+version's code and label, the hash of the complete text, the section count, the
+mode (`full` or `digest`), the analysis version, and the locators of any parts
+that were not analysed. `isCurrentBillBrief` reuses a stored row only when the
+row itself is version 9, was built under the current `BILL_ANALYSIS_VERSION`,
+and lists no parts that were not analysed. Older rows, and rows written around
+an unread part, are regenerated when the scraper next processes their bills.
+
+The API separately accepts shipped version 1 and 5 through 8 records and fills
+in what the client needs (a summary, affected-group takeaways, an empty reading
+list). That happens when a brief is read and is never written back. A served
+older brief keeps its own version number and has no `source`, so it cannot be
+mistaken for a current stored one. Invalid or unknown shapes are still dropped,
+so the client can treat every present brief as renderable.
 
 ## Rendering
 
@@ -250,10 +338,17 @@ opt-in commands and deterministic verification are in the
 ## Running it
 
 ```bash
-# Backfill bills that have no brief, or whose brief is stale
+# Backfill bills that have no brief, or whose brief is stale or older than version 9
 pnpm --filter @acme/scraper run retroactive-briefs --limit 20
 pnpm --filter @acme/scraper run retroactive-briefs --dry-run
+# What each bill's analysis would cost, from the cache alone. No model call, no write.
+pnpm --filter @acme/scraper run retroactive-briefs --limit 20 --plan
+# One federal bill: plan it, or store it and write its brief
+pnpm --filter @acme/scraper run bill-text --bill "H.R. 8800" --plan
 ```
+
+The commands and their budgets are described in
+[the scraper guide](../apps/scraper/README.md#reading-long-bills).
 
 New and changed bills get briefs automatically as part of the normal scrape
 (`upsertBillBrief` in `utils/db/operations.ts`). `pnpm db:seed` writes an

@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import type { BillBriefRecord } from "@acme/validators";
+import type { ServedBillBrief } from "@acme/validators";
 
 import type { SharedContent } from "./shared-content";
 import type { ReaderLanguage } from "~/app/_lib/reader-language";
@@ -280,9 +280,9 @@ export default async function SharedContentPage({
 /* ---------- brief ---------- */
 
 /** The stored brief, when this record has one. Only bills do, today. */
-function briefOf(content: SharedContent): BillBriefRecord | null {
+function briefOf(content: SharedContent): ServedBillBrief | null {
   if (!("brief" in content)) return null;
-  return (content.brief as BillBriefRecord | null | undefined) ?? null;
+  return (content.brief as ServedBillBrief | null | undefined) ?? null;
 }
 
 function Brief({
@@ -292,7 +292,7 @@ function Brief({
   accent,
 }: {
   language: ReaderLanguage;
-  brief: BillBriefRecord;
+  brief: ServedBillBrief;
   summary: string;
   accent: string;
 }) {
