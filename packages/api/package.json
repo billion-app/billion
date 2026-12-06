@@ -11,6 +11,10 @@
       "types": "./dist/index.d.ts",
       "default": "./src/index.ts"
     },
+    "./rankings": {
+      "types": "./dist/lib/rankings.d.ts",
+      "default": "./src/lib/rankings.ts"
+    },
     "./content-jurisdiction": {
       "types": "./dist/lib/content-jurisdiction.d.ts",
       "default": "./src/lib/content-jurisdiction.ts"

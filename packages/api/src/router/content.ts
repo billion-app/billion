@@ -20,6 +20,7 @@ import { db } from "@acme/db/client";
 import {
   Bill,
   BillInterest,
+  ContentBrief,
   CourtCase,
   FeaturedBill,
   GovernmentContent,
@@ -46,6 +47,7 @@ import {
   billJurisdiction,
   JURISDICTION_CODES,
   jurisdictionCode,
+  jurisdictionName,
   JURISDICTIONS,
   officialSourceLabel,
   parseStateBillNumber,
@@ -60,6 +62,8 @@ import {
   FEATURED_BILL_LIMIT,
   FEATURED_BILL_RECENT_DAYS,
 } from "../lib/featured-bills";
+import { keyLine } from "../lib/ranking-key-line";
+import { RANKING_SLUGS, rankingCutoff, RANKINGS } from "../lib/rankings";
 import { translateContentDetail } from "../lib/reader-translation";
 import { protectedProcedure, publicProcedure } from "../trpc";
 
@@ -250,6 +254,13 @@ export function toBillCard(
   };
 }
 
+/** The blend `getFeaturedBills` and the rankings both order by. */
+const BILL_BLENDED_SCORE = sql<number>`
+  ${BillInterest.interestScore}::double precision * 0.5 +
+  ${BillInterest.controversyScore}::double precision * 0.3 +
+  ${BillInterest.attentionScore}::double precision * 0.2
+`;
+
 const billJurisdictionCondition = (jurisdiction: ContentJurisdiction) =>
   jurisdiction === "federal"
     ? sql`${Bill.sourceWebsite} <> 'openstates.org'`
@@ -371,11 +382,7 @@ export const contentRouter = {
           )
           .limit(FEATURED_BILL_LIMIT);
 
-        const score = sql<number>`
-          ${BillInterest.interestScore}::double precision * 0.5 +
-          ${BillInterest.controversyScore}::double precision * 0.3 +
-          ${BillInterest.attentionScore}::double precision * 0.2
-        `;
+        const score = BILL_BLENDED_SCORE;
         const recentCutoff = new Date(
           now.getTime() - FEATURED_BILL_RECENT_DAYS * 86_400_000,
         );
@@ -436,6 +443,124 @@ export const contentRouter = {
         console.error("Unable to load featured bills", error);
         return [];
       }
+    }),
+
+  // Public, read-only rankings over recently active bills. Each is defined in
+  // `lib/rankings.ts`. Only interest rows for the bill's current content hash
+  // count, so a stale score never ranks rewritten text.
+  getRanking: publicProcedure
+    .input(z.object({ ranking: z.enum(RANKING_SLUGS) }))
+    .query(async ({ input }) => {
+      const definition = RANKINGS[input.ranking];
+      const cutoff = rankingCutoff(definition, new Date());
+      const windowCondition = and(
+        sql`(${billDiscoveryCondition})`,
+        gte(BILL_ACTIVITY_AT, cutoff),
+      );
+      const scoredBills = (condition: ReturnType<typeof and>, limit: number) =>
+        db
+          .select({ bill: BILL_CARD_COLUMNS })
+          .from(Bill)
+          .innerJoin(
+            BillInterest,
+            and(
+              eq(BillInterest.billId, Bill.id),
+              eq(BillInterest.contentHash, Bill.contentHash),
+            ),
+          )
+          .where(condition)
+          .orderBy(
+            ...(definition.order === "controversy"
+              ? [
+                  desc(BillInterest.controversyScore),
+                  desc(BillInterest.interestScore),
+                ]
+              : [desc(BILL_BLENDED_SCORE)]),
+            desc(BILL_ACTIVITY_AT),
+            desc(Bill.id),
+          )
+          .limit(limit);
+      const newest = (cards: { activityAt?: Date }[]) =>
+        cards.reduce<Date | null>(
+          (latest, card) =>
+            card.activityAt && (!latest || card.activityAt > latest)
+              ? card.activityAt
+              : latest,
+          null,
+        );
+
+      const withKeyLines = async <T extends { id: string }>(cards: T[]) => {
+        if (cards.length === 0) return cards.map((card) => ({ ...card }));
+        const hooks = await db
+          .select({
+            id: ContentBrief.contentId,
+            hook: sql<string | null>`${ContentBrief.brief}->>'hook'`,
+          })
+          .from(ContentBrief)
+          .where(
+            and(
+              eq(ContentBrief.contentType, "bill"),
+              inArray(
+                ContentBrief.contentId,
+                cards.map((card) => card.id),
+              ),
+            ),
+          );
+        const byId = new Map(hooks.map((row) => [row.id, keyLine(row.hook)]));
+        return cards.map((card) => ({ ...card, keyLine: byId.get(card.id) }));
+      };
+
+      if (definition.kind === "bills") {
+        const rows = await scoredBills(windowCondition, definition.limit);
+        const items = await withKeyLines(
+          await attachContentImages(rows.map((row) => toBillCard(row.bill))),
+        );
+        return { kind: "bills" as const, updatedAt: newest(items), items };
+      }
+
+      const states = await Promise.all(
+        JURISDICTIONS.map(async (jurisdiction) => {
+          const condition = and(
+            billJurisdictionCondition(jurisdiction),
+            windowCondition,
+          );
+          const [[counted], rows] = await Promise.all([
+            db
+              .select({ count: sql<number>`count(*)::int` })
+              .from(Bill)
+              .where(condition),
+            scoredBills(condition, definition.limit),
+          ]);
+          return {
+            jurisdiction,
+            name:
+              jurisdiction === "federal"
+                ? "Congress"
+                : jurisdictionName(jurisdiction),
+            code: jurisdictionCode(jurisdiction),
+            count: counted?.count ?? 0,
+            items: rows.map((row) => toBillCard(row.bill)),
+          };
+        }),
+      );
+      const active = states
+        .filter((state) => state.count > 0)
+        .sort((a, b) => b.count - a.count);
+      // One image lookup for every shown card, then split back per state.
+      const withImages = await withKeyLines(
+        await attachContentImages(active.flatMap((state) => state.items)),
+      );
+      let offset = 0;
+      const ranked = active.map((state) => {
+        const items = withImages.slice(offset, offset + state.items.length);
+        offset += state.items.length;
+        return { ...state, items };
+      });
+      return {
+        kind: "states" as const,
+        updatedAt: newest(ranked.flatMap((state) => state.items)),
+        states: ranked,
+      };
     }),
 
   // Get content filtered by type from database, paginated for infinite scroll.
