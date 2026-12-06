@@ -254,7 +254,8 @@ Use the focused command for the missing asset. Check its help and preview mode f
 | `reprocess-content`          | Inspect or repair incomplete content; read-only until `--apply`          |
 | `backfill-bill-descriptions` | Fill missing bill descriptions; writes require `--apply`                 |
 | `repair-bill-descriptions`   | Repair misleading bill summaries through a reviewed manifest             |
-| `retroactive-briefs`         | Generate missing or stale structured briefs; supports `--dry-run`        |
+| `retroactive-briefs`         | Generate missing, stale or pre-v9 briefs; `--dry-run`, `--plan`          |
+| `bill-text`                  | Plan, or store and brief, one federal bill                               |
 | `retroactive-lenses`         | Generate missing or stale perspectives; supports `--dry-run`             |
 | `content-images`             | Generate header artwork                                                  |
 | `resize-content-images`      | Resize existing stored artwork; read-only until `--apply`                |
@@ -307,6 +308,59 @@ Use `reprocess-content --assets briefs` with `--type bill` or
 `--type court_case` to repair structured briefs without also regenerating
 perspectives. Production writes still require `--apply --yes`
 and an explicit limit for court cases.
+
+### Reading long bills
+
+A bill of up to 60,000 characters is read whole and costs no extra model call.
+A longer bill is analysed section by section before its brief is written, which
+takes one model call per batch of sections and a few more to condense the
+notes. [Article generation](../../docs/article-generation.md#0-read-the-bill-full-or-digest-mode)
+explains the two modes.
+
+**The call budget.** One scraper run may make 400 section-analysis calls across
+all its bills (`DEFAULT_CALL_BUDGET`). This is separate from
+`SCRAPER_MAX_NEW_ITEMS_PER_RUN`, which counts items, and it has no environment
+variable. When the budget runs out mid-bill, the finished notes stay in
+`bill_analysis_cache` and the bill is reported as deferred with the reason
+`bill analysis incomplete: …`. A bill that was never stored is not written. A
+bill already in the database keeps its row and its previous brief. The next run
+resumes from the cache and pays only for what is missing.
+
+**Plan before you spend.** `--plan` reads the analysis cache and prints, for
+each bill, its mode, units (sections), characters, pieces and how many are
+cached, the note batches a run would start with, digest groups, and the size of
+the writer's input. It makes no model call and writes nothing. Digest groups
+are planned from the notes themselves, so they are reported only once every
+note is cached, and the writer input is exact only once every digest is cached.
+Until then the plan prints the upper bound.
+
+```bash
+# What the next 20 briefs would cost
+pnpm --filter @acme/scraper retroactive-briefs --limit 20 --plan
+
+# One federal bill, fetched fresh from congress.gov
+pnpm --filter @acme/scraper bill-text --bill "H.R. 8800" --plan
+pnpm --filter @acme/scraper bill-text --bill "H.R. 8800" --congress 119 --run --max-calls 400
+```
+
+`bill-text --run` puts the bill through the same path as the scraper against
+the selected database: it stores the bill and its sections, reads it within
+`--max-calls`, writes the brief and the lens, and prints the brief's headline,
+changes and located quotes with the tokens and time spent. `--out FILE` also
+saves the stored brief as JSON. It prints the database host at startup. It
+spends model calls and writes durable rows, so check the host first.
+
+**Backfill.** `retroactive-briefs` selects bills with no brief, a brief for an
+older content hash, or a brief older than version 9, and takes `--max-calls`
+for its own run-wide budget. `retroactive-briefs`, `retroactive-lenses` and
+`reprocess-content` all get a bill's text the same way:
+
+- A bill stored with sections is read back as stored.
+- A congress.gov bill without sections predates sectioned storage, and its
+  stored text may be an old 1,000-word cut. Its newest official text is fetched
+  from congress.gov and stored first, so these jobs need `CONGRESS_API_KEY`.
+- A state bill has no sectioned format. Its stored text is complete and is read
+  as one unit, with the locator `Full text` on every quote.
 
 For a bounded bill-description repair, inspect first, then generate a manifest
 for review and apply only that manifest. The command reads stored bill sources;
