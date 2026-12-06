@@ -20,6 +20,7 @@ import { db } from "@acme/db/client";
 import {
   Bill,
   BillInterest,
+  ContentBrief,
   CourtCase,
   FeaturedBill,
   GovernmentContent,
@@ -61,6 +62,7 @@ import {
   FEATURED_BILL_LIMIT,
   FEATURED_BILL_RECENT_DAYS,
 } from "../lib/featured-bills";
+import { keyLine } from "../lib/ranking-key-line";
 import { RANKING_SLUGS, rankingCutoff, RANKINGS } from "../lib/rankings";
 import { translateContentDetail } from "../lib/reader-translation";
 import { protectedProcedure, publicProcedure } from "../trpc";
@@ -487,10 +489,31 @@ export const contentRouter = {
           null,
         );
 
+      const withKeyLines = async <T extends { id: string }>(cards: T[]) => {
+        if (cards.length === 0) return cards.map((card) => ({ ...card }));
+        const hooks = await db
+          .select({
+            id: ContentBrief.contentId,
+            hook: sql<string | null>`${ContentBrief.brief}->>'hook'`,
+          })
+          .from(ContentBrief)
+          .where(
+            and(
+              eq(ContentBrief.contentType, "bill"),
+              inArray(
+                ContentBrief.contentId,
+                cards.map((card) => card.id),
+              ),
+            ),
+          );
+        const byId = new Map(hooks.map((row) => [row.id, keyLine(row.hook)]));
+        return cards.map((card) => ({ ...card, keyLine: byId.get(card.id) }));
+      };
+
       if (definition.kind === "bills") {
         const rows = await scoredBills(windowCondition, definition.limit);
-        const items = await attachContentImages(
-          rows.map((row) => toBillCard(row.bill)),
+        const items = await withKeyLines(
+          await attachContentImages(rows.map((row) => toBillCard(row.bill))),
         );
         return { kind: "bills" as const, updatedAt: newest(items), items };
       }
@@ -524,8 +547,8 @@ export const contentRouter = {
         .filter((state) => state.count > 0)
         .sort((a, b) => b.count - a.count);
       // One image lookup for every shown card, then split back per state.
-      const withImages = await attachContentImages(
-        active.flatMap((state) => state.items),
+      const withImages = await withKeyLines(
+        await attachContentImages(active.flatMap((state) => state.items)),
       );
       let offset = 0;
       const ranked = active.map((state) => {
