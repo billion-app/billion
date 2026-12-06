@@ -6,7 +6,17 @@ import { desc, isNotNull } from "@acme/db";
 import { db } from "@acme/db/client";
 import { Bill, CourtCase, GovernmentContent } from "@acme/db/schema";
 
-import { upsertContentLens } from "./utils/db/operations.js";
+import type { Grounding, StoredBill } from "./bill-text/index.js";
+import {
+  createCallBudget,
+  DEFAULT_CALL_BUDGET,
+  groundingFor,
+  sourceForStoredBill,
+} from "./bill-text/index.js";
+import {
+  understandBillText,
+  upsertContentLens,
+} from "./utils/db/operations.js";
 import { createLogger } from "./utils/log.js";
 
 const logger = createLogger("lens-backfill");
@@ -14,8 +24,9 @@ const logger = createLogger("lens-backfill");
 /**
  * Candidate selection deliberately does not test freshness.
  *
- * `upsertContentLens` keys its cache on what the lens actually reads —
- * `hash(title + fullText + articleType + modelVersion)` — precisely so a routine
+ * `upsertContentLens` keys its cache on what the lens actually reads — a bill's
+ * grounding, or a court or government document's text, with the title, article
+ * type and model version — precisely so a routine
  * status change ("Referred to committee" -> "Received in the Senate") does not
  * pay for a fresh agentic research loop. That key is not the content's
  * `contentHash`, and SQL cannot compute it.
@@ -43,8 +54,9 @@ interface LensCandidate {
   title: string;
   fullText: string;
   articleType: string;
-  aiGeneratedArticle: string | null;
   sourceUrl: string;
+  /** Set for bills, whose lens reads the understood bill and not `fullText`. */
+  bill?: StoredBill;
 }
 
 async function findBills(limit: number): Promise<LensCandidate[]> {
@@ -55,7 +67,9 @@ async function findBills(limit: number): Promise<LensCandidate[]> {
       contentHash: Bill.contentHash,
       title: Bill.title,
       fullText: Bill.fullText,
-      aiGeneratedArticle: Bill.aiGeneratedArticle,
+      billNumber: Bill.billNumber,
+      congress: Bill.congress,
+      sourceWebsite: Bill.sourceWebsite,
     })
     .from(Bill)
     .where(isNotNull(Bill.fullText))
@@ -70,6 +84,7 @@ async function findBills(limit: number): Promise<LensCandidate[]> {
             contentType: "bill" as const,
             fullText: row.fullText,
             articleType: "bill",
+            bill: { ...row, url: row.sourceUrl },
           },
         ]
       : [],
@@ -85,7 +100,6 @@ async function findGovernmentContent(limit: number): Promise<LensCandidate[]> {
       title: GovernmentContent.title,
       fullText: GovernmentContent.fullText,
       articleType: GovernmentContent.type,
-      aiGeneratedArticle: GovernmentContent.aiGeneratedArticle,
     })
     .from(GovernmentContent)
     .where(isNotNull(GovernmentContent.fullText))
@@ -113,7 +127,6 @@ async function findCourtCases(limit: number): Promise<LensCandidate[]> {
       contentHash: CourtCase.contentHash,
       title: CourtCase.title,
       fullText: CourtCase.fullText,
-      aiGeneratedArticle: CourtCase.aiGeneratedArticle,
     })
     .from(CourtCase)
     .where(isNotNull(CourtCase.fullText))
@@ -188,6 +201,29 @@ const selectedTypes: ContentType[] =
 let processed = 0;
 let failed = 0;
 
+// Shared by every bill in the run that is too long to read whole.
+const analysisBudget = createCallBudget(DEFAULT_CALL_BUDGET);
+
+/** What a bill's lens reads, or null when the bill cannot be read this run. */
+async function billGrounding(bill: StoredBill): Promise<Grounding | null> {
+  const source = await sourceForStoredBill(bill);
+  if (!source) {
+    logger.warn(`${bill.billNumber}: no bill text is published`);
+    return null;
+  }
+  const understanding = await understandBillText(source, {
+    budget: analysisBudget,
+    label: bill.billNumber,
+  });
+  if (understanding.status === "incomplete") {
+    logger.warn(
+      `${bill.billNumber}: ${understanding.reason}; its lens waits for a later run`,
+    );
+    return null;
+  }
+  return groundingFor(understanding);
+}
+
 const limit = pLimit(argv.concurrency);
 
 for (const contentType of selectedTypes) {
@@ -205,17 +241,19 @@ for (const contentType of selectedTypes) {
         }
 
         try {
-          const generated = await upsertContentLens(
-            candidate.id,
-            candidate.contentType,
-            candidate.contentHash,
-            candidate.title,
-            candidate.fullText,
-            candidate.articleType,
-            candidate.aiGeneratedArticle,
-            undefined,
-            candidate.sourceUrl,
-          );
+          const text = candidate.bill
+            ? await billGrounding(candidate.bill)
+            : candidate.fullText;
+          const generated =
+            text !== null &&
+            (await upsertContentLens({
+              contentId: candidate.id,
+              contentType: candidate.contentType,
+              title: candidate.title,
+              text,
+              articleType: candidate.articleType,
+              sourceUrl: candidate.sourceUrl,
+            }));
           if (generated) processed++;
           else failed++;
         } catch (error) {

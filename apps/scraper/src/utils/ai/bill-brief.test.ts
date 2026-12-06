@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import type { BillBrief } from "@acme/validators";
 import {
+  BILL_ANALYSIS_VERSION,
   BILL_BRIEF_VERSION,
   BillBriefSchema,
   isCurrentBillBrief,
@@ -10,23 +12,42 @@ import {
   parseBillBriefRecord,
 } from "@acme/validators";
 
+import { parseFlatText } from "../../bill-text/index.js";
+import { parseBillXml } from "../../bill-text/parse.js";
 import {
   coerceAffectedDirections,
   deriveLegalStatus,
+  dropContradictedUnknowns,
   dropUncitedContextPoints,
   dropUnrecognisedChangeKinds,
+  findAbsenceClaims,
   findLoadedLanguage,
   findOveremphasis,
   findUnexplainedJargon,
   GeneratedBriefQuoteSchema,
-  isQuoteGrounded,
-  normalizeForQuoteMatch,
+  locateBriefQuotes,
   parseBriefWithSectionRecovery,
   truncateOverlongLists,
   verifyBriefContext,
-  verifyBriefQuotes,
   verifyBriefReading,
 } from "./bill-brief.js";
+
+const meta = {
+  bill: { congress: 119, billType: "hr", billNumber: "7008" },
+  version: {
+    code: "eh",
+    label: "Engrossed in House",
+    date: "2026-07-22",
+    url: "https://example.test/BILLS-119hr7008eh.xml",
+  },
+};
+const hr7008 = parseBillXml(
+  readFileSync(
+    new URL("../../bill-text/__fixtures__/hr_7008.xml", import.meta.url),
+    "utf8",
+  ),
+  meta,
+);
 
 const SOURCE = `
 SEC. 4. WAIVER OF ENVIRONMENTAL REVIEW.
@@ -40,6 +61,8 @@ necessary to meet an operational deadline.
 appropriated $1,200,000,000 for fiscal year 2027 to carry out this
 section.
 `;
+
+const flat = parseFlatText(SOURCE, meta);
 
 function brief(overrides: Partial<BillBrief> = {}): BillBrief {
   return {
@@ -90,7 +113,10 @@ void test("article headlines stay separate from provision labels and remain opti
   const authored = brief({ headline });
   const parsed = parseBriefWithSectionRecovery(authored, "TEST 1");
   assert.equal(parsed.headline, headline);
-  assert.equal(verifyBriefQuotes(parsed, SOURCE).brief.headline, headline);
+  assert.equal(
+    locateBriefQuotes(parsed, flat.sections).brief.headline,
+    headline,
+  );
   assert.equal(parsed.changes[0]?.title, legacy.changes[0]?.title);
 });
 
@@ -125,7 +151,7 @@ void test("reader introductions survive validation without being invented for ol
   };
   const current = brief({ changes: [{ ...change, reader }] });
   assert.deepEqual(BillBriefSchema.parse(current).changes[0]?.reader, reader);
-  const verified = verifyBriefQuotes(current, SOURCE);
+  const verified = locateBriefQuotes(current, flat.sections);
   assert.deepEqual(verified.brief.changes[0]?.reader, reader);
 });
 
@@ -152,7 +178,17 @@ void test("reader summaries, questions and answers cannot bypass editorial check
   assert.ok(findOveremphasis(current).includes("changes[0].reader.answer"));
 });
 
-void test("older brief records stay renderable but are not current cache hits", () => {
+const briefSource = {
+  versionCode: "eh",
+  versionLabel: "Engrossed in House",
+  textHash: "0".repeat(64),
+  sections: 3,
+  mode: "full" as const,
+  analysisVersion: BILL_ANALYSIS_VERSION,
+  unanalysed: [],
+};
+
+void test("older brief records stay renderable, keep their own version and are not current cache hits", () => {
   const metadata = {
     legalStatus: "proposed" as const,
     verifiedQuotes: 0,
@@ -160,27 +196,56 @@ void test("older brief records stay renderable but are not current cache hits", 
     modelVersion: "legacy-model",
   };
   const { summary: _summary, ...legacyBrief } = brief();
-  const v5 = { ...legacyBrief, ...metadata, version: 5 };
-  const v6 = { ...legacyBrief, ...metadata, version: 6 };
-  const v7 = { ...legacyBrief, ...metadata, version: 7 };
+  for (const version of [5, 6, 7]) {
+    const row = { ...legacyBrief, ...metadata, version };
+    assert.equal(isUsableBillBrief(row), true);
+    assert.equal(isCurrentBillBrief(row), false);
+    const served = parseBillBriefRecord(row);
+    assert.equal(served?.version, version);
+    assert.match(served?.summary ?? "", /Secretary/);
+  }
 
-  assert.equal(isUsableBillBrief(v5), true);
-  assert.equal(isCurrentBillBrief(v5), false);
-  assert.equal(parseBillBriefRecord(v5)?.version, BILL_BRIEF_VERSION);
-  assert.equal(isUsableBillBrief(v6), true);
-  assert.equal(isCurrentBillBrief(v6), false);
-  assert.equal(parseBillBriefRecord(v6)?.version, BILL_BRIEF_VERSION);
-  assert.equal(isUsableBillBrief(v7), true);
-  assert.equal(isCurrentBillBrief(v7), false);
-  assert.equal(parseBillBriefRecord(v7)?.version, BILL_BRIEF_VERSION);
-  assert.match(parseBillBriefRecord(v7)?.summary ?? "", /Secretary/);
+  const v8 = { ...brief(), ...metadata, version: 8 };
+  const served = parseBillBriefRecord(v8);
+  assert.equal(served?.version, 8, "a served v8 brief is not restamped");
+  assert.equal(served?.source, undefined);
+  assert.equal(served?.summary, brief().summary);
+  assert.equal(isCurrentBillBrief(v8), false);
+  assert.equal(
+    isCurrentBillBrief(served),
+    false,
+    "a brief normalized for serving is never a cache hit",
+  );
+  assert.equal(
+    isCurrentBillBrief({ ...v8, version: BILL_BRIEF_VERSION }),
+    false,
+    "version 9 without its source is not a brief",
+  );
+});
 
-  const current = {
-    ...v5,
+void test("a brief is current only at version 9 under the current section analysis", () => {
+  const row = {
+    ...brief(),
     version: BILL_BRIEF_VERSION,
-    summary: brief().summary,
+    source: briefSource,
+    legalStatus: "proposed" as const,
+    verifiedQuotes: 0,
+    generatedAt: "2026-12-05T00:00:00.000Z",
+    modelVersion: "model",
   };
-  assert.equal(isCurrentBillBrief(current), true);
+  assert.equal(BILL_BRIEF_VERSION, 9);
+  assert.equal(isCurrentBillBrief(row), true);
+  assert.deepEqual(parseBillBriefRecord(row)?.source, briefSource);
+  assert.equal(
+    isCurrentBillBrief({
+      ...row,
+      source: {
+        ...briefSource,
+        analysisVersion: BILL_ANALYSIS_VERSION + 1,
+      },
+    }),
+    false,
+  );
 });
 
 void test("v1 briefs receive client defaults at the API boundary", () => {
@@ -201,7 +266,7 @@ void test("v1 briefs receive client defaults at the API boundary", () => {
   };
   const normalized = parseBillBriefRecord(v1);
 
-  assert.equal(normalized?.version, BILL_BRIEF_VERSION);
+  assert.equal(normalized?.version, 1);
   assert.deepEqual(normalized?.reading, []);
   assert.match(normalized?.summary ?? "", /Secretary/);
   assert.equal(normalized?.affected[0]?.takeaway, current.affected[0]?.effect);
@@ -348,43 +413,53 @@ void test("historical context requires two opened research sources", () => {
   assert.equal(underSourced.whyNotBefore, undefined);
 });
 
-void test("quote matching ignores whitespace, case, and smart punctuation", () => {
-  const normalized = normalizeForQuoteMatch(SOURCE);
-  assert.equal(
-    isQuoteGrounded(
-      "The Secretary may waive the requirements of section 102(2)(C)",
-      normalized,
-    ),
-    true,
+void test("a located quote is stored as the bill's own words, with its section and a computed locator", () => {
+  const fees = hr7008.sections.find((section) => section.key === "sec-2");
+  assert.ok(fees);
+  const input = brief({
+    facts: [
+      {
+        label: "Fee for a violation",
+        value: "Set by formula",
+        // Retyped in lower case with straight punctuation, cited to the wrong
+        // section, and carrying a locator the model made up.
+        quote: {
+          text: "any amounts collected in fees authorized by this section shall be deposited in the general fund of the treasury",
+          sectionKey: "sec-3",
+          locator: "Sec. 9(z)",
+        },
+      },
+    ],
+  });
+
+  const { brief: located, verified } = locateBriefQuotes(
+    input,
+    hr7008.sections,
   );
-  // Wrapped across a newline in the source, and re-typed with curly quotes.
-  assert.equal(
-    isQuoteGrounded(
-      "if the Secretary determines that the waiver is necessary",
-      normalized,
-    ),
-    true,
-  );
+  const quote = located.facts[0]?.quote;
+
+  assert.equal(verified, 1);
+  assert.equal(quote?.sectionKey, "sec-2");
+  assert.match(quote?.locator ?? "", /^Sec\. 2\(/);
+  assert.ok(quote && fees.text.includes(quote.text), "official span");
+  assert.match(quote.text, /^Any amounts collected in fees/);
 });
 
-void test("quote matching rejects paraphrase and reordered words", () => {
-  const normalized = normalizeForQuoteMatch(SOURCE);
-  assert.equal(
-    isQuoteGrounded(
-      "The Secretary is allowed to waive environmental review requirements",
-      normalized,
-    ),
-    false,
+void test("a claim that the bill is silent is flagged when its text addresses the topic", () => {
+  const silent = "The bill does not specify a deadline for the new rules.";
+  const open = "The text does not define what counts as a covered investment.";
+  assert.deepEqual(findAbsenceClaims(brief({ unknowns: [open] }), hr7008), []);
+
+  const flagged = brief({ unknowns: [silent, open] });
+  assert.equal(findAbsenceClaims(flagged, hr7008).length, 1);
+  assert.deepEqual(dropContradictedUnknowns(flagged, hr7008).unknowns, [open]);
+
+  const only = brief({ unknowns: [silent] });
+  assert.deepEqual(
+    dropContradictedUnknowns(only, hr7008).unknowns,
+    [silent],
+    "a brief keeps its last unknown",
   );
-  assert.equal(
-    isQuoteGrounded(
-      "may waive the requirements of the National Environmental Policy Act of 1969",
-      normalized,
-    ),
-    false,
-  );
-  // Too short to be meaningful once normalized.
-  assert.equal(isQuoteGrounded("the Secretary", normalized), false);
 });
 
 void test("verification strips unverified quotes but keeps the claim", () => {
@@ -414,7 +489,7 @@ void test("verification strips unverified quotes but keeps the claim", () => {
     brief: cleaned,
     verified,
     dropped,
-  } = verifyBriefQuotes(input, SOURCE);
+  } = locateBriefQuotes(input, flat.sections);
   assert.equal(verified, 1);
   assert.equal(dropped, 1);
   assert.ok(cleaned.facts[0]?.quote, "grounded quote is kept");
@@ -561,14 +636,15 @@ test("a quote sent as a bare string is accepted and wrapped", () => {
   });
 });
 
-test("a quote sent as an object still parses, locator and all", () => {
+test("a quote's cited section is kept as the search hint and its locator discarded", () => {
   const parsed = GeneratedBriefQuoteSchema.parse({
     text: "shall waive the requirement described in paragraph (1)",
+    section: "sec-3",
     locator: "SEC. 3(a)(2)",
   });
   assert.deepEqual(parsed, {
     text: "shall waive the requirement described in paragraph (1)",
-    locator: "SEC. 3(a)(2)",
+    sectionKey: "sec-3",
   });
 });
 

@@ -5,6 +5,7 @@ import { and, eq } from "@acme/db";
 import { db } from "@acme/db/client";
 import {
   Bill,
+  BillAnalysisCache,
   ContentBrief,
   ContentLens,
   CourtCase,
@@ -12,6 +13,14 @@ import {
 } from "@acme/db/schema";
 import { isCurrentBillBrief, parseCourtBriefRecord } from "@acme/validators";
 
+import type {
+  BillSource,
+  CallBudget,
+  CompleteUnderstanding,
+  Grounding,
+  Understanding,
+} from "../../bill-text/index.js";
+import type { BriefBill } from "../ai/bill-brief.js";
 import type { CourtBriefInput } from "../ai/court-brief.js";
 import type { NewItemLimiter } from "../new-item-limit.js";
 import type {
@@ -19,10 +28,22 @@ import type {
   CourtCaseData,
   GovernmentContentData,
 } from "../types.js";
-import { renderFullText, writeBillText } from "../../bill-text/index.js";
+import {
+  createCallBudget,
+  createDrizzleAnalysisCache,
+  DEFAULT_CALL_BUDGET,
+  groundingFor,
+  renderFullText,
+  understandBill,
+  writeBillText,
+} from "../../bill-text/index.js";
 import { generateBillBrief } from "../ai/bill-brief.js";
 import { generateCourtBrief } from "../ai/court-brief.js";
-import { getTextModelVersion } from "../ai/provider.js";
+import {
+  getStructuredModelVersion,
+  getTextModelVersion,
+} from "../ai/provider.js";
+import { windowedExcerpt } from "../ai/source-excerpt.js";
 import {
   AIRateLimitError,
   framingForContentType,
@@ -131,9 +152,46 @@ function contentLabel(input: ContentData): string {
   }
 }
 
+/** The durable cache of section notes and digests, shared by every job that reads bills. */
+export function billAnalysisCache() {
+  return createDrizzleAnalysisCache(
+    db,
+    BillAnalysisCache,
+    getStructuredModelVersion,
+  );
+}
+
 /**
- * The text an item's enrichment reads. A bill's is the rendering of its
- * sections, the same string `writeBillText` stores in `Bill.fullText`.
+ * Read a bill for its writer: whole when it fits, section by section against
+ * the durable cache when it does not. `budget` is the run's, so one long bill
+ * cannot spend what the rest of the run needs.
+ */
+export function understandBillText(
+  source: BillSource,
+  deps: { budget: CallBudget; label: string },
+): Promise<Understanding> {
+  return understandBill(source, { ...deps, cache: billAnalysisCache() });
+}
+
+const analysisDeferral = (
+  understanding: Extract<Understanding, { status: "incomplete" }>,
+) => `bill analysis incomplete: ${understanding.reason}`;
+
+function briefBill(data: BillData): BriefBill {
+  return {
+    title: data.title,
+    billNumber: data.billNumber,
+    url: data.url,
+    status: data.status,
+    actions: data.actions,
+    officialSummary: data.summary,
+  };
+}
+
+/**
+ * The text an item's own checks read. A bill's is the rendering of its
+ * sections, the same string `writeBillText` stores in `Bill.fullText`. A
+ * bill's generation never reads this string: it reads the understood bill.
  */
 function sourceTextOf(input: ContentData): string | null | undefined {
   if (input.type !== "bill") return input.data.fullText;
@@ -248,6 +306,20 @@ async function writeContent(
   incrementTotalProcessed();
 
   const fullText = sourceTextOf(input);
+  const billSource = input.type === "bill" ? input.data.source : undefined;
+  const analysisBudget =
+    options?.newItemLimiter?.analysisCalls ??
+    createCallBudget(DEFAULT_CALL_BUDGET);
+  // One reading per item, shared by its summary, brief and lens, and started
+  // only by the first of them that is actually going to generate.
+  let understood: Promise<Understanding> | undefined;
+  const understand = (): Promise<Understanding> => {
+    if (!billSource) throw new Error(`${label}: no bill text to understand`);
+    return (understood ??= understandBillText(billSource, {
+      budget: analysisBudget,
+      label,
+    }));
+  };
   const title = input.data.title;
   const url = input.data.url;
   const sourceDescription = input.data.description;
@@ -421,7 +493,18 @@ async function writeContent(
       logger.warn(`${label}: no text or summary published yet, skipping`);
       return { status: "skipped", reason: "no summary source published" };
     }
-    const summarySource = input.data.summary || fullText || "";
+    // The CRS summary when there is one, otherwise the bill itself.
+    let summarySource: string | Grounding | undefined =
+      input.data.summary ?? undefined;
+    if (!summarySource) {
+      const understanding = await understand();
+      if (understanding.status === "incomplete") {
+        const reason = analysisDeferral(understanding);
+        logger.warn(`${label}: ${reason} — not storing it this run`);
+        return { status: "deferred", reason };
+      }
+      summarySource = groundingFor(understanding);
+    }
     logger.start(`Generating required AI summary for ${label}`);
     preGeneratedDescription = await generateAISummary(title, summarySource, {
       billNumber: input.data.billNumber,
@@ -452,6 +535,7 @@ async function writeContent(
       description: preGeneratedDescription,
       label,
       claimBudget,
+      understand,
     });
 
     if (assembled.status !== "ready") {
@@ -669,10 +753,19 @@ async function writeContent(
         } else if (sourceDescription) {
           return sourceDescription;
         } else if (shouldGenerateSummary) {
-          const summarySource =
-            input.type === "bill"
-              ? input.data.summary || fullText || ""
-              : fullText!;
+          let summarySource: string | Grounding = fullText ?? "";
+          if (input.type === "bill") {
+            if (input.data.summary) {
+              summarySource = input.data.summary;
+            } else {
+              const understanding = await understand();
+              if (understanding.status === "incomplete") {
+                deferredReason = analysisDeferral(understanding);
+                return persistedDescription ?? undefined;
+              }
+              summarySource = groundingFor(understanding);
+            }
+          }
           logger.start(`Generating AI summary for ${label}`);
           return generateAISummary(
             title,
@@ -744,52 +837,57 @@ async function writeContent(
       logger.success(`${label} enriched with AI content`);
     }
 
-    // Generate and cache dual-lens perspectives. Past-budget items are skipped
+    // Generate and cache the derived assets. Past-budget items are skipped
     // along with every other derived asset: the lens runs an agentic research
-    // loop, and it is the budget's whole purpose to not pay for that on a bill
-    // we are only persisting raw. `retroactive-lenses` backfills them.
+    // loop, and it is the budget's whole purpose to not pay for that on an item
+    // we are only persisting raw. The retroactive jobs backfill them.
     if (
       hasUsableText &&
-      result?.id &&
       !budgetExhausted &&
-      !skipOptionalDualLens
+      !skipOptionalDualLens &&
+      input.type !== "bill"
     ) {
-      await upsertContentLens(
-        result.id,
-        input.type,
-        newContentHash,
+      await upsertContentLens({
+        contentId: rowId,
+        contentType: input.type,
         title,
-        fullText!,
+        text: fullText!,
         articleType,
-        aiGeneratedArticle,
         claimBudget,
-        url,
-      );
+        sourceUrl: url,
+      });
     }
 
-    // Generate and cache the structured brief. Bills only for now — the brief
-    // schema is written around legislative mechanics (before/after provisions,
-    // sponsor-vs-text framing) and needs separate design work per content type.
-    // Past-budget items defer to `retroactive-briefs`, as with the lens above.
-    if (
-      hasUsableText &&
-      result?.id &&
-      input.type === "bill" &&
-      !budgetExhausted
-    ) {
-      await upsertBillBrief({
-        contentId: result.id,
+    // A bill's brief and lens both read the understood bill. The brief goes
+    // first: it decides whether the bill has to be analysed at all, and a
+    // current brief means the analysis the lens needs is already cached.
+    if (hasUsableText && !budgetExhausted && input.type === "bill") {
+      const brief = await upsertBillBrief({
+        contentId: rowId,
         contentHash: newContentHash,
-        title,
-        billNumber: input.data.billNumber,
-        url,
-        fullText: fullText!,
-        officialSummary: input.data.summary,
-        status: input.data.status,
-        actions: input.data.actions,
-        priorArticle: aiGeneratedArticle,
+        bill: briefBill(input.data),
+        understand,
         claimBudget,
       });
+      if (brief.status === "deferred" && brief.cause === "analysis") {
+        deferredReason = brief.reason;
+      }
+      if (brief.status !== "deferred" && !skipOptionalDualLens) {
+        const understanding = await understand();
+        if (understanding.status === "incomplete") {
+          deferredReason = analysisDeferral(understanding);
+        } else {
+          await upsertContentLens({
+            contentId: rowId,
+            contentType: "bill",
+            title,
+            text: groundingFor(understanding),
+            articleType,
+            claimBudget,
+            sourceUrl: url,
+          });
+        }
+      }
     }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
@@ -830,28 +928,41 @@ async function writeContent(
  * lens contract version, so unchanged, current content never re-pays for an LLM
  * call. AIRateLimitError propagates to the caller's rate-limit handler.
  */
-export async function upsertContentLens(
-  contentId: string,
-  contentType: "bill" | "government_content" | "court_case",
-  contentHash: string,
-  title: string,
-  fullText: string,
-  articleType: string,
-  _aiGeneratedArticle?: string | null,
-  claimBudget?: () => boolean,
-  sourceUrl?: string,
-): Promise<boolean> {
+export async function upsertContentLens(args: {
+  contentId: string;
+  contentType: "bill" | "government_content" | "court_case";
+  title: string;
+  /**
+   * What the lens reads. A bill passes its grounding. A court or government
+   * document passes its full text, of which the lens reads an excerpt.
+   */
+  text: Grounding | string;
+  articleType: string;
+  claimBudget?: () => boolean;
+  sourceUrl?: string;
+}): Promise<boolean> {
+  const { contentId, contentType, title, text, articleType, claimBudget } =
+    args;
   const modelVersion = `${getTextModelVersion()}:concrete-examples-v2`;
+  const grounding = typeof text === "string" ? windowedExcerpt(text) : text;
 
-  // Key the cache on what the lens actually reads, not on the bill's overall
+  // Key the cache on what the lens actually reads, not on the item's overall
   // contentHash. That hash also covers status, description and summary, so a
   // routine action update ("Referred to committee" -> "Received in the
   // Senate") invalidated it and paid for a fresh agentic research loop that
   // could only ever come back with the same argument — or a worse one. The
   // lens is nondeterministic and overwritten in place, so a needless
   // regeneration is a coin flip on losing a good result.
+  //
+  // A bill is keyed on its grounding. A court or government document keeps
+  // the key it has always had, its whole text, so no stored lens is orphaned.
   const lensCacheKey = createContentHash(
-    JSON.stringify({ title, fullText, articleType, modelVersion }),
+    JSON.stringify({
+      title,
+      fullText: typeof text === "string" ? text : text.key,
+      articleType,
+      modelVersion,
+    }),
   );
 
   const [existing] = await db
@@ -891,10 +1002,10 @@ export async function upsertContentLens(
 
   const lens = await generateDualLens(
     title,
-    fullText,
+    grounding,
     articleType,
     framingForContentType(contentType),
-    sourceUrl,
+    args.sourceUrl,
   );
   if (!lens) {
     logger.warn(`Dual-lens generation returned null for ${contentId}`);
@@ -932,12 +1043,6 @@ export async function upsertContentLens(
   return true;
 }
 
-/**
- * Generate (or refresh) the cached structured brief for a bill. Skips the LLM
- * entirely when a usable row already exists for the current contentHash, so
- * unchanged bills never re-pay — same caching contract as `upsertContentLens`.
- * AIRateLimitError propagates to the caller's rate-limit handler.
- */
 type AssembleResult =
   | { status: "ready"; id: string }
   | { status: "incomplete"; reason: string };
@@ -992,6 +1097,7 @@ async function assembleNewBill(args: {
   description?: string;
   label: string;
   claimBudget: () => boolean;
+  understand: () => Promise<Understanding>;
 }): Promise<AssembleResult> {
   const { contentHash, label } = args;
   const { source, ...data } = args.data;
@@ -1018,18 +1124,18 @@ async function assembleNewBill(args: {
     return { status: "incomplete", reason: "run budget reached" };
   }
 
+  const understanding = await args.understand();
+  if (understanding.status === "incomplete") {
+    return { status: "incomplete", reason: analysisDeferral(understanding) };
+  }
+
   const billId = randomUUID();
 
   logger.start(`Assembling ${label} before storing it`);
 
   const brief = await buildBillBriefRecord({
-    title: data.title,
-    billNumber: data.billNumber,
-    url: data.url,
-    fullText,
-    officialSummary: data.summary,
-    status: data.status,
-    actions: data.actions,
+    bill: briefBill(args.data),
+    understanding,
   });
   if (!brief) {
     return { status: "incomplete", reason: "brief generation failed" };
@@ -1072,17 +1178,15 @@ async function assembleNewBill(args: {
   // lenses` fills in later.
   if (!skipOptionalDualLens) {
     try {
-      await upsertContentLens(
-        billId,
-        "bill",
-        contentHash,
-        data.title,
-        fullText,
-        "bill",
-        null,
-        args.claimBudget,
-        data.url,
-      );
+      await upsertContentLens({
+        contentId: billId,
+        contentType: "bill",
+        title: data.title,
+        text: groundingFor(understanding),
+        articleType: "bill",
+        claimBudget: args.claimBudget,
+        sourceUrl: data.url,
+      });
     } catch (error) {
       logger.warn(
         `Dual lens failed for ${label} — the bill is stored and complete without it: ${
@@ -1111,27 +1215,12 @@ export interface BuiltBillBrief {
 
 /** Generate a brief in memory. Returns null when generation fails. */
 export async function buildBillBriefRecord(args: {
-  title: string;
-  billNumber: string;
-  url: string;
-  fullText: string;
-  officialSummary?: string | null;
-  status?: string | null;
-  actions?: BillData["actions"] | null;
-  priorArticle?: string | null;
+  bill: BriefBill;
+  understanding: CompleteUnderstanding;
 }): Promise<BuiltBillBrief | null> {
-  const generated = await generateBillBrief({
-    title: args.title,
-    billNumber: args.billNumber,
-    url: args.url,
-    fullText: args.fullText,
-    officialSummary: args.officialSummary,
-    status: args.status,
-    actions: args.actions,
-    priorArticle: args.priorArticle,
-  });
+  const generated = await generateBillBrief(args);
   if (!generated) {
-    logger.warn(`Brief generation returned null for ${args.billNumber}`);
+    logger.warn(`Brief generation returned null for ${args.bill.billNumber}`);
     return null;
   }
 
@@ -1176,19 +1265,31 @@ export async function persistBillBrief(
     });
 }
 
+/**
+ * `deferred` is a brief that could not be attempted this run: the item budget
+ * was spent (`budget`), or the bill's analysis did not finish (`analysis`). A
+ * later run can succeed at either. `failed` is a generation that ran and
+ * produced nothing.
+ */
+export type BriefOutcome =
+  | { status: "ready" }
+  | { status: "deferred"; cause: "budget" | "analysis"; reason: string }
+  | { status: "failed" };
+
+/**
+ * Generate (or refresh) the stored brief for a bill. Skips everything when a
+ * current brief exists for this contentHash, so an unchanged bill is never
+ * analysed or written again. `understand` is called only past that check and
+ * past the item budget. AIRateLimitError propagates to the caller.
+ */
 export async function upsertBillBrief(args: {
   contentId: string;
   contentHash: string;
-  title: string;
-  billNumber: string;
-  url: string;
-  fullText: string;
-  officialSummary?: string | null;
-  status?: string | null;
-  actions?: BillData["actions"] | null;
-  priorArticle?: string | null;
+  bill: BriefBill;
+  understand: () => Promise<Understanding>;
   claimBudget?: () => boolean;
-}): Promise<boolean> {
+}): Promise<BriefOutcome> {
+  const { billNumber } = args.bill;
   const [existing] = await db
     .select({
       contentHash: ContentBrief.contentHash,
@@ -1208,25 +1309,39 @@ export async function upsertBillBrief(args: {
     existing?.contentHash === args.contentHash &&
     isCurrentBillBrief(existing.brief)
   ) {
-    logger.debug(`Brief already cached for ${args.billNumber}`);
-    return true;
+    logger.debug(`Brief already cached for ${billNumber}`);
+    return { status: "ready" };
   }
 
   // Same contract as the lens: only a real generation draws on the budget.
   if (args.claimBudget && !args.claimBudget()) {
     logger.info(
-      `Run budget reached, deferring brief for ${args.billNumber} to a later run`,
+      `Run budget reached, deferring brief for ${billNumber} to a later run`,
     );
-    return false;
+    return {
+      status: "deferred",
+      cause: "budget",
+      reason: "run budget reached",
+    };
   }
 
-  const record = await buildBillBriefRecord(args);
-  if (!record) return false;
+  const understanding = await args.understand();
+  if (understanding.status === "incomplete") {
+    const reason = analysisDeferral(understanding);
+    logger.info(`${billNumber}: ${reason}, deferring its brief to a later run`);
+    return { status: "deferred", cause: "analysis", reason };
+  }
+
+  const record = await buildBillBriefRecord({
+    bill: args.bill,
+    understanding,
+  });
+  if (!record) return { status: "failed" };
 
   await persistBillBrief(db, args.contentId, args.contentHash, record);
 
-  logger.success(`Cached brief for ${args.billNumber}`);
-  return true;
+  logger.success(`Cached brief for ${billNumber}`);
+  return { status: "ready" };
 }
 
 async function hasCurrentCourtBrief(

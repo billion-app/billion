@@ -965,3 +965,26 @@ export async function planBill(
     writerInputMax: DIGEST_WRITER_INPUT_MAX,
   };
 }
+
+/** One line for an operator: what `planBill` found. */
+export function describeBillPlan(plan: BillPlan): string {
+  const n = (value: number) => value.toLocaleString("en-US");
+  const size = `${n(plan.units)} units · ${n(plan.chars)} chars`;
+  const writer =
+    plan.writerInputChars === null
+      ? `writer input at most ${n(plan.writerInputMax)} chars`
+      : `writer input ${n(plan.writerInputChars)} chars`;
+  if (plan.mode === "full") {
+    return `full mode · ${size} · no analysis calls · ${writer}`;
+  }
+  return [
+    "digest mode",
+    size,
+    `${n(plan.pieces)} pieces, ${n(plan.cachedPieces)} cached`,
+    `${n(plan.noteBatches)} note batches to run`,
+    plan.groups === null
+      ? "groups unknown until every note is cached"
+      : `${n(plan.groups)} groups, ${n(plan.cachedGroups ?? 0)} cached`,
+    writer,
+  ].join(" · ");
+}

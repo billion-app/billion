@@ -25,10 +25,12 @@ export interface StoredBill {
  * bill from any other source has no sectioned format to fetch: its stored
  * `full_text` is the complete text and is read as one flat unit.
  *
- * Returns null when the bill has no text anywhere.
+ * Returns null when the bill has no text anywhere. Pass `store: false` to read
+ * a fetched text without writing it, for a job that only plans.
  */
 export async function sourceForStoredBill(
   bill: StoredBill,
+  { store = true }: { store?: boolean } = {},
 ): Promise<BillSource | null> {
   const stored = await loadBillSource(bill.id);
   if (stored) return stored;
@@ -40,7 +42,7 @@ export async function sourceForStoredBill(
       congress: identity.congress,
     });
     if (!fetched) return null;
-    await writeBillText(db, bill.id, fetched);
+    if (store) await writeBillText(db, bill.id, fetched);
     return fetched;
   }
 

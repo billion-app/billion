@@ -1,6 +1,7 @@
 import { generateText, stepCountIs, tool } from "ai";
 import { z } from "zod";
 
+import type { Grounding } from "../bill-text/index.js";
 import type { ResearchStore, SourceDocument } from "./store.js";
 import { generateWebSearch, getTextLlm } from "../utils/ai/provider.js";
 import { trackLLMUsage } from "../utils/costs.js";
@@ -12,10 +13,19 @@ import { hash, researchStore } from "./store.js";
 const logger = createLogger("research");
 export interface ResearchInput {
   title: string;
-  fullText: string;
+  /** What the researcher reads about the item: a bill in full or as a digest, or an excerpt. */
+  grounding: Grounding;
   type: string;
   sourceUrl?: string;
 }
+
+const GROUNDING_LABEL: Record<Grounding["kind"], string> = {
+  "bill-full":
+    "Official bill text, complete, with each section under its key in square brackets:",
+  "bill-digest":
+    "Digest of the bill. The bill is too long to include, so what follows is an outline and notes on every part of it, written from a section-by-section reading. It is not official wording, so do not quote it as the bill:",
+  excerpt: "Original source text:",
+};
 const packetSchema = z.object({
   notes: z.string().min(1),
   sources: z
@@ -36,10 +46,11 @@ export const researchKey = (input: ResearchInput) =>
   "research:" +
   hash(
     JSON.stringify([
-      "shared-evidence-v1",
+      "shared-evidence-v2",
       input.type,
       input.title,
-      input.fullText,
+      input.grounding.kind,
+      input.grounding.key,
       input.sourceUrl ? canonicalSourceUrl(input.sourceUrl) : null,
     ]),
   );
@@ -66,25 +77,27 @@ export function createSharedResearch(options: {
         logger.info(`Reusing evidence for "${input.title}"`);
         return cached.data;
       }
-      if (input.sourceUrl)
+      // The library holds source documents. A digest is our own notes on one,
+      // so it is never stored under the official URL.
+      if (input.sourceUrl && input.grounding.kind !== "bill-digest")
         await options.library.seed(
           input.sourceUrl,
           input.title,
-          input.fullText,
+          input.grounding.text,
         );
       const opened = new Map<string, SourceDocument>();
       const knownUrls = [
         ...new Set([
           ...(input.sourceUrl ? [input.sourceUrl] : []),
-          ...(input.fullText.match(/https?:\/\/[^\s<>"\)]+/g) ?? []).filter(
-            (url) => {
-              try {
-                return /\.(gov|edu)$/.test(new URL(url).hostname);
-              } catch {
-                return false;
-              }
-            },
-          ),
+          ...(
+            input.grounding.text.match(/https?:\/\/[^\s<>"\)]+/g) ?? []
+          ).filter((url) => {
+            try {
+              return /\.(gov|edu)$/.test(new URL(url).hostname);
+            } catch {
+              return false;
+            }
+          }),
         ]),
       ].slice(0, 3);
       for (const url of knownUrls) {
@@ -234,8 +247,8 @@ Return notes in three labelled parts: HISTORICAL CONTEXT, FURTHER READING (two t
 Known sources already read:
 ${known || "None yet"}
 
-Original source text:
-${input.fullText.slice(0, 24000)}`,
+${GROUNDING_LABEL[input.grounding.kind]}
+${input.grounding.text}`,
       });
       trackLLMUsage(result.usage.inputTokens, result.usage.outputTokens);
       return result.text;

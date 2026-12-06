@@ -12,10 +12,13 @@ import {
 } from "@acme/validators";
 
 import type { CourtCaseData } from "../types.js";
+import {
+  isQuoteGrounded,
+  normalizeForQuoteMatch,
+} from "../../bill-text/index.js";
 import { trackLLMUsage } from "../costs.js";
 import { createContentHash } from "../hash.js";
 import { createLogger } from "../log.js";
-import { isQuoteGrounded, normalizeForQuoteMatch } from "./bill-brief.js";
 import { getStructuredLlmCandidates } from "./provider.js";
 import { READER_RULES, VISUAL_RULE } from "./reader-rules";
 import {

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import type { BillBriefRecord } from "@acme/validators";
+import type { ServedBillBrief } from "@acme/validators";
 import { outcomeColors } from "@acme/ui/digest-tokens";
 
 import type { IconName } from "../../_components/icon";
@@ -24,9 +24,9 @@ import { ViewSourceButton } from "./reader-body";
  * Fields are read defensively: a brief stored by an older pipeline version
  * may lack the later blocks, and must still render what it has.
  */
-export type Brief = Omit<BillBriefRecord, "summary" | "reading"> & {
+export type Brief = Omit<ServedBillBrief, "summary" | "reading"> & {
   summary?: string;
-  reading?: BillBriefRecord["reading"];
+  reading?: ServedBillBrief["reading"];
 };
 
 const CHANGE_KIND_LABEL: Record<string, string> = {

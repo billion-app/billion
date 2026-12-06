@@ -18,6 +18,7 @@ export { DEFAULT_CALL_BUDGET } from "./plan";
 export {
   createCallBudget,
   createDrizzleAnalysisCache,
+  describeBillPlan,
   planBill,
   understandBill,
 } from "./understand";

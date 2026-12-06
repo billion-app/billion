@@ -12,6 +12,7 @@ import type {
 } from "@acme/validators";
 import { deriveBillLifecycle } from "@acme/validators";
 
+import type { Grounding } from "../../bill-text/index.js";
 import { researchContent } from "../../research/shared.js";
 import { clampBillDescription } from "../bill-description.js";
 import { trackLLMUsage } from "../costs.js";
@@ -57,11 +58,17 @@ export interface BillSummaryContext {
 
 export function buildAISummaryPrompt(
   title: string,
-  content: string,
+  content: string | Grounding,
   context?: BillSummaryContext,
 ): string {
+  // A grounding is bounded where it is built and is read whole. A bare string
+  // is a CRS summary or a non-bill document of any length.
   const sourceLimit = context ? 32_000 : 2_000;
-  const sourceText = content.substring(0, sourceLimit);
+  const isCut = typeof content === "string" && content.length > sourceLimit;
+  const sourceText =
+    typeof content === "string"
+      ? content.substring(0, sourceLimit)
+      : content.text;
   const lifecycle = context
     ? deriveBillLifecycle({
         billNumber: context.billNumber,
@@ -105,7 +112,7 @@ export function buildAISummaryPrompt(
         : "This measure is not enacted. Every policy effect must use explicit conditional language such as 'would' or 'would have'; 'could' or 'aims to' may add nuance but cannot replace that framing. Never say it 'will' or that it already bans, blocks, requires, or changes something.",
     );
   }
-  if (context && content.length > sourceLimit) {
+  if (context && isCut) {
     lines.push(
       "",
       `Source text is truncated to the first ${sourceLimit} characters. Do not infer provisions omitted from the excerpt.`,
@@ -182,12 +189,12 @@ export function needsBillSummaryRegeneration(
  * generation. A bad tense is retried with the exact reason; it is never
  * repaired with a blind string replacement.
  * @param title - Content title
- * @param content - Content to summarize
+ * @param content - Content to summarize: a bill's grounding, or plain text
  * @returns Concise summary string
  */
 export async function generateAISummary(
   title: string,
-  content: string,
+  content: string | Grounding,
   context?: BillSummaryContext,
 ): Promise<string> {
   if (rateLimitHit) {
@@ -530,24 +537,6 @@ function verifyCitations(
   };
 }
 
-/**
- * How much of a bill's text the AI steps read.
- *
- * One number for every step on purpose. It used to be per-call — 3k for the
- * lens research, 4k for the context research, 24k for the brief — and the
- * mismatch was invisible until it produced visibly wrong output: H.R. 7008's
- * photo-ID rider starts at character 7,961 of a 14,741-character bill, so the
- * brief (24k) described it while the reading list (4k) recommended nothing but
- * insider-trading background, because its researcher never saw that the bill
- * touched voting at all.
- *
- * Bills routinely run past this. Quote verification still runs against the
- * *whole* stored text, so a quote from anywhere in the document validates.
- * Section-aware windowing (#191) is what actually fixes long bills; this is the
- * ceiling until then.
- */
-export const SOURCE_WINDOW = 24_000;
-
 export interface BillContextResearch {
   notes: string;
   sources: DualLensSource[];
@@ -560,12 +549,11 @@ export interface BillContextResearch {
  */
 export async function researchBillContext(
   title: string,
-  _billNumber: string,
-  fullText: string,
+  grounding: Grounding,
   sourceUrl?: string,
 ): Promise<BillContextResearch> {
   try {
-    return await researchContent({ title, fullText, type: "bill", sourceUrl });
+    return await researchContent({ title, grounding, type: "bill", sourceUrl });
   } catch (error) {
     if (isRateLimitError(error)) {
       rateLimitHit = true;
@@ -637,7 +625,7 @@ Title: ${title}`;
  */
 export async function generateDualLens(
   title: string,
-  fullText: string,
+  grounding: Grounding,
   type: string,
   framing: LensFraming,
   sourceUrl?: string,
@@ -650,7 +638,7 @@ export async function generateDualLens(
   let research = "";
   let sources: DualLensSource[] = [];
   try {
-    const packet = await researchContent({ title, fullText, type, sourceUrl });
+    const packet = await researchContent({ title, grounding, type, sourceUrl });
     research = packet.notes;
     sources = packet.sources.map(({ id, title, url }) => ({ id, title, url }));
   } catch (error) {
@@ -665,7 +653,7 @@ export async function generateDualLens(
   }
 
   // Step 2 — structured synthesis (schema-validated; no manual JSON parsing).
-  const grounding = research.trim() || fullText.substring(0, SOURCE_WINDOW);
+  const briefing = research.trim() || grounding.text;
   const sourceList = sources
     .map((s) => `[${s.id}] ${s.title} — ${s.url}`)
     .join("\n");
@@ -674,7 +662,7 @@ export async function generateDualLens(
       const { output, usage } = await generateText({
         model: getTextLlm(),
         output: Output.object({ schema: GeneratedDualLensSchema }),
-        prompt: STRUCTURE_PROMPT(title, type, grounding, sourceList),
+        prompt: STRUCTURE_PROMPT(title, type, briefing, sourceList),
       });
       trackLLMUsage(usage.inputTokens, usage.outputTokens);
       const verified = verifyCitations(output, framing, sources);

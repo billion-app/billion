@@ -18,8 +18,9 @@
  *  - `before`/`after` forces the model to state current law separately from the
  *    proposed change, which is where accessible summaries usually blur.
  *  - `quote` carries verbatim source text plus a locator, so every claim can be
- *    traced into the bill. Quotes are verified against the source before
- *    storage — see `verifyBriefQuotes` in the scraper.
+ *    traced into the bill. Each quote is found in the bill's sections before
+ *    storage, and what is stored is the official span, the section it sits in
+ *    and a locator computed from that position.
  *  - `unknowns` is a required escape valve: the model is expected to name what
  *    the text does not settle instead of filling the gap.
  *  - `direction` on an affected group tops out at "mixed"/"unclear", so the
@@ -44,7 +45,7 @@ import { z } from "zod";
 import { VISUAL_KEYS } from "./visual-library";
 
 /** Bump when the shape or generation contract requires cached rows to refresh. */
-export const BILL_BRIEF_VERSION = 8;
+export const BILL_BRIEF_VERSION = 9;
 
 /**
  * Bump when the section-analysis prompt or note shape changes. Every cached
@@ -110,12 +111,12 @@ export const CHANGE_KIND_LABEL: Record<BriefChangeKind, string> = {
  * source — the generator drops quotes that fail verification rather than
  * shipping a plausible-looking paraphrase in quotation marks.
  *
- * `text` deliberately carries no length floor. `isQuoteGrounded` already
- * rejects anything under 20 normalized characters as an accidental match, and
- * `verifyBriefQuotes` then strips just that quote and keeps the claim. A schema
- * floor duplicated that check one layer too early, where the only available
- * outcome was rejecting the entire brief: an 11-character `"shall waive"` cost
- * a complete, fully-cited brief for H.R. 9833.
+ * `text` deliberately carries no length floor. Quote location already rejects
+ * anything under 20 normalized characters as an accidental match, strips just
+ * that quote and keeps the claim. A schema floor duplicated that check one
+ * layer too early, where the only available outcome was rejecting the entire
+ * brief: an 11-character `"shall waive"` cost a complete, fully-cited brief
+ * for H.R. 9833.
  */
 export const BriefQuoteSchema = z.object({
   text: z
@@ -131,6 +132,12 @@ export const BriefQuoteSchema = z.object({
     .describe(
       'Where the quote appears, as written in the document — e.g. "Sec. 4(b)(2)" or "Title II", normally well under 120 characters. Omit if the source has no usable label.',
     ),
+  /**
+   * The bill section the quote was found in, as `bill_text_section.key`. Set by
+   * the pipeline from the match, never by the model. Absent on briefs written
+   * before version 9.
+   */
+  sectionKey: z.string().trim().optional(),
 });
 export type BriefQuote = z.infer<typeof BriefQuoteSchema>;
 
@@ -504,12 +511,40 @@ const BriefRecordMetadataSchema = {
   modelVersion: z.string(),
 };
 
+/** The official text a brief was written from, and how completely it was read. */
+export const BriefSourceSchema = z.object({
+  /** The text version's stage code: "ih", "eh", "enr"; "stored" for state text. */
+  versionCode: z.string(),
+  versionLabel: z.string(),
+  /** Hash of the complete sectioned text. A brief is about exactly this text. */
+  textHash: z.string(),
+  /** How many sections the text has. */
+  sections: z.number().int().min(1),
+  mode: BillTextModeSchema,
+  analysisVersion: z.number().int(),
+  /** Locators of parts no model could read. The brief knows nothing about them. */
+  unanalysed: z.array(z.string()),
+});
+export type BriefSource = z.infer<typeof BriefSourceSchema>;
+
 /** A stored brief: model output plus pipeline-owned provenance. */
 export const BillBriefRecordSchema = BillBriefSchema.extend({
   version: z.literal(BILL_BRIEF_VERSION),
+  source: BriefSourceSchema,
   ...BriefRecordMetadataSchema,
 });
 export type BillBriefRecord = z.infer<typeof BillBriefRecordSchema>;
+
+/**
+ * A brief as a reader is served it: the stored record, or an older shipped
+ * shape filled in to match. It keeps the version it was stored under, and
+ * `source` is absent before version 9, so a served brief can never pass for a
+ * current stored one.
+ */
+export type ServedBillBrief = Omit<BillBriefRecord, "version" | "source"> & {
+  version: number;
+  source?: BriefSource;
+};
 
 /**
  * A stored brief keeps the legal status it was written under, so a bill signed
@@ -524,6 +559,12 @@ export function briefWithRecordStatus<
     ? { ...brief, legalStatus: "enacted", writtenBeforeLaw: true }
     : brief;
 }
+
+/** The shape before a brief recorded which text it was written from. */
+const BillBriefV8RecordSchema = BillBriefSchema.extend({
+  version: z.literal(8),
+  ...BriefRecordMetadataSchema,
+});
 
 /** The rich brief shape before the opening gained an ultra-short summary. */
 const BillBriefV7RecordSchema = BillBriefSchema.omit({ summary: true }).extend({
@@ -590,39 +631,26 @@ function conciseSummary(hook: string): string {
 }
 
 /**
- * Parse any brief shape the app has shipped and return the current client
- * shape. Normalizing at the API boundary keeps old cached rows renderable while
- * the scraper independently decides whether they should be regenerated.
+ * Parse any brief shape the app has shipped and return the shape the client
+ * renders. Older rows are filled in here, at the read boundary, and never
+ * written back: the scraper decides separately whether to regenerate them.
  */
-export function parseBillBriefRecord(value: unknown): BillBriefRecord | null {
+export function parseBillBriefRecord(value: unknown): ServedBillBrief | null {
   const current = BillBriefRecordSchema.safeParse(value);
   if (current.success) return current.data;
 
-  const v7 = BillBriefV7RecordSchema.safeParse(value);
-  if (v7.success) {
-    return {
-      ...v7.data,
-      version: BILL_BRIEF_VERSION,
-      summary: conciseSummary(v7.data.hook),
-    };
-  }
+  const v8 = BillBriefV8RecordSchema.safeParse(value);
+  if (v8.success) return v8.data;
 
-  const v6 = BillBriefV6RecordSchema.safeParse(value);
-  if (v6.success) {
-    return {
-      ...v6.data,
-      version: BILL_BRIEF_VERSION,
-      summary: conciseSummary(v6.data.hook),
-    };
-  }
-
-  const v5 = BillBriefV5RecordSchema.safeParse(value);
-  if (v5.success) {
-    return {
-      ...v5.data,
-      version: BILL_BRIEF_VERSION,
-      summary: conciseSummary(v5.data.hook),
-    };
+  for (const schema of [
+    BillBriefV7RecordSchema,
+    BillBriefV6RecordSchema,
+    BillBriefV5RecordSchema,
+  ]) {
+    const parsed = schema.safeParse(value);
+    if (parsed.success) {
+      return { ...parsed.data, summary: conciseSummary(parsed.data.hook) };
+    }
   }
 
   const v1 = BillBriefV1RecordSchema.safeParse(value);
@@ -630,7 +658,6 @@ export function parseBillBriefRecord(value: unknown): BillBriefRecord | null {
   const { sections: _legacySections, ...legacy } = v1.data;
   return {
     ...legacy,
-    version: BILL_BRIEF_VERSION,
     summary: conciseSummary(legacy.hook),
     affected: legacy.affected.map((item) => ({
       ...item,
@@ -648,7 +675,15 @@ export function isUsableBillBrief(value: unknown): boolean {
   return parseBillBriefRecord(value) !== null;
 }
 
-/** Whether the scraper can reuse a cached row without regenerating it. */
+/**
+ * Whether the scraper can reuse a stored row without regenerating it: the row
+ * itself is the current version and was built under the current section
+ * analysis. Reads the raw row, so a brief normalized for serving never counts.
+ */
 export function isCurrentBillBrief(value: unknown): boolean {
-  return BillBriefRecordSchema.safeParse(value).success;
+  const parsed = BillBriefRecordSchema.safeParse(value);
+  return (
+    parsed.success &&
+    parsed.data.source.analysisVersion === BILL_ANALYSIS_VERSION
+  );
 }

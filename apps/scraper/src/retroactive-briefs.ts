@@ -1,59 +1,58 @@
 /**
- * Backfill structured briefs for bills that predate the brief pipeline, or
- * whose brief is stale relative to the bill's current contentHash.
+ * Backfill structured briefs for bills that have none, whose brief is stale
+ * relative to the bill's current contentHash, or whose brief predates the
+ * current brief version or section analysis.
  *
- * Mirrors `retroactive-lenses.ts`. Bills already carry a vetted long-form
- * article, so the backfill hands that to the generator as prior analysis —
- * the restructuring pass is cheaper and more consistent than re-reading the
- * statute cold, and quotes are still verified against the official text.
+ * Every brief is written from the bill's complete text. A congress.gov bill
+ * stored before sectioned text is re-fetched first, because its stored
+ * `full_text` may be the old 1,000-word cut. See `sourceForStoredBill`.
  */
 import pLimit from "p-limit";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
-import { and, desc, eq, isNotNull, isNull, ne, or } from "@acme/db";
+import { and, desc, eq, isNotNull, isNull, ne, or, sql } from "@acme/db";
 import { db } from "@acme/db/client";
 import { Bill, ContentBrief } from "@acme/db/schema";
+import { BILL_ANALYSIS_VERSION, BILL_BRIEF_VERSION } from "@acme/validators";
 
+import type { StoredBill } from "./bill-text/index.js";
+import type { BriefBill } from "./utils/ai/bill-brief.js";
+import {
+  createCallBudget,
+  DEFAULT_CALL_BUDGET,
+  describeBillPlan,
+  planBill,
+  sourceForStoredBill,
+} from "./bill-text/index.js";
 import { AIRateLimitError } from "./utils/ai/text-generation.js";
-import { upsertBillBrief } from "./utils/db/operations.js";
+import {
+  billAnalysisCache,
+  understandBillText,
+  upsertBillBrief,
+} from "./utils/db/operations.js";
 import { createLogger } from "./utils/log.js";
 
 const logger = createLogger("brief-backfill");
 
-interface BriefCandidate {
-  id: string;
+interface BriefCandidate extends StoredBill, BriefBill {
   contentHash: string;
-  title: string;
-  billNumber: string;
-  url: string;
-  fullText: string;
-  summary: string | null;
-  status: string | null;
-  actions:
-    | {
-        date: string;
-        text: string;
-        type?: string;
-        actionCode?: string;
-      }[]
-    | null;
-  aiGeneratedArticle: string | null;
 }
 
 async function findBills(limit: number): Promise<BriefCandidate[]> {
-  const rows = await db
+  return db
     .select({
       id: Bill.id,
       contentHash: Bill.contentHash,
       title: Bill.title,
       billNumber: Bill.billNumber,
+      congress: Bill.congress,
+      sourceWebsite: Bill.sourceWebsite,
       url: Bill.url,
       fullText: Bill.fullText,
-      summary: Bill.summary,
+      officialSummary: Bill.summary,
       status: Bill.status,
       actions: Bill.actions,
-      aiGeneratedArticle: Bill.aiGeneratedArticle,
     })
     .from(Bill)
     .leftJoin(
@@ -69,15 +68,14 @@ async function findBills(limit: number): Promise<BriefCandidate[]> {
         or(
           isNull(ContentBrief.id),
           ne(ContentBrief.contentHash, Bill.contentHash),
+          // The same test as `isCurrentBillBrief`, in SQL.
+          sql`${ContentBrief.brief}->>'version' is distinct from ${String(BILL_BRIEF_VERSION)}`,
+          sql`${ContentBrief.brief}->'source'->>'analysisVersion' is distinct from ${String(BILL_ANALYSIS_VERSION)}`,
         ),
       ),
     )
     .orderBy(desc(Bill.createdAt))
     .limit(limit);
-
-  return rows.flatMap((row) =>
-    row.fullText ? [{ ...row, fullText: row.fullText }] : [],
-  );
 }
 
 const argv = await yargs(hideBin(process.argv))
@@ -93,6 +91,17 @@ const argv = await yargs(hideBin(process.argv))
     default: false,
     describe: "List candidates without generating briefs",
   })
+  .option("plan", {
+    type: "boolean",
+    default: false,
+    describe:
+      "Print what each bill's analysis would cost, from the cache alone. No model call, no write.",
+  })
+  .option("max-calls", {
+    type: "number",
+    default: DEFAULT_CALL_BUDGET,
+    describe: "Section-analysis calls this run may make across all its bills",
+  })
   .option("concurrency", {
     alias: "c",
     type: "number",
@@ -103,6 +112,11 @@ const argv = await yargs(hideBin(process.argv))
     Number.isInteger(args.limit) && args.limit > 0
       ? true
       : "--limit must be a positive integer",
+  )
+  .check((args) =>
+    Number.isInteger(args["max-calls"]) && args["max-calls"] >= 0
+      ? true
+      : "--max-calls must be a non-negative integer",
   )
   .check((args) =>
     Number.isInteger(args.concurrency) && args.concurrency > 0
@@ -117,6 +131,7 @@ const candidates = await findBills(argv.limit);
 logger.info(`Found ${candidates.length} missing/stale bill brief candidate(s)`);
 
 let processed = 0;
+let deferred = 0;
 let failed = 0;
 // A rate limit means every remaining candidate would fail the same way, so the
 // sequential version broke out of the loop. Concurrently there is no loop to
@@ -124,6 +139,7 @@ let failed = 0;
 let rateLimited = false;
 
 const limit = pLimit(argv.concurrency);
+const budget = createCallBudget(argv["max-calls"]);
 
 await Promise.all(
   candidates.map((candidate) =>
@@ -135,19 +151,32 @@ await Promise.all(
       if (rateLimited) return;
 
       try {
-        const generated = await upsertBillBrief({
+        const source = await sourceForStoredBill(candidate, {
+          store: !argv.plan,
+        });
+        if (!source) {
+          failed++;
+          logger.warn(`${candidate.billNumber}: no bill text is published`);
+          return;
+        }
+        if (argv.plan) {
+          const plan = await planBill(source, billAnalysisCache());
+          logger.info(`${candidate.billNumber}: ${describeBillPlan(plan)}`);
+          return;
+        }
+
+        const outcome = await upsertBillBrief({
           contentId: candidate.id,
           contentHash: candidate.contentHash,
-          title: candidate.title,
-          billNumber: candidate.billNumber,
-          url: candidate.url,
-          fullText: candidate.fullText,
-          officialSummary: candidate.summary,
-          status: candidate.status,
-          actions: candidate.actions,
-          priorArticle: candidate.aiGeneratedArticle,
+          bill: candidate,
+          understand: () =>
+            understandBillText(source, {
+              budget,
+              label: candidate.billNumber,
+            }),
         });
-        if (generated) processed++;
+        if (outcome.status === "ready") processed++;
+        else if (outcome.status === "deferred") deferred++;
         else failed++;
       } catch (error) {
         if (error instanceof AIRateLimitError) {
@@ -165,9 +194,9 @@ await Promise.all(
 );
 
 logger.info(
-  argv.dryRun
-    ? "Brief backfill dry run completed"
-    : `Brief backfill completed: ${processed} processed, ${failed} failed`,
+  argv.dryRun || argv.plan
+    ? `Brief backfill ${argv.plan ? "plan" : "dry run"} completed`
+    : `Brief backfill completed: ${processed} processed, ${deferred} deferred to a later run (${budget.used} analysis calls used), ${failed} failed`,
 );
 
 if (failed > 0) process.exitCode = 1;

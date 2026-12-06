@@ -2,19 +2,23 @@
  * Bill Brief generation — turns a bill into the structured document defined in
  * `@acme/validators`, replacing the markdown wall of text as the primary read.
  *
- * The pipeline is deliberately three steps, only one of which costs a token:
+ * The writer never sees a prefix of a bill. `understandBill` hands it a bill
+ * read whole (`full`) or, past the full-text budget, notes on every section
+ * plus a ranked set of complete sections (`digest`). From there:
  *
- *   1. Structure (LLM). One schema-validated call grounded in the official text
- *      plus, when we have it, the existing long-form article — that article has
- *      already done the careful nonpartisan analysis, so this pass is mostly a
- *      restructuring job rather than a fresh reading.
- *   2. Verify quotes (deterministic). Every quote is checked against the full
- *      source text. Unverified quotes are dropped, not shipped — a brief may
- *      say less than the model wrote, but it never attributes words to a bill
- *      that the bill does not contain.
- *   3. Lint framing (deterministic). Loaded political phrasing in the model's
- *      own prose triggers one regeneration with the offending phrases named.
- *      Quotes are exempt: a source is allowed to be partisan, we are not.
+ *   1. Structure (LLM). One schema-validated call over that source block, the
+ *      CRS summary when there is one, and the research packet.
+ *   2. Locate quotes (deterministic). Every quote is looked up in the bill's
+ *      sections. What is stored is the official span, the section it sits in
+ *      and a locator computed from that position. A quote that is not in the
+ *      bill is dropped and its claim kept: a brief may say less than the model
+ *      wrote, but it never attributes words to a bill that the bill does not
+ *      contain.
+ *   3. Lint (deterministic). Loaded phrasing, unexplained jargon, excess
+ *      emphasis, or a claim that the bill is silent on something its text
+ *      addresses triggers one regeneration with the offending phrases named.
+ *      Quotes are exempt from the framing lint: a source is allowed to be
+ *      partisan, we are not.
  */
 import {
   APICallError,
@@ -30,8 +34,10 @@ import type {
   BillBriefRecord,
   BillLifecycleAction,
   BriefLegalStatus,
+  BriefSource,
 } from "@acme/validators";
 import {
+  BILL_ANALYSIS_VERSION,
   BILL_BRIEF_VERSION,
   BillBriefSchema,
   BriefAffectedSchema,
@@ -51,11 +57,18 @@ import {
   groundedVisual,
 } from "@acme/validators";
 
+import type {
+  BillSection,
+  BillSource,
+  CompleteUnderstanding,
+} from "../../bill-text/index.js";
 import type { DualLensSource } from "./text-generation.js";
 import {
-  isQuoteGrounded,
-  normalizeForQuoteMatch,
-} from "../../bill-text/evidence.js";
+  composeWriterInput,
+  findUnsupportedAbsenceClaims,
+  groundingFor,
+  locateQuote,
+} from "../../bill-text/index.js";
 import { trackLLMUsage } from "../costs.js";
 import { createLogger } from "../log.js";
 import { PLAIN_WORDS } from "./plain-words";
@@ -66,13 +79,9 @@ import {
   rateLimitHit,
   researchBillContext,
   setRateLimitHit,
-  SOURCE_WINDOW,
 } from "./text-generation.js";
 
 const logger = createLogger("ai-brief");
-
-// Shared with the research and lens steps — see SOURCE_WINDOW's own comment for
-// why they must not diverge.
 
 /** Attempts at structuring before giving up (each is one LLM call). */
 const MAX_ATTEMPTS = 2;
@@ -92,18 +101,35 @@ const MAX_ATTEMPTS = 2;
  * ------------------------------------------------------------------ */
 
 /**
- * A quote is `{text, locator}`, but the model intermittently sends the bare
+ * A quote is `{text, section}`, but the model intermittently sends the bare
  * string instead — the exact inverse of what it does to `unknowns` below. 68
  * failures came from this one shape, making it the largest remaining class
  * after the length caps went. The quote text is the part that matters and it is
- * verified against the source either way, so the missing envelope costs
- * nothing; only a locator we never had is lost.
+ * looked up in every section either way, so the missing envelope costs nothing.
+ *
+ * `section` is the model's citation and only a hint for where to look first.
+ * It is carried in `sectionKey` until `locateBriefQuotes` replaces it with the
+ * section the quote was actually found in. A model-written `locator` is read
+ * and discarded: locators are computed.
  */
 export const GeneratedBriefQuoteSchema = z.union([
   z.string().transform((text) => ({ text })),
-  BriefQuoteSchema.extend({
-    locator: z.string().trim().nullish(),
-  }),
+  z
+    .object({
+      text: BriefQuoteSchema.shape.text,
+      section: z
+        .string()
+        .trim()
+        .nullish()
+        .describe(
+          'The key of the section this quote was copied from, exactly as it appears in square brackets on that section\'s label line — e.g. "sec-3" or "div-a/title-ii/sec-219".',
+        ),
+      locator: z.string().nullish(),
+    })
+    .transform(({ text, section }) => ({
+      text,
+      ...(section ? { sectionKey: section } : {}),
+    })),
 ]);
 /**
  * `unknowns` is a list of plain strings, but the model intermittently wraps
@@ -408,7 +434,7 @@ export function truncateOverlongLists(
 /**
  * Remove changes whose `kind` is not one of the eight mechanical verbs.
  *
- * Follows the same rule as `verifyBriefQuotes`: drop the part that cannot be
+ * Follows the same rule as `locateBriefQuotes`: drop the part that cannot be
  * trusted and keep the rest, because deleting the surrounding analysis is the
  * larger loss. A brief that lists four provisions instead of five is still
  * useful and still true; one that fails to exist is neither.
@@ -490,54 +516,102 @@ function isRateLimitError(error: unknown): boolean {
 }
 
 /* ------------------------------------------------------------------ *
- * Step 2 — quote verification
+ * Step 2 — quote location
  * ------------------------------------------------------------------ */
-
-export { isQuoteGrounded, normalizeForQuoteMatch };
 
 export interface QuoteVerification {
   brief: BillBrief;
-  /** Quotes that matched the source and were kept. */
+  /** Quotes found in the bill and kept. */
   verified: number;
-  /** Quotes that did not match and were stripped from the brief. */
+  /** Quotes that are not in the bill and were stripped from the brief. */
   dropped: number;
 }
 
 /**
- * Strip every quote that does not appear in `sourceText`. The surrounding
- * claim is kept — losing a citation makes a point weaker, but deleting the
- * point would let a bad quote silently remove real analysis.
+ * Find every quote in the bill's sections and store what the bill says: the
+ * official span, the section it was found in, and a locator computed from that
+ * position. The model's own citation is only where the search starts.
+ *
+ * A quote that is nowhere in the bill is stripped and its claim kept — losing a
+ * citation makes a point weaker, but deleting the point would let a bad quote
+ * silently remove real analysis.
  */
-export function verifyBriefQuotes(
+export function locateBriefQuotes(
   brief: BillBrief,
-  sourceText: string,
+  sections: readonly BillSection[],
 ): QuoteVerification {
-  const normalizedSource = normalizeForQuoteMatch(sourceText);
   let verified = 0;
   let dropped = 0;
 
-  const check = <T extends { quote?: { text: string; locator?: string } }>(
+  const locate = <T extends { quote?: BillBrief["facts"][number]["quote"] }>(
     item: T,
   ): T => {
     if (!item.quote) return item;
-    if (isQuoteGrounded(item.quote.text, normalizedSource)) {
-      verified++;
-      return item;
+    const found = locateQuote(sections, item.quote.text, item.quote.sectionKey);
+    if (!found) {
+      dropped++;
+      const { quote: _dropped, ...rest } = item;
+      return rest as T;
     }
-    dropped++;
-    const { quote: _dropped, ...rest } = item;
-    return rest as T;
+    verified++;
+    return {
+      ...item,
+      quote: {
+        text: found.text,
+        locator: found.locator,
+        sectionKey: found.sectionKey,
+      },
+    };
   };
 
   return {
     brief: {
       ...brief,
-      facts: brief.facts.map(check),
-      changes: brief.changes.map(check),
+      facts: brief.facts.map(locate),
+      changes: brief.changes.map(locate),
     },
     verified,
     dropped,
   };
+}
+
+/** Where a brief may not claim silence: its open questions and its fact tiles. */
+function absenceClaimTexts(brief: BillBrief): string[] {
+  return [
+    ...brief.unknowns,
+    ...brief.facts.flatMap((fact) => [fact.label, fact.value, fact.note ?? ""]),
+  ];
+}
+
+/**
+ * Phrases in the brief's unknowns and facts that say the bill is silent on
+ * penalties, funding, deadlines or its effective date although the complete
+ * text mentions that topic. This is how H.R. 7008's brief came to say the bill
+ * set no penalties: they were past the point where its text was cut.
+ */
+export function findAbsenceClaims(
+  brief: BillBrief,
+  source: BillSource,
+): string[] {
+  return findUnsupportedAbsenceClaims(absenceClaimTexts(brief), source);
+}
+
+/**
+ * What ships when a contradicted absence claim survives the retry: each
+ * offending unknown is removed, provided one that does not offend remains. A
+ * brief needs at least one unknown, so when all of them offend they are kept
+ * and the caller's warning is the record.
+ */
+export function dropContradictedUnknowns(
+  brief: BillBrief,
+  source: BillSource,
+): BillBrief {
+  const kept = brief.unknowns.filter(
+    (unknown) => findUnsupportedAbsenceClaims([unknown], source).length === 0,
+  );
+  return kept.length === 0 || kept.length === brief.unknowns.length
+    ? brief
+    : { ...brief, unknowns: kept };
 }
 
 function comparableUrl(value: string): string {
@@ -951,14 +1025,16 @@ function buildBriefPrompt(args: {
   lifecycleLabel: string;
   hasCompletedVote: boolean;
   isResolution: boolean;
-  sourceText: string;
+  /** `composeWriterInput(understanding).text`: the bill in full, or its digest. */
+  sourceBlock: string;
+  mode: BriefSource["mode"];
   officialSummary?: string | null;
-  priorArticle?: string | null;
   readingResearch?: string;
   readingSources?: DualLensSource[];
   loadedPhrases?: string[];
   jargonPhrases?: string[];
   overemphasis?: string[];
+  absenceClaims?: string[];
 }): string {
   const {
     title,
@@ -968,14 +1044,15 @@ function buildBriefPrompt(args: {
     lifecycleLabel,
     hasCompletedVote,
     isResolution,
-    sourceText,
+    sourceBlock,
+    mode,
     officialSummary,
-    priorArticle,
     readingResearch,
     readingSources,
     loadedPhrases,
     jargonPhrases,
     overemphasis,
+    absenceClaims,
   } = args;
 
   const tense =
@@ -1012,6 +1089,21 @@ function buildBriefPrompt(args: {
           ", ",
         )}. Remove emphasis rather than distributing it across every sentence. Plain text is valid. Use at most one short bold span per field (two for hook), only when it materially helps scanning.\n`
     : "";
+  const absenceRetryNote = absenceClaims?.length
+    ? `\n\nYour previous attempt said the bill leaves something out that its official text addresses: ${absenceClaims
+        .map((phrase) => `"${phrase}"`)
+        .join(
+          ", ",
+        )}. Find the section that covers it and report what it says, or remove the claim.\n`
+    : "";
+  const quoteRule =
+    mode === "full"
+      ? `Every "quote" is an object with "text" and "section". "text" is an exact, unedited span copied character-for-character from one section of the official text below. "section" is that section's key, copied from the square brackets on its FULL TEXT label line (for example "sec-3").`
+      : `Every "quote" is an object with "text" and "section". "text" is an exact, unedited span copied character-for-character from a FULL TEXT entry, or from a quoted line of a NOTES ONLY entry, in the EVIDENCE block below. The section notes are our summaries, not the bill's words: never quote them. "section" is the entry's key, copied from the square brackets on its label line (for example "div-a/title-ii/sec-219").`;
+  const absenceRule =
+    mode === "full"
+      ? `The complete official text is below. Before writing that the bill does not set, include or specify something — a penalty, funding, a deadline, an effective date — check every section for it, including text inside quoted amendments to other laws. If the text addresses it anywhere, report what it says.`
+      : `You are reading notes on a bill that is too long to include whole. Write that the bill does not set, include or address a topic only when the FLAG INDEX shows 0 for that topic and the coverage block lists no part as NOT ANALYSED. Otherwise report what the notes show, or say the notes do not settle it. "Not in my notes" is never "not in the bill".`;
 
   return `You are a careful, nonpartisan editor writing for people who do not follow politics. Earn their attention with a specific everyday consequence, then explain it clearly. Assume no interest in a bill number, an agency acronym, or legislative procedure. The reader must understand each field on its own.
 
@@ -1031,7 +1123,8 @@ Rules that decide whether this brief ships:
 
 - **Mechanism over marketing.** Removing or waiving rules, reviews, reporting, or oversight is deregulation or reduced oversight. Say that. Do not hide it behind "cuts red tape", "modernizes", "streamlines", or "speeds up". Equally, do not attach a hostile label the text does not support.
 - **Keep funding scope precise.** If the source makes federal funding conditional on conduct, describe the funding eligibility consequence and the covered recipients. Do not turn that condition into a blanket ban on the underlying activity or on all institutions unless the source says so.
-- **Quotes are verbatim.** Every "quote" field must be an exact, unedited span copied character-for-character from the source text below. Do not paraphrase, splice, trim mid-word, or fix grammar. Quotes that do not appear in the source are removed automatically, so a paraphrase in quotation marks just loses you a citation.
+- **Quotes are verbatim and cited.** ${quoteRule} Do not paraphrase, splice, trim mid-word, or fix grammar. Code looks every quote up in the official text and writes its locator from where it is found, so do not write a locator. A quote that is not in the text is removed, so a paraphrase in quotation marks just loses you a citation.
+- **Say something is missing only when it is.** ${absenceRule}
 - **No invented figures.** A number, date, or dollar amount goes in "facts" only if the source states it. Fewer facts is correct; a plausible-looking invented figure is not.
 - **No manufactured symmetry.** If the text supports one consequence more strongly than another, say so. Use "mixed" or "unclear" for an affected group rather than balancing the list for its own sake.
 - **Use only the allowed change kinds.** Every change "kind" must be exactly one of: "creates", "repeals", "expands", "restricts", "requires", "waives", "funds", or "transfers". Map synonyms such as "sets" or "establishes" to "creates", and "restructures" to the closest allowed mechanism.
@@ -1062,17 +1155,12 @@ Field notes:
 - "terms" appears near the top of the article. Include only essential vocabulary that changes how the reader understands the mechanism, and define it in one short everyday sentence. Bold the practical meaning, not the term again.
 - "whyNotBefore" is an optional expandable answer to "Why wasn't this implemented before?" Use it only when the research documents a real historical answer. Explain earlier attempts, disagreements, legal or budget constraints, implementation tradeoffs, or changed circumstances without speculating about motives. State the documented barrier or tradeoff directly. Every point needs at least one citation, the section needs at least two different opened sources overall, and every citation URL must exactly match a verified source below.
 - "deepDive" is an optional long-form Billion explainer for readers who deliberately ask for more. It opens as its own article, so write natural markdown with short paragraphs, useful subheads, selective bolding, and bullets only when they clarify a list. Focus on one important question or consequence instead of repeating the entire structured brief. Use only the length the subject needs. Aim for 150–350 words; a short bill may need less. Do not expand a short source into a long article to fill a target.
-- "reading" recommends outside articles. Use ONLY the verified research sources supplied below, copy their URLs exactly, and explain in one sentence what each adds. Bold the specific concept or evidence the source adds. Omit weak or irrelevant links.${retryNote}${jargonRetryNote}${emphasisRetryNote}
+- "reading" recommends outside articles. Use ONLY the verified research sources supplied below, copy their URLs exactly, and explain in one sentence what each adds. Bold the specific concept or evidence the source adds. Omit weak or irrelevant links.${retryNote}${jargonRetryNote}${emphasisRetryNote}${absenceRetryNote}
 
 ---
 Bill: ${billNumber} — ${title}
 Status: ${legalStatus === "enacted" ? "enacted" : "proposed, not yet law"}
 Source URL: ${url}
-${
-  priorArticle
-    ? `\nPrior nonpartisan analysis of this bill (already vetted for framing — reuse its judgments, but pull all quotes from the official text below):\n${priorArticle.slice(0, 6000)}\n`
-    : ""
-}
 ${
   readingResearch
     ? `\nResearch notes for historical context and optional deeper reading:\n${readingResearch.slice(0, 7000)}\n`
@@ -1087,50 +1175,86 @@ ${
 }
 ${
   officialSummary
-    ? `\nOfficial CRS summary of the whole bill (nonpartisan, written by the Congressional Research Service). The official text below may be windowed and end mid-section, so treat this summary as authoritative for the bill's overall scope — including provisions the excerpt cuts off, such as penalties and effective dates. Do not report something as unspecified when this summary specifies it. Never quote from this summary: every "quote" must come verbatim from the official text below.\n${officialSummary.slice(0, 6000)}\n`
+    ? `\nOfficial CRS summary of the whole bill (nonpartisan, written by the Congressional Research Service). It can describe an earlier version of the bill than the official text below; where the two differ, the text below is the current one. Never quote from this summary: every "quote" must come verbatim from the official text below.\n${officialSummary.slice(0, 6000)}\n`
     : ""
 }
-Official text:
-${sourceText.slice(0, SOURCE_WINDOW)}
+${sourceBlock}
 ---
 
 Produce the structured brief now.`;
 }
 
+/** What the writer is told about the bill besides its text. */
+export interface BriefBill {
+  title: string;
+  billNumber: string;
+  url: string;
+  status?: string | null;
+  actions?: readonly BillLifecycleAction[] | null;
+  /** The CRS summary, when congress.gov has published one. */
+  officialSummary?: string | null;
+}
+
+function briefSource(understanding: CompleteUnderstanding): BriefSource {
+  const { source } = understanding;
+  return {
+    versionCode: source.version.code,
+    versionLabel: source.version.label,
+    textHash: source.textHash,
+    sections: source.sections.length,
+    mode: understanding.mode,
+    analysisVersion: BILL_ANALYSIS_VERSION,
+    unanalysed:
+      understanding.mode === "digest"
+        ? [...understanding.digest.unanalysed]
+        : [],
+  };
+}
+
 /**
- * Generate a verified, framing-linted brief for a bill.
+ * Generate a located, linted brief for a bill that has been understood.
  *
  * Returns null when structuring fails outright; throws `AIRateLimitError` so
  * the caller's existing rate-limit handling defers the whole item, matching
  * `generateDualLens`.
  */
 export async function generateBillBrief(args: {
-  title: string;
-  billNumber: string;
-  url: string;
-  fullText: string;
-  officialSummary?: string | null;
-  status?: string | null;
-  actions?: readonly BillLifecycleAction[] | null;
-  priorArticle?: string | null;
+  bill: BriefBill;
+  understanding: CompleteUnderstanding;
 }): Promise<Omit<BillBriefRecord, "generatedAt"> | null> {
   if (rateLimitHit) throw new AIRateLimitError();
 
+  const { bill, understanding } = args;
+  const { source } = understanding;
   const lifecycle = deriveBillLifecycle({
-    billNumber: args.billNumber,
-    actions: args.actions,
-    latestAction: args.status,
+    billNumber: bill.billNumber,
+    actions: bill.actions,
+    latestAction: bill.status,
   });
   const legalStatus = lifecycle.isEnacted ? "enacted" : "proposed";
+  const sourceBlock = composeWriterInput(understanding).text;
   const readingResearch = await researchBillContext(
-    args.title,
-    args.billNumber,
-    args.fullText,
-    args.url,
+    bill.title,
+    groundingFor(understanding),
+    bill.url,
   );
+  const record = (
+    brief: BillBrief,
+    verifiedQuotes: number,
+    modelVersion: string,
+  ): Omit<BillBriefRecord, "generatedAt"> => ({
+    ...dropContradictedUnknowns(brief, source),
+    version: BILL_BRIEF_VERSION,
+    source: briefSource(understanding),
+    legalStatus,
+    verifiedQuotes,
+    modelVersion,
+  });
+
   let loadedPhrases: string[] | undefined;
   let jargonPhrases: string[] | undefined;
   let overemphasis: string[] | undefined;
+  let absenceClaims: string[] | undefined;
   let verifiedFallback: Omit<BillBriefRecord, "generatedAt"> | undefined;
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
@@ -1143,21 +1267,22 @@ export async function generateBillBrief(args: {
         model: getStructuredLlm(),
         output: Output.object({ schema: GeneratedBillBriefSchema }),
         prompt: buildBriefPrompt({
-          title: args.title,
-          billNumber: args.billNumber,
-          url: args.url,
+          title: bill.title,
+          billNumber: bill.billNumber,
+          url: bill.url,
           legalStatus,
           lifecycleLabel: lifecycle.label,
           hasCompletedVote: lifecycle.hasCompletedVote,
           isResolution: lifecycle.isResolution,
-          sourceText: args.fullText,
-          officialSummary: args.officialSummary,
-          priorArticle: args.priorArticle,
+          sourceBlock,
+          mode: understanding.mode,
+          officialSummary: bill.officialSummary,
           readingResearch: readingResearch.notes,
           readingSources: readingResearch.sources,
           loadedPhrases,
           jargonPhrases,
           overemphasis,
+          absenceClaims,
         }),
       });
       trackLLMUsage(usage.inputTokens, usage.outputTokens);
@@ -1168,18 +1293,18 @@ export async function generateBillBrief(args: {
           dropUncitedContextPoints(
             coerceAffectedDirections(
               dropUnrecognisedChangeKinds(
-                groundBriefVisual(withoutNulls(generatedOutput), args.title),
-                args.billNumber,
+                groundBriefVisual(withoutNulls(generatedOutput), bill.title),
+                bill.billNumber,
               ),
-              args.billNumber,
+              bill.billNumber,
             ),
-            args.billNumber,
+            bill.billNumber,
           ),
-          args.billNumber,
+          bill.billNumber,
         ),
-        args.billNumber,
+        bill.billNumber,
       );
-      const quoteResult = verifyBriefQuotes(output, args.fullText);
+      const quoteResult = locateBriefQuotes(output, source.sections);
       const briefWithReading = verifyBriefReading(
         quoteResult.brief,
         readingResearch.sources,
@@ -1187,79 +1312,81 @@ export async function generateBillBrief(args: {
       const brief = verifyBriefContext(
         briefWithReading,
         readingResearch.sources,
-        args.billNumber,
+        bill.billNumber,
       );
       const { verified, dropped } = quoteResult;
       if (dropped > 0) {
         logger.warn(
-          `Brief for ${args.billNumber}: dropped ${dropped} unverified quote(s), kept ${verified}`,
+          `Brief for ${bill.billNumber}: dropped ${dropped} quote(s) not found in the bill, kept ${verified}`,
         );
       }
 
       const loaded = findLoadedLanguage(brief);
       const jargon = findUnexplainedJargon(brief);
       const excessive = findOveremphasis(brief);
+      const absent = findAbsenceClaims(brief, source);
       // Retry once with the offending phrases named; on the final attempt keep
       // the brief anyway — a slightly colored word is a smaller failure than
       // shipping no brief at all, and the warning surfaces it in the logs.
       if (
-        (loaded.length > 0 || jargon.length > 0 || excessive.length > 0) &&
+        (loaded.length > 0 ||
+          jargon.length > 0 ||
+          excessive.length > 0 ||
+          absent.length > 0) &&
         attempt < MAX_ATTEMPTS
       ) {
-        verifiedFallback = {
-          ...brief,
-          version: BILL_BRIEF_VERSION,
-          legalStatus,
-          verifiedQuotes: verified,
-          modelVersion,
-        };
+        verifiedFallback = record(brief, verified, modelVersion);
         logger.warn(
-          `Brief for ${args.billNumber}: reader-facing copy needs revision (${[...loaded, ...jargon, ...excessive].join(", ")}) — regenerating`,
+          `Brief for ${bill.billNumber}: reader-facing copy needs revision (${[...loaded, ...jargon, ...excessive, ...absent].join(", ")}) — regenerating`,
         );
         loadedPhrases = loaded;
         jargonPhrases = jargon;
         overemphasis = excessive;
+        absenceClaims = absent;
         continue;
       }
       if (loaded.length > 0) {
         logger.warn(
-          `Brief for ${args.billNumber}: keeping brief with loaded language ${loaded.join(", ")}`,
+          `Brief for ${bill.billNumber}: keeping brief with loaded language ${loaded.join(", ")}`,
         );
       }
       if (jargon.length > 0) {
         logger.warn(
-          `Brief for ${args.billNumber}: keeping brief with unexplained jargon ${jargon.join(", ")}`,
+          `Brief for ${bill.billNumber}: keeping brief with unexplained jargon ${jargon.join(", ")}`,
         );
       }
       if (excessive.length > 0) {
         logger.warn(
-          `Brief for ${args.billNumber}: keeping brief with excess emphasis in ${excessive.join(", ")}`,
+          `Brief for ${bill.billNumber}: keeping brief with excess emphasis in ${excessive.join(", ")}`,
+        );
+      }
+      const stored = record(brief, verified, modelVersion);
+      if (absent.length > 0) {
+        const remaining = findAbsenceClaims(stored, source);
+        logger.warn(
+          remaining.length > 0
+            ? `Brief for ${bill.billNumber}: keeping a claim the bill's text contradicts (${remaining.join(", ")})`
+            : `Brief for ${bill.billNumber}: removed unknown(s) the bill's text contradicts (${absent.join(", ")})`,
         );
       }
 
       logger.success(
-        `Brief for ${args.billNumber}: ${brief.changes.length} change(s), ${verified} verified quote(s)`,
+        `Brief for ${bill.billNumber}: ${brief.changes.length} change(s), ${verified} located quote(s), ${understanding.mode} mode`,
       );
-      return {
-        ...brief,
-        version: BILL_BRIEF_VERSION,
-        legalStatus,
-        verifiedQuotes: verified,
-        modelVersion,
-      };
+      return stored;
     } catch (error) {
       if (isRateLimitError(error)) {
         setRateLimitHit(true);
         throw new AIRateLimitError();
       }
       logger.warn(
-        `Brief structuring failed on attempt ${attempt} for ${args.billNumber}`,
+        `Brief structuring failed on attempt ${attempt} for ${bill.billNumber}`,
         describeStructuringFailure(error),
       );
       if (attempt === MAX_ATTEMPTS) {
         if (verifiedFallback) {
           logger.warn(
-            `Brief for ${args.billNumber}: polishing retry failed; keeping the verified first draft`,
+            `Brief for ${bill.billNumber}: polishing retry failed; keeping the located first draft`,
           );
           return verifiedFallback;
         }
