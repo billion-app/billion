@@ -19,6 +19,7 @@ import type {
   CourtCaseData,
   GovernmentContentData,
 } from "../types.js";
+import { renderFullText, writeBillText } from "../../bill-text/index.js";
 import { generateBillBrief } from "../ai/bill-brief.js";
 import { generateCourtBrief } from "../ai/court-brief.js";
 import { getTextModelVersion } from "../ai/provider.js";
@@ -130,6 +131,15 @@ function contentLabel(input: ContentData): string {
   }
 }
 
+/**
+ * The text an item's enrichment reads. A bill's is the rendering of its
+ * sections, the same string `writeBillText` stores in `Bill.fullText`.
+ */
+function sourceTextOf(input: ContentData): string | null | undefined {
+  if (input.type !== "bill") return input.data.fullText;
+  return input.data.source ? renderFullText(input.data.source) : undefined;
+}
+
 function hashFields(input: ContentData): string {
   switch (input.type) {
     case "bill":
@@ -138,7 +148,8 @@ function hashFields(input: ContentData): string {
         description: input.data.description,
         status: input.data.status,
         summary: input.data.summary,
-        fullText: input.data.fullText,
+        // The text's own hash stands in for megabytes of text.
+        textHash: input.data.source?.textHash,
       });
     case "government_content":
       return JSON.stringify({
@@ -182,7 +193,10 @@ function getUpdateTable(input: ContentData) {
   }
 }
 
-/** Every source-owned bill field that must move when Congress.gov changes. */
+/**
+ * Every source-owned bill field that must move when Congress.gov changes,
+ * except the text, which `writeBillText` owns.
+ */
 export function billSourceUpdateFields(data: BillData) {
   return {
     title: data.title,
@@ -196,7 +210,6 @@ export function billSourceUpdateFields(data: BillData) {
     congress: data.congress,
     chamber: data.chamber,
     summary: data.summary,
-    fullText: data.fullText,
     actions: data.actions,
     url: data.url,
     sourceUpdatedAt: data.sourceUpdatedAt,
@@ -234,7 +247,7 @@ async function writeContent(
 
   incrementTotalProcessed();
 
-  const fullText = input.data.fullText;
+  const fullText = sourceTextOf(input);
   const title = input.data.title;
   const url = input.data.url;
   const sourceDescription = input.data.description;
@@ -408,7 +421,7 @@ async function writeContent(
       logger.warn(`${label}: no text or summary published yet, skipping`);
       return { status: "skipped", reason: "no summary source published" };
     }
-    const summarySource = input.data.summary || input.data.fullText || "";
+    const summarySource = input.data.summary || fullText || "";
     logger.start(`Generating required AI summary for ${label}`);
     preGeneratedDescription = await generateAISummary(title, summarySource, {
       billNumber: input.data.billNumber,
@@ -463,32 +476,37 @@ async function writeContent(
   let result: { id: string; thumbnailUrl: string | null } | undefined;
 
   if (input.type === "bill") {
-    const d = input.data;
+    const { source, ...d } = input.data;
     const description = d.description
       ? clampBillDescription(d.description)
       : d.description;
-    const [row] = await db
-      .insert(Bill)
-      .values({
-        ...d,
-        description: preGeneratedDescription || description,
-        contentHash: newContentHash,
-        versions: [],
-      })
-      .onConflictDoUpdate({
-        target: [Bill.billNumber, Bill.sourceWebsite],
-        set: {
-          ...billSourceUpdateFields(d),
-          // Must be listed here, not just in the insert: this is the sort key
-          // for every "recent" listing, so a bill that gains an action and is
-          // re-scraped has to move. Omitting it would freeze each bill at
-          // whatever its last action was the first time we ever stored it.
+    // The row and its text move together, so a reader never sees new metadata
+    // over the previous version's text.
+    result = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(Bill)
+        .values({
+          ...d,
+          description: preGeneratedDescription || description,
           contentHash: newContentHash,
-          updatedAt: new Date(),
-        },
-      })
-      .returning({ id: Bill.id, thumbnailUrl: Bill.thumbnailUrl });
-    result = row;
+          versions: [],
+        })
+        .onConflictDoUpdate({
+          target: [Bill.billNumber, Bill.sourceWebsite],
+          set: {
+            ...billSourceUpdateFields(d),
+            // Must be listed here, not just in the insert: this is the sort key
+            // for every "recent" listing, so a bill that gains an action and is
+            // re-scraped has to move. Omitting it would freeze each bill at
+            // whatever its last action was the first time we ever stored it.
+            contentHash: newContentHash,
+            updatedAt: new Date(),
+          },
+        })
+        .returning({ id: Bill.id, thumbnailUrl: Bill.thumbnailUrl });
+      if (row && source) await writeBillText(tx, row.id, source);
+      return row;
+    });
   } else if (input.type === "government_content") {
     const d = input.data;
     const [row] = await db
@@ -653,7 +671,7 @@ async function writeContent(
         } else if (shouldGenerateSummary) {
           const summarySource =
             input.type === "bill"
-              ? input.data.summary || input.data.fullText || ""
+              ? input.data.summary || fullText || ""
               : fullText!;
           logger.start(`Generating AI summary for ${label}`);
           return generateAISummary(
@@ -975,8 +993,10 @@ async function assembleNewBill(args: {
   label: string;
   claimBudget: () => boolean;
 }): Promise<AssembleResult> {
-  const { data, contentHash, label } = args;
+  const { contentHash, label } = args;
+  const { source, ...data } = args.data;
   const description = args.description ?? data.description;
+  const fullText = source ? renderFullText(source) : undefined;
 
   // Cheap preconditions first, so a bill that can never be completed this run
   // does not spend budget or a generation call finding that out. The brief is
@@ -984,14 +1004,14 @@ async function assembleNewBill(args: {
   // rule runs again for real once it has.
   const precheck = newBillReadiness({
     description,
-    fullText: data.fullText,
+    fullText,
     hasBrief: true,
   });
   if (!precheck.ready) {
     return { status: "incomplete", reason: precheck.reason! };
   }
   // Narrowing for the compiler; `newBillReadiness` already rejected both.
-  if (!description || !data.fullText) {
+  if (!description || !source || !fullText) {
     return { status: "incomplete", reason: "missing description or text" };
   }
   if (!args.claimBudget()) {
@@ -1006,7 +1026,7 @@ async function assembleNewBill(args: {
     title: data.title,
     billNumber: data.billNumber,
     url: data.url,
-    fullText: data.fullText,
+    fullText,
     officialSummary: data.summary,
     status: data.status,
     actions: data.actions,
@@ -1017,7 +1037,7 @@ async function assembleNewBill(args: {
 
   const readiness = newBillReadiness({
     description,
-    fullText: data.fullText,
+    fullText,
     hasBrief: Boolean(brief),
   });
   if (!readiness.ready) {
@@ -1038,6 +1058,7 @@ async function assembleNewBill(args: {
       contentHash,
       versions: [],
     });
+    await writeBillText(tx, billId, source);
     await persistBillBrief(tx, billId, contentHash, brief);
   });
 
@@ -1056,7 +1077,7 @@ async function assembleNewBill(args: {
         "bill",
         contentHash,
         data.title,
-        data.fullText,
+        fullText,
         "bill",
         null,
         args.claimBudget,

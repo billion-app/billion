@@ -5,6 +5,7 @@ import { ScraperCursor } from "@acme/db/schema";
 import type { UpsertOutcome } from "../utils/db/operations.js";
 import type { NewItemLimiter } from "../utils/new-item-limit.js";
 import type { Scraper } from "../utils/types.js";
+import { fetchBillSource } from "../bill-text/index.js";
 import { getItemLimit } from "../utils/concurrency.js";
 import { advancesCursor, cursorHighWaterMark } from "../utils/cursor.js";
 import { setExpectedTotal } from "../utils/db/metrics.js";
@@ -15,17 +16,16 @@ import {
   recordRetry,
   retryQueueDepth,
 } from "../utils/db/retry-queue.js";
-import { fetchWithRetry } from "../utils/fetch.js";
 import { latestActionDate } from "../utils/last-action.js";
 import { createLogger } from "../utils/log.js";
 import { createNewItemLimiter } from "../utils/new-item-limit.js";
+import { congressFetch, stripHtml } from "./congress-api.js";
 import { congressConfig } from "./congress.config.js";
 
 // Re-exported for congress.test.ts, which has covered these since they lived
 // here; they now back the open-states walk too (see utils/cursor.ts).
 export { advancesCursor, cursorHighWaterMark };
 
-const BASE_URL = "https://api.congress.gov/v3";
 const logger = createLogger("Congress.gov");
 
 interface CongressScraperConfig {
@@ -78,26 +78,10 @@ interface ApiSummary {
   updateDate: string;
 }
 
-interface ApiTextVersion {
-  type: string;
-  date: string | null;
-  formats: Array<{ type: string; url: string }>;
-}
-
 export function retryReasonForRecentOutcome(
   outcome: UpsertOutcome,
 ): string | undefined {
   return outcome.status === "deferred" ? outcome.reason : undefined;
-}
-
-function getApiKey(): string {
-  const key = process.env.CONGRESS_API_KEY;
-  if (!key) {
-    throw new Error(
-      "CONGRESS_API_KEY is not set. Sign up at https://api.congress.gov/sign-up/",
-    );
-  }
-  return key;
 }
 
 /**
@@ -116,22 +100,6 @@ function getApiKey(): string {
  */
 export const SORT_UPDATE_ASC = "updateDate asc";
 export const SORT_UPDATE_DESC = "updateDate desc";
-
-async function congressFetch<T>(
-  path: string,
-  params: Record<string, string | number> = {},
-): Promise<T> {
-  const apiKey = getApiKey();
-  const url = new URL(`${BASE_URL}${path}`);
-  url.searchParams.set("api_key", apiKey);
-  url.searchParams.set("format", "json");
-  for (const [k, v] of Object.entries(params)) {
-    url.searchParams.set(k, String(v));
-  }
-
-  const res = await fetchWithRetry(url.toString());
-  return res.json() as Promise<T>;
-}
 
 function ordinalSuffix(n: number): string {
   const mod100 = Math.abs(n) % 100;
@@ -223,17 +191,6 @@ function chamberForBillType(billType: string): "House" | "Senate" {
   return billType.startsWith("h") ? "House" : "Senate";
 }
 
-function stripHtml(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ")
-    .replace(/\s{2,}/g, " ")
-    .trim();
-}
-
 export async function fetchSummary(
   congress: number,
   billType: string,
@@ -249,110 +206,6 @@ export async function fetchSummary(
   } catch {
     return undefined;
   }
-}
-
-/**
- * Postgres rejects `to_tsvector` input over 1,048,575 bytes and
- * `Bill.searchVector` is a generated column over `full_text`, so an oversized
- * bill cannot be stored whole. Keep a wide margin under that ceiling.
- *
- * We refuse the bill rather than truncating it. A truncated bill is not a
- * smaller bill, it is a *wrong* one: H.R. 7008's brief told readers the bill
- * specified no penalties because the penalties were past the cut. An absent
- * bill is visibly absent; a truncated one reads as complete and misinforms.
- * Section-aware storage (#191) is what actually fixes these.
- */
-const MAX_FULL_TEXT_BYTES = 800_000;
-
-export class BillTextTooLargeError extends Error {
-  constructor(
-    readonly label: string,
-    readonly bytes: number,
-  ) {
-    super(
-      `${label}: full text is ${bytes} bytes, over the ${MAX_FULL_TEXT_BYTES}-byte storage ceiling — refusing to store a truncated bill`,
-    );
-    this.name = "BillTextTooLargeError";
-  }
-}
-
-/** Throws `BillTextTooLargeError` rather than returning a shortened string. */
-export function assertWithinTsvectorLimit(text: string, label: string): string {
-  // Byte length, not character count: bill text carries multibyte punctuation
-  // (section signs, em dashes, curly quotes) that a char count undercounts.
-  const bytes = Buffer.byteLength(text, "utf8");
-  if (bytes > MAX_FULL_TEXT_BYTES) {
-    throw new BillTextTooLargeError(label, bytes);
-  }
-  return text;
-}
-
-/**
- * Order text versions newest-first so we store the *operative* text.
- *
- * This used to be `[...textVersions].reverse()`, which assumes the API returns
- * oldest-first. It returns newest-first, so the reverse picked the version a
- * bill was introduced as — for every bill, forever. H.R. 7008 passed the House
- * with a substitute that added SEC. 3, "Requiring Voters To Provide Photo
- * Identification"; we stored the January introduced draft, which contains none
- * of it, and the app told readers the bill was only about stock trading.
- *
- * Sort explicitly rather than trusting either order. Versions without a date
- * sort last: an undated version is not evidence of being current.
- */
-export function orderTextVersionsNewestFirst(
-  versions: readonly ApiTextVersion[],
-): ApiTextVersion[] {
-  return [...versions].sort((a, b) => {
-    const aTime = a.date ? Date.parse(a.date) : NaN;
-    const bTime = b.date ? Date.parse(b.date) : NaN;
-    const aValid = !Number.isNaN(aTime);
-    const bValid = !Number.isNaN(bTime);
-    if (aValid && bValid) return bTime - aTime;
-    if (aValid) return -1;
-    if (bValid) return 1;
-    return 0;
-  });
-}
-
-export async function fetchFullText(
-  congress: number,
-  billType: string,
-  billNumber: string,
-): Promise<string | undefined> {
-  try {
-    const data = await congressFetch<{ textVersions: ApiTextVersion[] }>(
-      `/bill/${congress}/${billType.toLowerCase()}/${billNumber}/text`,
-    );
-    if (!data.textVersions?.length) return undefined;
-
-    for (const version of orderTextVersionsNewestFirst(data.textVersions)) {
-      const txtFormat = version.formats.find(
-        (f) => f.type === "Formatted Text",
-      );
-      if (!txtFormat) continue;
-
-      const res = await fetchWithRetry(txtFormat.url);
-      const rawText = await res.text();
-      if (!rawText) continue;
-
-      // Store the bill as published. An earlier 1,000-word cap silently cut
-      // most bills off mid-section — H.R. 7008 lost its entire penalties
-      // section, and the brief generator then reported that the bill
-      // specified no penalties. Downstream consumers window this text to fit
-      // their own context budget (see SOURCE_WINDOW in ai/bill-brief.ts);
-      // truncating at ingest time only destroys information for all of them.
-      const text = stripHtml(rawText).trim();
-      return assertWithinTsvectorLimit(text, billNumber) || undefined;
-    }
-  } catch (error) {
-    // Full text is otherwise optional — a fetch failure degrades to a bill
-    // without text. Oversize is different: it means we *have* the text and
-    // cannot store it faithfully, and swallowing it here would save the bill
-    // textless, which is the silent-wrongness this check exists to prevent.
-    if (error instanceof BillTextTooLargeError) throw error;
-  }
-  return undefined;
 }
 
 interface ApiAction {
@@ -444,7 +297,11 @@ async function processBill(
     : undefined;
 
   const summary = await fetchSummary(congress, billType, billNumber);
-  const fullText = await fetchFullText(congress, billType, billNumber);
+  const source = await fetchBillSource({
+    congress,
+    billType: billType.toLowerCase(),
+    billNumber,
+  });
   const actions = await fetchActions(congress, billType, billNumber);
 
   const outcome = await upsertContent(
@@ -462,7 +319,7 @@ async function processBill(
         congress,
         chamber: chamberValue,
         summary,
-        fullText,
+        source,
         actions,
         // Not `sourceUpdatedAt`: that is congress.gov's record-modified time,
         // which moves on metadata refreshes and is why sorting "recent" on it
@@ -641,11 +498,6 @@ async function scrapeRecent(
       if (retryReason) await recordRetry(scraperKey, itemKey, retryReason);
       else await clearRetry(scraperKey, itemKey);
     } catch (error) {
-      if (error instanceof BillTextTooLargeError) {
-        logger.warn(`Skipping ${itemKey}: ${error.message}`);
-        await clearRetry(scraperKey, itemKey);
-        return;
-      }
       logger.error(`Error processing bill ${itemKey}`, error);
       await recordRetry(
         scraperKey,
@@ -829,14 +681,6 @@ async function scrape(config: CongressScraperConfig = {}) {
       }
       return queue(outcome.reason);
     } catch (error) {
-      if (error instanceof BillTextTooLargeError) {
-        // A deliberate refusal, not a failure to retry: the bill will be exactly
-        // as oversized next run, so queueing it would just burn an attempt a day
-        // forever. Move past it and rely on the log.
-        logger.warn(`Skipping ${item.type}${item.number}: ${error.message}`);
-        await clearRetry(scraperKey, itemKey);
-        return { ok: true, sourceUpdatedAt: feedUpdatedAt };
-      }
       logger.error(`Error processing bill ${item.type}${item.number}`, error);
       return queue(error instanceof Error ? error.message : String(error));
     }
@@ -894,11 +738,6 @@ async function scrape(config: CongressScraperConfig = {}) {
               await recordRetry(scraperKey, itemKey, outcome.reason);
             }
           } catch (error) {
-            if (error instanceof BillTextTooLargeError) {
-              logger.warn(`Skipping ${itemKey}: ${error.message}`);
-              await clearRetry(scraperKey, itemKey);
-              return;
-            }
             logger.error(`Retry failed for ${itemKey}`, error);
             await recordRetry(
               scraperKey,
