@@ -183,7 +183,7 @@ export async function generateCourtBrief(
         model: candidate,
         modelVersion: `${candidate.provider}:${candidate.modelId}`,
       }))
-    : getStructuredLlmCandidates({ localFirst: true });
+    : getStructuredLlmCandidates();
   let retryGuidance = "";
   const exhausted = new Set<LanguageModel>();
   for (let attempt = 0; attempt < 2; attempt++) {
