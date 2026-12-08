@@ -267,11 +267,10 @@ export interface StructuredLlmCandidate {
 /**
  * Return structured-output providers separately so callers can retry another
  * provider without losing the model provenance stored with generated content.
- * A primary Responses endpoint leads both orders; otherwise hosted providers
- * lead unless the caller explicitly requests the local model first.
+ * A primary Responses endpoint leads; otherwise the free local model leads
+ * and hosted providers cover its outages.
  */
 export function getStructuredLlmCandidates(options?: {
-  localFirst?: boolean;
   responsesModel?: string;
   responsesStrictJsonSchema?: boolean;
   responsesReasoningEffort?: string;
@@ -299,10 +298,7 @@ export function getStructuredLlmCandidates(options?: {
         modelVersion: "deepseek:deepseek-v4-flash",
       }
     : null;
-  const candidates = options?.localFirst
-    ? [local, openrouter, deepseek]
-    : [openrouter, deepseek, local];
-  const configured = candidates.filter(
+  const configured = [local, openrouter, deepseek].filter(
     (candidate): candidate is StructuredLlmCandidate => candidate !== null,
   );
   const fallback = getFallbackModel(options?.responsesModel, {
