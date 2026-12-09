@@ -350,6 +350,7 @@ export const labels: Record<string, { zh: string; es: string }> = {
   "Remove flag": { zh: "移除标记", es: "Quitar señalamiento" },
   "Prototype example": { zh: "原型示例", es: "Ejemplo del prototipo" },
   "Inspect source": { zh: "查看来源", es: "Examinar fuente" },
+  "See the arguments": { zh: "查看各方论点", es: "Ver los argumentos" },
   "A separate record with its own graph.": {
     zh: "独立记录，拥有自己的关系图。",
     es: "Un registro independiente con su propio mapa.",

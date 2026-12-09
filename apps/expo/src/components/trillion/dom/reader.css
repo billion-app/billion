@@ -809,6 +809,15 @@ textarea {
   background: var(--primary);
   color: #000000;
 }
+.debate-cta {
+  display: block;
+  width: 100%;
+  margin: 14px 0 4px;
+  padding: 13px 16px;
+  font-size: 16px;
+  text-align: center;
+  border: 0;
+}
 .btn.ghost {
   border: 1px solid var(--hair3);
   color: var(--text);

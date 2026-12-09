@@ -193,6 +193,17 @@ function ReaderHost({ graph, view, ballot }: TrillionScreenProps) {
                   });
                   return Promise.resolve();
                 }}
+                onOpenDebate={(cruxId) => {
+                  router.push({
+                    pathname: "/debate/measure/[number]/[cruxId]",
+                    params: {
+                      number: graph.measure.number,
+                      cruxId,
+                      electionDate: graph.electionDate,
+                    },
+                  });
+                  return Promise.resolve();
+                }}
                 onBackState={(inside) => Promise.resolve(setBackInside(inside))}
                 dom={{
                   style: s.web,

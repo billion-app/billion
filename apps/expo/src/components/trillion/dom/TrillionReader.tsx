@@ -33,6 +33,7 @@ export default function TrillionReader({
   onExit,
   onOpenUrl,
   onOpenMeasure,
+  onOpenDebate,
   onBackState,
   onReady,
   view,
@@ -54,6 +55,8 @@ export default function TrillionReader({
   onOpenUrl: (url: string) => Promise<void>;
   /** Another proposition mentioned in a card was tapped. */
   onOpenMeasure: (number: string) => Promise<void>;
+  /** A disputed question's "See the arguments" was tapped. */
+  onOpenDebate?: (cruxId: string) => Promise<void>;
   /** True while back stays inside the reader, so native code can hand it the swipe. */
   onBackState: (inside: boolean) => Promise<void>;
   onReady: () => Promise<void>;
@@ -78,6 +81,9 @@ export default function TrillionReader({
       onExit: () => void onExit(),
       onOpenUrl: (url: string) => void onOpenUrl(url),
       onOpenMeasure: (number: string) => void onOpenMeasure(number),
+      onOpenDebate: onOpenDebate
+        ? (cruxId: string) => void onOpenDebate(cruxId)
+        : undefined,
       onBackState: (inside: boolean) => void onBackState(inside),
       localState: local.current,
       onLocalState: async (value: string) => {
