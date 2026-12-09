@@ -25,6 +25,7 @@ import Animated, {
   useAnimatedStyle,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation, useRouter } from "expo-router";
 import { usePreventRemove } from "expo-router/build/react-navigation/core";
 import { useQuery } from "@tanstack/react-query";
@@ -379,148 +380,157 @@ export function Composer({
       </View>
       <View style={styles.hair} />
 
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: 24 }}
-      >
-        {target.mode === "response" ? (
-          <Text style={styles.quoteHelp}>{t("debate.compose.dragHint")}</Text>
-        ) : null}
-        {target.mode !== "argument" ? (
-          <View style={styles.quoteCard}>
-            {targetPost && targetText != null && state.quote ? (
-              <>
-                <Text style={styles.quoteWho}>
-                  {stepId && step
-                    ? t("debate.compose.stepOf", {
-                        argument:
-                          targetPost.author.kind === "official"
-                            ? t(
-                                targetPost.side === "yes"
-                                  ? "debate.post.title.supporters"
-                                  : targetPost.side === "no"
-                                    ? "debate.post.title.opponents"
-                                    : "debate.post.title.official",
-                              )
-                            : t("debate.post.title.person", {
-                                name: authorName(targetPost.author),
-                              }),
-                        n: String(step.position + 1),
-                      })
-                    : targetPost.kind === "argument"
-                      ? authorName(targetPost.author)
-                      : `${authorName(targetPost.author)} ${t(VERB_PAST[targetPost.kind])}`}
-                </Text>
-                {target.mode === "proof" ? (
-                  <View>
-                    {targetPost.quote ? (
-                      <View style={styles.said}>
-                        <Text style={styles.saidText}>
-                          {t("debate.inbox.youSaid", {
-                            text: targetPost.quote.text,
-                          })}
-                        </Text>
-                      </View>
-                    ) : null}
-                    <Text style={styles.theirWords}>{targetText}</Text>
-                  </View>
-                ) : (
-                  <QuoteSelector
-                    text={targetText}
-                    range={state.quote}
-                    onChange={(range) =>
-                      dispatch({ type: "quoted", quote: range })
-                    }
-                  />
-                )}
-              </>
-            ) : thread.isError || steps.isError ? (
-              <Text style={styles.problem}>{t("debate.loadFailed")}</Text>
-            ) : (
-              <Skeleton shape="quote" />
-            )}
-          </View>
-        ) : (
-          <SideChoice
-            side={state.side}
-            measure={debate.data?.measure ?? null}
-            onChange={(side) => {
-              haptic.tap();
-              dispatch({ type: "sideChosen", side });
-            }}
-          />
-        )}
-
-        <TextInput
-          value={state.body}
-          onChangeText={(text) => dispatch({ type: "typed", body: text })}
-          placeholder={t(PLACEHOLDER[state.verb])}
-          placeholderTextColor={D.faint}
-          multiline
-          autoFocus
-          maxLength={MAX_POST_CHARS}
-          editable={!sending}
-          selectionColor={D.accent}
-          style={styles.input}
-          accessibilityLabel={t(PLACEHOLDER[state.verb])}
-        />
-        {state.body.length > MAX_POST_CHARS - 200 ? (
-          <Text style={styles.counter}>
-            {t("debate.compose.left", {
-              count: MAX_POST_CHARS - state.body.length,
-            })}
-          </Text>
-        ) : null}
-
-        {source ? (
-          <Animated.View
-            entering={appear}
-            exiting={leave}
-            layout={settle}
-            style={styles.source}
-          >
-            <Pressable
-              style={{ flex: 1 }}
-              onPress={() => openQuoteSource(router, draftKey, debateId)}
-              accessibilityRole="button"
-              accessibilityLabel={t("debate.compose.sourceA11y", {
-                label: source.preview.label,
-              })}
-            >
-              <Text style={styles.sourceText}>“{source.preview.text}”</Text>
-              <Text style={styles.sourceLabel}>
-                {source.preview.label} · {t("debate.compose.sourceChange")}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => clearEvidenceDraft(draftKey)}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={t("debate.compose.sourceRemove")}
-            >
-              <DebateSymbol name={SYMBOL.close} size={12} color={D.muted} />
-            </Pressable>
-          </Animated.View>
-        ) : null}
-
-        {target.mode === "argument" ? (
-          <>
-            <StepsSection
-              steps={state.steps}
-              debateId={target.debateId}
-              onAdd={(s) => dispatch({ type: "stepAdded", step: s })}
-              onRemove={(index) => dispatch({ type: "stepRemoved", index })}
-            />
-            <FrameworkChoice
-              framework={state.framework}
-              onChange={(framework) => {
+      <View style={styles.body}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingBottom: 32 }}
+        >
+          {target.mode === "response" ? (
+            <Text style={styles.quoteHelp}>{t("debate.compose.dragHint")}</Text>
+          ) : null}
+          {target.mode !== "argument" ? (
+            <View style={styles.quoteCard}>
+              {targetPost && targetText != null && state.quote ? (
+                <>
+                  <Text style={styles.quoteWho}>
+                    {stepId && step
+                      ? t("debate.compose.stepOf", {
+                          argument:
+                            targetPost.author.kind === "official"
+                              ? t(
+                                  targetPost.side === "yes"
+                                    ? "debate.post.title.supporters"
+                                    : targetPost.side === "no"
+                                      ? "debate.post.title.opponents"
+                                      : "debate.post.title.official",
+                                )
+                              : t("debate.post.title.person", {
+                                  name: authorName(targetPost.author),
+                                }),
+                          n: String(step.position + 1),
+                        })
+                      : targetPost.kind === "argument"
+                        ? authorName(targetPost.author)
+                        : `${authorName(targetPost.author)} ${t(VERB_PAST[targetPost.kind])}`}
+                  </Text>
+                  {target.mode === "proof" ? (
+                    <View>
+                      {targetPost.quote ? (
+                        <View style={styles.said}>
+                          <Text style={styles.saidText}>
+                            {t("debate.inbox.youSaid", {
+                              text: targetPost.quote.text,
+                            })}
+                          </Text>
+                        </View>
+                      ) : null}
+                      <Text style={styles.theirWords}>{targetText}</Text>
+                    </View>
+                  ) : (
+                    <QuoteSelector
+                      text={targetText}
+                      range={state.quote}
+                      onChange={(range) =>
+                        dispatch({ type: "quoted", quote: range })
+                      }
+                    />
+                  )}
+                </>
+              ) : thread.isError || steps.isError ? (
+                <Text style={styles.problem}>{t("debate.loadFailed")}</Text>
+              ) : (
+                <Skeleton shape="quote" />
+              )}
+            </View>
+          ) : (
+            <SideChoice
+              side={state.side}
+              measure={debate.data?.measure ?? null}
+              onChange={(side) => {
                 haptic.tap();
-                dispatch({ type: "frameworkChosen", framework });
+                dispatch({ type: "sideChosen", side });
               }}
             />
-          </>
-        ) : null}
-      </ScrollView>
+          )}
+
+          <TextInput
+            value={state.body}
+            onChangeText={(text) => dispatch({ type: "typed", body: text })}
+            placeholder={t(PLACEHOLDER[state.verb])}
+            placeholderTextColor={D.faint}
+            multiline
+            autoFocus
+            maxLength={MAX_POST_CHARS}
+            editable={!sending}
+            selectionColor={D.accent}
+            style={styles.input}
+            accessibilityLabel={t(PLACEHOLDER[state.verb])}
+          />
+          {state.body.length > MAX_POST_CHARS - 200 ? (
+            <Text style={styles.counter}>
+              {t("debate.compose.left", {
+                count: MAX_POST_CHARS - state.body.length,
+              })}
+            </Text>
+          ) : null}
+
+          {source ? (
+            <Animated.View
+              entering={appear}
+              exiting={leave}
+              layout={settle}
+              style={styles.source}
+            >
+              <Pressable
+                style={{ flex: 1 }}
+                onPress={() => openQuoteSource(router, draftKey, debateId)}
+                accessibilityRole="button"
+                accessibilityLabel={t("debate.compose.sourceA11y", {
+                  label: source.preview.label,
+                })}
+              >
+                <Text style={styles.sourceText}>“{source.preview.text}”</Text>
+                <Text style={styles.sourceLabel}>
+                  {source.preview.label} · {t("debate.compose.sourceChange")}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => clearEvidenceDraft(draftKey)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t("debate.compose.sourceRemove")}
+              >
+                <DebateSymbol name={SYMBOL.close} size={12} color={D.muted} />
+              </Pressable>
+            </Animated.View>
+          ) : null}
+
+          {target.mode === "argument" ? (
+            <>
+              <StepsSection
+                steps={state.steps}
+                debateId={target.debateId}
+                onAdd={(s) => dispatch({ type: "stepAdded", step: s })}
+                onRemove={(index) => dispatch({ type: "stepRemoved", index })}
+              />
+              <FrameworkChoice
+                framework={state.framework}
+                onChange={(framework) => {
+                  haptic.tap();
+                  dispatch({ type: "frameworkChosen", framework });
+                }}
+              />
+            </>
+          ) : null}
+        </ScrollView>
+        {/* Words scrolled under the toolbar fade out instead of being cut
+          mid-line by its edge. */}
+        <LinearGradient
+          pointerEvents="none"
+          colors={["rgba(18,18,19,0)", D.sheet]}
+          style={styles.bodyFade}
+        />
+      </View>
 
       {state.suggestion ? (
         <Animated.View
@@ -941,6 +951,8 @@ const styles = StyleSheet.create({
     borderTopColor: D.hair,
   },
   failedText: { flex: 1, color: D.text, fontSize: 14 },
+  body: { flex: 1 },
+  bodyFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 24 },
   toolbar: {
     flexDirection: "row",
     flexWrap: "wrap",
