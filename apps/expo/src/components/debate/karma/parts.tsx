@@ -2,13 +2,21 @@
 import type { StyleProp, TextStyle } from "react-native";
 import { useEffect, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, {
+  interpolateColor,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useNetworkState } from "expo-network";
 
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import {
   D,
   DebateSymbol,
+  DURATION,
+  EASE_OUT,
   fadeIn,
   haptic,
   PressScale,
@@ -137,7 +145,76 @@ export function PostSkeleton() {
   );
 }
 
+const TRACK = { width: 51, height: 31 } as const;
+const KNOB = 27;
+const TRAVEL = TRACK.width - KNOB - 4;
+
+/**
+ * An on/off switch with a white track when on (the debate look keeps
+ * toggles white, not green). The native switch draws its white knob on
+ * that track with no edge, so this one gives the knob a rim and a shadow.
+ */
+export function Toggle({
+  value,
+  onValueChange,
+  accessibilityLabel,
+}: {
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+  accessibilityLabel: string;
+}) {
+  const on = useSharedValue(value ? 1 : 0);
+  useEffect(() => {
+    on.value = withTiming(value ? 1 : 0, {
+      duration: DURATION.small,
+      easing: EASE_OUT,
+      reduceMotion: ReduceMotion.System,
+    });
+  }, [value, on]);
+  const track = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(on.value, [0, 1], [D.button, D.text]),
+  }));
+  const knob = useAnimatedStyle(() => ({
+    transform: [{ translateX: on.value * TRAVEL }],
+  }));
+  return (
+    <PressScale
+      onPress={() => {
+        haptic.tap();
+        onValueChange(!value);
+      }}
+      scaleTo={0.96}
+      hitSlop={8}
+      accessibilityRole="switch"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ checked: value }}
+    >
+      <Animated.View style={[styles.track, track]}>
+        <Animated.View style={[styles.knob, knob]} />
+      </Animated.View>
+    </PressScale>
+  );
+}
+
 const styles = StyleSheet.create({
+  track: {
+    width: TRACK.width,
+    height: TRACK.height,
+    borderRadius: TRACK.height / 2,
+    padding: 2,
+  },
+  knob: {
+    width: KNOB,
+    height: KNOB,
+    borderRadius: KNOB / 2,
+    backgroundColor: "#FFFFFF",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(0,0,0,0.25)",
+    shadowColor: "#000000",
+    shadowOpacity: 0.35,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1.5 },
+  },
   initials: {
     backgroundColor: "#48484A",
     alignItems: "center",

@@ -7,7 +7,6 @@ import {
   AccessibilityInfo,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from "react-native";
@@ -20,7 +19,7 @@ import type { ProfileStat } from "@acme/validators";
 import { PROFILE_STATS } from "@acme/validators";
 
 import { useRequireSignIn } from "~/components/account/SignInRequest";
-import { LoadFailed } from "~/components/debate/karma/parts";
+import { LoadFailed, Toggle } from "~/components/debate/karma/parts";
 import {
   D,
   fadeIn,
@@ -107,14 +106,11 @@ function Toggles({ userId }: { userId: string }) {
           return (
             <View key={stat} style={[styles.row, i > 0 && styles.divider]}>
               <Text style={styles.label}>{label}</Text>
-              <Switch
+              <Toggle
                 value={current[stat]}
                 onValueChange={(value) =>
                   save.mutate({ ...current, [stat]: value })
                 }
-                trackColor={{ false: D.button, true: D.text }}
-                thumbColor={current[stat] ? D.onAccent : D.text}
-                ios_backgroundColor={D.button}
                 accessibilityLabel={label}
               />
             </View>
