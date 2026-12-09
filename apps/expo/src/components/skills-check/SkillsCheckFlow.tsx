@@ -12,6 +12,7 @@ import type {
 } from "react-native-reanimated";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -241,6 +242,19 @@ export function SkillsCheckFlow({
   const slide = useSlide(direction, change, reduce);
   const scroll = useRef<ScrollView>(null);
   const questionY = useRef(0);
+
+  // The keyboard shrinks the screen from below; bring the whole answer field,
+  // bottom border included, back above the buttons.
+  const writing =
+    step.kind === "question" &&
+    sitting?.questions[step.index]?.type === "written";
+  useEffect(() => {
+    if (!writing) return;
+    const shown = Keyboard.addListener("keyboardDidShow", () =>
+      scroll.current?.scrollToEnd({ animated: !reduce }),
+    );
+    return () => shown.remove();
+  }, [writing, reduce]);
 
   const refreshStatus = useCallback(
     () =>
@@ -868,6 +882,11 @@ export function SkillsCheckFlow({
               </ScrollView>
             </Animated.View>
           </LayoutAnimationConfig>
+          <LinearGradient
+            pointerEvents="none"
+            colors={[D.bg, "rgba(0,0,0,0)"]}
+            style={styles.fadeTop}
+          />
           {view.footer ? (
             <LinearGradient
               pointerEvents="none"
@@ -925,6 +944,9 @@ const styles = StyleSheet.create({
   centered: { flexGrow: 1, justifyContent: "center", paddingBottom: 72 },
   // Content scrolling under the buttons fades out instead of being cut.
   fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 28 },
+  // Content scrolled up softens under the progress bar instead of slicing.
+  // Shorter than CONTENT_TOP, so nothing at rest sits under it.
+  fadeTop: { position: "absolute", left: 0, right: 0, top: 0, height: 14 },
   footer: {
     paddingHorizontal: SIDE_MARGIN,
     paddingTop: 8,
