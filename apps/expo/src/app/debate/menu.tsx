@@ -8,7 +8,6 @@ import {
   View,
 } from "react-native";
 import Animated from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
@@ -44,7 +43,6 @@ export default function PostMenuRoute() {
   }>();
   const { t } = useAppTranslation();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const requireSignIn = useRequireSignIn();
   const viewer = useQuery(trpc.debate.viewer.queryOptions()).data;
   const [stage, setStage] = useState<Stage>("menu");
@@ -89,9 +87,7 @@ export default function PostMenuRoute() {
     ]);
 
   return (
-    <View
-      style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}
-    >
+    <View style={styles.sheet}>
       {stage === "menu" ? (
         <Animated.View entering={fadeIn} style={styles.list}>
           {!isMine ? (
@@ -211,7 +207,14 @@ function Row({
 }
 
 const styles = StyleSheet.create({
-  sheet: { backgroundColor: D.card, paddingTop: 24, paddingHorizontal: 16 },
+  // A fit-to-contents sheet already sits above the home indicator, so the
+  // bottom inset isn't added again.
+  sheet: {
+    backgroundColor: D.card,
+    paddingTop: 24,
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+  },
   heading: {
     color: D.text,
     fontSize: 17,
