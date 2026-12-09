@@ -4,7 +4,7 @@ import test from "node:test";
 import { CATALOG } from "~/i18n/app-strings";
 import { ageOf, initials } from "./format";
 import { chosenParts, mindChoices, toggleChoice } from "./mind-parts";
-import { DEBATE_ERROR_CODES, debateProblem, problemCopy } from "./problems";
+import { debateProblem, problemCopy } from "./problems";
 import {
   defaultQuote,
   quotedWords,
@@ -17,12 +17,15 @@ import { gist, quietLines, threadRows } from "./thread";
 const coded = (message: string, code?: string) =>
   Object.assign(new Error(message), { data: code ? { code } : null });
 
-void test("every server rule and failure has its own copy in the catalog", () => {
-  for (const code of DEBATE_ERROR_CODES)
+void test("server rules read as their own copy; unknown messages don't", () => {
+  for (const code of ["CHECK_REQUIRED", "QUOTE_MISMATCH", "SCREENSHOT_CAP"])
     assert.ok(
       problemCopy(debateProblem(coded(code, "BAD_REQUEST"))) in CATALOG,
       code,
     );
+  assert.deepEqual(debateProblem(coded("SOURCE_MISMATCH", "BAD_REQUEST")), {
+    kind: "unknown",
+  });
   assert.deepEqual(debateProblem(coded("ASK_PROOF_CAP", "TOO_MANY_REQUESTS")), {
     kind: "rule",
     code: "ASK_PROOF_CAP",

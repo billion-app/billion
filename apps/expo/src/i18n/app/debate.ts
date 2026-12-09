@@ -416,12 +416,12 @@ export const debateStrings = {
     zh: "回应 {name}",
   },
   "debate.a11y.more": {
-    en: "More for {name}'s post",
+    en: "More for the post by {name}",
     es: "Más opciones para la publicación de {name}",
     zh: "{name} 的发言的更多选项",
   },
   "debate.a11y.openArgument": {
-    en: "Open {name}'s argument",
+    en: "Open the argument by {name}",
     es: "Abrir el argumento de {name}",
     zh: "打开 {name} 的论点",
   },
@@ -1179,11 +1179,6 @@ export const debateStrings = {
     en: "This isn't here anymore.",
     es: "Esto ya no está aquí.",
     zh: "这里已经没有这个内容了。",
-  },
-  "debate.problem.sourceMismatch": {
-    en: "Billion couldn't match those words to the source. Check them and try again.",
-    es: "Billion no encontró esas palabras en la fuente. Revísalas e inténtalo de nuevo.",
-    zh: "Billion 在来源中没有找到这些文字。请检查后重试。",
   },
   "debate.problem.offline": {
     en: "You're offline. Billion will try again when you're back.",
