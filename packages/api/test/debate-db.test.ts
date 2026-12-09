@@ -26,7 +26,7 @@ void test(
 
     const { and, eq, inArray } = await import("@acme/db");
     const { db } = await import("@acme/db/client");
-    const { CivicApiCache, Debate, DebateProfile, user } =
+    const { CivicApiCache, Debate, DebatePost, DebateProfile, user } =
       await import("@acme/db/schema");
     const reads = await import("../src/lib/debate/reads");
     const writes = await import("../src/lib/debate/writes");
@@ -586,6 +586,36 @@ void test(
         const listed = await reads.getDebate(debateId, await loadViewer(null));
         assert.ok(!listed.arguments.some((a) => a.id === card.id));
         await rejectsWith(writes.remove(priyaPost, await as(sam)), "NOT_YOURS");
+      },
+    );
+
+    await t.test(
+      "a deleted account's placeholder shows as removed, from nobody",
+      async () => {
+        const [placeholder] = await db
+          .insert(DebatePost)
+          .values({
+            debateId,
+            kind: "argument",
+            body: "",
+            removedAt: new Date(),
+          })
+          .returning({ id: DebatePost.id });
+        assert.ok(placeholder);
+        await db.insert(DebatePost).values({
+          debateId,
+          kind: "back_up",
+          authorId: devon,
+          parentId: placeholder.id,
+          quote: { start: 0, end: 4, text: "gone" },
+          body: "This still stands on its own.",
+        });
+        const listed = await reads.getDebate(debateId, await as(devon));
+        const card = listed.arguments.find((a) => a.id === placeholder.id);
+        assert.deepEqual(card?.author, { kind: "deleted" });
+        assert.equal(card.removed, true);
+        const thread = await reads.thread(placeholder.id, await as(devon));
+        assert.equal(thread.replies[0]?.target.name, "Deleted account");
       },
     );
 

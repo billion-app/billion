@@ -66,8 +66,10 @@ export const ANONYMOUS: Viewer = {
   askProofLeft: null,
 };
 
+/** A deleted account's placeholder posts show as removed, from nobody. */
 export type AuthorView =
   | { kind: "official"; name: string; via: string; url: string }
+  | { kind: "deleted" }
   | {
       kind: "person";
       id: string;
@@ -174,6 +176,10 @@ export interface WhyView {
 const oldestFirst = (a: PostRow, b: PostRow) =>
   a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id);
 
+function authorName(author: AuthorView): string {
+  return author.kind === "deleted" ? "Deleted account" : author.name;
+}
+
 export function hasCross(checks: Partial<Record<ReviewCheck, boolean | null>>) {
   return Object.values(checks).some((v) => v === false);
 }
@@ -220,7 +226,8 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
 
   const author = (post: PostRow): AuthorView => {
     if (post.official) return { kind: "official", ...post.official };
-    const id = post.authorId ?? "";
+    if (!post.authorId) return { kind: "deleted" };
+    const id = post.authorId;
     const person = snapshot.people.get(id);
     return {
       kind: "person",
@@ -285,7 +292,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       framework: post.framework,
       target: {
         postId: target?.id ?? "",
-        name: target ? author(target).name : "",
+        name: target ? authorName(author(target)) : "",
         isRoot: target?.id === rootId,
         ...(step ? { stepNumber: step.position + 1 } : {}),
       },
