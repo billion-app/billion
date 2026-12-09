@@ -11,14 +11,14 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { Icon } from "~/components/ui/Icon";
-import { accent, accentAlpha } from "~/design/accent";
+import { accent } from "~/design/accent";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { sf } from "~/styles";
 
 /**
- * Navy placeholders shaped like the reader's main case: the AI notice, the
- * question, the summary card, the lead dispute, the tabs and the first rows.
- * Keep the same column width and reserve the main case's typical card heights.
+ * Placeholders shaped like the reader's main case: the AI notice, the question,
+ * what the measure does, the tabs, the views and the first rows. Keep the same
+ * column width and reserve the main case's typical heights.
  */
 export function TrillionLoading({
   number,
@@ -98,15 +98,9 @@ export function TrillionLoading({
           <View style={[s.title, { width: "78%" }]} />
           <View style={[s.title, { width: "52%" }]} />
         </View>
-        <View style={[s.card, s.summary]}>
-          <View style={s.kicker} />
-          <View style={s.line} />
+        <View style={s.summary}>
           <View style={s.line} />
           <View style={[s.line, { width: "60%" }]} />
-        </View>
-        <View style={[s.card, s.lead]}>
-          <View style={[s.line, s.leadTitle]} />
-          <View style={[s.line, { width: "45%", height: 10 }]} />
         </View>
         <View style={s.tabs}>
           <View style={[s.pill, { width: 84 }]} />
@@ -114,20 +108,17 @@ export function TrillionLoading({
           <View style={[s.pill, { width: 120 }]} />
         </View>
         <View style={s.views} />
-        <View style={s.grid}>
-          <View style={s.row} />
-          <View style={s.row} />
-        </View>
-        <View style={s.grid}>
-          <View style={s.row} />
-          <View style={s.row} />
-        </View>
+        {[0, 1, 2].map((row) => (
+          <View key={row} style={s.row}>
+            <View style={[s.line, { width: "70%" }]} />
+          </View>
+        ))}
       </Animated.View>
     </View>
   );
 }
 
-// Colors are the reader's: navy page, slate cards, raised slate for text lines.
+// Colors are the reader's: black page, gray lines for text, hairlines between.
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#000000", overflow: "hidden" },
   header: {
@@ -150,11 +141,9 @@ const s = StyleSheet.create({
   },
   identity: { flex: 1, minWidth: 0 },
   eyebrow: {
-    ...sf.bold,
-    fontSize: 11,
-    lineHeight: 16.5,
-    letterSpacing: 0.88,
-    textTransform: "uppercase",
+    ...sf.semibold,
+    fontSize: 13,
+    lineHeight: 17,
     color: accent.main,
   },
   headerTitle: {
@@ -165,44 +154,31 @@ const s = StyleSheet.create({
   },
   stack: { gap: 14, paddingTop: 12, paddingHorizontal: 16 },
   notice: {
-    height: 41,
-    borderRadius: 12,
-    backgroundColor: "#2C2C2E",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
-  },
-  titleBlock: { gap: 8, paddingVertical: 4, marginBottom: 12 },
-  title: { height: 28, borderRadius: 6, backgroundColor: "#1C1C1E" },
-  card: {
-    gap: 10,
-    padding: 16,
-    borderRadius: 14,
+    height: 17,
+    width: "66%",
+    marginVertical: 10,
+    borderRadius: 5,
     backgroundColor: "#1C1C1E",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
   },
-  summary: { minHeight: 166 },
-  kicker: {
-    width: 88,
-    height: 9,
-    borderRadius: 4,
-    backgroundColor: accentAlpha(0.35),
+  titleBlock: { gap: 4, paddingVertical: 4 },
+  title: { height: 30, borderRadius: 6, backgroundColor: "#1C1C1E" },
+  summary: {
+    gap: 12,
   },
-  line: { height: 13, borderRadius: 5, backgroundColor: "#3A3A3C" },
-  lead: {
-    minHeight: 104,
-    marginTop: -2,
-    borderColor: "rgba(255,255,255,0.16)",
+  line: { height: 15, borderRadius: 5, backgroundColor: "#1C1C1E" },
+  tabs: { flexDirection: "row", gap: 6 },
+  pill: { height: 38, borderRadius: 99, backgroundColor: "#1C1C1E" },
+  views: {
+    alignSelf: "flex-end",
+    width: 120,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: "#1C1C1E",
   },
-  leadTitle: { width: "82%", height: 17 },
-  tabs: { flexDirection: "row", gap: 8, marginTop: 8 },
-  pill: {
-    height: 38,
-    borderRadius: 99,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+  row: {
+    gap: 10,
+    paddingVertical: 17,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "rgba(255,255,255,0.1)",
   },
-  views: { height: 43, borderRadius: 12, backgroundColor: "#1C1C1E" },
-  grid: { flexDirection: "row", gap: 10 },
-  row: { flex: 1, height: 100, borderRadius: 12, backgroundColor: "#1C1C1E" },
 });

@@ -1,32 +1,17 @@
-// Run: node --test prototypes/trillion/reader.test.mjs
-// Exercises the same engine that ships in the Expo DOM component.
+// Cards, disputes, saving, flags, the map and the touch ring.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { createServer } from "node:http";
-import { resolve } from "node:path";
 import test from "node:test";
-import { chromium } from "@playwright/test";
+
+import { engineBundle, launch, readJson } from "./harness.mjs";
+
+const dev = "src/components/trillion/development";
 
 await test("Trillion cards, touch ring and device persistence", async () => {
-  const server = createServer(async (req, res) => {
-    try {
-      const path = resolve(`.${new URL(req.url, "http://localhost").pathname}`);
-      const content = await readFile(path);
-      res.setHeader(
-        "Content-Type",
-        path.endsWith(".js")
-          ? "text/javascript"
-          : path.endsWith(".css")
-            ? "text/css"
-            : "text/html",
-      );
-      res.end(content);
-    } catch {
-      res.writeHead(404).end();
-    }
-  });
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  const browser = await chromium.launch();
+  const graphs = {
+    40: await readJson(`${dev}/prop40-pilot.json`),
+    41: await readJson(`${dev}/prop41-generated.json`),
+  };
+  const { browser, url, close } = await launch(await engineBundle());
   try {
     const page = await browser.newPage({
       viewport: { width: 430, height: 932 },
@@ -34,13 +19,17 @@ await test("Trillion cards, touch ring and device persistence", async () => {
     });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.route("https://fonts.googleapis.com/**", (route) =>
-      route.abort(),
-    );
-    await page.goto(
-      `http://127.0.0.1:${server.address().port}/prototypes/trillion/mobile.html`,
-    );
-    await page.locator('[data-measure="41"]').click();
+    await page.goto(url);
+    const show = (number) =>
+      page.evaluate((graph) => {
+        window.reader?.destroy();
+        window.reader = window.TrillionReader.mountTrillionReader(
+          document.getElementById("root"),
+          graph,
+        );
+      }, graphs[number]);
+    await show(40);
+    await show(41);
     await page.locator('[data-tab="disagree"]').first().click();
     await page.locator(".dispute-row").first().waitFor();
     assert.equal(
@@ -73,8 +62,8 @@ await test("Trillion cards, touch ring and device persistence", async () => {
       await page.locator(".saved-arguments").textContent(),
       /Would audits/,
     );
-    await page.locator('[data-measure="40"]').click();
-    await page.locator('[data-measure="41"]').click();
+    await show(40);
+    await show(41);
     await page.locator(".saved-arguments [data-node]").click();
     assert.equal(
       await page.locator("[data-save]").getAttribute("aria-pressed"),
@@ -84,7 +73,7 @@ await test("Trillion cards, touch ring and device persistence", async () => {
       await page.locator("[data-flag]").textContent(),
       /Does not follow/,
     );
-    await page.locator('[data-measure="40"]').click();
+    await show(40);
     await page.locator('[data-tab="disagree"]').first().click();
     assert.match(
       await page.locator(".values-dispute").first().textContent(),
@@ -102,7 +91,7 @@ await test("Trillion cards, touch ring and device persistence", async () => {
       await page.locator(".evidence-warning").first().textContent(),
       "No source quote",
     );
-    await page.locator('[data-measure="41"]').click();
+    await show(41);
     await page.locator('[data-view="map"]').first().click();
     const inlineAll = page.locator("#page > .map-show-all [data-map-show-all]");
     const focusedCount = await page.locator(".mcard.lit").count();
@@ -293,7 +282,7 @@ await test("Trillion cards, touch ring and device persistence", async () => {
       "The whole debate",
     );
     await page.locator("[data-ring]").click();
-    // The demo page also scrolls outside the phone; bring the touch target into view.
+    // Bring the touch target into view.
     await page.locator(".ring-sheet svg").scrollIntoViewIfNeeded();
     const scrubbedTitle = await page
       .locator(".ring-sheet svg")
@@ -358,7 +347,6 @@ await test("Trillion cards, touch ring and device persistence", async () => {
     );
     assert.deepEqual(errors, []);
   } finally {
-    await browser.close();
-    await new Promise((r) => server.close(r));
+    await close();
   }
 });
