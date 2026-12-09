@@ -1,6 +1,7 @@
 /**
- * The debate's one toast. It drops in from the top, follows the finger, and
- * leaves the way it came when swiped up, timed out or answered.
+ * The debate's one toast. It rises from the bottom, above the home indicator,
+ * follows the finger, and leaves the way it came when swiped down, timed out
+ * or answered. It never covers the nav bar.
  */
 import { useEffect, useRef } from "react";
 import {
@@ -30,7 +31,7 @@ export function ToastHost() {
   return current ? <ToastCard key={current.id} toast={current} /> : null;
 }
 
-const HIDDEN = -160;
+const HIDDEN = 160;
 
 function ToastCard({ toast: shown }: { toast: Toast }) {
   const insets = useSafeAreaInsets();
@@ -98,10 +99,10 @@ function ToastCard({ toast: shown }: { toast: Toast }) {
     })
     .onUpdate((event) => {
       y.value =
-        event.translationY < 0 ? event.translationY : event.translationY * 0.15;
+        event.translationY > 0 ? event.translationY : event.translationY * 0.15;
     })
     .onEnd((event) => {
-      if (event.translationY < -24 || event.velocityY < -400) {
+      if (event.translationY > 24 || event.velocityY > 400) {
         y.value = withSpring(
           HIDDEN,
           { ...SPRING, velocity: event.velocityY },
@@ -123,7 +124,11 @@ function ToastCard({ toast: shown }: { toast: Toast }) {
   return (
     <View
       pointerEvents="box-none"
-      style={[StyleSheet.absoluteFill, { paddingTop: insets.top + 6 }]}
+      style={[
+        StyleSheet.absoluteFill,
+        styles.host,
+        { paddingBottom: Math.max(insets.bottom, 12) + 8 },
+      ]}
     >
       <GestureDetector gesture={pan}>
         <Animated.View
@@ -155,6 +160,7 @@ function ToastCard({ toast: shown }: { toast: Toast }) {
 }
 
 const styles = StyleSheet.create({
+  host: { justifyContent: "flex-end" },
   card: {
     marginHorizontal: 12,
     paddingHorizontal: 16,

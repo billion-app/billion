@@ -95,6 +95,11 @@ export default function InboxRoute() {
       ? null
       : (kept.get(item.request.id)?.resolution ?? null));
 
+  // A one-tap answer counts the moment it's made, before the server has it.
+  const answeredHere = (owed ?? []).filter((item) =>
+    pending.has(item.request.id),
+  ).length;
+
   const signedOut =
     inbox.isError && debateProblem(inbox.error).kind === "signedOut";
   const data = inbox.data;
@@ -121,7 +126,10 @@ export default function InboxRoute() {
             <View style={styles.record}>
               <Text style={styles.recordText}>
                 {t("debate.inbox.record", {
-                  answered: data.record.answered,
+                  answered: Math.min(
+                    data.record.answered + answeredHere,
+                    data.record.of,
+                  ),
                   of: data.record.of,
                 })}
               </Text>
