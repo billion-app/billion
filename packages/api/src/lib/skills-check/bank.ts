@@ -473,11 +473,7 @@ export const LESSONS: readonly Lesson[] = [
   {
     id: "right_and_wrong",
     skill: "facts_or_values",
-    title: t(
-      "Ways to reason about right and wrong",
-      "Formas de razonar sobre el bien y el mal",
-      "思考对错的几种方式",
-    ),
+    title: t("Right and wrong", "El bien y el mal", "对与错"),
     gloss: t(
       "Several ways, none of them official.",
       "Varias formas, ninguna oficial.",
@@ -493,11 +489,6 @@ export const LESSONS: readonly Lesson[] = [
         "None is the official answer. Each has thoughtful people behind it.",
         "Ninguna es la respuesta oficial. Cada una tiene gente reflexiva detrás.",
         "没有哪一种是官方答案。每一种背后都有认真思考的人。",
-      ),
-      t(
-        "You don’t need the names. You do need each step to lead to the next.",
-        "No necesitas los nombres. Sí necesitas que cada paso lleve al siguiente.",
-        "名字不用记。要紧的是每一步都能推出下一步。",
       ),
     ],
     frameworks: ["consequences", "rights", "fairness", "character", "faith"],

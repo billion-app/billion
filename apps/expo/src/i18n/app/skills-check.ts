@@ -178,7 +178,7 @@ export const skillsCheckStrings = {
     zh: "最好的答案。",
   },
   "skillsCheck.lesson.frameworksFoot": {
-    en: "You don't need the names. You do need each step to lead to the next.",
+    en: "You don’t need the names. You do need each step to lead to the next.",
     es: "No necesitas los nombres. Sí necesitas que cada paso lleve al siguiente.",
     zh: "你不需要记住这些名字，但每一步都要能推出下一步。",
   },
