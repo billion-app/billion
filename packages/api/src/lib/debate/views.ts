@@ -230,6 +230,13 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
   // A removed post with nothing under it leaves no trace.
   const visible = (post: PostRow) =>
     !removed(post) || (children.get(post.id)?.length ?? 0) > 0;
+  // Quoted words are the target's words, so they go when the target does.
+  const quoteOf = (post: PostRow) => {
+    const target = post.parentId ? posts.get(post.parentId) : undefined;
+    const targetGone =
+      !target || removed(target) || (!target.authorId && !target.official);
+    return removed(post) || targetGone ? null : post.quote;
+  };
 
   const author = (post: PostRow): AuthorView => {
     if (post.official) return { kind: "official", ...post.official };
@@ -299,7 +306,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       kind: post.kind,
       author: author(post),
       body: gone ? "" : post.body,
-      quote: gone ? null : post.quote,
+      quote: quoteOf(post),
       source: gone ? null : post.source,
       framework: post.framework,
       target: {
@@ -323,7 +330,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
     return {
       ...card(post),
       kind: post.kind,
-      quote: removed(post) ? null : post.quote,
+      quote: quoteOf(post),
       signals: signals(post),
       viewer: {
         mindChanged: youChangedMind(post),
@@ -344,16 +351,20 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
 
   const stepView = (step: StepRow): StepView => {
     const under = stepReplies(step);
-    const linked = step.linkedDebateId
-      ? snapshot.linked.get(step.linkedDebateId)
-      : undefined;
+    const argument = posts.get(step.postId);
+    // A removed argument's steps are its words too.
+    const gone = !argument || removed(argument);
+    const linked =
+      step.linkedDebateId && !gone
+        ? snapshot.linked.get(step.linkedDebateId)
+        : undefined;
     return {
       id: step.id,
       position: step.position,
-      text: step.text,
+      text: gone ? "" : step.text,
       wordedBy: step.wordedBy,
       ...(linked ? { linkedDebate: linked } : {}),
-      reason: step.reason,
+      reason: gone ? null : step.reason,
       responseCount: under.filter((p) => !removed(p)).length,
       waitingOnYou: waiting(under),
     };
@@ -448,7 +459,8 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
     },
 
     why(post: PostRow): WhyView {
-      const sentences = splitSentences(post.body);
+      const gone = removed(post);
+      const sentences = gone ? [] : splitSentences(post.body);
       const challengers = new Set(
         (children.get(post.id) ?? [])
           .filter((c) => c.kind === "challenge" && !removed(c))
@@ -483,7 +495,9 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
                 ...part,
                 text:
                   part.type === "source"
-                    ? (post.source?.text ?? "")
+                    ? gone
+                      ? ""
+                      : (post.source?.text ?? "")
                     : (sentences[part.index] ?? ""),
               })),
               note: m.note,

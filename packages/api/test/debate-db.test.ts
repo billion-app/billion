@@ -643,6 +643,68 @@ void test(
     );
 
     await t.test(
+      "a removed argument's words leave every read: why, steps, profiles and quotes",
+      async () => {
+        const card = await writes.postArgument(
+          {
+            debateId,
+            side: "yes",
+            body: "Billionaires can afford it. The schools need the money.",
+            steps: [
+              { type: "text", text: "Billionaires have more than they need." },
+              { type: "text", text: "So a small tax costs them little." },
+            ],
+          },
+          await as(sam),
+        );
+        await writes.changeMind(
+          { postId: card.id, parts: [{ type: "sentence", index: 1 }] },
+          await as(newcomer),
+        );
+        const reply = await writes.respond(
+          {
+            targetPostId: card.id,
+            verb: "challenge",
+            quote: { start: 0, end: 27, text: "Billionaires can afford it." },
+            body: "Some of their wealth is in companies they can't sell.",
+          },
+          await as(devon),
+        );
+        const [step] = (await reads.steps(card.id, await as(devon), null))
+          .steps;
+        assert.ok(step);
+        await writes.remove(card.id, await as(sam));
+
+        const anyone = await loadViewer(null);
+        const why = await reads.why(card.id, anyone);
+        assert.deepEqual(
+          why.mindChanges.map((m) => m.parts.map((p) => p.text)),
+          [[""]],
+        );
+        const steps = await reads.steps(card.id, anyone, null);
+        assert.deepEqual(
+          steps.steps.map((s) => [s.text, s.reason]),
+          [
+            ["", null],
+            ["", null],
+          ],
+        );
+        assert.equal((await reads.stepThread(step.id, anyone)).step.text, "");
+        const changer = await reads.profile(newcomer, anyone);
+        assert.ok(
+          !changer.recent.mindChanges.some((m) => m.postId === card.id),
+          "a removed post leaves the changer's profile",
+        );
+        const shown = (await reads.thread(card.id, anyone)).replies.find(
+          (r) => r.id === reply.id,
+        );
+        assert.equal(shown?.body, reply.body, "the reply itself stays");
+        assert.equal(shown.quote, null, "its quote of the removed post goes");
+        assert.equal((await reads.thread(reply.id, anyone)).post.quote, null);
+      },
+    );
+
+    await t.test(
       "a deleted account's placeholder shows as removed, from nobody",
       async () => {
         const [placeholder] = await db

@@ -487,7 +487,9 @@ export async function profile(userId: string, viewer: Viewer) {
       .from(DebateMindChange)
       .innerJoin(DebatePost, eq(DebatePost.id, DebateMindChange.postId))
       .innerJoin(Debate, eq(Debate.id, DebatePost.debateId))
-      .where(eq(DebateMindChange.userId, userId))
+      .where(
+        and(eq(DebateMindChange.userId, userId), isNull(DebatePost.removedAt)),
+      )
       .orderBy(desc(DebateMindChange.createdAt))
       .limit(20),
   ]);
