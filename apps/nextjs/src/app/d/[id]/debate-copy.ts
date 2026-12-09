@@ -1,8 +1,8 @@
 /**
  * What a shared debate's page and link preview show, chosen from the debate
- * view. Pure, so the rules (#455 SH1, SH2) are tested: both sides together or
- * neither, the same length budget for each, and people's argument counts per
- * side that rank nothing.
+ * view. Pure, so the rules are tested: both sides together or neither, the
+ * same length budget for each, and people's argument counts per side that
+ * rank nothing.
  */
 import type { RouterOutputs } from "@acme/api";
 

@@ -40,9 +40,9 @@ const config = {
 
   /**
    * Passkeys belong to billion-news.app, and iOS reads that host's
-   * apple-app-site-association without following redirects. Every other
-   * apex path still goes to www. This takes effect once the apex domain
-   * serves this project instead of redirecting at Vercel's edge.
+   * apple-app-site-association without following redirects. This takes
+   * effect once the apex domain serves this project instead of redirecting
+   * at Vercel's edge.
    */
   redirects: async () => [
     {

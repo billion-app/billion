@@ -10,9 +10,9 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 /**
- * The card a shared debate link unfurls into (#455 open item: link-preview
- * images). The same idea as the story card: the question neither side wrote,
- * then both official quotes side by side at the same size and weight.
+ * The card a shared debate link unfurls into. The same idea as the story
+ * card: the question neither side wrote, then both official quotes side by
+ * side at the same size and weight.
  *
  * Rendered by Satori: flexbox and inline styles only, every container
  * `display: flex`.

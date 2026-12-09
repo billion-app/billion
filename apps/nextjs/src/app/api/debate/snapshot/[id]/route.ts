@@ -38,7 +38,7 @@ const escape = (text: string) =>
 
 /**
  * The text Billion saved from a quoted page, so any reader can see what a
- * quote was checked against (P4). Plain text only: nothing from the page
+ * quote was checked against. Plain text only: nothing from the page
  * runs here.
  */
 export async function GET(

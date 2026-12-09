@@ -13,7 +13,7 @@ import { appLink, debatePage, SIDE_COLOR, SIDES } from "./debate-copy";
 import { getSharedDebate } from "./shared-debate";
 
 /**
- * What a shared debate link opens (#455 sharing, SH5): the question and both
+ * What a shared debate link opens: the question and both
  * sides' official arguments at equal weight, readable with no app and no
  * account. "Open in Billion" and "Read responses" hand over to the app for
  * the rest of the conversation.

@@ -9,10 +9,10 @@ import { auth } from "~/auth/server";
 import { PuzzleGame } from "./puzzle-game";
 
 /**
- * The daily missing-step puzzle, playable in any browser with no account
- * (#455 SH5). A shared puzzle card links here. The page renders today's
- * puzzle on the server; the board is a client island that asks the server to
- * grade each try, so the answer is never in the page.
+ * The daily missing-step puzzle, playable in any browser with no account.
+ * A shared puzzle card links here. The page renders today's puzzle on the
+ * server; the board is a client island that asks the server to grade each
+ * try, so the answer is never in the page.
  */
 
 const caller = createCaller({ authApi: auth.api, session: null, db });
