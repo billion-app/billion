@@ -14,7 +14,7 @@ import type {
   TextStyle,
   ViewStyle,
 } from "react-native";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
@@ -265,18 +265,17 @@ export function RollingCount({
   format?: (n: number) => string;
   style?: StyleProp<TextStyle>;
 }) {
-  const previous = useRef(value);
-  const changed = previous.current !== value;
-  const direction = value >= previous.current ? 1 : -1;
-  useEffect(() => {
-    previous.current = value;
-  }, [value]);
+  // Direction 0 is the first render, which doesn't animate.
+  const [shown, setShown] = useState({ value, direction: 0 });
+  if (shown.value !== value)
+    setShown({ value, direction: value > shown.value ? 1 : -1 });
+  const { direction } = shown;
   return (
     <View style={styles.rollClip}>
       <Animated.Text
         key={value}
         entering={
-          changed
+          direction !== 0
             ? FadeInDown.withInitialValues({
                 opacity: 0,
                 transform: [{ translateY: 10 * direction }],
