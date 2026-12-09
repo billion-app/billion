@@ -73,10 +73,20 @@ export async function signInWithDevPassword(
   const created = await authClient.signUp.email({
     email,
     password,
-    name: email.split("@")[0] ?? email,
+    name: nameFromEmail(email),
   });
   if (!created.error) return signedIn;
   return created.error.code?.startsWith("USER_ALREADY_EXISTS")
     ? { kind: "failed", reason: "wrongPassword" }
     : failed;
+}
+
+/** "priya.sharma@example.com" becomes "Priya Sharma". */
+function nameFromEmail(email: string): string {
+  const local = email.split("@")[0] ?? email;
+  const words = local.split(/[._-]+/).filter(Boolean);
+  if (words.length === 0) return email;
+  return words
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
 }
