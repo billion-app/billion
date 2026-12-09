@@ -1,14 +1,17 @@
-/** Settings rows for the account: sign in, or sign out and delete it. */
+/** Settings rows for the account: sign in, or manage passkeys, sign out and delete it. */
 import { useState } from "react";
 import { AccessibilityInfo, Alert, StyleSheet, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
 
 import { Kicker, SettingsRow } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { DigestSpace } from "~/styles";
-import { queryClient } from "~/utils/api";
+import { queryClient, trpc } from "~/utils/api";
 import { authClient } from "~/utils/auth";
+import { passkeysAvailable } from "~/utils/passkey";
+import { shownEmail } from "~/utils/sign-in-methods";
 import { useRequireSignIn, useSignInAgain } from "./SignInRequest";
 
 export function AccountSection() {
@@ -18,6 +21,12 @@ export function AccountSection() {
   const requireSignIn = useRequireSignIn();
   const signInAgain = useSignInAgain();
   const [busy, setBusy] = useState(false);
+  const methods = useQuery({
+    ...trpc.auth.methods.queryOptions(),
+    enabled: Boolean(session),
+  });
+  const passkeysOffered =
+    passkeysAvailable() && (methods.data ?? []).includes("passkey");
 
   const signOut = async () => {
     if (busy) return;
@@ -69,10 +78,18 @@ export function AccountSection() {
             sub={t("karma.settings.rowSub")}
             onPress={() => router.push("/settings/public-profile")}
           />
+          {passkeysOffered ? (
+            <SettingsRow
+              icon="shield"
+              label={t("account.passkeys.title")}
+              sub={t("account.passkeys.rowSub")}
+              onPress={() => router.push("/settings/passkeys")}
+            />
+          ) : null}
           <SettingsRow
             icon="lock"
             label={t("account.settings.signOut")}
-            sub={session.user.email}
+            sub={shownEmail(session.user.email) ?? session.user.name}
             onPress={() => void signOut()}
           />
           <SettingsRow

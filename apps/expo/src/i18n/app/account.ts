@@ -12,6 +12,161 @@ export const accountStrings = {
     es: "Leer nunca requiere una cuenta. Escribir sí, para que la gente sepa que le responde una persona real.",
     zh: "阅读永远不需要账户。发言需要账户，这样大家知道是真人在回应。",
   },
+  "account.signIn.passkey": {
+    en: "Continue with a passkey",
+    es: "Continuar con una llave de acceso",
+    zh: "使用通行密钥继续",
+  },
+  "account.signIn.passkeyExplain": {
+    en: "A passkey signs you in with Face ID or Touch ID. There's no password to remember.",
+    es: "Una llave de acceso te permite iniciar sesión con Face ID o Touch ID. No hay contraseña que recordar.",
+    zh: "通行密钥让你用面容 ID 或触控 ID 登录，不需要记住密码。",
+  },
+  "account.signIn.create": {
+    en: "New here? Create an account",
+    es: "¿Eres nuevo? Crea una cuenta",
+    zh: "第一次来？创建账户",
+  },
+  "account.signIn.or": {
+    en: "Or sign in with",
+    es: "O inicia sesión con",
+    zh: "或使用以下方式登录",
+  },
+  "account.create.title": {
+    en: "Create an account",
+    es: "Crear una cuenta",
+    zh: "创建账户",
+  },
+  "account.create.nameLabel": {
+    en: "Your name in debates",
+    es: "Tu nombre en los debates",
+    zh: "你在辩论中的名字",
+  },
+  "account.create.nameHint": {
+    en: "Debates show your first name and the first letter of your last name, like Priya S.",
+    es: "Los debates muestran tu nombre y la inicial de tu apellido, como Priya S.",
+    zh: "辩论中会显示你的名字和姓氏的首字母，例如 Priya S.",
+  },
+  "account.create.passkeyNote": {
+    en: "Next, your iPhone makes a passkey for Billion and saves it with your passwords. You'll sign in with Face ID or Touch ID.",
+    es: "Después, tu iPhone crea una llave de acceso para Billion y la guarda con tus contraseñas. Iniciarás sesión con Face ID o Touch ID.",
+    zh: "接下来，你的 iPhone 会为 Billion 创建通行密钥，并和你的密码保存在一起。之后用面容 ID 或触控 ID 登录。",
+  },
+  "account.create.submit": {
+    en: "Create account with a passkey",
+    es: "Crear cuenta con una llave de acceso",
+    zh: "用通行密钥创建账户",
+  },
+  "account.create.back": {
+    en: "Back to sign in",
+    es: "Volver a iniciar sesión",
+    zh: "返回登录",
+  },
+  "account.passkey.unsupported": {
+    en: "This device can't use passkeys. Update iOS, or choose another way to sign in.",
+    es: "Este dispositivo no puede usar llaves de acceso. Actualiza iOS o elige otra forma de iniciar sesión.",
+    zh: "此设备无法使用通行密钥。请更新 iOS，或选择其他登录方式。",
+  },
+  "account.passkey.noPasskey": {
+    en: "Billion doesn't know a passkey on this device. Create an account, or choose another way to sign in.",
+    es: "Billion no reconoce ninguna llave de acceso en este dispositivo. Crea una cuenta o elige otra forma de iniciar sesión.",
+    zh: "Billion 无法识别此设备上的通行密钥。请创建账户，或选择其他登录方式。",
+  },
+  "account.passkey.alreadyAdded": {
+    en: "This device already has a passkey for your account.",
+    es: "Este dispositivo ya tiene una llave de acceso para tu cuenta.",
+    zh: "此设备上已有你账户的通行密钥。",
+  },
+  "account.passkey.tooMany": {
+    en: "Too many tries from this network. Wait a few minutes, then try again.",
+    es: "Demasiados intentos desde esta red. Espera unos minutos y vuelve a intentarlo.",
+    zh: "此网络尝试次数过多。请等几分钟再试。",
+  },
+  "account.passkey.lastMethod": {
+    en: "This passkey is your only way to sign in, so it can't be removed.",
+    es: "Esta llave de acceso es tu única forma de iniciar sesión, así que no se puede quitar.",
+    zh: "这个通行密钥是你唯一的登录方式，所以不能移除。",
+  },
+  "account.passkey.reauth": {
+    en: "To keep your account safe, sign in again to add a passkey.",
+    es: "Para proteger tu cuenta, vuelve a iniciar sesión para añadir una llave de acceso.",
+    zh: "为了账户安全，请重新登录后再添加通行密钥。",
+  },
+  "account.passkeys.title": {
+    en: "Passkeys",
+    es: "Llaves de acceso",
+    zh: "通行密钥",
+  },
+  "account.passkeys.rowSub": {
+    en: "Sign in with Face ID or Touch ID",
+    es: "Inicia sesión con Face ID o Touch ID",
+    zh: "用面容 ID 或触控 ID 登录",
+  },
+  "account.passkeys.intro": {
+    en: "A passkey lets you sign in with Face ID or Touch ID instead of a password. Your iPhone keeps it, and iCloud Keychain can share it with your other Apple devices.",
+    es: "Una llave de acceso te permite iniciar sesión con Face ID o Touch ID en lugar de una contraseña. Tu iPhone la guarda, y el llavero de iCloud puede compartirla con tus otros dispositivos Apple.",
+    zh: "通行密钥让你用面容 ID 或触控 ID 代替密码登录。它保存在你的 iPhone 上，iCloud 钥匙串可以把它同步到你的其他 Apple 设备。",
+  },
+  "account.passkeys.add": {
+    en: "Add a passkey",
+    es: "Añadir una llave de acceso",
+    zh: "添加通行密钥",
+  },
+  "account.passkeys.added": {
+    en: "Passkey added.",
+    es: "Llave de acceso añadida.",
+    zh: "已添加通行密钥。",
+  },
+  "account.passkeys.unnamed": {
+    en: "Passkey",
+    es: "Llave de acceso",
+    zh: "通行密钥",
+  },
+  "account.passkeys.addedOn": {
+    en: "Added {date}",
+    es: "Añadida el {date}",
+    zh: "添加于 {date}",
+  },
+  "account.passkeys.remove": {
+    en: "Remove",
+    es: "Quitar",
+    zh: "移除",
+  },
+  "account.passkeys.removeA11y": {
+    en: "Remove passkey {name}",
+    es: "Quitar la llave de acceso {name}",
+    zh: "移除通行密钥 {name}",
+  },
+  "account.passkeys.removeTitle": {
+    en: "Remove this passkey?",
+    es: "¿Quitar esta llave de acceso?",
+    zh: "要移除这个通行密钥吗？",
+  },
+  "account.passkeys.removeBody": {
+    en: "You won't be able to sign in to Billion with it. Your iPhone keeps a copy in Passwords until you delete it there.",
+    es: "Ya no podrás iniciar sesión en Billion con ella. Tu iPhone guarda una copia en Contraseñas hasta que la borres allí.",
+    zh: "你将无法再用它登录 Billion。你的 iPhone 会在“密码”中保留一份，直到你在那里删除。",
+  },
+  "account.passkeys.removed": {
+    en: "Passkey removed.",
+    es: "Llave de acceso quitada.",
+    zh: "已移除通行密钥。",
+  },
+  "account.passkeys.empty": {
+    en: "No passkeys yet. Add one to sign in with Face ID or Touch ID.",
+    es: "Todavía no hay llaves de acceso. Añade una para iniciar sesión con Face ID o Touch ID.",
+    zh: "还没有通行密钥。添加一个，就能用面容 ID 或触控 ID 登录。",
+  },
+  "account.passkeys.loadFailed": {
+    en: "Couldn't load your passkeys. Check your connection and try again.",
+    es: "No se pudieron cargar tus llaves de acceso. Revisa tu conexión e inténtalo de nuevo.",
+    zh: "无法加载你的通行密钥。请检查网络连接后重试。",
+  },
+  "account.passkeys.unavailable": {
+    en: "Passkeys aren't available on this device.",
+    es: "Las llaves de acceso no están disponibles en este dispositivo.",
+    zh: "此设备不支持通行密钥。",
+  },
   "account.signIn.discord": {
     en: "Continue with Discord",
     es: "Continuar con Discord",

@@ -114,7 +114,8 @@
         }
       ]
     },
-    "usesAppleSignIn": true
+    "usesAppleSignIn": true,
+    "associatedDomains": ["webcredentials:billion-news.app"]
   },
   "android": {
     "package": "app.billionnews.billion",

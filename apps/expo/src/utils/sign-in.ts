@@ -1,11 +1,13 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 
+import type { PasskeyFailure, PasskeyOutcome } from "./passkey-outcome";
 import { authClient } from "./auth";
+import { signInWithPasskey, signUpWithPasskey } from "./passkey";
 
 export type SignInOutcome =
   | { kind: "signedIn" }
   | { kind: "cancelled" }
-  | { kind: "failed"; reason: "wrongPassword" | "unknown" };
+  | { kind: "failed"; reason: "wrongPassword" | PasskeyFailure };
 
 const signedIn: SignInOutcome = { kind: "signedIn" };
 const cancelled: SignInOutcome = { kind: "cancelled" };
@@ -18,6 +20,22 @@ function isCancel(error: unknown) {
     "code" in error &&
     error.code === "ERR_REQUEST_CANCELED"
   );
+}
+
+function signedInWhenDone(outcome: PasskeyOutcome): SignInOutcome {
+  return outcome.kind === "done" ? signedIn : outcome;
+}
+
+export async function continueWithPasskey(
+  options: { quiet?: boolean } = {},
+): Promise<SignInOutcome> {
+  return signedInWhenDone(await signInWithPasskey(options));
+}
+
+export async function createAccountWithPasskey(
+  name: string,
+): Promise<SignInOutcome> {
+  return signedInWhenDone(await signUpWithPasskey(name));
 }
 
 export async function signInWithApple(): Promise<SignInOutcome> {
