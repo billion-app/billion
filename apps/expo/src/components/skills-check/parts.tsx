@@ -28,6 +28,8 @@ import {
 
 export const SIDE_MARGIN = 20;
 const IDLE_RING = "#48484A";
+/** Secondary text: explanations a person needs to read, above muted asides. */
+export const SECONDARY = "#AEAEB2";
 const WRONG = "#636366";
 
 export function Header({
@@ -356,7 +358,7 @@ export const s = StyleSheet.create({
   },
   optionBody: { flex: 1, gap: 6 },
   optionText: { color: D.text, fontSize: 16, lineHeight: 22 },
-  optionNote: { color: "#AEAEB2", fontSize: 14, lineHeight: 20 },
+  optionNote: { color: SECONDARY, fontSize: 14, lineHeight: 20 },
   button: {
     minHeight: 52,
     borderRadius: 14,
@@ -402,6 +404,7 @@ export const s = StyleSheet.create({
   body: { color: D.text, fontSize: 16, lineHeight: 22 },
   muted: { color: D.muted, fontSize: 15, lineHeight: 21 },
   small: { color: D.muted, fontSize: 13, lineHeight: 18 },
+  secondary: { color: SECONDARY, fontSize: 14, lineHeight: 19 },
   list: { backgroundColor: D.card, borderRadius: 14, overflow: "hidden" },
   listRow: {
     flexDirection: "row",

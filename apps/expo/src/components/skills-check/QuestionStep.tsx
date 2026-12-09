@@ -193,7 +193,7 @@ export function QuestionBody({
               onChoose={onFrame}
             />
           ) : null}
-          <Text style={s.small}>{t("skillsCheck.question.graded")}</Text>
+          <Text style={s.secondary}>{t("skillsCheck.question.graded")}</Text>
         </View>
       ) : null}
     </View>

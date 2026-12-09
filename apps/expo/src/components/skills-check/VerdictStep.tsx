@@ -239,9 +239,9 @@ export function NotYetBody({
       {missed ? (
         <Card style={{ gap: 8 }}>
           {missed.context ? (
-            <Text style={s.small}>{missed.context}</Text>
+            <Text style={s.secondary}>{missed.context}</Text>
           ) : null}
-          <Text style={s.small}>{missed.prompt}</Text>
+          <Text style={s.secondary}>{missed.prompt}</Text>
           {missed.type === "choice" ? (
             <Text style={s.body}>
               {t("skillsCheck.notYet.youPicked", {
@@ -260,10 +260,12 @@ export function NotYetBody({
             <Kicker>{t("skillsCheck.notYet.better")}</Kicker>
             <Text style={s.body}>{missed.rightAnswer}</Text>
           </View>
-          <Text style={[s.muted, { fontSize: 15 }]}>{missed.why}</Text>
+          <Text style={[s.secondary, { fontSize: 15, lineHeight: 21 }]}>
+            {missed.why}
+          </Text>
         </Card>
       ) : null}
-      <Text style={s.small}>{t("skillsCheck.notYet.kept")}</Text>
+      <Text style={s.secondary}>{t("skillsCheck.notYet.kept")}</Text>
     </View>
   );
 }

@@ -108,14 +108,7 @@ export function NotesBody({
                 <Mark ok={ok} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={s.body}>{name}</Text>
-                  <Text
-                    style={[
-                      s.small,
-                      { color: "#AEAEB2", fontSize: 14, lineHeight: 19 },
-                    ]}
-                  >
-                    {detail}
-                  </Text>
+                  <Text style={s.secondary}>{detail}</Text>
                 </View>
               </Animated.View>
             </Fragment>
