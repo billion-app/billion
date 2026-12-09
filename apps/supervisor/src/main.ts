@@ -3,6 +3,12 @@ import { basename, extname, join } from "node:path";
 import { createConsola } from "consola";
 
 import type { QueueEntry, Schedule, SupervisorState } from "./types.js";
+import {
+  alertConfigFrom,
+  alertFor,
+  composeAlert,
+  sendAlert,
+} from "./alerts.js";
 import { findJob, jobs } from "./config.js";
 import { contentImageFollowUp } from "./content-images.js";
 import { JobQueue } from "./queue.js";
@@ -23,6 +29,8 @@ const scraperDist = process.env.SUPERVISOR_SCRAPER_DIST ?? "/app/dist";
 const statePath = join(stateDir, "supervisor-state.json");
 const requestsDir = join(stateDir, "requests");
 const tickSeconds = Number(process.env.SUPERVISOR_TICK_SECONDS ?? "30");
+
+const alertConfig = alertConfigFrom(process.env);
 
 const queue = new JobQueue();
 const shutdown = new AbortController();
@@ -139,6 +147,20 @@ async function execute(
       }) after ${minutes}m; ${recovery}`,
     );
   }
+
+  const alert = alertFor(previous?.consecutiveFailures ?? 0, succeeded);
+  if (alert && alertConfig) {
+    const email = composeAlert(
+      alert,
+      job,
+      result,
+      previous?.consecutiveFailures ?? 0,
+    );
+    // A broken mail setup must never stop the jobs it reports on.
+    await sendAlert(alertConfig, email).catch((error: unknown) => {
+      logger.error(`Could not email the "${job.id}" ${alert} alert`, error);
+    });
+  }
 }
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -169,6 +191,13 @@ async function main(): Promise<void> {
   );
   for (const job of jobs) {
     logger.info(`  ${job.id} — ${describeSchedule(job.schedule)}`);
+  }
+  if (alertConfig) {
+    logger.info(`Failure alerts go to ${alertConfig.to.length} recipient(s)`);
+  } else {
+    logger.warn(
+      "Failure alerts are off: set RESEND_API_KEY, SUPERVISOR_ALERT_FROM_EMAIL and SUPERVISOR_ALERT_TO_EMAIL",
+    );
   }
 
   // Give jobs the supervisor has never run a reference point, so their first

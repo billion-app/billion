@@ -194,6 +194,26 @@ finishes, so an unfinished attempt remains visible after a host outage.
 Jobs have hard timeouts (`timeoutMinutes`). A job that ignores `SIGTERM` gets
 `SIGKILL` 30 seconds later, because a wedged job blocks the single queue.
 
+### Failure email
+
+A failed run only shows in the host's logs, and nobody reads those daily. The
+California daily import once exited green for three months while it added no
+bills. So the supervisor emails through Resend when a job goes from healthy to
+failing, and once more when it next succeeds. It sends nothing for the retries
+in between, so one broken job sends two messages, not one per backoff attempt.
+The failure email includes the last 40 lines of the job's output, which usually
+names the cause.
+
+Alerts need `RESEND_API_KEY`, `SUPERVISOR_ALERT_FROM_EMAIL` (a sender on a
+domain verified in Resend) and `SUPERVISOR_ALERT_TO_EMAIL` in the host's
+`scraper.env`. With any of them missing, the supervisor logs at startup that
+alerts are off and keeps running. A Resend error is logged and never stops a
+job. The logic lives in [`src/alerts.ts`](src/alerts.ts).
+
+A job only fails if it exits non-zero, so an alert depends on the job reporting
+its own failure. An importer that defers every item for the same reason should
+exit non-zero rather than succeed with nothing written.
+
 ### Reader translations
 
 The same pinned scraper image runs a separate `com.billion.translations` launchd

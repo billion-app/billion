@@ -9,7 +9,11 @@ export interface RunResult {
   readonly exitCode: number;
   readonly timedOut: boolean;
   readonly durationMs: number;
+  /** The job's last lines of stdout and stderr, oldest first. */
+  readonly outputTail: readonly string[];
 }
+
+const OUTPUT_TAIL_LINES = 40;
 
 export interface RunOptions {
   /** Directory holding the scraper's built entrypoints. */
@@ -38,7 +42,12 @@ export async function runJob(
     job = await resolveTargetedJob(job);
   } catch (error) {
     logger.error(`[${job.id}] Invalid targeted import manifest`, error);
-    return { exitCode: 1, timedOut: false, durationMs: Date.now() - startedAt };
+    return {
+      exitCode: 1,
+      timedOut: false,
+      durationMs: Date.now() - startedAt,
+      outputTail: [`Invalid targeted import manifest: ${String(error)}`],
+    };
   }
 
   const child = spawn(
@@ -84,10 +93,13 @@ export async function runJob(
   // own formatting (`[ai] ℹ …`), and routing their output through a second
   // logger re-decorates each line — turning a single stack trace into a screen
   // of padded blocks. The supervisor's own messages still use consola.
+  const outputTail: string[] = [];
   const pipe = (stream: NodeJS.ReadableStream, sink: NodeJS.WriteStream) => {
     const lines = createInterface({ input: stream });
     lines.on("line", (line) => {
       noteProgress();
+      outputTail.push(line);
+      if (outputTail.length > OUTPUT_TAIL_LINES) outputTail.shift();
       sink.write(`[${job.id}] ${line}\n`);
     });
   };
@@ -117,7 +129,12 @@ export async function runJob(
         resolve(code ?? (signalName ? 128 : 1));
       });
     });
-    return { exitCode, timedOut, durationMs: Date.now() - startedAt };
+    return {
+      exitCode,
+      timedOut,
+      durationMs: Date.now() - startedAt,
+      outputTail,
+    };
   } finally {
     clearTimeout(idleTimer);
     clearTimeout(hardStop);
