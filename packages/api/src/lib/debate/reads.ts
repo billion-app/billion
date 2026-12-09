@@ -1,6 +1,7 @@
 import type {
   Framework,
   KarmaFact,
+  MindPart,
   ProfileStat,
   ReviewCheck,
   Skill,
@@ -35,6 +36,7 @@ import {
   OBLIGATING_KINDS,
   PROFILE_STATS,
   publicName,
+  splitSentences,
 } from "@acme/validators";
 
 import type { StepSplitter } from "./ai";
@@ -62,6 +64,15 @@ import { debateViews, hasCross } from "./views";
 const OBLIGATING = [...OBLIGATING_KINDS];
 const excerpt = (text: string) =>
   text.length > 140 ? `${text.slice(0, 139).trimEnd()}…` : text;
+
+/** The sentences someone tapped as changing their mind, or the whole post. */
+function partsText(body: string, parts: readonly MindPart[]): string {
+  const sentences = splitSentences(body);
+  const picked = parts.flatMap((p) =>
+    p.type === "sentence" && sentences[p.index] ? [sentences[p.index]] : [],
+  );
+  return picked.length ? picked.join(" ") : body;
+}
 
 export async function viewsOfDebate(debateId: string, viewer: Viewer) {
   const snapshot = await loadSnapshot(debateId);
@@ -537,6 +548,7 @@ export async function profile(userId: string, viewer: Viewer) {
       .select({
         postId: DebateMindChange.postId,
         note: DebateMindChange.note,
+        parts: DebateMindChange.parts,
         body: DebatePost.body,
         debateId: Debate.id,
         debateQuestion: Debate.question,
@@ -560,9 +572,9 @@ export async function profile(userId: string, viewer: Viewer) {
     ...(isYou ? { settings } : {}),
     recent: {
       posts: posts.map(({ body, ...p }) => ({ ...p, excerpt: excerpt(body) })),
-      mindChanges: mindChanges.map(({ body, ...m }) => ({
+      mindChanges: mindChanges.map(({ body, parts, ...m }) => ({
         ...m,
-        excerpt: excerpt(body),
+        excerpt: excerpt(partsText(body, parts)),
       })),
     },
   };
