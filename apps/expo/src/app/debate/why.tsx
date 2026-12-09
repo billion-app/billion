@@ -35,7 +35,12 @@ export default function WhySheet() {
   };
 
   return (
-    <View style={styles.sheet}>
+    // The ScrollView is the sheet's root: a native form sheet lays a nested
+    // scroll view over the header above it.
+    <ScrollView
+      style={styles.sheet}
+      contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+    >
       <View style={styles.header}>
         <View style={styles.headerSide} />
         <Text
@@ -59,12 +64,7 @@ export default function WhySheet() {
           </PressScale>
         </View>
       </View>
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: insets.bottom + 32 },
-        ]}
-      >
+      <View style={styles.content}>
         {failed ? (
           <LoadFailed onRetry={retry} />
         ) : !post || !why.data ? (
@@ -72,8 +72,8 @@ export default function WhySheet() {
         ) : (
           <WhyBody post={post} why={why.data} />
         )}
-      </ScrollView>
-    </View>
+      </View>
+    </ScrollView>
   );
 }
 
