@@ -382,13 +382,28 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
     stepView,
 
     debate(): DebateView {
-      const args = snapshot.posts
+      const shown = snapshot.posts
         .filter((p) => p.kind === "argument" && visible(p))
-        .sort(
-          (a, b) =>
-            Number(a.official === null) - Number(b.official === null) ||
-            oldestFirst(a, b),
-        );
+        .sort(oldestFirst);
+      // Official arguments alternate Yes and No, so neither side's voter
+      // guide fills the top of the list.
+      const turn = new Map<string, number>();
+      const seen = new Map<string | null, number>();
+      for (const p of shown) {
+        if (p.official === null) continue;
+        const n = seen.get(p.side) ?? 0;
+        turn.set(p.id, n);
+        seen.set(p.side, n + 1);
+      }
+      const sideOrder = (p: PostRow) =>
+        p.side === "yes" ? 0 : p.side === "no" ? 1 : 2;
+      const args = shown.sort(
+        (a, b) =>
+          Number(a.official === null) - Number(b.official === null) ||
+          (turn.get(a.id) ?? 0) - (turn.get(b.id) ?? 0) ||
+          (a.official && b.official ? sideOrder(a) - sideOrder(b) : 0) ||
+          oldestFirst(a, b),
+      );
       return {
         ...summary,
         kind: snapshot.debate.kind,
