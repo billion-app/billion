@@ -151,7 +151,13 @@ export function QuoteSelector({
                 });
               }}
             >
-              <Text style={[styles.text, on && styles.textOn]}>
+              <Text
+                style={[
+                  styles.text,
+                  on && styles.textOn,
+                  on && i === to && styles.on,
+                ]}
+              >
                 {token.text}
               </Text>
             </View>
@@ -189,7 +195,7 @@ const styles = StyleSheet.create({
   word: { paddingRight: GAP, marginBottom: 2 },
   on: { backgroundColor: "rgba(255,214,10,0.30)" },
   text: { color: D.muted, fontSize: 15, lineHeight: 22 },
-  textOn: { color: "#FFFFFF", backgroundColor: "rgba(255,214,10,0.30)" },
+  textOn: { color: "#FFFFFF" },
   handle: { position: "absolute", width: 2, backgroundColor: D.accent },
   knob: {
     position: "absolute",
