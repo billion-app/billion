@@ -1,10 +1,11 @@
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
 import type { RouterOutputs } from "~/utils/api";
 import { SourceEvidence } from "~/components/debate/evidence";
 import { D, DebateSymbol, SYMBOL } from "~/components/debate/kit";
+import { isAccessibilitySize } from "~/components/debate/model/text-size";
 import { quietLines } from "~/components/debate/model/thread";
 import {
   ArgumentHead,
@@ -30,10 +31,15 @@ import { trpc } from "~/utils/api";
 type Thread = RouterOutputs["debate"]["thread"];
 type PostView = Thread["post"];
 
-/** What the bar and the title call this post: "the opponents' argument". */
+/**
+ * What the bar and the title call this post: "the opponents' argument". At
+ * accessibility text sizes the bar says less ("the opponents") so it fits.
+ */
 function usePostNames() {
   const { t } = useAppTranslation();
   const authorName = useAuthorName();
+  const { fontScale } = useWindowDimensions();
+  const short = isAccessibilitySize(fontScale);
   return (post: PostView) => {
     const name = authorName(post.author);
     const yours = post.author.kind === "person" && post.author.isYou;
@@ -56,7 +62,7 @@ function usePostNames() {
             : "official";
       return {
         title: t(`debate.post.title.${side}`),
-        bar: t(`debate.bar.${side}`),
+        bar: short ? t(`debate.bar.${side}.short`) : t(`debate.bar.${side}`),
       };
     }
     if (yours)
@@ -66,7 +72,7 @@ function usePostNames() {
       };
     return {
       title: t("debate.post.title.person", { name }),
-      bar: t("debate.bar.person", { name }),
+      bar: short ? name : t("debate.bar.person", { name }),
     };
   };
 }

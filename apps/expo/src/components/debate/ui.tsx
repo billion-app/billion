@@ -5,7 +5,13 @@
 import type { ReactNode } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNetworkState } from "expo-network";
@@ -28,6 +34,7 @@ import {
 } from "./kit";
 import { ageOf, initials } from "./model/format";
 import { LOAD_FAILURE_COPY, loadFailure } from "./model/problems";
+import { isAccessibilitySize } from "./model/text-size";
 
 export type Author = RouterOutputs["debate"]["thread"]["post"]["author"];
 
@@ -61,6 +68,7 @@ export function NavBar({
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { t } = useAppTranslation();
+  const { fontScale } = useWindowDimensions();
   return (
     <View style={[styles.nav, { paddingTop: insets.top }]}>
       <View style={styles.navRow}>
@@ -84,7 +92,7 @@ export function NavBar({
           {subtitle ? (
             <Text
               style={styles.navSub}
-              numberOfLines={1}
+              numberOfLines={isAccessibilitySize(fontScale) ? 2 : 1}
               maxFontSizeMultiplier={1.6}
             >
               {subtitle}

@@ -11,6 +11,7 @@ import {
   RefreshControl,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import Animated from "react-native-reanimated";
@@ -37,6 +38,7 @@ import {
 } from "./kit";
 import { firstScreenRows } from "./model/first-screen";
 import { initials } from "./model/format";
+import { listQuoteLines } from "./model/text-size";
 import { ArgumentHead, postStyles } from "./Post";
 import {
   Chip,
@@ -224,6 +226,7 @@ function FrameworkNote({ framework }: { framework: Framework }) {
 function ArgumentRow({ card, debate }: { card: Card; debate: DebateView }) {
   const { t } = useAppTranslation();
   const router = useRouter();
+  const { fontScale } = useWindowDimensions();
   const name =
     card.author.kind === "deleted"
       ? t("debate.deletedAccount")
@@ -251,7 +254,7 @@ function ArgumentRow({ card, debate }: { card: Card; debate: DebateView }) {
           body={card.body}
           removed={card.removed}
           large={false}
-          lines={4}
+          lines={listQuoteLines(fontScale)}
         >
           <ResponseMeta
             responses={card.responseCount}

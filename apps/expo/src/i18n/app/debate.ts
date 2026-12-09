@@ -385,6 +385,21 @@ export const debateStrings = {
     es: "el argumento a favor",
     zh: "支持方的论点",
   },
+  "debate.bar.supporters.short": {
+    en: "the supporters",
+    es: "los que están a favor",
+    zh: "支持方",
+  },
+  "debate.bar.opponents.short": {
+    en: "the opponents",
+    es: "los que están en contra",
+    zh: "反对方",
+  },
+  "debate.bar.official.short": {
+    en: "the voter guide",
+    es: "la guía para votantes",
+    zh: "选民指南",
+  },
   "debate.bar.opponents": {
     en: "the opponents’ argument",
     es: "el argumento en contra",
@@ -510,9 +525,9 @@ export const debateStrings = {
     zh: "今日谜题：找出缺失的一步",
   },
   "debate.addArgument": {
-    en: "Add your own argument…",
-    es: "Añade tu propio argumento…",
-    zh: "添加你自己的论点…",
+    en: "Add an argument…",
+    es: "Añade un argumento…",
+    zh: "添加论点…",
   },
   "debate.addArgument.a11y": {
     en: "Add your own argument",

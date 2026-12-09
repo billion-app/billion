@@ -38,10 +38,8 @@ import {
   SYMBOL,
   VERB,
 } from "./kit";
+import { isAccessibilitySize } from "./model/text-size";
 import { VERB_NAME } from "./Post";
-
-/** iOS's largest standard size is 1.35; anything above is an accessibility size. */
-const COMPACT_FROM = 1.35;
 
 const VERB_SHORT: Record<ResponseVerb, AppStringKey> = {
   challenge: "debate.verb.challenge.short",
@@ -86,7 +84,7 @@ export function VerbBar({
   const { fontScale } = useWindowDimensions();
   // At accessibility text sizes the full bar would take a third of the
   // screen; four icon-over-label buttons in one row keep it near a fifth.
-  const compact = fontScale > COMPACT_FROM;
+  const compact = isAccessibilitySize(fontScale);
   // Read outside the worklet: `target` holds a React element, which a worklet
   // can't copy.
   const retargeted = target.retargeted;
