@@ -13,6 +13,7 @@
  */
 import type { Catalog, Phrase } from "./app/types";
 import type { AppLanguage } from "./language";
+import { accountStrings } from "./app/account";
 import { auditStrings } from "./app/audit";
 import { ballotStrings } from "./app/ballot";
 import { commonStrings } from "./app/common";
@@ -46,6 +47,7 @@ export const CATALOG = {
   ...howToVoteLookupStrings,
   ...settingsStrings,
   ...onboardingStrings,
+  ...accountStrings,
 } satisfies Catalog;
 
 export type AppStringKey = keyof typeof CATALOG;

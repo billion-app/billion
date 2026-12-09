@@ -17,6 +17,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { PostHogProvider } from "posthog-react-native";
 
 import { AccentReturn } from "~/components/AccentReturn";
+import { SignInRequestProvider } from "~/components/account/SignInRequest";
 import { GREAT_VIBES } from "~/components/digest/staticAssets";
 import { NotificationTapHandler } from "~/components/NotificationTapHandler";
 import { OnboardingGate } from "~/components/onboarding/OnboardingGate";
@@ -167,26 +168,40 @@ export default function RootLayout() {
         <PostHogAuthSync />
         <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#000000" }}>
           <ThemeProvider value={NAVIGATION_THEME}>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: {
-                  backgroundColor: theme.background,
-                },
-              }}
-            >
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="(onboarding)" />
-              <Stack.Screen
-                name="proposition-detail"
-                getId={({ params }) =>
-                  typeof params?.number === "string" ? params.number : undefined
-                }
-                options={{
-                  contentStyle: { backgroundColor: "#000000" },
+            <SignInRequestProvider>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: {
+                    backgroundColor: theme.background,
+                  },
                 }}
-              />
-            </Stack>
+              >
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="(onboarding)" />
+                <Stack.Screen
+                  name="proposition-detail"
+                  getId={({ params }) =>
+                    typeof params?.number === "string"
+                      ? params.number
+                      : undefined
+                  }
+                  options={{
+                    contentStyle: { backgroundColor: "#000000" },
+                  }}
+                />
+                <Stack.Screen
+                  name="sign-in"
+                  options={{
+                    presentation: "formSheet",
+                    sheetAllowedDetents: "fitToContents",
+                    sheetGrabberVisible: true,
+                    sheetCornerRadius: 28,
+                    contentStyle: { backgroundColor: "#000000" },
+                  }}
+                />
+              </Stack>
+            </SignInRequestProvider>
           </ThemeProvider>
           <OnboardingGate />
           <NotificationTapHandler />
