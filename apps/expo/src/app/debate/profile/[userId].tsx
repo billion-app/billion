@@ -133,7 +133,9 @@ function ProfileBody({ profile }: { profile: Profile }) {
       {counts.length > 0 ? (
         <View style={styles.counts}>
           {counts.map(({ stat, value }) => {
-            const label = t(`karma.profile.count.${stat}`);
+            const label = t(`karma.profile.count.${stat}`, {
+              count: value,
+            });
             return (
               <View
                 key={stat}
