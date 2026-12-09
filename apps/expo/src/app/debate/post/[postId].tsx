@@ -36,6 +36,12 @@ function usePostNames() {
   const authorName = useAuthorName();
   return (post: PostView) => {
     const name = authorName(post.author);
+    const yours = post.author.kind === "person" && post.author.isYou;
+    if (post.kind !== "argument" && yours)
+      return {
+        title: t("debate.post.title.yourReply"),
+        bar: t("debate.post.title.yourReply"),
+      };
     if (post.kind !== "argument")
       return {
         title: t("debate.post.title.reply", { name }),
@@ -53,7 +59,7 @@ function usePostNames() {
         bar: t(`debate.bar.${side}`),
       };
     }
-    if (post.author.kind === "person" && post.author.isYou)
+    if (yours)
       return {
         title: t("debate.post.title.yours"),
         bar: t("debate.post.title.yours"),

@@ -565,6 +565,11 @@ export const debateStrings = {
     es: "Tu argumento",
     zh: "你的论点",
   },
+  "debate.post.title.yourReply": {
+    en: "Your reply",
+    es: "Tu respuesta",
+    zh: "你的回应",
+  },
   "debate.post.seeSteps": {
     en: { one: "See its {count} step", other: "See its {count} steps" },
     es: { one: "Ver su {count} paso", other: "Ver sus {count} pasos" },
