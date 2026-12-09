@@ -87,6 +87,11 @@ export const skillsCheckStrings = {
     es: "Billion no puede calificar respuestas escritas ahora. Tus respuestas hasta ahora están guardadas. Vuelve más tarde para terminar.",
     zh: "Billion 目前无法批改书面回答。你目前的答案已保存。请稍后回来完成。",
   },
+  "skillsCheck.problem.retryLimit": {
+    en: "You’ve used today’s tries for this skill. Your answers so far are saved. Come back tomorrow to try again.",
+    es: "Ya usaste los intentos de hoy para esta habilidad. Tus respuestas hasta ahora están guardadas. Vuelve mañana para intentarlo de nuevo.",
+    zh: "你今天在这项技能上的尝试次数已用完。你目前的答案已保存。请明天再来试一次。",
+  },
   "skillsCheck.problem.gradingLimit": {
     en: "You’ve reached today’s limit for graded answers. Your answers so far are saved. Come back tomorrow to finish.",
     es: "Llegaste al límite de respuestas calificadas de hoy. Tus respuestas hasta ahora están guardadas. Vuelve mañana para terminar.",

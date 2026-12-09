@@ -8,6 +8,7 @@ import type { AppStringKey } from "~/i18n/app-strings";
 export const CHECK_ERROR_CODES = [
   "grading_unavailable",
   "grading_limit",
+  "retry_limit",
   "all_skills_passed",
   "attempt_finished",
   "questions_unanswered",
@@ -49,6 +50,7 @@ export const PROBLEM_COPY: Record<ShownProblem, AppStringKey> = {
   offline: "skillsCheck.problem.offline",
   grading_unavailable: "skillsCheck.problem.gradingUnavailable",
   grading_limit: "skillsCheck.problem.gradingLimit",
+  retry_limit: "skillsCheck.problem.retryLimit",
   unknown: "skillsCheck.problem.unknown",
 };
 
@@ -57,5 +59,6 @@ export const PROBLEM_RETRYABLE: Record<ShownProblem, boolean> = {
   offline: true,
   grading_unavailable: true,
   grading_limit: false,
+  retry_limit: false,
   unknown: true,
 };
