@@ -4,7 +4,13 @@
  * that reply; the label cross-fades and the bar never changes shape.
  */
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, {
   FadeIn,
   FadeOut,
@@ -21,6 +27,7 @@ import {
   RESPONSE_VERBS,
 } from "@acme/validators";
 
+import type { AppStringKey } from "~/i18n/app-strings";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import {
   D,
@@ -32,6 +39,16 @@ import {
   VERB,
 } from "./kit";
 import { VERB_NAME } from "./Post";
+
+/** iOS's largest standard size is 1.35; anything above is an accessibility size. */
+const COMPACT_FROM = 1.35;
+
+const VERB_SHORT: Record<ResponseVerb, AppStringKey> = {
+  challenge: "debate.verb.challenge.short",
+  back_up: "debate.verb.back_up.short",
+  ask_proof: "debate.verb.ask_proof.short",
+  condition: "debate.verb.condition.short",
+};
 
 const crossIn = FadeIn.duration(DURATION.small)
   .easing(EASE_OUT)
@@ -66,6 +83,10 @@ export function VerbBar({
 }) {
   const { t } = useAppTranslation();
   const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
+  // At accessibility text sizes the full bar would take a third of the
+  // screen; four icon-over-label buttons in one row keep it near a fifth.
+  const compact = fontScale > COMPACT_FROM;
   // Read outside the worklet: `target` holds a React element, which a worklet
   // can't copy.
   const retargeted = target.retargeted;
@@ -88,7 +109,7 @@ export function VerbBar({
             <Text
               style={styles.labelText}
               numberOfLines={1}
-              maxFontSizeMultiplier={1.6}
+              maxFontSizeMultiplier={compact ? 1.3 : 1.6}
             >
               {t("debate.bar.respondTo")}{" "}
               <Text style={styles.labelName}>{target.name}</Text>
@@ -124,6 +145,50 @@ export function VerbBar({
           const gated = locked && GATED_KINDS.has(verb);
           const left = verb === "ask_proof" ? askProofLeft : null;
           const label = t(VERB_NAME[verb]);
+          const hint = gated
+            ? t("debate.bar.locked")
+            : left !== null
+              ? t("debate.bar.askLeft", { left, cap: ASK_PROOF_DAILY_CAP })
+              : undefined;
+          if (compact)
+            return (
+              <PressScale
+                key={verb}
+                onPress={() => onVerb(verb)}
+                style={[styles.verbCompact, left === 0 && styles.spent]}
+                accessibilityRole="button"
+                accessibilityLabel={t("debate.a11y.verbOn", {
+                  verb: label,
+                  target: target.name,
+                })}
+                accessibilityHint={hint}
+              >
+                <View style={styles.compactIcon}>
+                  <DebateSymbol
+                    name={VERB[verb].symbol}
+                    size={20}
+                    color={VERB[verb].color}
+                  />
+                  {gated ? (
+                    <DebateSymbol
+                      name={SYMBOL.lock}
+                      size={10}
+                      color={D.muted}
+                      style={styles.compactLock}
+                    />
+                  ) : null}
+                </View>
+                <Text
+                  style={styles.compactText}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  maxFontSizeMultiplier={1.4}
+                >
+                  {t(VERB_SHORT[verb])}
+                </Text>
+              </PressScale>
+            );
           return (
             <PressScale
               key={verb}
@@ -134,16 +199,7 @@ export function VerbBar({
                 verb: label,
                 target: target.name,
               })}
-              accessibilityHint={
-                gated
-                  ? t("debate.bar.locked")
-                  : left !== null
-                    ? t("debate.bar.askLeft", {
-                        left,
-                        cap: ASK_PROOF_DAILY_CAP,
-                      })
-                    : undefined
-              }
+              accessibilityHint={hint}
             >
               <View
                 style={[styles.dot, { backgroundColor: VERB[verb].color }]}
@@ -226,6 +282,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 9,
   },
+  verbCompact: {
+    flexBasis: 0,
+    flexGrow: 1,
+    minHeight: 52,
+    borderRadius: 12,
+    paddingHorizontal: 4,
+    paddingVertical: 6,
+    backgroundColor: D.button,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 3,
+  },
+  compactIcon: { width: 24, height: 22, alignItems: "center" },
+  compactLock: { position: "absolute", right: -6, top: -2 },
+  compactText: { color: D.text, fontSize: 12, fontWeight: "600" },
   spent: { opacity: 0.45 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   verbText: { color: D.text, fontSize: 15, fontWeight: "600" },

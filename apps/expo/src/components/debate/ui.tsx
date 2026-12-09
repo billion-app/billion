@@ -76,7 +76,7 @@ export function NavBar({
         <View style={styles.navTitle} accessibilityRole="header">
           <Text
             style={styles.navText}
-            numberOfLines={1}
+            numberOfLines={2}
             maxFontSizeMultiplier={1.6}
           >
             {title}
@@ -577,7 +577,12 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   navTitle: { flex: 1, alignItems: "center", paddingHorizontal: 4 },
-  navText: { color: D.text, fontSize: 16, fontWeight: "600" },
+  navText: {
+    color: D.text,
+    fontSize: 16,
+    fontWeight: "600",
+    textAlign: "center",
+  },
   navSub: { color: D.muted, fontSize: 13, marginTop: 1 },
   navRight: { minWidth: 44, flexDirection: "row", justifyContent: "flex-end" },
   iconButton: {

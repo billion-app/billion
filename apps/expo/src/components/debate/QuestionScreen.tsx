@@ -121,7 +121,11 @@ export function QuestionScreen({
             ListHeaderComponent={
               <View>
                 <View style={styles.head}>
-                  <Text style={styles.question} accessibilityRole="header">
+                  <Text
+                    style={styles.question}
+                    accessibilityRole="header"
+                    maxFontSizeMultiplier={1.6}
+                  >
                     {debate.question}
                   </Text>
                   {fw ? <FrameworkNote framework={fw} /> : null}

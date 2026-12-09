@@ -111,14 +111,29 @@ export function AuthorLine({
   after?: ReactNode;
 }) {
   const name = useAuthorName()(author);
+  // When "Prop 43 supporters · official voter guide" doesn't fit on one
+  // line, the guide moves to its own line rather than leaving a dangling dot.
+  const [wraps, setWraps] = useState(false);
+  const via = author.kind === "official" ? author.via : null;
   return (
     <View style={styles.authorLine}>
-      <Text style={styles.name} maxFontSizeMultiplier={1.8}>
-        {name}
-        {author.kind === "official" ? (
-          <Text style={styles.via}> · {author.via}</Text>
+      <View style={styles.authorText}>
+        <Text
+          style={styles.name}
+          maxFontSizeMultiplier={1.8}
+          onTextLayout={(event) => {
+            if (!wraps && event.nativeEvent.lines.length > 1) setWraps(true);
+          }}
+        >
+          {name}
+          {via && !wraps ? <Text style={styles.via}> · {via}</Text> : null}
+        </Text>
+        {via && wraps ? (
+          <Text style={styles.via} maxFontSizeMultiplier={1.8}>
+            {via}
+          </Text>
         ) : null}
-      </Text>
+      </View>
       {after ? <View style={styles.after}>{after}</View> : null}
     </View>
   );
@@ -781,6 +796,7 @@ export const postStyles = StyleSheet.create({
 
 const styles = StyleSheet.create({
   authorLine: { flexDirection: "row", alignItems: "flex-start" },
+  authorText: { flexShrink: 1 },
   after: { marginLeft: "auto", paddingLeft: 8 },
   name: { color: D.text, fontSize: 15, fontWeight: "600", flexShrink: 1 },
   via: { color: D.muted, fontSize: 13, fontWeight: "400" },

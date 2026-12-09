@@ -166,6 +166,26 @@ export const debateStrings = {
     es: "Cuestionar",
     zh: "质疑",
   },
+  "debate.verb.challenge.short": {
+    en: "Challenge",
+    es: "Cuestionar",
+    zh: "质疑",
+  },
+  "debate.verb.back_up.short": {
+    en: "Back up",
+    es: "Respaldar",
+    zh: "支持",
+  },
+  "debate.verb.ask_proof.short": {
+    en: "Proof?",
+    es: "¿Pruebas?",
+    zh: "要证据",
+  },
+  "debate.verb.condition.short": {
+    en: "Condition",
+    es: "Condición",
+    zh: "加条件",
+  },
   "debate.verb.back_up": {
     en: "Back up",
     es: "Respaldar",
