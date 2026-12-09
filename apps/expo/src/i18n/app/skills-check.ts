@@ -247,11 +247,6 @@ export const skillsCheckStrings = {
     es: "Terminar",
     zh: "完成",
   },
-  "skillsCheck.question.saving": {
-    en: "Saving your answer",
-    es: "Guardando tu respuesta",
-    zh: "正在保存你的答案",
-  },
   "skillsCheck.question.grading": {
     en: "Reading your answer",
     es: "Leyendo tu respuesta",

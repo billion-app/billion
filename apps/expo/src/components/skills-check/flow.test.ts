@@ -7,7 +7,11 @@ import {
   canContinue,
   flowReducer,
   initialFlow,
+  isSaving,
   lengthGuide,
+  MAX_SAVE_TRIES,
+  nextSave,
+  retryDelay,
   stepsOf,
 } from "./flow";
 
@@ -135,33 +139,175 @@ void test("Next is closed until something is picked or written", () => {
   assert.equal(canContinue(blank, q2), false);
 });
 
-void test("a saved choice moves forward; the last saved answer finishes the sitting", () => {
+void test("a picked choice moves on at once and saves in the background", () => {
   let state = inSitting([choice("q1"), choice("q2")]);
   state = run(
     [
       { type: "pick", questionId: "q1", choiceId: "a" },
-      { type: "sending" },
-      { type: "saved", questionId: "q1" },
+      { type: "queue", questionId: "q1" },
     ],
     state,
   );
   assert.deepEqual(state.step, { kind: "question", index: 1 });
   assert.equal(state.direction, 1);
+  assert.equal(answeredCount(state), 1, "counted the moment it's answered");
+  assert.equal(state.sending, false, "nothing waits on the server");
+  assert.deepEqual(nextSave(state), {
+    questionId: "q1",
+    choiceId: "a",
+    tries: 0,
+  });
+  state = run(
+    [{ type: "choiceSaved", questionId: "q1", choiceId: "a" }],
+    state,
+  );
+  assert.equal(nextSave(state), null);
+  assert.equal(answeredCount(state), 1);
+});
+
+void test("the last choice keeps its screen and finishing waits for every save", () => {
+  let state = run(
+    [
+      { type: "pick", questionId: "q1", choiceId: "b" },
+      { type: "queue", questionId: "q1" },
+    ],
+    inSitting([choice("q1")]),
+  );
+  assert.deepEqual(
+    state.step,
+    { kind: "finishing", from: { kind: "question", index: 0 } },
+    "the screen Finish was pressed on stays while the verdict loads",
+  );
+  assert.equal(isSaving(state), true, "the verdict waits for the save");
+  state = run(
+    [{ type: "choiceSaved", questionId: "q1", choiceId: "b" }],
+    state,
+  );
+  assert.equal(isSaving(state), false);
+  assert.equal(state.step.kind, "finishing");
+});
+
+void test("a re-picked choice saves the new pick, and the old save's result is ignored", () => {
+  let state = run(
+    [
+      { type: "pick", questionId: "q1", choiceId: "a" },
+      { type: "queue", questionId: "q1" },
+      { type: "back" },
+      { type: "pick", questionId: "q1", choiceId: "b" },
+      { type: "queue", questionId: "q1" },
+    ],
+    inSitting([choice("q1"), choice("q2")]),
+  );
+  assert.deepEqual(nextSave(state), {
+    questionId: "q1",
+    choiceId: "b",
+    tries: 0,
+  });
   state = run(
     [
-      { type: "pick", questionId: "q2", choiceId: "b" },
-      { type: "sending" },
-      { type: "pick", questionId: "q2", choiceId: "a" },
-      { type: "saved", questionId: "q2" },
+      {
+        type: "choiceFailed",
+        questionId: "q1",
+        choiceId: "a",
+        tries: 0,
+        problem: "unknown",
+      },
+      { type: "choiceSaved", questionId: "q1", choiceId: "a" },
     ],
     state,
   );
-  assert.equal(state.saved.q2?.choiceId, "b", "picks are frozen while sending");
-  assert.deepEqual(
-    state.step,
-    { kind: "finishing", from: { kind: "question", index: 1 } },
-    "the screen Finish was pressed on stays while the verdict loads",
+  assert.equal(nextSave(state)?.choiceId, "b", "b still needs saving");
+  assert.equal(nextSave(state)?.tries, 0);
+  state = run(
+    [{ type: "choiceSaved", questionId: "q1", choiceId: "b" }],
+    state,
   );
+  assert.equal(state.saved.q1?.choiceId, "b");
+  assert.equal(isSaving(state), false);
+});
+
+void test("a failing save retries with a growing wait, then sends the person back to it", () => {
+  let state = run(
+    [
+      { type: "pick", questionId: "q1", choiceId: "a" },
+      { type: "queue", questionId: "q1" },
+    ],
+    inSitting([choice("q1"), choice("q2")]),
+  );
+  const fail = (tries: number): FlowEvent => ({
+    type: "choiceFailed",
+    questionId: "q1",
+    choiceId: "a",
+    tries,
+    problem: "unknown",
+  });
+  for (let tries = 0; tries < MAX_SAVE_TRIES - 1; tries++) {
+    state = run([fail(tries)], state);
+    assert.equal(nextSave(state)?.tries, tries + 1);
+    assert.deepEqual(state.step, { kind: "question", index: 1 });
+  }
+  assert.ok(retryDelay(1) < retryDelay(2), "each retry waits longer");
+  assert.equal(retryDelay(0), 0, "the first try goes at once");
+  assert.equal(retryDelay(20), 5000, "the wait is capped");
+  state = run([fail(MAX_SAVE_TRIES - 1)], state);
+  assert.equal(isSaving(state), false);
+  assert.deepEqual(state.step, { kind: "question", index: 0 });
+  assert.equal(state.problem, "unknown");
+  const [q1] = state.sitting?.questions ?? [];
+  assert.ok(q1);
+  assert.equal(canContinue(state, q1), true, "the pick is kept to resend");
+});
+
+void test("offline saves never give up, and a finished attempt goes to the verdict", () => {
+  let state = run(
+    [
+      { type: "pick", questionId: "q1", choiceId: "a" },
+      { type: "queue", questionId: "q1" },
+    ],
+    inSitting([choice("q1"), choice("q2")]),
+  );
+  for (let tries = 0; tries < MAX_SAVE_TRIES + 2; tries++) {
+    state = run(
+      [
+        {
+          type: "choiceFailed",
+          questionId: "q1",
+          choiceId: "a",
+          tries,
+          problem: "offline",
+        },
+      ],
+      state,
+    );
+  }
+  assert.equal(nextSave(state)?.tries, MAX_SAVE_TRIES + 2);
+  assert.deepEqual(state.step, { kind: "question", index: 1 });
+  state = run(
+    [
+      {
+        type: "choiceFailed",
+        questionId: "q1",
+        choiceId: "a",
+        tries: MAX_SAVE_TRIES + 2,
+        problem: "attempt_finished",
+      },
+    ],
+    state,
+  );
+  assert.deepEqual(state.step, { kind: "finishing" });
+  assert.equal(isSaving(state), false);
+});
+
+void test("written answers still wait for grading", () => {
+  const state = run(
+    [
+      { type: "write", questionId: "q1", text: "Reasons." },
+      { type: "queue", questionId: "q1" },
+    ],
+    inSitting([written("q1")]),
+  );
+  assert.deepEqual(state.step, { kind: "question", index: 0 });
+  assert.equal(isSaving(state), false);
 });
 
 void test("a written answer shows its notes, and Try again returns to the same question", () => {

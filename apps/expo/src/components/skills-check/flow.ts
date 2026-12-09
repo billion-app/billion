@@ -1,8 +1,10 @@
 /**
  * The skills check as one state machine: intro, lessons, the sitting, notes
- * on written answers, and the verdict. Requests are a function of the step
+ * on written answers, and the verdict. Requests are a function of the state
  * (`starting` asks the server for a sitting, `finishing` asks for the
- * verdict), so retrying is re-entering a step. Right answers never live here
+ * verdict once no choice is waiting to save, and each pending choice is
+ * saved in the background), so retrying is re-entering a step or bumping a
+ * save's try count. Right answers never live here
  * before the server's verdict: a choice is only "picked", never "right".
  */
 import type { RouterOutputs } from "@acme/api";
@@ -64,6 +66,16 @@ export type AnswerStep = Extract<Step, { kind: "question" | "notes" }>;
 /** Which way the screen moves: forward slides in from the right. */
 export type Direction = 1 | -1;
 
+/** A picked choice the person has moved past, waiting for the server. */
+export interface PendingSave {
+  choiceId: string;
+  /** Failed tries so far; each one waits a little longer before the next. */
+  tries: number;
+}
+
+/** Tries before a choice that keeps failing sends the person back to it. */
+export const MAX_SAVE_TRIES = 4;
+
 export interface FlowState {
   step: Step;
   direction: Direction;
@@ -72,6 +84,11 @@ export interface FlowState {
   drafts: Readonly<Record<string, Draft>>;
   /** The draft the server last saved, per question. */
   saved: Readonly<Record<string, Draft>>;
+  /**
+   * Choices saving in the background. Multiple-choice answers need no
+   * grading, so the person moves on at once; only finishing waits for them.
+   */
+  pending: Readonly<Record<string, PendingSave>>;
   /** The private notes on each written answer saved so far. */
   notes: Readonly<Record<string, Notes>>;
   sending: boolean;
@@ -89,6 +106,15 @@ export type FlowEvent =
   | { type: "pick"; questionId: string; choiceId: string }
   | { type: "write"; questionId: string; text: string }
   | { type: "frame"; questionId: string; framework: Framework | undefined }
+  | { type: "queue"; questionId: string }
+  | { type: "choiceSaved"; questionId: string; choiceId: string }
+  | {
+      type: "choiceFailed";
+      questionId: string;
+      choiceId: string;
+      tries: number;
+      problem: Problem;
+    }
   | { type: "sending" }
   | { type: "saved"; questionId: string; notes?: Notes }
   | { type: "answerFailed"; problem: Problem }
@@ -108,6 +134,7 @@ export const initialFlow: FlowState = {
   sitting: null,
   drafts: {},
   saved: {},
+  pending: {},
   notes: {},
   sending: false,
   problem: null,
@@ -124,7 +151,11 @@ function draftOf(saved: NonNullable<Question["saved"]>): Draft {
 }
 
 export function isAnswered(state: FlowState, question: Question): boolean {
-  return question.answered || question.id in state.saved;
+  return (
+    question.answered ||
+    question.id in state.saved ||
+    question.id in state.pending
+  );
 }
 
 /** The answer on screen differs from what the server has. */
@@ -133,12 +164,38 @@ export function needsSending(state: FlowState, question: Question): boolean {
   if (!draft) return false;
   const saved = state.saved[question.id];
   if (question.type === "choice") {
-    return draft.choiceId !== undefined && draft.choiceId !== saved?.choiceId;
+    const sent = state.pending[question.id]?.choiceId ?? saved?.choiceId;
+    return draft.choiceId !== undefined && draft.choiceId !== sent;
   }
   const text = draft.text?.trim() ?? "";
   if (!text) return false;
   if (!saved) return true;
   return text !== saved.text?.trim() || draft.framework !== saved.framework;
+}
+
+/** The next choice to save, in question order, or `null` when none waits. */
+export function nextSave(
+  state: FlowState,
+): ({ questionId: string } & PendingSave) | null {
+  for (const question of state.sitting?.questions ?? []) {
+    const pending = state.pending[question.id];
+    if (pending) return { questionId: question.id, ...pending };
+  }
+  return null;
+}
+
+export function isSaving(state: FlowState): boolean {
+  return Object.keys(state.pending).length > 0;
+}
+
+/** How long to wait before a save's next try: at once, then backing off. */
+export function retryDelay(tries: number): number {
+  return tries === 0 ? 0 : Math.min(600 * 2 ** (tries - 1), 5000);
+}
+
+function withoutPending(state: FlowState, questionId: string): FlowState {
+  const { [questionId]: _, ...rest } = state.pending;
+  return { ...state, pending: rest };
 }
 
 export function canContinue(state: FlowState, question: Question): boolean {
@@ -272,6 +329,7 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
         sitting: event.sitting,
         drafts: same ? { ...fromServer, ...state.drafts } : fromServer,
         saved: same ? { ...fromServer, ...state.saved } : fromServer,
+        pending: same ? state.pending : {},
         notes: same ? { ...keptNotes, ...state.notes } : keptNotes,
         problem: null,
       };
@@ -291,6 +349,81 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
       return setDraft(state, event.questionId, {
         framework: event.framework,
       });
+    case "queue": {
+      if (step.kind !== "question" || state.sending) return state;
+      const question = state.sitting?.questions[step.index];
+      const choiceId = state.drafts[event.questionId]?.choiceId;
+      if (
+        question?.id !== event.questionId ||
+        question.type !== "choice" ||
+        choiceId === undefined
+      ) {
+        return state;
+      }
+      const queued = needsSending(state, question)
+        ? {
+            ...state,
+            pending: {
+              ...state.pending,
+              [question.id]: { choiceId, tries: 0 },
+            },
+          }
+        : state;
+      return advance(queued, step.index);
+    }
+    case "choiceSaved": {
+      const saved = {
+        ...state,
+        saved: {
+          ...state.saved,
+          [event.questionId]: { choiceId: event.choiceId },
+        },
+      };
+      return state.pending[event.questionId]?.choiceId === event.choiceId
+        ? withoutPending(saved, event.questionId)
+        : saved;
+    }
+    case "choiceFailed": {
+      const pending = state.pending[event.questionId];
+      // A newer pick or a later try owns this question now.
+      if (
+        pending?.choiceId !== event.choiceId ||
+        pending.tries !== event.tries
+      ) {
+        return state;
+      }
+      if (event.problem === "attempt_finished") {
+        return {
+          ...state,
+          pending: {},
+          direction: 1,
+          step: step.kind === "finishing" ? step : { kind: "finishing" },
+        };
+      }
+      const tries = pending.tries + 1;
+      // Offline saves wait for the network however long it takes.
+      if (event.problem === "offline" || tries < MAX_SAVE_TRIES) {
+        return {
+          ...state,
+          pending: {
+            ...state.pending,
+            [event.questionId]: { ...pending, tries },
+          },
+        };
+      }
+      const index =
+        state.sitting?.questions.findIndex((q) => q.id === event.questionId) ??
+        -1;
+      const dropped = withoutPending(state, event.questionId);
+      if (index === -1) return dropped;
+      return {
+        ...dropped,
+        sending: false,
+        problem: isShown(event.problem) ? event.problem : "unknown",
+        direction: -1,
+        step: { kind: "question", index },
+      };
+    }
     case "sending":
       if (step.kind !== "question") return state;
       return { ...state, sending: true, problem: null };
@@ -319,7 +452,12 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
     case "answerFailed": {
       const stopped = { ...state, sending: false };
       if (event.problem === "attempt_finished") {
-        return { ...stopped, direction: 1, step: { kind: "finishing" } };
+        return {
+          ...stopped,
+          pending: {},
+          direction: 1,
+          step: { kind: "finishing" },
+        };
       }
       return {
         ...stopped,
@@ -405,6 +543,7 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
         return {
           ...state,
           saved: {},
+          pending: {},
           notes: {},
           direction: -1,
           step: { kind: "question", index: Math.max(index, 0) },

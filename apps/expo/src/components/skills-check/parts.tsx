@@ -241,9 +241,7 @@ export function Button({
         s.button,
         tone === "accent" && { backgroundColor: D.accent },
         tone === "white" && { backgroundColor: D.text },
-        ((disabled ?? false) || (dimmed ?? false)) &&
-          !busy &&
-          s.buttonDisabled,
+        ((disabled ?? false) || (dimmed ?? false)) && !busy && s.buttonDisabled,
       ]}
     >
       {busy ? <ActivityIndicator color={ink} style={s.spinner} /> : null}

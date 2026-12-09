@@ -43,21 +43,17 @@ import {
   flowReducer,
   initialFlow,
   isAnswered,
+  isSaving,
   lessonIdsFor,
   needsSending,
   nextIndex,
+  nextSave,
+  retryDelay,
 } from "./flow";
 import { IntroBody } from "./IntroStep";
 import { FrameworksList, LessonBody } from "./LessonStep";
 import { NotesBody } from "./NotesStep";
-import {
-  Button,
-  Header,
-  Kicker,
-  ProgressBar,
-  s,
-  SIDE_MARGIN,
-} from "./parts";
+import { Button, Header, Kicker, ProgressBar, s, SIDE_MARGIN } from "./parts";
 import { PROBLEM_COPY, PROBLEM_RETRYABLE, problemOf } from "./problem";
 import { QuestionBody } from "./QuestionStep";
 import { ProblemBanner, ProblemBody, WaitingBody } from "./StateViews";
@@ -115,7 +111,10 @@ function useSlide(
       reduceMotion: ReduceMotion.Never,
     };
     const fade = { duration: DURATION.enter, reduceMotion: ReduceMotion.Never };
-    const quick = { duration: DURATION.small, reduceMotion: ReduceMotion.Never };
+    const quick = {
+      duration: DURATION.small,
+      reduceMotion: ReduceMotion.Never,
+    };
     const entering = (values: EntryAnimationsValues): LayoutAnimation => {
       "worklet";
       if (change.value === "celebrate" && !reduce) {
@@ -252,8 +251,46 @@ export function SkillsCheckFlow({
   }, [step, language, send, refreshStatus]);
 
   const attemptId = sitting?.attemptId;
+
+  // Picked choices save one at a time behind the person's back, retrying
+  // with a growing wait, and holding while the device is offline.
+  const save = nextSave(state);
+  const saveQuestion = save?.questionId;
+  const saveChoice = save?.choiceId;
+  const saveTries = save?.tries ?? 0;
   useEffect(() => {
-    if (step.kind !== "finishing" || !attemptId) return;
+    if (!saveQuestion || !saveChoice || !attemptId || offline) return;
+    const timer = setTimeout(() => {
+      trpcClient.skillsCheck.answer
+        .mutate({
+          attemptId,
+          questionId: saveQuestion,
+          choiceId: saveChoice,
+          language,
+        })
+        .then(
+          () =>
+            send({
+              type: "choiceSaved",
+              questionId: saveQuestion,
+              choiceId: saveChoice,
+            }),
+          (error: unknown) =>
+            send({
+              type: "choiceFailed",
+              questionId: saveQuestion,
+              choiceId: saveChoice,
+              tries: saveTries,
+              problem: problemOf(error, offlineNow.current),
+            }),
+        );
+    }, retryDelay(saveTries));
+    return () => clearTimeout(timer);
+  }, [saveQuestion, saveChoice, saveTries, attemptId, offline, language, send]);
+
+  const saving = isSaving(state);
+  useEffect(() => {
+    if (step.kind !== "finishing" || !attemptId || saving) return;
     let live = true;
     trpcClient.skillsCheck.finish.mutate({ attemptId, language }).then(
       (verdict) => {
@@ -278,7 +315,7 @@ export function SkillsCheckFlow({
     return () => {
       live = false;
     };
-  }, [step, attemptId, language, send, refreshStatus, queryClient]);
+  }, [step, attemptId, saving, language, send, refreshStatus, queryClient]);
 
   const submit = useCallback(async () => {
     if (step.kind !== "question" || !sitting || state.sending) return;
@@ -288,6 +325,10 @@ export function SkillsCheckFlow({
       send({ type: "next" });
       return;
     }
+    if (question.type === "choice") {
+      send({ type: "queue", questionId: question.id });
+      return;
+    }
     const draft = state.drafts[question.id] ?? {};
     send({ type: "sending" });
     try {
@@ -295,12 +336,8 @@ export function SkillsCheckFlow({
         attemptId: sitting.attemptId,
         questionId: question.id,
         language,
-        ...(question.type === "choice"
-          ? { choiceId: draft.choiceId }
-          : {
-              text: draft.text?.trim(),
-              ...(draft.framework ? { framework: draft.framework } : {}),
-            }),
+        text: draft.text?.trim(),
+        ...(draft.framework ? { framework: draft.framework } : {}),
       });
       send({
         type: "saved",
@@ -555,11 +592,7 @@ export function SkillsCheckFlow({
                     : "skillsCheck.question.next",
                 )}
                 busy={state.sending}
-                busyLabel={t(
-                  written
-                    ? "skillsCheck.question.grading"
-                    : "skillsCheck.question.saving",
-                )}
+                busyLabel={t("skillsCheck.question.grading")}
                 disabled={
                   !canContinue(state, question) ||
                   needsGrading ||
@@ -655,12 +688,15 @@ export function SkillsCheckFlow({
           progress: under.progress,
           body: <View pointerEvents="none">{under.body}</View>,
           footer: (
-            <Button
-              label={t("skillsCheck.question.finish")}
-              busy
-              busyLabel={t("skillsCheck.finishing")}
-              onPress={() => undefined}
-            />
+            <>
+              {offline ? <ProblemBanner problem="offline" /> : null}
+              <Button
+                label={t("skillsCheck.question.finish")}
+                busy
+                busyLabel={t("skillsCheck.finishing")}
+                onPress={() => undefined}
+              />
+            </>
           ),
         };
       }
