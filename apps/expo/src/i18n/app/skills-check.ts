@@ -307,6 +307,11 @@ export const skillsCheckStrings = {
     es: "Solo tú ves esto.",
     zh: "只有你能看到。",
   },
+  "skillsCheck.question.seeNotes": {
+    en: "See the notes on your answer",
+    es: "Ver las notas sobre tu respuesta",
+    zh: "查看对你回答的点评",
+  },
   "skillsCheck.notes.yourAnswer": {
     en: "Your answer",
     es: "Tu respuesta",
@@ -396,6 +401,11 @@ export const skillsCheckStrings = {
     en: "Your answer",
     es: "Tu respuesta",
     zh: "你的回答",
+  },
+  "skillsCheck.notYet.youPicked": {
+    en: "You picked “{answer}”",
+    es: "Elegiste “{answer}”",
+    zh: "你选的是“{answer}”",
   },
   "skillsCheck.notYet.better": {
     en: "A stronger answer",

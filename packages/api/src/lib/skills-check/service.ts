@@ -114,11 +114,27 @@ export function publicLessons(language: CheckLanguage) {
       options: lesson.practice.options.map((o) => ({
         id: o.id,
         text: o.text[language],
+        why: o.why[language],
       })),
       answerId: lesson.practice.answerId,
-      why: lesson.practice.why[language],
     },
   }));
+}
+
+/** Written gradings spent in the rolling day behind the daily limit. */
+async function gradesUsed(executor: Database | Tx, userId: string) {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const [used] = await executor
+    .select({ n: count() })
+    .from(DebateAiUsage)
+    .where(
+      and(
+        eq(DebateAiUsage.userId, userId),
+        eq(DebateAiUsage.purpose, "grade"),
+        gte(DebateAiUsage.createdAt, since),
+      ),
+    );
+  return used?.n ?? 0;
 }
 
 export async function getStatus(deps: SkillsCheckDeps, userId: string) {
@@ -139,6 +155,10 @@ export async function getStatus(deps: SkillsCheckDeps, userId: string) {
         }
       : null,
     gradingAvailable: deps.grader !== null,
+    gradingLeft: Math.max(
+      0,
+      DAILY_GRADE_LIMIT - (await gradesUsed(deps.db, userId)),
+    ),
   };
 }
 
@@ -151,7 +171,7 @@ function sittingView(attempt: Attempt, language: CheckLanguage) {
     questions: attempt.questionIds.flatMap((id) => {
       const question = questionById(id);
       return question
-        ? [publicQuestion(question, language, attempt.id, id in answers)]
+        ? [publicQuestion(question, language, attempt.id, answers[id])]
         : [];
     }),
   };
@@ -265,18 +285,7 @@ async function saveAnswer(
 async function reserveGrade(database: Database, userId: string) {
   await database.transaction(async (tx) => {
     await lockPerson(tx, userId);
-    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const [used] = await tx
-      .select({ n: count() })
-      .from(DebateAiUsage)
-      .where(
-        and(
-          eq(DebateAiUsage.userId, userId),
-          eq(DebateAiUsage.purpose, "grade"),
-          gte(DebateAiUsage.createdAt, since),
-        ),
-      );
-    if ((used?.n ?? 0) >= DAILY_GRADE_LIMIT) {
+    if ((await gradesUsed(tx, userId)) >= DAILY_GRADE_LIMIT) {
       throw new TRPCError({
         code: "TOO_MANY_REQUESTS",
         message: SKILLS_CHECK_ERRORS.gradingLimit,

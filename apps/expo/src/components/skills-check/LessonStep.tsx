@@ -61,21 +61,23 @@ export function LessonBody({
     if (id === practice.answerId) return "right";
     return id === pick ? "wrong" : "dimmed";
   };
-  const noteOf = (id: string) => {
+  const noteOf = (option: Lesson["practice"]["options"][number]) => {
     if (!checked) return undefined;
-    if (id === practice.answerId) {
-      return id === pick
-        ? `${t("skillsCheck.lesson.rightPick")} ${practice.why}`
-        : practice.why;
+    if (option.id === practice.answerId) {
+      return option.id === pick
+        ? `${t("skillsCheck.lesson.rightPick")} ${option.why}`
+        : option.why;
     }
-    return id === pick ? t("skillsCheck.lesson.yourPick") : undefined;
+    return option.id === pick
+      ? `${t("skillsCheck.lesson.yourPick")} ${option.why}`
+      : undefined;
   };
-  const labelOf = (id: string, text: string) => {
-    if (!checked) return text;
-    if (id === practice.answerId) {
-      return `${text}. ${t(id === pick ? "skillsCheck.lesson.rightPick" : "skillsCheck.lesson.best")} ${practice.why}`;
-    }
-    return id === pick ? `${text}. ${t("skillsCheck.lesson.yourPick")}` : text;
+  const labelOf = (option: Lesson["practice"]["options"][number]) => {
+    const note = noteOf(option);
+    if (!note) return option.text;
+    return option.id === practice.answerId && option.id !== pick
+      ? `${option.text}. ${t("skillsCheck.lesson.best")} ${note}`
+      : `${option.text}. ${note}`;
   };
   return (
     <View style={{ gap: 16 }}>
@@ -108,8 +110,8 @@ export function LessonBody({
             key={option.id}
             text={option.text}
             look={lookOf(option.id)}
-            note={noteOf(option.id)}
-            accessibilityLabel={labelOf(option.id, option.text)}
+            note={noteOf(option)}
+            accessibilityLabel={labelOf(option)}
             disabled={checked}
             onPress={() => {
               if (option.id === pick) return;

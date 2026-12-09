@@ -148,9 +148,8 @@ export interface Lesson {
   practice: {
     post: { author: string; text: Text };
     prompt: Text;
-    options: readonly Option[];
+    options: readonly (Option & { why: Text })[];
     answerId: string;
-    why: Text;
   };
 }
 
@@ -198,6 +197,11 @@ export const LESSONS: readonly Lesson[] = [
             "Tú solo quieres un trabajo en la biblioteca nueva.",
             "你就是想在新图书馆找份工作。",
           ),
+          why: t(
+            "It’s about the person’s motive. It doesn’t say whether the library is too small.",
+            "Habla del motivo de la persona. No dice si la biblioteca es demasiado pequeña.",
+            "它说的是这个人的动机，没说图书馆是不是太小。",
+          ),
         },
         {
           id: "half",
@@ -205,6 +209,11 @@ export const LESSONS: readonly Lesson[] = [
             "The programs only fill half the old building most days.",
             "Casi todos los días, los programas solo llenan la mitad del edificio viejo.",
             "大多数日子里，这些活动只占旧馆的一半。",
+          ),
+          why: t(
+            "It takes on “too small” and gives a reason.",
+            "Responde a “demasiado pequeña” y da una razón.",
+            "它直接回应“太小”，并给出理由。",
           ),
         },
         {
@@ -214,14 +223,14 @@ export const LESSONS: readonly Lesson[] = [
             "A mis hijos ni siquiera les gusta leer.",
             "我家孩子根本不喜欢读书。",
           ),
+          why: t(
+            "It’s about one family, not the library. It doesn’t answer the claim.",
+            "Habla de una familia, no de la biblioteca. No responde a la afirmación.",
+            "它说的是一户人家，不是图书馆，没有回应论点。",
+          ),
         },
       ],
       answerId: "half",
-      why: t(
-        "It takes on “too small” and gives a reason. The other two are about people, not the library.",
-        "Responde a “demasiado pequeña” y da una razón. Las otras dos hablan de personas, no de la biblioteca.",
-        "它直接回应“太小”，并给出理由。另外两条说的是人，不是图书馆。",
-      ),
     },
   },
   {
@@ -267,6 +276,11 @@ export const LESSONS: readonly Lesson[] = [
             "Dice “todos”, pero la encuesta dice el 58% de quienes respondieron.",
             "它说“大家”，但调查说的是58%的答卷人。",
           ),
+          why: t(
+            "The source says 58% of people who answered. “Everyone” is a stronger claim it never made.",
+            "La fuente dice el 58% de quienes respondieron. “Todos” es algo más fuerte que nunca dijo.",
+            "来源说的是58%的答卷人。“大家”是它从没说过的更强说法。",
+          ),
         },
         {
           id: "never",
@@ -274,6 +288,11 @@ export const LESSONS: readonly Lesson[] = [
             "Surveys are never right.",
             "Las encuestas nunca aciertan.",
             "调查从来都不准。",
+          ),
+          why: t(
+            "That throws out the survey instead of reading it. This one has a number you can check.",
+            "Descarta la encuesta en vez de leerla. Esta tiene un número que se puede comprobar.",
+            "这是把调查整个丢掉，而不是去读它。这份调查有个数字可以核对。",
           ),
         },
         {
@@ -283,14 +302,14 @@ export const LESSONS: readonly Lesson[] = [
             "Nada. El 58% es la mayoría.",
             "没问题，58%就是大多数。",
           ),
+          why: t(
+            "58% is more than half. But the post says “everyone”, and the source never says that.",
+            "El 58% es más de la mitad. Pero la publicación dice “todos”, y la fuente nunca dice eso.",
+            "58%确实过半。但帖子说的是“大家”，来源从没这么说。",
+          ),
         },
       ],
       answerId: "everyone",
-      why: t(
-        "The source says 58% of people who answered. “Everyone” is a stronger claim it never made.",
-        "La fuente dice el 58% de quienes respondieron. “Todos” es algo más fuerte que nunca dijo.",
-        "来源说的是58%的答卷人。“大家”是它从没说过的更强说法。",
-      ),
     },
   },
   {
@@ -336,6 +355,11 @@ export const LESSONS: readonly Lesson[] = [
             "Muchos niños tienen el teléfono en la cama.",
             "很多孩子在床上玩手机。",
           ),
+          why: t(
+            "It might explain the tiredness. It doesn’t show that a later start would help.",
+            "Podría explicar el cansancio. No muestra que empezar más tarde ayude.",
+            "它也许能解释为什么累，但没有说明晚点上课会有帮助。",
+          ),
         },
         {
           id: "sleep",
@@ -343,6 +367,11 @@ export const LESSONS: readonly Lesson[] = [
             "Starting later would let kids sleep more and be less tired.",
             "Empezar más tarde dejaría dormir más a los niños y estarían menos cansados.",
             "晚点上课能让孩子多睡一会儿，就不那么累了。",
+          ),
+          why: t(
+            "Without it, a later start might not help at all. It links “tired” to “start later”.",
+            "Sin ese paso, empezar más tarde podría no ayudar. Une “cansados” con “empezar más tarde”.",
+            "没有这一步，晚点上课可能毫无帮助。它把“累”和“晚点上课”连了起来。",
           ),
         },
         {
@@ -352,14 +381,14 @@ export const LESSONS: readonly Lesson[] = [
             "La primera hora es matemáticas.",
             "第一节是数学课。",
           ),
+          why: t(
+            "That’s a detail about one class. It doesn’t link tired kids to a later start.",
+            "Es un detalle de una clase. No une el cansancio con empezar más tarde.",
+            "这只是这节课的细节，没有把“累”和“晚点上课”连起来。",
+          ),
         },
       ],
       answerId: "sleep",
-      why: t(
-        "Without it, a later start might not help at all. The other two don’t connect “tired” to “start later”.",
-        "Sin ese paso, empezar más tarde podría no ayudar. Los otros dos no unen “cansados” con “empezar más tarde”.",
-        "没有这一步，晚点上课可能毫无帮助。另外两条没有把“累”和“晚点上课”连起来。",
-      ),
     },
   },
   {
@@ -405,6 +434,11 @@ export const LESSONS: readonly Lesson[] = [
             "“Con cuatro días, los niños sacan notas más bajas en los exámenes.”",
             "“上四天学，孩子考试分数更低。”",
           ),
+          why: t(
+            "Test scores can be checked. That makes it a fact.",
+            "Las notas se pueden comprobar. Eso lo vuelve un hecho.",
+            "考试分数可以核实，所以这是事实。",
+          ),
         },
         {
           id: "family",
@@ -412,6 +446,11 @@ export const LESSONS: readonly Lesson[] = [
             "“A day with family is worth more than a day in class.”",
             "“Un día en familia vale más que un día de clase.”",
             "“和家人待一天比上一天课更有价值。”",
+          ),
+          why: t(
+            "What a day is worth is about what matters most. Evidence alone can’t settle it.",
+            "Lo que vale un día trata de qué importa más. Las pruebas solas no lo resuelven.",
+            "一天值多少，讲的是什么更重要。光靠证据解决不了。",
           ),
         },
         {
@@ -421,14 +460,14 @@ export const LESSONS: readonly Lesson[] = [
             "“Los distritos que cambiaron ahorraron en autobuses.”",
             "“改制的学区省下了校车开支。”",
           ),
+          why: t(
+            "Bus costs can be checked. That makes it a fact.",
+            "El costo de los autobuses se puede comprobar. Eso lo vuelve un hecho.",
+            "校车开支可以核实，所以这是事实。",
+          ),
         },
       ],
       answerId: "family",
-      why: t(
-        "Test scores and bus costs can be checked. What a day is worth is about what matters most.",
-        "Las notas y el costo de los autobuses se pueden comprobar. Lo que vale un día trata de qué importa más.",
-        "考试分数和校车开支都能核实。一天值多少，讲的是什么更重要。",
-      ),
     },
   },
   {
@@ -484,6 +523,11 @@ export const LESSONS: readonly Lesson[] = [
             "Romperla le haría el día mucho más difícil a tu amigo.",
             "失约会让你朋友那天难过得多。",
           ),
+          why: t(
+            "It looks at what happens to your friend. That reasons from consequences.",
+            "Mira lo que le pasa a tu amigo. Eso es razonar desde las consecuencias.",
+            "它看的是朋友会受到什么影响，这是从后果出发。",
+          ),
         },
         {
           id: "same",
@@ -491,6 +535,11 @@ export const LESSONS: readonly Lesson[] = [
             "You’d be upset if a friend broke a promise to you, so don’t break yours.",
             "Te molestaría que un amigo rompiera una promesa contigo, así que no rompas la tuya.",
             "朋友对你失约你会不高兴，所以你也别失约。",
+          ),
+          why: t(
+            "It holds you to the rule you’d want others to follow. That reasons from fairness.",
+            "Te pide seguir la regla que querrías que otros siguieran. Eso es razonar desde la justicia.",
+            "它要求你遵守你希望别人遵守的规则，这是从公平出发。",
           ),
         },
         {
@@ -500,14 +549,14 @@ export const LESSONS: readonly Lesson[] = [
             "Las personas honestas cumplen su palabra.",
             "诚实的人说话算数。",
           ),
+          why: t(
+            "It looks at the kind of person you want to be. That reasons from character.",
+            "Mira qué clase de persona quieres ser. Eso es razonar desde el carácter.",
+            "它看的是你想成为什么样的人，这是从品格出发。",
+          ),
         },
       ],
       answerId: "same",
-      why: t(
-        "It holds you to the rule you’d want others to follow. The first reasons from consequences, the last from character.",
-        "Te pide seguir la regla que querrías que otros siguieran. La primera razona desde las consecuencias; la última, desde el carácter.",
-        "它要求你遵守你希望别人遵守的规则。第一条从后果出发，最后一条从品格出发。",
-      ),
     },
   },
   {
@@ -557,6 +606,11 @@ export const LESSONS: readonly Lesson[] = [
             "No quieren que llegue gente nueva.",
             "他们不想让新人搬进来。",
           ),
+          why: t(
+            "That guesses at a motive they wouldn’t claim. They’d give their own reason.",
+            "Les atribuye un motivo que no reconocerían. Ellos darían su propia razón.",
+            "这是在揣测他们不会承认的动机。他们会说出自己的理由。",
+          ),
         },
         {
           id: "change",
@@ -564,6 +618,11 @@ export const LESSONS: readonly Lesson[] = [
             "They just hate change.",
             "Simplemente odian los cambios.",
             "他们就是讨厌变化。",
+          ),
+          why: t(
+            "That’s a label, not their reason. They wouldn’t put it that way.",
+            "Es una etiqueta, no su razón. Ellos no lo dirían así.",
+            "这是个标签，不是他们的理由。他们不会这样说。",
           ),
         },
         {
@@ -573,14 +632,14 @@ export const LESSONS: readonly Lesson[] = [
             "Les preocupa que más tráfico y un edificio más alto cambien la calle donde viven.",
             "他们担心车流增多、楼更高，会改变他们住的这条街。",
           ),
+          why: t(
+            "It gives their reason in words they’d use.",
+            "Da su razón con palabras que ellos usarían.",
+            "它用他们自己会用的话说出理由。",
+          ),
         },
       ],
       answerId: "street",
-      why: t(
-        "It gives their reason in words they’d use. The other two guess at a motive they wouldn’t claim.",
-        "Da su razón con palabras que ellos usarían. Las otras dos les atribuyen un motivo que no reconocerían.",
-        "它用他们自己会用的话说出理由。另外两条是在揣测他们不会承认的动机。",
-      ),
     },
   },
 ];

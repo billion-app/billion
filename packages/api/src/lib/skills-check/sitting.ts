@@ -97,6 +97,28 @@ export interface PublicQuestion {
   options?: { id: string; text: string }[];
   frameworks?: { id: Framework; name: string }[];
   answered: boolean;
+  /** What the person saved, for going back. Never whether it was right. */
+  saved?: SavedAnswer;
+}
+
+export type SavedAnswer =
+  | { type: "choice"; choiceId: string }
+  | {
+      type: "written";
+      text: string;
+      framework: Framework | null;
+      notes: WrittenNotes;
+    };
+
+function savedAnswer(answer: StoredAnswer): SavedAnswer {
+  return answer.type === "choice"
+    ? { type: "choice", choiceId: answer.choiceId }
+    : {
+        type: "written",
+        text: answer.text,
+        framework: answer.framework,
+        notes: answer.notes,
+      };
 }
 
 /** A stable shuffle, so the right option's place in the bank tells nothing. */
@@ -112,7 +134,7 @@ export function publicQuestion(
   question: BankQuestion,
   language: CheckLanguage,
   seed: string,
-  answered: boolean,
+  answer?: StoredAnswer,
 ): PublicQuestion {
   const base = {
     id: question.id,
@@ -120,7 +142,8 @@ export function publicQuestion(
     type: question.type,
     prompt: question.prompt[language],
     ...(question.context ? { context: question.context[language] } : {}),
-    answered,
+    answered: answer !== undefined,
+    ...(answer ? { saved: savedAnswer(answer) } : {}),
   };
   if (question.type === "written") {
     return question.kind === "moral"
@@ -207,6 +230,7 @@ export function nextSkill(passed: ReadonlySet<Skill>): Skill | undefined {
 }
 
 export interface Missed {
+  type: "choice" | "written";
   prompt: string;
   context?: string;
   yourAnswer: string;
@@ -232,10 +256,18 @@ export function missedQuestion(
       ...(context ? { context } : {}),
     };
     if (question.type === "choice" && answer.type === "choice") {
-      return { ...base, ...explainChoice(question, answer.choiceId, language) };
+      return {
+        ...base,
+        type: "choice",
+        ...explainChoice(question, answer.choiceId, language),
+      };
     }
     if (question.type === "written" && answer.type === "written") {
-      return { ...base, ...explainWritten(question, answer, language) };
+      return {
+        ...base,
+        type: "written",
+        ...explainWritten(question, answer, language),
+      };
     }
   }
   return undefined;

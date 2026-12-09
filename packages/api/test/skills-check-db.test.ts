@@ -164,10 +164,16 @@ void test(
           mode: "full",
           language: "en",
         });
-        assert.equal(
-          again.questions.find((q) => q.id === first.id)?.answered,
-          true,
+        const resumedFirst = again.questions.find((q) => q.id === first.id);
+        assert.equal(resumedFirst?.answered, true);
+        assert.deepEqual(resumedFirst.saved, {
+          type: "choice",
+          choiceId: question.answerId,
+        });
+        assert.ok(
+          !/answerId|"why"|example|"right"/.test(JSON.stringify(again)),
         );
+        assert.equal(status.gradingLeft, DAILY_GRADE_LIMIT);
 
         await assert.rejects(
           service.finishSitting(deps, userId, {
@@ -212,6 +218,7 @@ void test(
         );
         assert.equal(result.practise?.skill, "facts_or_values");
         assert.ok(result.practise.missed?.rightAnswer);
+        assert.ok(result.practise.missed.type);
         assert.ok(result.practise.missed.why);
 
         const again = await service.finishSitting(deps, userId, {
@@ -301,6 +308,22 @@ void test(
         });
         assert.equal(result.notes?.reasonedFrom?.framework, "rights");
         assert.equal(graded.length, 1);
+        const back = await service.startSitting(deps, userId, {
+          mode: "full",
+          language: "zh",
+        });
+        const saved = back.questions.find((q) => q.id === moral.id)?.saved;
+        assert.ok(saved?.type === "written");
+        assert.equal(saved.framework, "rights");
+        assert.equal(
+          saved.text,
+          "因为每个人都有活下去的权利，杀人夺走了这项权利。",
+        );
+        assert.deepEqual(saved.notes, result.notes);
+        assert.equal(
+          (await service.getStatus(deps, userId)).gradingLeft,
+          DAILY_GRADE_LIMIT - 1,
+        );
         assert.deepEqual(Object.keys(graded[0] ?? {}).sort(), [
           "answer",
           "framework",
@@ -370,6 +393,7 @@ void test(
         }),
         rejects("TOO_MANY_REQUESTS", service.SKILLS_CHECK_ERRORS.gradingLimit),
       );
+      assert.equal((await service.getStatus(deps, userId)).gradingLeft, 0);
     });
   },
 );

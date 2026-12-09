@@ -263,13 +263,14 @@ export function SkillsCheckFlow({
         questionId: question.id,
         ...(result.notes ? { notes: result.notes } : {}),
       });
+      if (result.notes) void refreshStatus();
     } catch (error) {
       send({
         type: "answerFailed",
         problem: problemOf(error, offlineNow.current),
       });
     }
-  }, [step, sitting, state, send, language]);
+  }, [step, sitting, state, send, language, refreshStatus]);
 
   // "Billion will try again when you're back."
   const submitNow = useRef(submit);
@@ -441,6 +442,11 @@ export function SkillsCheckFlow({
         );
         const written = question.type === "written";
         const problem = state.problem;
+        const needsGrading =
+          written &&
+          needsSending(state, question) &&
+          status.data?.gradingLeft === 0;
+        const hasNotes = written && question.id in state.notes;
         return {
           title: t("skillsCheck.title"),
           close: true,
@@ -478,6 +484,9 @@ export function SkillsCheckFlow({
           footer: (
             <>
               {problem ? <ProblemBanner problem={problem} /> : null}
+              {needsGrading && !problem ? (
+                <ProblemBanner problem="grading_limit" />
+              ) : null}
               <Button
                 label={t(
                   others && !written
@@ -492,11 +501,19 @@ export function SkillsCheckFlow({
                 )}
                 disabled={
                   !canContinue(state, question) ||
+                  needsGrading ||
                   (problem !== null && !PROBLEM_RETRYABLE[problem])
                 }
                 onPress={() => void submit()}
               />
-              {problem && problem !== "offline" ? (
+              {hasNotes && !needsSending(state, question) ? (
+                <Button
+                  tone="plain"
+                  label={t("skillsCheck.question.seeNotes")}
+                  onPress={() => send({ type: "showNotes" })}
+                />
+              ) : null}
+              {needsGrading || (problem && problem !== "offline") ? (
                 <Button
                   tone="plain"
                   label={t("skillsCheck.comeBack")}

@@ -66,6 +66,8 @@ export interface FlowState {
   drafts: Readonly<Record<string, Draft>>;
   /** The draft the server last saved, per question. */
   saved: Readonly<Record<string, Draft>>;
+  /** The private notes on each written answer saved so far. */
+  notes: Readonly<Record<string, Notes>>;
   sending: boolean;
   /** Why the last answer didn't save, shown on the question. */
   problem: ShownProblem | null;
@@ -87,6 +89,7 @@ export type FlowEvent =
   | { type: "next" }
   | { type: "back" }
   | { type: "rewrite" }
+  | { type: "showNotes" }
   | { type: "openRefresher" }
   | { type: "closeRefresher" }
   | { type: "finished"; verdict: Verdict }
@@ -99,9 +102,20 @@ export const initialFlow: FlowState = {
   sitting: null,
   drafts: {},
   saved: {},
+  notes: {},
   sending: false,
   problem: null,
 };
+
+/** What the server kept of a question, as the draft that would save it again. */
+function draftOf(saved: NonNullable<Question["saved"]>): Draft {
+  return saved.type === "choice"
+    ? { choiceId: saved.choiceId }
+    : {
+        text: saved.text,
+        ...(saved.framework ? { framework: saved.framework } : {}),
+      };
+}
 
 export function isAnswered(state: FlowState, question: Question): boolean {
   return question.answered || question.id in state.saved;
@@ -231,11 +245,23 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
       if (step.kind !== "starting") return state;
       // A new sitting starts clean; a resumed one keeps what this screen saved.
       const same = state.sitting?.attemptId === event.sitting.attemptId;
+      const kept = event.sitting.questions.flatMap((q) =>
+        q.saved ? [[q.id, q.saved] as const] : [],
+      );
+      const fromServer = Object.fromEntries(
+        kept.map(([id, saved]) => [id, draftOf(saved)]),
+      );
+      const keptNotes = Object.fromEntries(
+        kept.flatMap(([id, saved]) =>
+          saved.type === "written" ? [[id, saved.notes] as const] : [],
+        ),
+      );
       const loaded: FlowState = {
         ...state,
         sitting: event.sitting,
-        drafts: same ? state.drafts : {},
-        saved: same ? state.saved : {},
+        drafts: same ? { ...fromServer, ...state.drafts } : fromServer,
+        saved: same ? { ...fromServer, ...state.saved } : fromServer,
+        notes: same ? { ...keptNotes, ...state.notes } : keptNotes,
         problem: null,
       };
       return {
@@ -266,6 +292,9 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
           ...state.saved,
           [event.questionId]: { ...state.drafts[event.questionId] },
         },
+        notes: event.notes
+          ? { ...state.notes, [event.questionId]: event.notes }
+          : state.notes,
       };
       if (event.notes) {
         return {
@@ -306,6 +335,17 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
         direction: -1,
         step: { kind: "question", index: step.index },
       };
+    case "showNotes": {
+      const kept =
+        step.kind === "question" &&
+        state.notes[state.sitting?.questions[step.index]?.id ?? ""];
+      if (step.kind !== "question" || !kept) return state;
+      return {
+        ...state,
+        direction: 1,
+        step: { kind: "notes", index: step.index, notes: kept },
+      };
+    }
     case "openRefresher":
       if (step.kind !== "question") return state;
       return {
@@ -354,6 +394,7 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
         return {
           ...state,
           saved: {},
+          notes: {},
           direction: -1,
           step: { kind: "question", index: Math.max(index, 0) },
         };

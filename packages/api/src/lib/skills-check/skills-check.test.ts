@@ -137,9 +137,7 @@ void test("the next skill to practise is the first not yet passed, in teaching o
 void test("a question sent to the client carries no answer or explanation", () => {
   for (const question of QUESTIONS) {
     for (const language of CHECK_LANGUAGES) {
-      const sent = JSON.stringify(
-        publicQuestion(question, language, "seed", false),
-      );
+      const sent = JSON.stringify(publicQuestion(question, language, "seed"));
       assert.ok(!/answerId|"why"|example|"right"/.test(sent));
       if (question.type === "choice") {
         assert.ok(!sent.includes(question.why[language]));
@@ -150,11 +148,59 @@ void test("a question sent to the client carries no answer or explanation", () =
   }
 });
 
+void test("a saved answer comes back for going back, without whether it was right", () => {
+  const choice = questionById("atp-bike-lanes");
+  const moral = questionById("w-moral-murder");
+  assert.ok(choice && moral);
+  const notes = {
+    holdsTogether: { ok: true, note: "Each step leads to the next." },
+    clear: { ok: true, note: "Easy to follow." },
+    short: { ok: true, note: "No extra words." },
+  };
+  const picked = publicQuestion(choice, "en", "seed", {
+    type: "choice",
+    choiceId: "car",
+    right: false,
+    answeredAt: "",
+  });
+  assert.equal(picked.answered, true);
+  assert.deepEqual(picked.saved, { type: "choice", choiceId: "car" });
+  const written = publicQuestion(moral, "en", "seed", {
+    type: "written",
+    text: "Because it hurts people.",
+    framework: "consequences",
+    notes,
+    right: true,
+    model: "fake",
+    answeredAt: "",
+  });
+  assert.deepEqual(written.saved, {
+    type: "written",
+    text: "Because it hurts people.",
+    framework: "consequences",
+    notes,
+  });
+  assert.ok(
+    !/"right"|answerId|"model"/.test(JSON.stringify([picked, written])),
+  );
+  assert.equal(publicQuestion(choice, "en", "seed").saved, undefined);
+});
+
+void test("every practice option explains itself in plain words", () => {
+  for (const lesson of LESSONS) {
+    for (const option of lesson.practice.options) {
+      for (const language of CHECK_LANGUAGES) {
+        assert.ok(option.why[language].trim(), `${option.id} ${language}`);
+      }
+    }
+  }
+});
+
 void test("the right option's place doesn't repeat across a sitting's questions", () => {
   const choice = QUESTIONS.filter((q) => q.type === "choice");
   const places = new Set(
     choice.map((q) => {
-      const sent = publicQuestion(q, "en", "attempt-1", false);
+      const sent = publicQuestion(q, "en", "attempt-1");
       return sent.options?.findIndex((o) => o.id === q.answerId);
     }),
   );
@@ -163,7 +209,7 @@ void test("the right option's place doesn't repeat across a sitting's questions"
 
 void test("only the moral question offers framework chips", () => {
   for (const question of QUESTIONS) {
-    const sent = publicQuestion(question, "es", "seed", false);
+    const sent = publicQuestion(question, "es", "seed");
     const moral = question.type === "written" && question.kind === "moral";
     assert.equal(sent.frameworks?.length === 5, moral);
   }
@@ -210,6 +256,7 @@ void test("scoring counts a written answer right only when it holds together, an
     "en",
   );
   assert.ok(missed);
+  assert.equal(missed.type, "choice");
   assert.equal(
     missed.yourAnswer,
     "You only say that because you don’t own a car.",
@@ -224,6 +271,7 @@ void test("scoring counts a written answer right only when it holds together, an
     "en",
   );
   assert.ok(written);
+  assert.equal(written.type, "written");
   assert.equal(written.yourAnswer, "Because it hurts people.");
   assert.equal(written.why, "Add one more step.");
 });

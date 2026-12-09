@@ -295,3 +295,47 @@ void test("the length guide stays quiet for short answers and nudges only near t
   assert.equal(lengthGuide(500, 1200), "count");
   assert.equal(lengthGuide(1000, 1200), "long");
 });
+
+void test("a resumed sitting shows what was saved, and written notes can be reopened", () => {
+  const resumed = sitting([
+    { ...choice("q1", true), saved: { type: "choice", choiceId: "b" } },
+    {
+      ...written("q2", true),
+      saved: {
+        type: "written",
+        text: "Each step follows.",
+        framework: "consequences",
+        notes: notes(true),
+      },
+    },
+    choice("q3"),
+  ]);
+  let state = run([
+    { type: "start", mode: "full" },
+    { type: "sittingLoaded", sitting: resumed },
+  ]);
+  assert.deepEqual(state.step, { kind: "question", index: 2 });
+  assert.equal(state.drafts.q1?.choiceId, "b");
+  assert.deepEqual(state.drafts.q2, {
+    text: "Each step follows.",
+    framework: "consequences",
+  });
+  const [, savedWritten] = resumed.questions;
+  assert.ok(savedWritten);
+  assert.equal(
+    canContinue(state, savedWritten),
+    true,
+    "a saved answer needs no resend",
+  );
+  state = run([{ type: "back" }, { type: "showNotes" }], state);
+  assert.ok(state.step.kind === "notes");
+  assert.deepEqual(state.step.notes, notes(true));
+});
+
+void test("showNotes does nothing without saved notes", () => {
+  const state = run(
+    [{ type: "showNotes" }],
+    inSitting([choice("q1"), written("q2")]),
+  );
+  assert.equal(state.step.kind, "question");
+});
