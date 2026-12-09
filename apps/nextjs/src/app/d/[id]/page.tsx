@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -35,6 +35,10 @@ const SYSTEM_FONT =
   '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", sans-serif';
 
 const APP_STORE_FALLBACK = "/r?dest=app&p=share_web";
+
+/** Safari tints its bars from these, so the band above the page is black too. */
+export const viewport: Viewport = { themeColor: "#000000" };
+const BLACK_PAGE = "html,body{background-color:#000}";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -93,6 +97,7 @@ export default async function SharedDebatePage({
       className="min-h-screen"
       style={{ backgroundColor: "#000", color: INK, fontFamily: SYSTEM_FONT }}
     >
+      <style>{BLACK_PAGE}</style>
       <div className="mx-auto px-5 pt-5 pb-14" style={{ maxWidth: 600 }}>
         <nav className="mb-6 flex items-center justify-between">
           <Link
@@ -256,8 +261,12 @@ function SideRow({
         <OpenInApp
           href={appLink.argument(official.postId)}
           fallback={APP_STORE_FALLBACK}
-          className="mt-[6px] inline-block text-[15px] no-underline"
-          style={{ color: INK }}
+          className="mt-3 inline-flex min-h-[40px] items-center rounded-full px-4 text-[15px] font-semibold no-underline transition-opacity duration-200 hover:opacity-90"
+          style={{
+            backgroundColor: TILE,
+            color: INK,
+            border: `1px solid ${HAIR}`,
+          }}
         >
           {t("Read responses")}
           {official.responseCount > 0 ? ` (${official.responseCount})` : ""} ›
