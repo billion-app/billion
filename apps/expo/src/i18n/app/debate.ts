@@ -662,16 +662,16 @@ export const debateStrings = {
   },
   "debate.steps.linked": {
     en: {
-      one: "Argued in its own debate · {count} argument",
-      other: "Argued in its own debate · {count} arguments",
+      one: "Its own debate · {count} argument",
+      other: "Its own debate · {count} arguments",
     },
     es: {
-      one: "Se debate por separado · {count} argumento",
-      other: "Se debate por separado · {count} argumentos",
+      one: "Debate propio · {count} argumento",
+      other: "Debate propio · {count} argumentos",
     },
     zh: {
-      one: "有单独的辩论 · {count} 个论点",
-      other: "有单独的辩论 · {count} 个论点",
+      one: "单独辩论 · {count} 个论点",
+      other: "单独辩论 · {count} 个论点",
     },
   },
   "debate.steps.why": {
