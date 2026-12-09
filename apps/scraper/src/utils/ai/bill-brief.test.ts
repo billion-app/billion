@@ -15,6 +15,7 @@ import {
 import { parseFlatText } from "../../bill-text/index.js";
 import { parseBillXml } from "../../bill-text/parse.js";
 import {
+  BEFORE_NOT_COVERED,
   coerceAffectedDirections,
   deriveLegalStatus,
   dropContradictedClaims,
@@ -22,12 +23,18 @@ import {
   dropUnrecognisedChangeKinds,
   findAbsenceClaims,
   findLoadedLanguage,
+  findNameDrift,
   findOveremphasis,
   findUnexplainedJargon,
+  findWordiness,
   GeneratedBriefQuoteSchema,
+  GeneratedDeepDiveSchema,
+  giveTakeawaysASubject,
   locateBriefQuotes,
   parseBriefWithSectionRecovery,
+  trimAnswerBold,
   truncateOverlongLists,
+  unifyRoleNames,
   verifyBriefContext,
   verifyBriefReading,
 } from "./bill-brief.js";
@@ -303,6 +310,295 @@ void test("plain editorial copy is valid and excess emphasis is bounded", () => 
   ]);
 });
 
+void test("short, one-idea copy passes the wordiness check", () => {
+  assert.deepEqual(findWordiness(brief()), []);
+});
+
+void test("a crammed hook, a long change and a status-only sentence are each named", () => {
+  const wordy = findWordiness(
+    brief({
+      hook: "Companies developing powerful AI systems in California would need to give safety reports, notify regulators within **24 hours** of serious incidents, and could face fines up to $1 million per violation per day. The proposal also embeds government inspectors inside these companies. It is a proposal only and has not become law.",
+      changes: [
+        {
+          ...brief().changes[0]!,
+          after:
+            "The proposal would expand whistleblower protections, require large AI companies to offer anonymous internal reporting with monthly updates, and let courts award attorney fees to workers who win retaliation lawsuits.",
+        },
+      ],
+    }),
+  );
+  assert.deepEqual(wordy, [
+    "hook has 52 words (limit 50)",
+    "hook has a 33-word sentence (limit 20)",
+    'hook spends a sentence on legal status: "It is a proposal only and has not become law."',
+    "changes[0].after has 30 words (limit 25)",
+    "changes[0].after has a 30-word sentence (limit 20)",
+  ]);
+});
+
+void test("a sentence that mentions status alongside a real change is not filler", () => {
+  assert.deepEqual(
+    findWordiness(
+      brief({
+        hook: "The bill passed the House but has not become law. It would let the Secretary skip some reviews.",
+      }),
+    ),
+    [],
+  );
+  assert.equal(
+    findWordiness(
+      brief({ hook: "It would skip reviews. It has not become law." }),
+    ).length,
+    1,
+  );
+});
+
+void test("an answer bolds its answering phrase, not a whole list", () => {
+  const answering = (answer: string) =>
+    findWordiness(
+      brief({
+        changes: [
+          {
+            ...brief().changes[0]!,
+            reader: {
+              summary: "The Secretary could skip some environmental reviews.",
+              question: "Which deadlines count?",
+              answer,
+            },
+          },
+        ],
+      }),
+    );
+  assert.deepEqual(
+    answering("Only **deadlines set by an emergency order** would count."),
+    [],
+  );
+  assert.deepEqual(
+    answering(
+      "**Deadlines for flood repair, wildfire recovery, bridge safety work and power restoration** would count.",
+    ),
+    [
+      "changes[0].reader.answer bolds 12 words (limit 8): bold only the answering phrase",
+    ],
+  );
+});
+
+// AB 1's shape: one role the bill names often, a separate group it names
+// twice, and "monitor" only as a verb.
+const evaluatorBill = parseFlatText(
+  `SEC. 1. EMBEDDED EVALUATORS.
+
+  (a) The office shall assign an embedded evaluator to each large developer.
+${Array.from(
+  { length: 10 },
+  (_, i) =>
+    `  (${i + 1}) The evaluator shall review the developer's tests and the evaluators shall report.`,
+).join("\n")}
+  (b) The developer shall monitor its models. Registered AI auditors shall
+certify the report, and an auditor may not be an employee.
+`,
+  meta,
+);
+
+function roles(summary: string, hook: string, answer?: string): BillBrief {
+  const base = brief({ summary, hook });
+  return answer
+    ? {
+        ...base,
+        changes: [
+          {
+            ...base.changes[0]!,
+            reader: { summary, question: "What would they do?", answer },
+          },
+        ],
+      }
+    : base;
+}
+
+void test("one role named two ways is flagged, one name is not", () => {
+  assert.deepEqual(
+    findNameDrift(
+      roles(
+        "State evaluators would work inside large AI companies.",
+        "Evaluators would check safety tests. Companies would monitor nothing.",
+      ),
+      evaluatorBill,
+    ),
+    [],
+  );
+  assert.deepEqual(
+    findNameDrift(
+      roles(
+        "State monitors would work inside large AI companies.",
+        "Evaluators would check safety tests.",
+      ),
+      evaluatorBill,
+    ),
+    [
+      'the brief calls one role "evaluator" and "monitor": use one plain name in every field, including before, after, answers and the deepDive',
+    ],
+  );
+});
+
+void test("a group the bill names separately is not drift", () => {
+  assert.deepEqual(
+    findNameDrift(
+      roles(
+        "State evaluators would work inside large AI companies.",
+        "Registered auditors would certify the evaluators' reports.",
+      ),
+      evaluatorBill,
+    ),
+    [],
+  );
+});
+
+void test("a role named two ways takes the bill's word, and other groups keep theirs", () => {
+  const unified = unifyRoleNames(
+    roles(
+      "A monitor would work inside each large AI company.",
+      "Safety Monitors would check tests. Evaluators would report. Auditors would certify.",
+      "Monitors would see the models. The company must let them monitor its work.",
+    ),
+    evaluatorBill,
+  );
+  assert.equal(
+    unified.summary,
+    "An evaluator would work inside each large AI company.",
+  );
+  assert.equal(
+    unified.hook,
+    "Safety Evaluators would check tests. Evaluators would report. Auditors would certify.",
+  );
+  assert.equal(
+    unified.changes[0]!.reader!.answer,
+    "Evaluators would see the models. The company must let them monitor its work.",
+  );
+  assert.deepEqual(findNameDrift(unified, evaluatorBill), []);
+});
+
+void test("without a clear word in the bill, the brief's names are left alone", () => {
+  const drifting = roles(
+    "State monitors would work inside large AI companies.",
+    "Evaluators would check safety tests.",
+  );
+  assert.equal(unifyRoleNames(drifting, flat), drifting);
+});
+
+void test("a bolded list in an answer loses its bold, a key phrase keeps it", () => {
+  const trimmed = trimAnswerBold(
+    roles(
+      "State evaluators would work inside large AI companies.",
+      "Evaluators would check safety tests.",
+      "They would get **access to information, staff, computers, buildings and every model**. Reports are due in **15 days**.",
+    ),
+  );
+  assert.equal(
+    trimmed.changes[0]!.reader!.answer,
+    "They would get access to information, staff, computers, buildings and every model. Reports are due in **15 days**.",
+  );
+});
+
+void test("a loaded word the bill itself uses, or inside a hyphenated description, is not flagged", () => {
+  const hook =
+    "Companies would report dangerous incidents. A dangerous-disease exception would remain.";
+  assert.deepEqual(findLoadedLanguage(brief({ hook })), ["dangerous"]);
+  assert.deepEqual(
+    findLoadedLanguage(
+      brief({ hook }),
+      parseFlatText(
+        "SEC. 1. A developer shall report a dangerous capability.",
+        meta,
+      ),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    findLoadedLanguage(
+      brief({ hook: "A dangerous-disease exception would remain." }),
+    ),
+    [],
+  );
+});
+
+void test("a takeaway without a subject gets the pronoun for its group", () => {
+  const base = brief();
+  const fixed = giveTakeawaysASubject({
+    ...base,
+    affected: [
+      {
+        ...base.affected[0]!,
+        group: "Large AI companies",
+        takeaway: "Would need to publish monthly reports.",
+      },
+      {
+        ...base.affected[0]!,
+        group: "State emergency office",
+        takeaway: "Could fine AI companies.",
+      },
+      {
+        ...base.affected[0]!,
+        group: "Workers",
+        takeaway: "Workers would gain new protections.",
+      },
+      {
+        ...base.affected[0]!,
+        group: "Death-row prisoners in state custody",
+        takeaway: "Would lose most access to federal courts.",
+      },
+      {
+        ...base.affected[0]!,
+        group: "California's Office of Emergency Services",
+        takeaway: "Would gain power to adjust the limit.",
+      },
+    ],
+  });
+  assert.deepEqual(
+    fixed.affected.map((group) => group.takeaway),
+    [
+      "They would need to publish monthly reports.",
+      "It could fine AI companies.",
+      "Workers would gain new protections.",
+      "They would lose most access to federal courts.",
+      "It would gain power to adjust the limit.",
+    ],
+  );
+});
+
+void test("a sentence that opens on its verb is named", () => {
+  assert.deepEqual(
+    findWordiness(
+      brief({
+        affected: [
+          {
+            ...brief().affected[0]!,
+            takeaway: "Would face the same trading ban.",
+          },
+        ],
+      }),
+    ),
+    [
+      'affected[0].takeaway starts a sentence without saying who: "Would face the…"',
+    ],
+  );
+});
+
+void test("a deep dive written as paragraphs is stored with blank lines between them", () => {
+  const parsed = GeneratedDeepDiveSchema.parse({
+    title: "Inspectors inside AI companies",
+    dek: "What the state's evaluators could see, and how often they would report.",
+    paragraphs: [
+      "## What changes",
+      "State evaluators would work inside large AI companies.",
+    ],
+  });
+  assert.equal(
+    parsed.body,
+    "## What changes\n\nState evaluators would work inside large AI companies.",
+  );
+  assert.equal("paragraphs" in parsed, false);
+});
+
 void test("further reading keeps only URLs found by the research loop", () => {
   const result = verifyBriefReading(
     brief({
@@ -468,6 +764,31 @@ void test("a claim that the bill is silent is flagged when its text addresses th
     dropContradictedClaims(only, hr7008).unknowns,
     [silent],
     "a brief keeps its last unknown",
+  );
+});
+
+void test("a contradicted claim is cut from prose, and a before that is only the claim says it is not covered", () => {
+  const silent = "The bill does not specify a deadline for the new rules.";
+  const base = brief();
+  const repaired = dropContradictedClaims(
+    {
+      ...base,
+      hook: `The Secretary could skip some reviews. ${silent}`,
+      changes: [{ ...base.changes[0]!, before: silent }],
+      deepDive: {
+        title: "How the waiver would work",
+        dek: "The Secretary could skip reviews to meet a deadline.",
+        body: `## The waiver\n\nThe Secretary could skip a review. ${silent}\n\n${silent}`,
+      },
+    },
+    hr7008,
+  );
+  assert.equal(repaired.hook, "The Secretary could skip some reviews.");
+  assert.equal(repaired.changes[0]!.before, BEFORE_NOT_COVERED);
+  assert.equal(
+    repaired.deepDive?.body,
+    `## The waiver\n\nThe Secretary could skip a review.\n\n${silent}`,
+    "a one-sentence paragraph is kept; the caller's warning records it",
   );
 });
 

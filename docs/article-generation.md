@@ -72,6 +72,14 @@ Editorial guarantees are encoded in the schema rather than trusted to a prompt:
 
 Briefs use direct, declarative headlines and familiar descriptions of what would change. The writer assumes no prior interest in politics: bill numbers, agency acronyms, and legislative mechanisms do not substitute for an explanation. A short source does not need a long article; optional deep dives normally aim for 150–350 words, with less when the subject needs less.
 
+### Length
+
+A reader skims a card in one look, so each field has a word limit in `BRIEF_WORDS` ([`bill-brief.ts`](../packages/validators/src/bill-brief.ts)): 25 for the summary, each before and after line and each change's short summary; 50 for the opening paragraph; 15 for an affected group's takeaway. Every sentence aims for 20 words and one idea. The field descriptions, the prompt and the check read the same table. The hand-written seed briefs fit every limit.
+
+The limits used to be character caps, such as 240 characters for a before or after line, which allow about 40 words. Gemma 12B wrote well under them. Qwen4, the local model since December 7, 2026, treats a cap as a target: in production, 48% of its after lines reached 80% of the cap. Word limits are lower and stated as ceilings, not targets.
+
+`findWordiness` names every field past its limit, every sentence past 25 words and every sentence that only states legal status, such as "It is a proposal only." The app shows status on every page, so that sentence is filler. Each finding joins the bounded retry with the other copy checks. A second draft that still runs long is kept and logged, because a long brief is still better than none.
+
 Plain text is valid. The writer no longer regenerates a brief because each paragraph lacks a bold phrase. Excess emphasis in short fields can trigger the existing bounded retry; quotations stay untouched. The prompt also forbids a manufactured twist and warns against treating deleted or superseded amendment language as an additional operative provision.
 
 These are writing-guidance changes within the existing brief shape. They apply when ordinary generation next runs. They do not invalidate existing caches, rewrite published records, or initiate a backfill. A local editorial draft is review evidence, not a production content update.
@@ -90,7 +98,7 @@ The canonical field is optional for older cached records; generation requires it
 
 ### Short introductions to individual changes
 
-Newly generated changes include a `reader` object with `summary`, `question` and `answer`. The summary explains one recognizable consequence in one or two short sentences, usually 20–35 words, before asking for any interest in legislative procedure. The question names a useful next step; the answer must resolve it from the source. Asking about three conditions requires explaining all three, including limitations. Essential scope and proposed/enacted tense remain in the short summary. These are writing targets, not permission to clip qualifications or invent a personal benefit.
+Newly generated changes include a `reader` object with `summary`, `question` and `answer`. The summary explains one recognizable consequence in one sentence of at most 25 words, before asking for any interest in legislative procedure. The question names a useful next step; the answer must resolve it from the source. Asking about three conditions requires explaining all three, including limitations. Essential scope and proposed/enacted tense remain in the short summary. These are writing targets, not permission to clip qualifications or invent a personal benefit.
 
 The story presentation shows this introduction and one question first. Opening the question reveals the answer and access to the original before/after comparison and source quotation. The comparison is a deliberate deeper reading step. The existing legal fields are retained rather than overwritten with a shortened paraphrase. Quote verification still checks only the verbatim passage; it does not certify the generated summary or answer.
 
@@ -178,7 +186,10 @@ step 0, the CRS summary when congress.gov has one, and the verified research.
 The CRS summary is context only and is never quoted. It may produce an
 expandable `whyNotBefore` explanation, but only with citations to opened pages,
 and may also write one focused `deepDive` article for readers who opt into more
-depth.
+depth. The model returns the deep dive as a list of paragraphs, and the
+pipeline joins them with blank lines into the stored markdown `body`. Asked for
+one markdown string, the local Qwen model wrote no line breaks at all, so its
+articles rendered as a single block.
 
 Each quote the model writes carries `section`, the key of the section it copied
 from. The model does not write locators.

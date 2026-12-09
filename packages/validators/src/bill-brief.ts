@@ -44,6 +44,32 @@ import { z } from "zod";
 
 import { VISUAL_KEYS } from "./visual-library";
 
+/**
+ * Word limits for the reader-facing fields. The field descriptions below, the
+ * writer's prompt and the scraper's wordiness check all read this table, so a
+ * target cannot say one number in the prompt and another in the check.
+ * The hand-written seed briefs fit every field limit.
+ */
+export const BRIEF_WORDS = {
+  /** Any sentence the writer composes. Over `sentenceMax` triggers a rewrite. */
+  sentence: 20,
+  sentenceMax: 25,
+  summary: 25,
+  hook: 50,
+  changeTitle: 8,
+  before: 25,
+  after: 25,
+  readerSummary: 25,
+  readerAnswer: 60,
+  /** The phrase a reader.answer bolds: the answer itself, never a list. */
+  answerBold: 8,
+  takeaway: 15,
+  effect: 35,
+  unknown: 20,
+} as const;
+
+const SENTENCES = `Every sentence holds one idea in ${BRIEF_WORDS.sentence} words or fewer.`;
+
 /** Bump when the shape or generation contract requires cached rows to refresh. */
 export const BILL_BRIEF_VERSION = 9;
 
@@ -190,7 +216,7 @@ export const BriefReaderIntroSchema = z.object({
     .trim()
     .min(12)
     .describe(
-      "The everyday consequence for a reader who does not follow politics. One or two short sentences, usually 20–35 words. Explain the human action or consequence before the legal mechanism. Assume no knowledge of the program or subject: define unfamiliar words and what a number measures where they first appear, without requiring a glossary or extra tap. Preserve the measure's legal status, covered people and essential limits. No teaser, invented personal benefit or legal jargon requiring a glossary. Do not truncate a qualification to hit a word target.",
+      `The everyday consequence for a reader who does not follow politics, in one sentence of at most ${BRIEF_WORDS.readerSummary} words. Say who does what, before any legal mechanism. Explain an unfamiliar word in plain words rather than naming it. Keep "would" for a proposal. No teaser, invented personal benefit or legal jargon.`,
     ),
   question: z
     .string()
@@ -204,7 +230,7 @@ export const BriefReaderIntroSchema = z.object({
     .trim()
     .min(12)
     .describe(
-      "A complete source-grounded answer to the follow-up in familiar words. Usually 40–90 words, less for a simple provision. Explain required conditions and exceptions explicitly. Short paragraphs or numbered points may clarify a real list; never invent a list or repeat the summary. All claims must be supported by the change's source passage.",
+      `A complete source-grounded answer to the follow-up in familiar words, at most ${BRIEF_WORDS.readerAnswer} words and less for a simple provision. ${SENTENCES} Explain required conditions and exceptions. Never invent a list or repeat the summary. Bold the one phrase that answers the question, such as the action, the deadline or the amount, in ${BRIEF_WORDS.answerBold} words or fewer; never bold a list. All claims must be supported by the change's source passage.`,
     ),
 });
 
@@ -217,21 +243,21 @@ export const BriefChangeSchema = z.object({
     .trim()
     .min(8)
     .describe(
-      "Standalone everyday-language name for this change, normally under 90 characters. Name the actual program, service or action; 'half the program' is incomplete without its subject. Preserve numeric scope and denominators. Describe what a person would recognize, not the legislative mechanism; for example, 'Ten years of road money for states', not 'Formula funding authorization'. If it will not fit, narrow the change rather than lengthening the name.",
+      `Standalone everyday-language name for this change, at most ${BRIEF_WORDS.changeTitle} words. Name the actual program, service or action; 'half the program' is incomplete without its subject. Preserve numeric scope and denominators. Describe what a person would recognize, not the legislative mechanism; for example, 'Ten years of road money for states', not 'Formula funding authorization'. If it will not fit, narrow the change rather than lengthening the name.`,
     ),
   before: z
     .string()
     .trim()
     .min(10)
     .describe(
-      "What happens today, using words a general reader already knows, in under 240 characters. Translate legislative and agency terminology rather than shortening it. If the source does not establish current law, say so plainly. Plain text is preferred; at most one short **bold** span may mark an essential figure or consequence.",
+      `What happens today, in words a general reader already knows, at most ${BRIEF_WORDS.before} words. ${SENTENCES} Take it from the source: the law the bill amends or strikes, or the official summary. If the source does not show current law, write that the bill does not say; never guess that something is missing today. Plain text is preferred; at most one short **bold** span may mark an essential figure.`,
     ),
   after: z
     .string()
     .trim()
     .min(10)
     .describe(
-      "What would happen under this measure, in concrete everyday language, in under 240 characters. Explain who acts, what they do, and what changes; avoid unexplained terms such as authorization, appropriation, discretionary grant, allocation formula, and funding horizon. If one provision does too much to fit, split it into a separate change rather than writing a longer sentence. Preserve legal status. Plain text is preferred; at most one short **bold** span may mark an essential figure or consequence.",
+      `What would happen under this measure, in concrete everyday language, at most ${BRIEF_WORDS.after} words. ${SENTENCES} Say who acts and what they do; avoid unexplained terms such as authorization, appropriation, discretionary grant and allocation formula. Leave secondary details to the quote. If one provision does too much to fit, split it into a separate change. Plain text is preferred; at most one short **bold** span may mark an essential figure.`,
     ),
   reader: BriefReaderIntroSchema.optional().describe(
     "A short consequence and one useful follow-up for casual readers. Older cached briefs may omit it; do not derive it by clipping before/after text.",
@@ -276,14 +302,14 @@ export const BriefAffectedSchema = z.object({
     .trim()
     .min(24)
     .describe(
-      "A complete, standalone sentence summarizing the concrete effect for this group, in under 240 characters. It must name the subject and action, make sense without surrounding text, and never be a noun phrase or dangling clause. Plain text is valid; avoid routine bolding.",
+      `One complete, standalone sentence of at most ${BRIEF_WORDS.takeaway} words saying the single biggest effect for this group. Name the subject and action; never a noun phrase or a list of effects. Plain text is valid; avoid routine bolding.`,
     ),
   effect: z
     .string()
     .trim()
     .min(12)
     .describe(
-      "Context explaining what concretely changes for this group, in one or two coherent sentences under 400 characters. One short **bold** span may mark the concrete consequence a scanner should retain, but the UI does not use that span as a headline.",
+      `Context explaining what concretely changes for this group, in one or two sentences and at most ${BRIEF_WORDS.effect} words. One short **bold** span may mark the concrete consequence a scanner should retain, but the UI does not use that span as a headline.`,
     ),
   direction: BriefDirectionSchema.describe(
     "Whether this group gains or loses money, access, discretion, protection, or obligations. Use 'mixed' when both happen and 'unclear' when the text does not settle it — never guess to balance the list.",
@@ -406,7 +432,7 @@ export const BriefDeepDiveSchema = z.object({
     .trim()
     .min(350)
     .describe(
-      "A readable markdown article, normally under 5000 characters, with short paragraphs, useful subheads, selective bolding, and bullets only where they clarify a list. It may focus on one important question rather than repeat the whole bill brief.",
+      "A readable markdown article, normally under 5000 characters, with short paragraphs separated by blank lines, useful subheads, selective bolding, and bullets only where they clarify a list. It may focus on one important question rather than repeat the whole bill brief.",
     ),
 });
 export type BriefDeepDive = z.infer<typeof BriefDeepDiveSchema>;
@@ -434,14 +460,14 @@ export const BillBriefSchema = z.object({
     .trim()
     .min(30)
     .describe(
-      "One short, standalone explanation, normally under 180 characters, that makes the headline understandable to someone with no prior political or subject knowledge. Explain what the named program actually does; define an unavoidable technical word where it first appears. Add meaning rather than restating the headline. Do not assume a glossary or extra tap. Preserve proposed-versus-enacted status. Plain text is valid; use at most one short bold span when it helps.",
+      `One standalone sentence, at most ${BRIEF_WORDS.summary} words, that makes the headline understandable to someone with no prior political or subject knowledge. Explain what the named program actually does; define an unavoidable technical word where it first appears. Add meaning rather than restating the headline. Do not assume a glossary or extra tap. Preserve proposed-versus-enacted status. Name one change, not a list. Plain text is valid; use at most one short bold span when it helps.`,
     ),
   hook: z
     .string()
     .trim()
     .min(60)
     .describe(
-      "A coherent 2–3 sentence 'What this means for you' paragraph, under 600 characters. Explain the bill's most consequential concrete changes and the most important limitation or uncertainty in plain language. It must stand alone, not read like a list of facts, and preserve proposed-versus-enacted status. Do not require prior political interest. Plain text is valid; use at most two short bold spans when essential, never a whole sentence.",
+      `A 'What this means for you' paragraph of 2–3 sentences and at most ${BRIEF_WORDS.hook} words. ${SENTENCES} The first sentence states the single biggest concrete change. The next states another major change or the most important limit the text sets. Use "would" for a proposal, but never spend a sentence saying it is a proposal or has not become law: the app shows that. Plain text is valid; use at most two short bold spans when essential, never a whole sentence.`,
     ),
   facts: z
     .array(BriefFactSchema)
@@ -454,7 +480,7 @@ export const BillBriefSchema = z.object({
     .min(1)
     .max(5)
     .describe(
-      "The most consequential provisions, most significant first. Include changes that remove reviews, oversight, reporting, or eligibility — do not fold them into a positive-sounding summary.",
+      "The most consequential provisions, most significant first: rank by how much changes for people, so a new power or rule comes before the penalties that enforce it. Include changes that remove reviews, oversight, reporting, or eligibility — do not fold them into a positive-sounding summary.",
     ),
   affected: z
     .array(BriefAffectedSchema)
@@ -468,7 +494,7 @@ export const BillBriefSchema = z.object({
         .trim()
         .min(15)
         .describe(
-          "One open question, stated plainly in under 250 characters. Name the unresolved decision or consequence directly; plain text is valid.",
+          `One open question in one sentence of at most ${BRIEF_WORDS.unknown} words. Name the unresolved decision or consequence directly; plain text is valid.`,
         ),
     )
     .min(1)

@@ -11,16 +11,55 @@ the app does on its own.
 rules that the bill brief and court brief writers receive; card summaries take
 the plain-start and everyday-word rules.
 
-- Everyday words, short sentences, one idea in each. Official words have plain
+- Everyday words, short sentences, one idea in each. A sentence has 20 words or
+  fewer; a longer one holds two ideas and is split. Official words have plain
   replacements in
   [`plain-words.ts`](../apps/scraper/src/utils/ai/plain-words.ts).
 - Start with who or what changes, not "This bill" or the official title.
+- Every sentence says who acts. Shortening a sentence must never swap who does
+  what to whom: a company that must give inspectors access does not "give the
+  company access".
+- Each person, group or office keeps one name everywhere: the plainest accurate
+  one, even where the bill uses an official term, which goes in the glossary.
+  Calling the same people "monitors" in the headline and "evaluators" in the
+  answers makes a reader think there are two groups.
+- Lead with the biggest change for people, not the largest number. A new power
+  or rule comes before the penalty that enforces it.
+- No sentence about legal status, such as "It is a proposal only." The app
+  already shows whether a record is law, and "would" carries it in the words.
 - Amounts are digits with their unit, in the sentence that explains them.
 - Group names are five ordinary words or fewer.
 
-A bill brief that still uses an official word is regenerated once. The other
-rules are instructions only: nothing rejects a summary for breaking them.
-Quotes, source titles and official documents are never rewritten.
+Each bill brief field has a word limit in `BRIEF_WORDS`
+([`bill-brief.ts`](../packages/validators/src/bill-brief.ts)), well under what
+a reader skims in one look: 25 for the summary and each before or after line, 50
+for the opening paragraph, 15 for a group's takeaway. The writer's field
+descriptions, its prompt and the check all read that one table.
+
+A bill brief is regenerated once when it still uses an official word, when a
+field runs past its limit, when a sentence runs past 25 words, when a sentence
+opens on its verb ("Would face the same ban."), when a sentence only states
+legal status, when an answer bolds more than 8 words, or when one role goes by
+two names such as "monitors" and "evaluators". The second draft is kept even if
+it still fails a check: nothing rejects a summary for breaking these rules.
+
+Repairs then run without the model:
+
+- An answer that still bolds a list loses that bold.
+- A group takeaway that still opens on its verb gets "They" or "It" from the
+  group's name.
+- A role that still has two names takes the bill's own word when the bill
+  clearly has one (AB 1 says "evaluator" 92 times). A word the bill uses as a
+  noun of its own, such as AB 1's "auditors", is a separate group and is never
+  renamed.
+- A sentence claiming the bill is silent on something its text covers is cut.
+  A one-sentence "before" that is only that claim becomes "Today's rule on this
+  is not covered here."
+
+A loaded word the bill itself uses, such as "dangerous" in an AI safety bill,
+is the bill's word and is not flagged. Court briefs and
+card summaries get the rules as instructions only. Quotes, source titles and
+official documents are never rewritten.
 
 ## Pictures
 
