@@ -12,7 +12,7 @@ import { lookup } from "node:dns/promises";
 import http from "node:http";
 import https from "node:https";
 import { BlockList, isIP } from "node:net";
-import { Readable } from "node:stream";
+import { pipeline, Readable } from "node:stream";
 import zlib from "node:zlib";
 import type { IncomingHttpHeaders } from "node:http";
 import { load } from "cheerio";
@@ -141,9 +141,10 @@ const SUPPORTED =
 export async function fetchPage(
   link: string,
   deps: FetchDeps = nodeFetchDeps,
+  timeoutMs: number = FETCH_LIMITS.timeoutMs,
 ): Promise<PageRead> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_LIMITS.timeoutMs);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   let url = new URL(link);
   const unread = (
     reason: UnreadReason,
@@ -196,12 +197,18 @@ export async function fetchPage(
         drain(response.body);
         return unread("unsupported_type", response.status, contentType || null);
       }
-      const bytes = await readCapped(response.body, FETCH_LIMITS.bytes);
+      const bytes = await untilAborted(
+        readCapped(response.body, FETCH_LIMITS.bytes),
+        controller.signal,
+      ).finally(() => drain(response.body));
       if (!bytes) return unread("too_large", response.status, contentType);
       const charset = /charset=([\w-]+)/i.exec(
         response.headers["content-type"] ?? "",
       )?.[1];
-      const page = await extractText(bytes, contentType, charset);
+      const page = await untilAborted(
+        extractText(bytes, contentType, charset),
+        controller.signal,
+      );
       return {
         kind: "read",
         finalUrl: url.toString(),
@@ -225,13 +232,15 @@ function literalAddress(hostname: string) {
     : null;
 }
 
-/** DNS lookups can't be cancelled; stop waiting for one when time is up. */
+/** Stop waiting when time is up, for work that can't be cancelled (DNS, PDF parsing). */
 function untilAborted<T>(promise: Promise<T>, signal: AbortSignal) {
   return new Promise<T>((resolve, reject) => {
-    signal.addEventListener("abort", () => reject(new Error("aborted")), {
-      once: true,
+    const abort = () => reject(new Error("aborted"));
+    if (signal.aborted) abort();
+    signal.addEventListener("abort", abort, { once: true });
+    promise.then(resolve, reject).finally(() => {
+      signal.removeEventListener("abort", abort);
     });
-    promise.then(resolve, reject);
   });
 }
 
@@ -299,7 +308,14 @@ export function contentHash(text: string): string {
   return createHash("sha256").update(text).digest("hex");
 }
 
-const nodeFetchDeps: FetchDeps = {
+function decoderFor(encoding: string | undefined) {
+  if (encoding === "gzip" || encoding === "x-gzip") return zlib.createGunzip();
+  if (encoding === "deflate") return zlib.createInflate();
+  if (encoding === "br") return zlib.createBrotliDecompress();
+  return null;
+}
+
+export const nodeFetchDeps: FetchDeps = {
   async resolve(hostname) {
     const found = await lookup(hostname, { all: true, verbatim: true });
     return found.map((a) => ({
@@ -333,16 +349,12 @@ const nodeFetchDeps: FetchDeps = {
           },
         },
         (response) => {
-          const encoding = response.headers["content-encoding"];
-          const body =
-            encoding === "gzip" || encoding === "x-gzip"
-              ? response.pipe(zlib.createGunzip())
-              : encoding === "deflate"
-                ? response.pipe(zlib.createInflate())
-                : encoding === "br"
-                  ? response.pipe(zlib.createBrotliDecompress())
-                  : response;
-          body.on("error", () => response.destroy());
+          const decoder = decoderFor(response.headers["content-encoding"]);
+          // pipeline, not pipe: when the response is destroyed (the deadline),
+          // the decoder is destroyed too, so a reader waiting on it ends.
+          const body = decoder
+            ? pipeline(response, decoder, () => undefined)
+            : response;
           resolve({
             status: response.statusCode ?? 0,
             headers: response.headers,

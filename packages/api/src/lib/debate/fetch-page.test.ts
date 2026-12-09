@@ -1,9 +1,17 @@
+import type { AddressInfo } from "node:net";
 import assert from "node:assert/strict";
+import http from "node:http";
 import { Readable } from "node:stream";
 import test from "node:test";
+import zlib from "node:zlib";
 
 import type { FetchDeps, HopResponse, ResolvedAddress } from "./fetch-page";
-import { extractText, fetchPage, isPublicAddress } from "./fetch-page";
+import {
+  extractText,
+  fetchPage,
+  isPublicAddress,
+  nodeFetchDeps,
+} from "./fetch-page";
 
 const html = (body: string) => ({
   status: 200,
@@ -198,3 +206,36 @@ void test("pages marked for subscribers only are flagged", async () => {
   );
   assert.deepEqual(page, { text: "Teaser.", paywalled: true });
 });
+
+void test(
+  "a compressed body that stalls mid-stream ends at the deadline",
+  { timeout: 5_000 },
+  async (t) => {
+    const server = http.createServer((_req, res) => {
+      res.writeHead(200, {
+        "content-type": "text/html",
+        "content-encoding": "gzip",
+      });
+      const gzip = zlib.createGzip();
+      gzip.pipe(res);
+      gzip.write("<p>The first words arrive, and then nothing.</p>");
+      gzip.flush();
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    t.after(() => {
+      server.closeAllConnections();
+      server.close();
+    });
+    const { port } = server.address() as AddressInfo;
+    // A public answer for the guard; the real request goes to the local server.
+    const deps: FetchDeps = {
+      resolve: () => Promise.resolve([{ address: "93.184.216.34", family: 4 }]),
+      request: (url, _address, signal) =>
+        nodeFetchDeps.request(url, { address: "127.0.0.1", family: 4 }, signal),
+    };
+    const started = Date.now();
+    const read = await fetchPage(`http://stall.example:${port}/`, deps, 300);
+    assert.equal(read.kind === "unread" && read.reason, "timeout");
+    assert.ok(Date.now() - started < 2_000);
+  },
+);
