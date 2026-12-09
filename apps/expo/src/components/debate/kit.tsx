@@ -178,6 +178,49 @@ export const listLayout = LinearTransition.duration(DURATION.enter)
   .easing(EASE_OUT)
   .reduceMotion(ReduceMotion.System);
 
+/**
+ * Content that opens and closes in place. Its height grows from nothing, so
+ * what follows is pushed down (or pulled back up) on every frame while the
+ * content fades with it; nothing ever draws over its neighbours.
+ */
+export function Unfold({
+  open,
+  children,
+}: {
+  open: boolean;
+  children: ReactNode;
+}) {
+  const [height, setHeight] = useState(0);
+  const progress = useSharedValue(open ? 1 : 0);
+  useEffect(() => {
+    progress.value = withTiming(open ? 1 : 0, {
+      duration: DURATION.screen,
+      easing: EASE_OUT,
+      reduceMotion: ReduceMotion.System,
+    });
+  }, [open, progress]);
+  const clip = useAnimatedStyle(() => ({ height: progress.value * height }));
+  const content = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ translateY: (progress.value - 1) * 8 }],
+  }));
+  return (
+    <Animated.View
+      style={[styles.unfoldClip, clip]}
+      pointerEvents={open ? "auto" : "none"}
+      accessibilityElementsHidden={!open}
+      importantForAccessibility={open ? "auto" : "no-hide-descendants"}
+    >
+      <Animated.View
+        style={[styles.unfoldContent, content]}
+        onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+      >
+        {children}
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
 /* Haptics: only on meaningful moments (commit, success, error), on the same
  * frame as the visual change. Never on scroll or on every press. */
 
@@ -435,6 +478,8 @@ export function SideLabel({ side, label }: { side: Side; label: string }) {
 
 const styles = StyleSheet.create({
   rollClip: { overflow: "hidden" },
+  unfoldClip: { overflow: "hidden" },
+  unfoldContent: { position: "absolute", left: 0, right: 0, top: 0 },
   rollOut: { position: "absolute", left: 0, top: 0 },
   side: { fontSize: 13, fontWeight: "600" },
 });

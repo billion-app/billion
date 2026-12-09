@@ -31,10 +31,10 @@ import {
   D,
   DebateSymbol,
   enterRow,
-  exitRow,
   haptic,
   PressScale,
   SYMBOL,
+  Unfold,
 } from "./kit";
 import { firstScreenRows } from "./model/first-screen";
 import { initials } from "./model/format";
@@ -70,6 +70,7 @@ export function QuestionScreen({
   const arrivals = useArrivals(debate?.arguments.map((a) => a.id));
   const [refreshing, setRefreshing] = useState(false);
   const [unfolded, setUnfolded] = useState(false);
+  const rows = debate ? firstScreenRows(debate.arguments) : [];
   const fw = framework ?? debate?.framework ?? null;
   const entering = useCrossFade(!!debate);
 
@@ -94,10 +95,11 @@ export function QuestionScreen({
       {debate ? (
         <Animated.View entering={entering} style={styles.fill}>
           <FlatList
-            data={firstScreenRows(debate.arguments, unfolded)}
+            data={rows}
             keyExtractor={(row) =>
               row.kind === "card" ? row.card.id : "official-fold"
             }
+            extraData={unfolded}
             contentContainerStyle={{ paddingBottom: 24, flexGrow: 1 }}
             refreshControl={
               <RefreshControl
@@ -135,18 +137,14 @@ export function QuestionScreen({
             renderItem={({ item }) =>
               item.kind === "fold" ? (
                 <FoldRow
-                  count={item.count}
-                  open={item.open}
-                  onPress={() => setUnfolded(!item.open)}
+                  cards={item.cards}
+                  debate={debate}
+                  open={unfolded}
+                  onPress={() => setUnfolded(!unfolded)}
                 />
               ) : (
                 <Animated.View
-                  entering={
-                    item.unfolded || arrivals.isNew(item.card.id)
-                      ? enterRow
-                      : undefined
-                  }
-                  exiting={item.unfolded ? exitRow : undefined}
+                  entering={arrivals.isNew(item.card.id) ? enterRow : undefined}
                 >
                   <ArgumentRow card={item.card} debate={debate} />
                 </Animated.View>
@@ -270,33 +268,46 @@ function ArgumentRow({ card, debate }: { card: Card; debate: DebateView }) {
 }
 
 /**
- * The neutral fold over the official guide's extra arguments: a chip that
- * unfolds them, and the same chip after them that folds them away again.
+ * The neutral fold over the official guide's extra arguments: they open in
+ * place above a chip that unfolds them and, once open, folds them away again.
  */
 function FoldRow({
-  count,
+  cards,
+  debate,
   open,
   onPress,
 }: {
-  count: number;
+  cards: Card[];
+  debate: DebateView;
   open: boolean;
   onPress: () => void;
 }) {
   const { t } = useAppTranslation();
+  const count = cards.length;
   return (
-    <View style={styles.moreRow}>
-      <Chip
-        label={
-          open
-            ? t("debate.question.showLess")
-            : t("debate.question.showMore", { count })
-        }
-        trailingSymbol={open ? "chevron.up" : "chevron.down"}
-        onPress={() => {
-          haptic.tap();
-          onPress();
-        }}
-      />
+    <View>
+      <Unfold open={open}>
+        {cards.map((card) => (
+          <View key={card.id}>
+            <ArgumentRow card={card} debate={debate} />
+            <View style={ui.hair} />
+          </View>
+        ))}
+      </Unfold>
+      <View style={styles.moreRow}>
+        <Chip
+          label={
+            open
+              ? t("debate.question.showLess")
+              : t("debate.question.showMore", { count })
+          }
+          trailingSymbol={open ? "chevron.up" : "chevron.down"}
+          onPress={() => {
+            haptic.tap();
+            onPress();
+          }}
+        />
+      </View>
     </View>
   );
 }

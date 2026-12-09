@@ -59,25 +59,20 @@ void test("people's arguments never fold", () => {
   assert.deepEqual(shown.folded, []);
 });
 
-void test("the fold row stands in for the folded arguments, then follows them once open", () => {
-  const args = [
+void test("one fold row carries the folded arguments between the lead and people's", () => {
+  const rows = firstScreenRows([
     official("y1", "yes"),
     official("n1", "no"),
     official("n2", "no"),
+    official("n3", "no"),
     person("p1", "no"),
-  ];
-  const shape = (open: boolean) =>
-    firstScreenRows(args, open).map((row) =>
-      row.kind === "card" ? row.card.id : `fold ${row.count} ${row.open}`,
-    );
-  assert.deepEqual(shape(false), ["y1", "n1", "fold 1 false", "p1"]);
-  assert.deepEqual(shape(true), ["y1", "n1", "n2", "fold 1 true", "p1"]);
+  ]).map((row) =>
+    row.kind === "card" ? row.card.id : `fold ${ids(row.cards).join(",")}`,
+  );
+  assert.deepEqual(rows, ["y1", "n1", "fold n2,n3", "p1"]);
 });
 
 void test("even official arguments have no fold row", () => {
-  const rows = firstScreenRows(
-    [official("y1", "yes"), official("n1", "no")],
-    false,
-  );
+  const rows = firstScreenRows([official("y1", "yes"), official("n1", "no")]);
   assert.ok(rows.every((row) => row.kind === "card"));
 });

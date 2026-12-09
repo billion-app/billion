@@ -41,25 +41,18 @@ export function firstScreen<T extends ArgumentLike>(
 }
 
 export type FirstScreenRow<T> =
-  | { kind: "card"; card: T; unfolded: boolean }
-  | { kind: "fold"; count: number; open: boolean };
+  | { kind: "card"; card: T }
+  | { kind: "fold"; cards: T[] };
 
 /**
- * The question screen's list: lead arguments, the fold (its folded arguments
- * and a "Show less" after them once open), then people's arguments.
+ * The question screen's list: lead arguments, one fold row that carries the
+ * folded arguments (it opens and closes in place), then people's arguments.
  */
 export function firstScreenRows<T extends ArgumentLike>(
   args: readonly T[],
-  open: boolean,
 ): FirstScreenRow<T>[] {
   const { lead, folded, people } = firstScreen(args);
-  const card = (unfolded: boolean) => (c: T) =>
-    ({ kind: "card", card: c, unfolded }) as const;
-  const fold = { kind: "fold", count: folded.length, open } as const;
-  const foldRows = !folded.length
-    ? []
-    : open
-      ? [...folded.map(card(true)), fold]
-      : [fold];
-  return [...lead.map(card(false)), ...foldRows, ...people.map(card(false))];
+  const card = (c: T) => ({ kind: "card", card: c }) as const;
+  const fold = folded.length ? [{ kind: "fold", cards: folded } as const] : [];
+  return [...lead.map(card), ...fold, ...people.map(card)];
 }
