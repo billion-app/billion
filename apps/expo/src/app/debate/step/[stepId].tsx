@@ -51,7 +51,9 @@ export default function StepThreadRoute() {
       // A new stepId is a new thread: drop the reply the bar was aimed at.
       key={stepId}
       title={
-        n ? t("debate.step.title", { n: String(n) }) : t("debate.post.loading")
+        n
+          ? t("debate.step.title", { n: String(n) })
+          : t("debate.question.title")
       }
       subtitle={whose}
       data={

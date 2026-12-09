@@ -33,6 +33,7 @@ import {
   styles as ui,
   useArrivals,
   useAuthorName,
+  useCrossFade,
 } from "./ui";
 import { VerbBar } from "./VerbBar";
 
@@ -89,6 +90,7 @@ export function ThreadScreen({
     useRef<FlatList<ReturnType<typeof threadRows<Reply>>[number]>>(null);
   const [aimed, setAimed] = useState<Reply | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const entering = useCrossFade(!!data);
 
   const replies = data?.replies;
   const rows = useMemo(
@@ -165,64 +167,66 @@ export function ThreadScreen({
       />
       <OfflineBanner />
       {data ? (
-        <Animated.FlatList
-          ref={list}
-          data={rows}
-          keyExtractor={(row) => row.reply.id}
-          itemLayoutAnimation={listLayout}
-          contentContainerStyle={{ paddingBottom: 24 }}
-          onScrollToIndexFailed={({ averageItemLength, index }) =>
-            list.current?.scrollToOffset({
-              offset: averageItemLength * index,
-              animated: true,
-            })
-          }
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              tintColor={D.muted}
-              onRefresh={() => {
-                setRefreshing(true);
-                void onRefresh().finally(() => setRefreshing(false));
-              }}
-            />
-          }
-          ListHeaderComponent={
-            <View>
-              {header(flashFor(data.rootId))}
-              <View style={ui.hair} />
-            </View>
-          }
-          ListEmptyComponent={
-            <EmptyState title={emptyTitle} body={emptyBody} />
-          }
-          renderItem={({ item }) => (
-            <Animated.View
-              entering={arrivals.isNew(item.reply.id) ? enterRow : undefined}
-            >
-              {item.depth === 0 ? <View style={ui.hair} /> : null}
-              <ReplyRow
-                reply={item.reply}
-                depth={item.depth}
-                answers={item.answers}
-                debateId={data.debateId}
-                targeted={aimed?.id === item.reply.id}
-                onRespond={(reply) =>
-                  setAimed((current) =>
-                    current?.id === reply.id ? null : reply,
-                  )
-                }
-                quietLines={quietLines(
-                  item.reply.id,
-                  data.replies,
-                  resolutionOf,
-                )}
-                flash={flashFor(item.reply.id)}
-                targetIsYours={yours.has(item.reply.target.postId)}
+        <Animated.View entering={entering} style={styles.fill}>
+          <Animated.FlatList
+            ref={list}
+            data={rows}
+            keyExtractor={(row) => row.reply.id}
+            itemLayoutAnimation={listLayout}
+            contentContainerStyle={{ paddingBottom: 24, flexGrow: 1 }}
+            onScrollToIndexFailed={({ averageItemLength, index }) =>
+              list.current?.scrollToOffset({
+                offset: averageItemLength * index,
+                animated: true,
+              })
+            }
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                tintColor={D.muted}
+                onRefresh={() => {
+                  setRefreshing(true);
+                  void onRefresh().finally(() => setRefreshing(false));
+                }}
               />
-            </Animated.View>
-          )}
-        />
+            }
+            ListHeaderComponent={
+              <View>
+                {header(flashFor(data.rootId))}
+                <View style={ui.hair} />
+              </View>
+            }
+            ListEmptyComponent={
+              <EmptyState title={emptyTitle} body={emptyBody} />
+            }
+            renderItem={({ item }) => (
+              <Animated.View
+                entering={arrivals.isNew(item.reply.id) ? enterRow : undefined}
+              >
+                {item.depth === 0 ? <View style={ui.hair} /> : null}
+                <ReplyRow
+                  reply={item.reply}
+                  depth={item.depth}
+                  answers={item.answers}
+                  debateId={data.debateId}
+                  targeted={aimed?.id === item.reply.id}
+                  onRespond={(reply) =>
+                    setAimed((current) =>
+                      current?.id === reply.id ? null : reply,
+                    )
+                  }
+                  quietLines={quietLines(
+                    item.reply.id,
+                    data.replies,
+                    resolutionOf,
+                  )}
+                  flash={flashFor(item.reply.id)}
+                  targetIsYours={yours.has(item.reply.target.postId)}
+                />
+              </Animated.View>
+            )}
+          />
+        </Animated.View>
       ) : error ? (
         <ErrorState error={error} onRetry={onRetry} />
       ) : (
@@ -247,4 +251,5 @@ export function ThreadScreen({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: D.bg },
+  fill: { flex: 1 },
 });

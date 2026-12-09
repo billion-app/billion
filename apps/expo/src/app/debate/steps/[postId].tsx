@@ -1,4 +1,5 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
@@ -15,6 +16,7 @@ import {
   OfflineBanner,
   Skeleton,
   useAuthorName,
+  useCrossFade,
 } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
@@ -31,6 +33,7 @@ export default function StepsRoute() {
   const list = steps.data?.steps ?? [];
   const byBillion = list.some((s) => s.wordedBy === "billion");
   const error = thread.error ?? steps.error;
+  const entering = useCrossFade(!!post && !!steps.data);
   return (
     <View style={styles.screen}>
       <NavBar
@@ -52,38 +55,44 @@ export default function StepsRoute() {
       />
       <OfflineBanner />
       {post && steps.data ? (
-        <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
-          <ArgumentHead
-            author={post.author}
-            side={post.side}
-            measure={thread.data?.debate.measure ?? null}
-            body={post.body}
-            removed={post.removed}
-            large={false}
-          />
-          {!steps.data.available ? (
-            <EmptyState
-              title={t("debate.steps.unavailable")}
-              body={t("debate.steps.unavailableBody")}
+        <Animated.View entering={entering} style={{ flex: 1 }}>
+          <ScrollView
+            contentContainerStyle={{ paddingBottom: 32, flexGrow: 1 }}
+          >
+            <ArgumentHead
+              author={post.author}
+              side={post.side}
+              measure={thread.data?.debate.measure ?? null}
+              body={post.body}
+              removed={post.removed}
+              large={false}
             />
-          ) : list.length ? (
-            <>
-              {byBillion ? (
-                <Text style={styles.caption}>{t("debate.steps.caption")}</Text>
-              ) : null}
-              {list.map((step, i) => (
-                <StepRow
-                  key={step.id}
-                  step={step}
-                  last={i === list.length - 1}
-                  activity={activity.get(step.id)}
-                />
-              ))}
-            </>
-          ) : (
-            <EmptyState title={t("debate.steps.empty")} />
-          )}
-        </ScrollView>
+            {!steps.data.available ? (
+              <EmptyState
+                title={t("debate.steps.unavailable")}
+                body={t("debate.steps.unavailableBody")}
+              />
+            ) : list.length ? (
+              <>
+                {byBillion ? (
+                  <Text style={styles.caption}>
+                    {t("debate.steps.caption")}
+                  </Text>
+                ) : null}
+                {list.map((step, i) => (
+                  <StepRow
+                    key={step.id}
+                    step={step}
+                    last={i === list.length - 1}
+                    activity={activity.get(step.id)}
+                  />
+                ))}
+              </>
+            ) : (
+              <EmptyState title={t("debate.steps.empty")} />
+            )}
+          </ScrollView>
+        </Animated.View>
       ) : error ? (
         <ErrorState
           error={error}

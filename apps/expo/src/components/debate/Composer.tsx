@@ -73,7 +73,14 @@ import { QuoteSelector } from "./QuoteSelector";
 import { StepEditor } from "./StepEditor";
 import { StepNumber } from "./Steps";
 import { markStepActivity, toast } from "./store";
-import { FRAMEWORK_NAME, M, Pill, Skeleton, useAuthorName } from "./ui";
+import {
+  FRAMEWORK_NAME,
+  M,
+  Pill,
+  Skeleton,
+  useAuthorName,
+  useOffline,
+} from "./ui";
 
 const appear = FadeIn.duration(DURATION.enter)
   .easing(EASE_OUT)
@@ -112,6 +119,7 @@ export function Composer({
     paddingBottom: keyboard.height.value,
   }));
   const authorName = useAuthorName();
+  const offline = useOffline();
   const [state, dispatch] = useReducer(
     composerReducer,
     initialComposer(opened, openedVerb),
@@ -282,7 +290,9 @@ export function Composer({
         return;
       }
       haptic.warning();
-      AccessibilityInfo.announceForAccessibility(t(problemCopy(problem)));
+      AccessibilityInfo.announceForAccessibility(
+        t(problemCopy(problem, offline)),
+      );
       if (problem.kind === "rule" && problem.code === "QUOTE_MISMATCH") {
         await thread.refetch();
         if (stepId) await steps.refetch();
@@ -556,7 +566,9 @@ export function Composer({
           accessibilityLiveRegion="assertive"
         >
           <DebateSymbol name={SYMBOL.error} size={14} color={D.owed} />
-          <Text style={styles.failedText}>{t(problemCopy(failed))}</Text>
+          <Text style={styles.failedText}>
+            {t(problemCopy(failed, offline))}
+          </Text>
         </Animated.View>
       ) : null}
 

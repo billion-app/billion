@@ -4,6 +4,7 @@
  * gone. Each updates the cached threads at once and rolls back on failure.
  */
 import { useCallback } from "react";
+import * as Network from "expo-network";
 import { useRouter } from "expo-router";
 
 import type { MindPart, PostKind, Resolution } from "@acme/validators";
@@ -64,7 +65,17 @@ function patchMind(id: string, change: <T extends MindFields>(p: T) => T) {
 
 export function failWith(error: unknown, t: Translate) {
   haptic.error();
-  toast.show({ message: t(problemCopy(debateProblem(error))) });
+  const problem = debateProblem(error);
+  const say = (deviceOffline: boolean) =>
+    toast.show({ message: t(problemCopy(problem, deviceOffline)) });
+  if (problem.kind !== "offline") return say(false);
+  void Network.getNetworkStateAsync()
+    .then(
+      (state) =>
+        state.isConnected === false || state.isInternetReachable === false,
+    )
+    .catch(() => false)
+    .then(say);
 }
 
 /**

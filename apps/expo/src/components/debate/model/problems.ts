@@ -49,15 +49,53 @@ export function debateProblem(error: unknown): DebateProblem {
   return { kind: "unknown" };
 }
 
-export function problemCopy(problem: DebateProblem): AppStringKey {
+/**
+ * A request that never reached the server reads as "You're offline" only when
+ * the phone itself has no network; otherwise Billion is what can't be reached.
+ */
+export function problemCopy(
+  problem: DebateProblem,
+  deviceOffline = false,
+): AppStringKey {
   switch (problem.kind) {
     case "rule":
       return RULE_COPY[problem.code];
     case "offline":
-      return "debate.problem.offline";
+      return deviceOffline
+        ? "debate.problem.offline"
+        : "debate.problem.unreachable";
     case "signedOut":
       return "debate.problem.signedOut";
     case "unknown":
       return "debate.problem.unknown";
   }
 }
+
+/** Why a screen couldn't load, which decides its words and its button. */
+export type LoadFailure =
+  | "notFound"
+  | "offline"
+  | "unreachable"
+  | "signedOut"
+  | "failed";
+
+export function loadFailure(
+  error: unknown,
+  deviceOffline: boolean,
+): LoadFailure {
+  const problem = debateProblem(error);
+  if (problem.kind === "rule" && problem.code === "NOT_FOUND")
+    return "notFound";
+  if (deviceOffline) return "offline";
+  if (problem.kind === "offline") return "unreachable";
+  if (problem.kind === "signedOut") return "signedOut";
+  return "failed";
+}
+
+export const LOAD_FAILURE_COPY: Record<LoadFailure, AppStringKey> = {
+  notFound: "debate.problem.notFound",
+  offline: "debate.problem.offline",
+  unreachable: "debate.problem.unreachable",
+  signedOut: "debate.problem.signedOut",
+  failed: "debate.loadFailed",
+};

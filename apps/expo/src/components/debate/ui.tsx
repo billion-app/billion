@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -27,7 +27,7 @@ import {
   VERB,
 } from "./kit";
 import { ageOf, initials } from "./model/format";
-import { debateProblem, problemCopy } from "./model/problems";
+import { LOAD_FAILURE_COPY, loadFailure } from "./model/problems";
 
 export type Author = RouterOutputs["debate"]["thread"]["post"]["author"];
 
@@ -427,16 +427,62 @@ export function Skeleton({
   );
 }
 
-export function EmptyState({ title, body }: { title: string; body?: string }) {
+/**
+ * Holds a state block a little above the middle of the space it has (about
+ * 40% from the top), where the eye lands, instead of pinned under the header.
+ */
+function OpticalCenter({ children }: { children: ReactNode }) {
   return (
-    <Animated.View entering={fadeIn} style={styles.empty}>
-      <Text style={styles.emptyTitle}>{title}</Text>
-      {body ? <Text style={styles.emptyBody}>{body}</Text> : null}
-    </Animated.View>
+    <View style={styles.optical}>
+      <View style={{ flex: 2 }} />
+      {children}
+      <View style={{ flex: 3 }} />
+    </View>
   );
 }
 
-/** A failed load: what happened, offline or not, and Retry. */
+/** What's missing and why. Lists give it `flexGrow: 1` so it can centre. */
+export function EmptyState({
+  title,
+  body,
+  children,
+}: {
+  title: string;
+  body?: string;
+  /** An action under the words. */
+  children?: ReactNode;
+}) {
+  return (
+    <OpticalCenter>
+      <Animated.View entering={fadeIn} style={styles.empty}>
+        <Text style={styles.emptyTitle}>{title}</Text>
+        {body ? <Text style={styles.emptyBody}>{body}</Text> : null}
+        {children}
+      </Animated.View>
+    </OpticalCenter>
+  );
+}
+
+/** The one retry button on every debate screen. */
+export function RetryButton({ onPress }: { onPress: () => void }) {
+  const { t } = useAppTranslation();
+  return (
+    <Pill
+      label={t("debate.retry")}
+      symbol="arrow.clockwise"
+      onPress={onPress}
+      style={styles.centered}
+    />
+  );
+}
+
+const AUTO_RETRY_MS = 15_000;
+
+/**
+ * A failed load: what happened and the one thing to do about it. Something
+ * that's gone offers Go back; anything else offers Try again, and retries by
+ * itself when the network returns or, if Billion was unreachable, every 15s.
+ */
 export function ErrorState({
   error,
   onRetry,
@@ -445,34 +491,60 @@ export function ErrorState({
   onRetry: () => void;
 }) {
   const { t } = useAppTranslation();
+  const router = useRouter();
   const offline = useOffline();
-  const problem = debateProblem(error);
-  const isOffline = offline || problem.kind === "offline";
-  const message =
-    problem.kind === "rule" && problem.code === "NOT_FOUND"
-      ? t(problemCopy(problem))
-      : isOffline
-        ? t("debate.problem.offline")
-        : t("debate.loadFailed");
+  const failure = loadFailure(error, offline);
+  const wasOffline = useRef(offline);
+  useEffect(() => {
+    if (wasOffline.current && !offline) onRetry();
+    wasOffline.current = offline;
+  }, [offline, onRetry]);
+  useEffect(() => {
+    if (failure !== "unreachable") return;
+    const id = setInterval(onRetry, AUTO_RETRY_MS);
+    return () => clearInterval(id);
+  }, [failure, onRetry]);
   return (
-    <Animated.View
-      entering={fadeIn}
-      style={styles.empty}
-      accessibilityLiveRegion="polite"
-    >
-      <DebateSymbol
-        name={isOffline ? SYMBOL.offline : SYMBOL.error}
-        size={28}
-        color={D.muted}
-      />
-      <Text style={styles.emptyTitle}>{message}</Text>
-      <Pill
-        label={t("debate.retry")}
-        onPress={onRetry}
-        style={styles.centered}
-      />
-    </Animated.View>
+    <OpticalCenter>
+      <Animated.View
+        entering={fadeIn}
+        style={styles.empty}
+        accessibilityLiveRegion="polite"
+      >
+        <DebateSymbol
+          name={
+            failure === "offline" || failure === "unreachable"
+              ? SYMBOL.offline
+              : SYMBOL.error
+          }
+          size={28}
+          color={D.muted}
+        />
+        <Text style={styles.emptyTitle}>{t(LOAD_FAILURE_COPY[failure])}</Text>
+        {failure === "notFound" ? (
+          <Pill
+            label={t("debate.goBack")}
+            symbol={SYMBOL.back}
+            onPress={() =>
+              router.canGoBack() ? router.back() : router.replace("/")
+            }
+            style={styles.centered}
+          />
+        ) : (
+          <RetryButton onPress={onRetry} />
+        )}
+      </Animated.View>
+    </OpticalCenter>
   );
+}
+
+/**
+ * Fades a screen's content in when it replaces the skeleton, so loading
+ * cross-fades instead of cutting. Content that was already cached shows at once.
+ */
+export function useCrossFade(hasData: boolean) {
+  const [loadedLate] = useState(!hasData);
+  return loadedLate ? fadeIn : undefined;
 }
 
 /** A thin line under the nav bar while the phone has no connection. */
@@ -587,6 +659,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: M,
     paddingVertical: 16,
   },
+  optical: { flexGrow: 1, minHeight: 280 },
   empty: {
     alignItems: "center",
     gap: 10,

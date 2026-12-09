@@ -214,7 +214,6 @@ export const evidenceStrings = {
     es: "Los documentos no cargaron.",
     zh: "文件没有加载出来。",
   },
-  "quoteSource.retry": { en: "Retry", es: "Reintentar", zh: "重试" },
   "quoteSource.usePassageA11y": {
     en: "Quote this passage from {label}",
     es: "Citar este pasaje de {label}",

@@ -39,6 +39,7 @@ import {
   SkeletonBlock,
   SYMBOL,
 } from "~/components/debate/kit";
+import { RetryButton } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 import {
@@ -309,16 +310,21 @@ export default function QuoteSourceSheet() {
               {screenshot.status === "uploading" ? (
                 <Status text={t("quoteSource.uploading")} busy />
               ) : screenshot.status === "failed" ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => sendUpload(screenshot.uri, screenshot.base64)}
-                  style={styles.retry}
-                >
-                  <DebateSymbol name={SYMBOL.error} color={D.muted} size={14} />
-                  <Text style={styles.hint}>
-                    {t(screenshot.error)} {t("quoteSource.retry")} ›
-                  </Text>
-                </Pressable>
+                <View style={styles.failedBlock}>
+                  <View style={styles.retry}>
+                    <DebateSymbol
+                      name={SYMBOL.error}
+                      color={D.muted}
+                      size={14}
+                    />
+                    <Text style={styles.hint}>{t(screenshot.error)}</Text>
+                  </View>
+                  <RetryButton
+                    onPress={() =>
+                      sendUpload(screenshot.uri, screenshot.base64)
+                    }
+                  />
+                </View>
               ) : (
                 <View />
               )}
@@ -466,16 +472,13 @@ function MeasurePassages({
           <SkeletonBlock width="100%" height={56} radius={10} />
         </View>
       ) : shown.isError ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => void shown.refetch()}
-          style={styles.retry}
-        >
-          <DebateSymbol name={SYMBOL.error} color={D.muted} size={14} />
-          <Text style={styles.hint}>
-            {t("quoteSource.passagesFailed")} {t("quoteSource.retry")} ›
-          </Text>
-        </Pressable>
+        <View style={styles.failedBlock}>
+          <View style={styles.retry}>
+            <DebateSymbol name={SYMBOL.error} color={D.muted} size={14} />
+            <Text style={styles.hint}>{t("quoteSource.passagesFailed")}</Text>
+          </View>
+          <RetryButton onPress={() => void shown.refetch()} />
+        </View>
       ) : passages.length === 0 ? (
         <Hint text={t("quoteSource.noPassages")} />
       ) : (
@@ -697,6 +700,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   retry: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
+  failedBlock: { gap: 10, alignItems: "flex-start", flexShrink: 1 },
   ocrNote: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   readingBlock: { gap: 8, paddingVertical: 4 },
   measure: { gap: 10, marginTop: 8 },

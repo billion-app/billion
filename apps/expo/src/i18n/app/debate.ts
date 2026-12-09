@@ -544,11 +544,6 @@ export const debateStrings = {
     es: "¿No estás de acuerdo con esta forma de razonar? Discútelo aquí, una vez, en lugar de en cada debate que la usa.",
     zh: "不认同这种推理方式本身？在这里辩论一次，而不是在每场用到它的辩论里重复。",
   },
-  "debate.post.loading": {
-    en: "Loading",
-    es: "Cargando",
-    zh: "正在加载",
-  },
   "debate.post.title.supporters": {
     en: "Supporters’ argument",
     es: "Argumento a favor",
@@ -1213,6 +1208,16 @@ export const debateStrings = {
     en: "You’re offline. Billion will try again when you’re back.",
     es: "No tienes conexión. Billion lo intentará de nuevo cuando vuelvas.",
     zh: "你已离线。恢复连接后 Billion 会重试。",
+  },
+  "debate.problem.unreachable": {
+    en: "Billion can’t be reached right now. It’ll try again.",
+    es: "No se puede conectar con Billion ahora. Lo intentará de nuevo.",
+    zh: "现在无法连接 Billion。它会再试一次。",
+  },
+  "debate.goBack": {
+    en: "Go back",
+    es: "Volver",
+    zh: "返回",
   },
   "debate.problem.signedOut": {
     en: "Sign in to do that.",

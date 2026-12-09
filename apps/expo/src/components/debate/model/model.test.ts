@@ -4,7 +4,12 @@ import test from "node:test";
 import { CATALOG } from "~/i18n/app-strings";
 import { ageOf, initials } from "./format";
 import { chosenParts, mindChoices, toggleChoice } from "./mind-parts";
-import { debateProblem, problemCopy } from "./problems";
+import {
+  debateProblem,
+  LOAD_FAILURE_COPY,
+  loadFailure,
+  problemCopy,
+} from "./problems";
 import {
   defaultQuote,
   quotedWords,
@@ -44,6 +49,27 @@ void test("server rules read as their own copy; unknown messages don't", () => {
     "unknown",
   );
   assert.equal(debateProblem("not an error").kind, "unknown");
+});
+
+void test("a failed load says offline only when the phone has no network", () => {
+  const network = coded("Network request failed");
+  assert.equal(loadFailure(network, true), "offline");
+  assert.equal(loadFailure(network, false), "unreachable");
+  assert.equal(
+    problemCopy(debateProblem(network)),
+    "debate.problem.unreachable",
+  );
+  assert.equal(
+    problemCopy(debateProblem(network), true),
+    "debate.problem.offline",
+  );
+  assert.equal(loadFailure(coded("NOT_FOUND", "NOT_FOUND"), false), "notFound");
+  assert.equal(
+    loadFailure(coded("Something odd", "INTERNAL_SERVER_ERROR"), false),
+    "failed",
+  );
+  for (const key of Object.values(LOAD_FAILURE_COPY))
+    assert.ok(key in CATALOG, key);
 });
 
 void test("Changed my mind offers each sentence and the source, in the post's order", () => {

@@ -39,6 +39,7 @@ import {
   Pill,
   Skeleton,
   useAuthorName,
+  useCrossFade,
 } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
@@ -60,6 +61,7 @@ export default function InboxRoute() {
   const pending = usePendingResolutions();
   const requireSignIn = useRequireSignIn();
   const [refreshing, setRefreshing] = useState(false);
+  const entering = useCrossFade(!!inbox.data);
   // A request answered here stays in view, settled, until you leave.
   const [kept, setKept] = useState<
     Map<string, { item: Item; resolution: "accepted" | "no_proof" }>
@@ -109,71 +111,75 @@ export default function InboxRoute() {
       <NavBar title={t("debate.inbox.title")} />
       <OfflineBanner />
       {data ? (
-        <ScrollView
-          contentContainerStyle={{ paddingBottom: 40 }}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              tintColor={D.muted}
-              onRefresh={() => {
-                setRefreshing(true);
-                void inbox.refetch().finally(() => setRefreshing(false));
-              }}
-            />
-          }
-        >
-          {data.record.of ? (
-            <View style={styles.record}>
-              <Text style={styles.recordText}>
-                {t("debate.inbox.record", {
-                  answered: Math.min(
-                    data.record.answered + answeredHere,
-                    data.record.of,
-                  ),
-                  of: data.record.of,
-                })}
-              </Text>
-              <Text style={styles.private}>{t("debate.inbox.private")}</Text>
-            </View>
-          ) : null}
-          {items.length ? (
-            items.map((item) => (
-              <Animated.View
-                key={item.request.id}
-                entering={enterRow}
-                exiting={exitRow}
-                layout={listLayout}
-              >
-                <OwedItem item={item} resolution={resolutionOf(item)} />
-              </Animated.View>
-            ))
-          ) : (
-            <EmptyState
-              title={t("debate.inbox.empty")}
-              body={t("debate.inbox.emptyBody")}
-            />
-          )}
-          {data.crosses.length ? (
-            <View style={styles.notes}>
-              <Text style={styles.notesTitle} accessibilityRole="header">
-                {t("debate.inbox.notes")}
-              </Text>
-              <Text style={styles.private}>{t("debate.inbox.notesBody")}</Text>
-              {data.crosses.map((cross) => (
-                <CrossNote
-                  key={`${cross.postId}-${String(cross.createdAt)}`}
-                  cross={cross}
-                />
-              ))}
-            </View>
-          ) : null}
-        </ScrollView>
+        <Animated.View entering={entering} style={{ flex: 1 }}>
+          <ScrollView
+            contentContainerStyle={{ paddingBottom: 40, flexGrow: 1 }}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                tintColor={D.muted}
+                onRefresh={() => {
+                  setRefreshing(true);
+                  void inbox.refetch().finally(() => setRefreshing(false));
+                }}
+              />
+            }
+          >
+            {data.record.of ? (
+              <View style={styles.record}>
+                <Text style={styles.recordText}>
+                  {t("debate.inbox.record", {
+                    answered: Math.min(
+                      data.record.answered + answeredHere,
+                      data.record.of,
+                    ),
+                    of: data.record.of,
+                  })}
+                </Text>
+                <Text style={styles.private}>{t("debate.inbox.private")}</Text>
+              </View>
+            ) : null}
+            {items.length ? (
+              items.map((item) => (
+                <Animated.View
+                  key={item.request.id}
+                  entering={enterRow}
+                  exiting={exitRow}
+                  layout={listLayout}
+                >
+                  <OwedItem item={item} resolution={resolutionOf(item)} />
+                </Animated.View>
+              ))
+            ) : (
+              <EmptyState
+                title={t("debate.inbox.empty")}
+                body={t("debate.inbox.emptyBody")}
+              />
+            )}
+            {data.crosses.length ? (
+              <View style={styles.notes}>
+                <Text style={styles.notesTitle} accessibilityRole="header">
+                  {t("debate.inbox.notes")}
+                </Text>
+                <Text style={styles.private}>
+                  {t("debate.inbox.notesBody")}
+                </Text>
+                {data.crosses.map((cross) => (
+                  <CrossNote
+                    key={`${cross.postId}-${String(cross.createdAt)}`}
+                    cross={cross}
+                  />
+                ))}
+              </View>
+            ) : null}
+          </ScrollView>
+        </Animated.View>
       ) : signedOut ? (
-        <View style={{ alignItems: "center" }}>
-          <EmptyState title={t("debate.signIn.inbox")} />
+        <EmptyState title={t("debate.signIn.inbox")}>
           <Pill
             label={t("debate.signIn.button")}
             tone="primary"
+            style={{ alignSelf: "center" }}
             onPress={() =>
               requireSignIn(
                 t("debate.signIn.inbox"),
@@ -181,7 +187,7 @@ export default function InboxRoute() {
               )
             }
           />
-        </View>
+        </EmptyState>
       ) : inbox.isError ? (
         <ErrorState error={inbox.error} onRetry={() => void inbox.refetch()} />
       ) : (

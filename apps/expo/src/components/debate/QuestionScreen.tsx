@@ -26,14 +26,7 @@ import { useRequireSignIn } from "~/components/account/SignInRequest";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 import { useWriteGate } from "./actions";
-import {
-  D,
-  DebateSymbol,
-  enterRow,
-  haptic,
-  PressScale,
-  SYMBOL,
-} from "./kit";
+import { D, DebateSymbol, enterRow, haptic, PressScale, SYMBOL } from "./kit";
 import { firstScreen } from "./model/first-screen";
 import { initials } from "./model/format";
 import { ArgumentHead, postStyles } from "./Post";
@@ -49,6 +42,7 @@ import {
   Skeleton,
   styles as ui,
   useArrivals,
+  useCrossFade,
 } from "./ui";
 
 type DebateView = RouterOutputs["debate"]["get"];
@@ -86,6 +80,7 @@ export function QuestionScreen({
   const [refreshing, setRefreshing] = useState(false);
   const [unfolded, setUnfolded] = useState(false);
   const fw = framework ?? debate?.framework ?? null;
+  const entering = useCrossFade(!!debate);
 
   const title = debate?.measure
     ? t("debate.question.measureTitle", { number: debate.measure.number })
@@ -106,60 +101,62 @@ export function QuestionScreen({
       />
       <OfflineBanner />
       {debate ? (
-        <FlatList
-          data={listRows(debate.arguments, unfolded)}
-          keyExtractor={(row) =>
-            row.kind === "card" ? row.card.id : "official-more"
-          }
-          contentContainerStyle={{ paddingBottom: 24 }}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              tintColor={D.muted}
-              onRefresh={() => {
-                setRefreshing(true);
-                void query.refetch().finally(() => setRefreshing(false));
-              }}
-            />
-          }
-          ListHeaderComponent={
-            <View>
-              <View style={styles.head}>
-                <Text style={styles.question} accessibilityRole="header">
-                  {debate.question}
-                </Text>
-                {fw ? <FrameworkNote framework={fw} /> : null}
-              </View>
-              <View style={ui.hair} />
-            </View>
-          }
-          ItemSeparatorComponent={() => <View style={ui.hair} />}
-          ListFooterComponent={<PuzzleLink />}
-          ListEmptyComponent={
-            <EmptyState
-              title={t("debate.question.empty")}
-              body={t("debate.question.emptyBody")}
-            />
-          }
-          renderItem={({ item }) =>
-            item.kind === "more" ? (
-              <ShowMoreRow
-                count={item.count}
-                onPress={() => setUnfolded(true)}
+        <Animated.View entering={entering} style={styles.fill}>
+          <FlatList
+            data={listRows(debate.arguments, unfolded)}
+            keyExtractor={(row) =>
+              row.kind === "card" ? row.card.id : "official-more"
+            }
+            contentContainerStyle={{ paddingBottom: 24, flexGrow: 1 }}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                tintColor={D.muted}
+                onRefresh={() => {
+                  setRefreshing(true);
+                  void query.refetch().finally(() => setRefreshing(false));
+                }}
               />
-            ) : (
-              <Animated.View
-                entering={
-                  item.unfolded || arrivals.isNew(item.card.id)
-                    ? enterRow
-                    : undefined
-                }
-              >
-                <ArgumentRow card={item.card} debate={debate} />
-              </Animated.View>
-            )
-          }
-        />
+            }
+            ListHeaderComponent={
+              <View>
+                <View style={styles.head}>
+                  <Text style={styles.question} accessibilityRole="header">
+                    {debate.question}
+                  </Text>
+                  {fw ? <FrameworkNote framework={fw} /> : null}
+                </View>
+                <View style={ui.hair} />
+              </View>
+            }
+            ItemSeparatorComponent={() => <View style={ui.hair} />}
+            ListFooterComponent={<PuzzleLink />}
+            ListEmptyComponent={
+              <EmptyState
+                title={t("debate.question.empty")}
+                body={t("debate.question.emptyBody")}
+              />
+            }
+            renderItem={({ item }) =>
+              item.kind === "more" ? (
+                <ShowMoreRow
+                  count={item.count}
+                  onPress={() => setUnfolded(true)}
+                />
+              ) : (
+                <Animated.View
+                  entering={
+                    item.unfolded || arrivals.isNew(item.card.id)
+                      ? enterRow
+                      : undefined
+                  }
+                >
+                  <ArgumentRow card={item.card} debate={debate} />
+                </Animated.View>
+              )
+            }
+          />
+        </Animated.View>
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : (
@@ -390,6 +387,7 @@ function AddArgumentPrompt({ debateId }: { debateId: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: D.bg },
+  fill: { flex: 1 },
   head: { paddingHorizontal: M, paddingTop: 18, paddingBottom: 18 },
   question: {
     color: D.text,

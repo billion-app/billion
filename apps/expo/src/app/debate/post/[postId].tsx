@@ -84,7 +84,7 @@ export default function PostThreadRoute() {
     <ThreadScreen
       // A new postId is a new thread: drop the reply the bar was aimed at.
       key={postId}
-      title={post ? names(post).title : t("debate.post.loading")}
+      title={post ? names(post).title : t("debate.question.title")}
       subtitle={
         measure
           ? t("debate.question.measureTitle", { number: measure.number })
