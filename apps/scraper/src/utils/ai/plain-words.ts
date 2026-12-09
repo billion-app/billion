@@ -44,6 +44,11 @@ export const PLAIN_WORDS = [
   { word: "utilize", pattern: /\butiliz\w+/i, plain: "use" },
   { word: "prior to", pattern: /\bprior to\b/i, plain: "before" },
   { word: "commence", pattern: /\bcommenc\w+/i, plain: "start" },
+  {
+    word: "embeds",
+    pattern: /\bembeds\b/i,
+    plain: "staff placed inside",
+  },
 ] as const;
 
 export const EVERYDAY_WORDS_RULE = `Use everyday words and short sentences, one idea each, usually under 20 words. Swap official words for ordinary ones, including in names of groups: ${PLAIN_WORDS.map(

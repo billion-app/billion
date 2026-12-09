@@ -38,10 +38,26 @@ descriptions, its prompt and the check all read that one table.
 
 A bill brief is regenerated once when it still uses an official word, when a
 field runs past its limit, when a sentence runs past 25 words, when a sentence
-only states legal status, when an answer bolds more than 8 words, or when one
-role goes by two names such as "monitors" and "evaluators". The second draft is
-kept even if it still fails a check: nothing rejects a summary for breaking
-these rules. Court briefs and
+opens on its verb ("Would face the same ban."), when a sentence only states
+legal status, when an answer bolds more than 8 words, or when one role goes by
+two names such as "monitors" and "evaluators". The second draft is kept even if
+it still fails a check: nothing rejects a summary for breaking these rules.
+
+Repairs then run without the model:
+
+- An answer that still bolds a list loses that bold.
+- A group takeaway that still opens on its verb gets "They" or "It" from the
+  group's name.
+- A role that still has two names takes the bill's own word when the bill
+  clearly has one (AB 1 says "evaluator" 92 times). A word the bill uses as a
+  noun of its own, such as AB 1's "auditors", is a separate group and is never
+  renamed.
+- A sentence claiming the bill is silent on something its text covers is cut.
+  A one-sentence "before" that is only that claim becomes "Today's rule on this
+  is not covered here."
+
+A loaded word the bill itself uses, such as "dangerous" in an AI safety bill,
+is the bill's word and is not flagged. Court briefs and
 card summaries get the rules as instructions only. Quotes, source titles and
 official documents are never rewritten.
 

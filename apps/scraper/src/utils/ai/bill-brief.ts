@@ -628,9 +628,13 @@ export function findAbsenceClaims(
  * What ships when a contradicted absence claim survives the retry: each
  * offending fact tile is removed, and each offending unknown is removed
  * provided one that does not offend remains. A brief needs at least one
- * unknown, so when all of them offend they are kept. A claim in running prose
- * (hook, changes, affected groups) cannot be cut out cleanly; it is kept and
- * the caller's warning is the record.
+ * unknown, so when all of them offend they are kept.
+ *
+ * In running prose the offending sentence is cut when others remain. A
+ * one-sentence "before" that is the claim itself, such as SB 27's "Current
+ * law sets no specific penalty", says instead that today's rule is not
+ * covered: the bill adds a penalty section and never shows the old one.
+ * Any other one-sentence field is kept and the caller's warning is the record.
  */
 export function dropContradictedClaims(
   brief: BillBrief,
@@ -642,12 +646,56 @@ export function dropContradictedClaims(
     (fact) => !contradicts([`${fact.label}: ${fact.value}`, fact.note ?? ""]),
   );
   const unknowns = brief.unknowns.filter((unknown) => !contradicts([unknown]));
+  const cut = (text: string) => {
+    const sentences = text.split(SENTENCE_BREAK);
+    const kept = sentences.filter((sentence) => !contradicts([sentence]));
+    return kept.length > 0 && kept.length < sentences.length
+      ? kept.join(" ")
+      : text;
+  };
+  const cutBody = (body: string) =>
+    body
+      .split(/\n{2,}/u)
+      .map((paragraph) =>
+        paragraph.startsWith("#") ? paragraph : cut(paragraph),
+      )
+      .join("\n\n");
   return {
     ...brief,
+    hook: cut(brief.hook),
     facts,
+    changes: brief.changes.map((change) => {
+      const before = cut(change.before);
+      return {
+        ...change,
+        before: contradicts([before]) ? BEFORE_NOT_COVERED : before,
+        after: cut(change.after),
+        ...(change.reader
+          ? {
+              reader: {
+                ...change.reader,
+                answer: cut(change.reader.answer),
+              },
+            }
+          : {}),
+      };
+    }),
+    affected: brief.affected.map((group) => ({
+      ...group,
+      effect: cut(group.effect),
+    })),
     unknowns: unknowns.length > 0 ? unknowns : brief.unknowns,
+    ...(brief.deepDive
+      ? { deepDive: { ...brief.deepDive, body: cutBody(brief.deepDive.body) } }
+      : {}),
   };
 }
+
+/** Sentence boundaries that keep emphasis markers with their sentence. */
+const SENTENCE_BREAK = /(?<=[.!?])\s+(?=[A-Z0-9"“(*])/u;
+
+/** True of any bill: the brief does not cover the rule today. */
+export const BEFORE_NOT_COVERED = "Today's rule on this is not covered here.";
 
 function comparableUrl(value: string): string {
   try {
@@ -790,8 +838,10 @@ const LOADED_PHRASES = [
   "crackdown",
 ];
 
+// A word inside a hyphenated description ("dangerous-disease cases") is not
+// a verdict, so a phrase followed by a hyphen does not count.
 const LOADED_PATTERN = new RegExp(
-  `\\b(?:${LOADED_PHRASES.join("|")})\\b`,
+  `\\b(?:${LOADED_PHRASES.join("|")})\\b(?!-)`,
   "gi",
 );
 
@@ -834,12 +884,21 @@ function authoredProse(brief: BillBrief): string[] {
   ];
 }
 
-/** Loaded phrases used in the model's own voice, deduped and lowercased. */
-export function findLoadedLanguage(brief: BillBrief): string[] {
+/**
+ * Loaded phrases used in the model's own voice, deduped and lowercased. A
+ * phrase the bill itself uses is the bill's word, not a verdict: AB 1 says
+ * "dangerous" five times about AI incidents.
+ */
+export function findLoadedLanguage(
+  brief: BillBrief,
+  source?: BillSource,
+): string[] {
+  const billText = source?.sections.map((s) => s.text).join(" ") ?? "";
   const hits = new Set<string>();
   for (const field of authoredProse(brief)) {
     for (const match of field.matchAll(LOADED_PATTERN)) {
-      hits.add(match[0].toLowerCase());
+      const phrase = match[0].toLowerCase();
+      if (!new RegExp(`\\b${phrase}\\b`, "iu").test(billText)) hits.add(phrase);
     }
   }
   return [...hits];
@@ -1055,6 +1114,14 @@ const STATUS_FILLER =
   /^(?:it|this|the (?:bill|proposal|measure))(?: is| remains)?(?: only)?(?: a proposal(?: only)?)?(?:,| and)?(?: (?:it )?(?:has not|hasn't|is not|isn't) (?:yet )?(?:become |been )?(?:law|passed|signed|enacted))?\.$/iu;
 
 /**
+ * A sentence that opens on its verb, such as "Would face the same ban." It
+ * reads as clipped, and a reader cannot tell who acts. Old and new prompts
+ * both wrote about one per bill, mostly in group takeaways.
+ */
+const SUBJECTLESS =
+  /^(?:would|could|must|will|can|may|might|should|shall)\b(?:\s+\S+){0,2}/iu;
+
+/**
  * Fields that run past `BRIEF_WORDS`, each named with what to fix. A brief
  * with any of them is rewritten once, like the other copy checks. A brief
  * that still runs long after the rewrite is kept: the limits never reject one.
@@ -1135,6 +1202,12 @@ export function findWordiness(brief: BillBrief): string[] {
       }
     }
     for (const sentence of sentences) {
+      const opening = SUBJECTLESS.exec(sentence.trim());
+      if (opening) {
+        found.push(
+          `${label} starts a sentence without saying who: "${opening[0]}…"`,
+        );
+      }
       if (STATUS_FILLER.test(sentence.trim())) {
         found.push(
           `${label} spends a sentence on legal status: "${sentence.trim()}"`,
@@ -1157,22 +1230,265 @@ const ROLE_SYNONYMS = [
   "auditor",
   "examiner",
   "overseer",
+  "reviewer",
 ] as const;
+
+type RoleNoun = (typeof ROLE_SYNONYMS)[number];
+
+/**
+ * A role word used as a noun: plural, or after an article or determiner with
+ * at most one describing word between. "To monitor" and "and monitor" are
+ * verbs and do not count; AB 1's text uses "monitor" only that way.
+ */
+function roleNounPattern(noun: RoleNoun): RegExp {
+  return new RegExp(
+    `\\b(?:${noun}s|(?:a|an|the|each|any|every|such|its|their|one|no|these|those)\\s+(?:(?!to\\b)[\\w-]+\\s+)?${noun})\\b`,
+    "giu",
+  );
+}
+
+function roleNounCounts(texts: readonly string[]): Map<RoleNoun, number> {
+  const counts = new Map<RoleNoun, number>();
+  for (const noun of ROLE_SYNONYMS) {
+    const pattern = roleNounPattern(noun);
+    const found = texts.reduce(
+      (sum, text) => sum + [...text.matchAll(pattern)].length,
+      0,
+    );
+    if (found > 0) counts.set(noun, found);
+  }
+  return counts;
+}
+
+/**
+ * The bill's own word for the role the brief renames, when the bill clearly
+ * has one: at least 10 noun uses and five times any other role noun. AB 1
+ * says "evaluator" 92 times and "auditor" twice.
+ */
+function sourceRoleNoun(source: BillSource): {
+  noun: RoleNoun | null;
+  nouns: ReadonlySet<RoleNoun>;
+} {
+  const counts = [
+    ...roleNounCounts(
+      source.sections.filter((s) => s.kind !== "toc").map((s) => s.text),
+    ),
+  ].sort((a, b) => b[1] - a[1]);
+  const [top, next] = counts;
+  const nouns = new Set(counts.map(([noun]) => noun));
+  return top && top[1] >= 10 && (!next || top[1] >= next[1] * 5)
+    ? { noun: top[0], nouns }
+    : { noun: null, nouns };
+}
+
+/**
+ * Role words the brief uses for one group: the words the bill never uses as
+ * nouns, plus the bill's main word when the brief uses it too. A word the bill
+ * uses as a noun of its own, such as AB 1's "auditors", is a separate group.
+ */
+function driftingRoles(brief: BillBrief, source: BillSource): RoleNoun[] {
+  const used = [...roleNounCounts(authoredProse(brief)).keys()];
+  const { noun: main, nouns } = sourceRoleNoun(source);
+  const invented = used.filter((noun) => !nouns.has(noun));
+  if (invented.length === 0) return [];
+  const fromBill = used.filter((noun) => nouns.has(noun));
+  const anchor =
+    main && used.includes(main)
+      ? [main]
+      : fromBill.length === 1
+        ? fromBill
+        : [];
+  const drifting = [...anchor, ...invented];
+  return drifting.length > 1 ? drifting : [];
+}
 
 /**
  * A role named two ways across the brief, such as "monitors" and "evaluators".
- * The retry asks for one name, the source's word unless it needs explaining.
+ * The retry asks for one plain name; `unifyRoleNames` settles what remains.
  */
-export function findNameDrift(brief: BillBrief): string[] {
-  const prose = authoredProse(brief).join(" ").toLowerCase();
-  const used = ROLE_SYNONYMS.filter((noun) =>
-    new RegExp(`\\b${noun}s?\\b`, "u").test(prose),
-  );
-  return used.length > 1
+export function findNameDrift(brief: BillBrief, source: BillSource): string[] {
+  const drifting = driftingRoles(brief, source);
+  return drifting.length > 1
     ? [
-        `the brief calls one role ${used.map((noun) => `"${noun}"`).join(" and ")}: use one plain name in every field, including before, after, answers and the deepDive`,
+        `the brief calls one role ${drifting.map((noun) => `"${noun}"`).join(" and ")}: use one plain name in every field, including before, after, answers and the deepDive`,
       ]
     : [];
+}
+
+function renameRole(text: string, from: RoleNoun, to: RoleNoun): string {
+  return text.replace(roleNounPattern(from), (match) => {
+    const plural = match.toLowerCase().endsWith(`${from}s`);
+    const start = match.length - from.length - (plural ? 1 : 0);
+    const word = match.slice(start);
+    const capital = word[0] === word[0]?.toUpperCase();
+    const replaced =
+      (capital ? to[0]!.toUpperCase() + to.slice(1) : to) + (plural ? "s" : "");
+    const prefix = match
+      .slice(0, start)
+      .replace(/\b(a|an)(\s+)$/iu, (_, article: string, space: string) => {
+        const an = /^[aeiou]/iu.test(to);
+        const fixed = an ? "an" : "a";
+        return (
+          (article[0] === "A"
+            ? fixed[0]!.toUpperCase() + fixed.slice(1)
+            : fixed) + space
+        );
+      });
+    return prefix + replaced;
+  });
+}
+
+/**
+ * One name for one role. When the brief still calls the same people by two
+ * words after its retry, and the bill clearly uses one of them, the words the
+ * bill never uses as nouns become the bill's word. Quotes and the official
+ * term a glossary entry names are left as written.
+ */
+export function unifyRoleNames(
+  brief: BillBrief,
+  source: BillSource,
+): BillBrief {
+  const drifting = driftingRoles(brief, source);
+  const { noun: target, nouns } = sourceRoleNoun(source);
+  if (drifting.length < 2 || !target || !drifting.includes(target)) {
+    return brief;
+  }
+  const renamed = drifting.filter(
+    (noun) => noun !== target && !nouns.has(noun),
+  );
+  const rename = (text: string) =>
+    renamed.reduce((out, noun) => renameRole(out, noun, target), text);
+  return mapAuthoredProse(brief, rename);
+}
+
+/** Rewrites the prose `authoredProse` reads, except a term's official name. */
+function mapAuthoredProse(
+  brief: BillBrief,
+  rewrite: (text: string) => string,
+): BillBrief {
+  return {
+    ...brief,
+    headline:
+      brief.headline === undefined ? undefined : rewrite(brief.headline),
+    summary: rewrite(brief.summary),
+    hook: rewrite(brief.hook),
+    facts: brief.facts.map((fact) => ({
+      ...fact,
+      label: rewrite(fact.label),
+      value: rewrite(fact.value),
+      ...(fact.note === undefined ? {} : { note: rewrite(fact.note) }),
+    })),
+    changes: brief.changes.map((change) => ({
+      ...change,
+      title: rewrite(change.title),
+      before: rewrite(change.before),
+      after: rewrite(change.after),
+      ...(change.reader
+        ? {
+            reader: {
+              ...change.reader,
+              summary: rewrite(change.reader.summary),
+              question: rewrite(change.reader.question),
+              answer: rewrite(change.reader.answer),
+            },
+          }
+        : {}),
+    })),
+    affected: brief.affected.map((group) => ({
+      ...group,
+      group: rewrite(group.group),
+      takeaway: rewrite(group.takeaway),
+      effect: rewrite(group.effect),
+    })),
+    unknowns: brief.unknowns.map(rewrite),
+    terms: brief.terms.map((term) => ({ ...term, plain: rewrite(term.plain) })),
+    ...(brief.whyNotBefore
+      ? {
+          whyNotBefore: {
+            ...brief.whyNotBefore,
+            summary: rewrite(brief.whyNotBefore.summary),
+            points: brief.whyNotBefore.points.map((point) => ({
+              ...point,
+              text: rewrite(point.text),
+            })),
+          },
+        }
+      : {}),
+    ...(brief.deepDive
+      ? {
+          deepDive: {
+            ...brief.deepDive,
+            title: rewrite(brief.deepDive.title),
+            dek: rewrite(brief.deepDive.dek),
+            body: rewrite(brief.deepDive.body),
+          },
+        }
+      : {}),
+    reading: brief.reading.map((item) => ({
+      ...item,
+      whyRead: rewrite(item.whyRead),
+    })),
+  };
+}
+
+/**
+ * A takeaway that still opens on its verb after the retry ("Would need to
+ * publish reports.") gets the pronoun for the group named right above it:
+ * "They" for a plural name such as "Large AI companies" or "Death-row
+ * prisoners in state custody", and "It" for "the Office of Emergency Services".
+ */
+export function giveTakeawaysASubject(brief: BillBrief): BillBrief {
+  return {
+    ...brief,
+    affected: brief.affected.map((group) => {
+      if (!SUBJECTLESS.test(group.takeaway)) return group;
+      const pronoun = isPluralGroup(group.group) ? "They" : "It";
+      return {
+        ...group,
+        takeaway: `${pronoun} ${group.takeaway[0]!.toLowerCase()}${group.takeaway.slice(1)}`,
+      };
+    }),
+  };
+}
+
+/**
+ * Whether a group's name is plural, read from its head noun: the last word
+ * before a phrase such as "in state custody" or "of Emergency Services".
+ */
+function isPluralGroup(name: string): boolean {
+  const head =
+    name
+      .split(
+        /\s+(?:in|of|who|with|near|that|under|on|at|for|from|using|whose|as)\s+/iu,
+      )[0]!
+      .trim()
+      .split(/\s+/u)
+      .at(-1) ?? "";
+  return (
+    /[^s]s$/iu.test(head) || /^(?:people|children|staff|police)$/iu.test(head)
+  );
+}
+
+/**
+ * An answer whose bold still covers a list after the retry loses that bold:
+ * plain text is valid, a bolded list is not a key phrase.
+ */
+export function trimAnswerBold(brief: BillBrief): BillBrief {
+  const trim = (answer: string) =>
+    answer.replace(/\*\*([^*\n]+)\*\*/g, (span, phrase: string) =>
+      countWords(phrase) > BRIEF_WORDS.answerBold ? phrase : span,
+    );
+  return {
+    ...brief,
+    changes: brief.changes.map((change) =>
+      change.reader
+        ? {
+            ...change,
+            reader: { ...change.reader, answer: trim(change.reader.answer) },
+          }
+        : change,
+    ),
+  };
 }
 
 /* ------------------------------------------------------------------ *
@@ -1498,10 +1814,13 @@ export async function generateBillBrief(args: {
         quoteResult.brief,
         readingResearch.sources,
       );
-      const brief = verifyBriefContext(
-        briefWithReading,
-        readingResearch.sources,
-        bill.billNumber,
+      const brief = unifyRoleNames(
+        verifyBriefContext(
+          briefWithReading,
+          readingResearch.sources,
+          bill.billNumber,
+        ),
+        source,
       );
       const { verified, dropped } = quoteResult;
       if (dropped > 0) {
@@ -1510,11 +1829,11 @@ export async function generateBillBrief(args: {
         );
       }
 
-      const loaded = findLoadedLanguage(brief);
+      const loaded = findLoadedLanguage(brief, source);
       const jargon = findUnexplainedJargon(brief);
       const excessive = findOveremphasis(brief);
       const absent = findAbsenceClaims(brief, source);
-      const wordy = [...findWordiness(brief), ...findNameDrift(brief)];
+      const wordy = [...findWordiness(brief), ...findNameDrift(brief, source)];
       // Retry once with the offending phrases named; on the final attempt keep
       // the brief anyway — a slightly colored word is a smaller failure than
       // shipping no brief at all, and the warning surfaces it in the logs.
@@ -1557,7 +1876,11 @@ export async function generateBillBrief(args: {
           `Brief for ${bill.billNumber}: keeping brief that runs long (${wordy.join("; ")})`,
         );
       }
-      const stored = record(brief, verified, modelVersion);
+      const stored = record(
+        giveTakeawaysASubject(trimAnswerBold(brief)),
+        verified,
+        modelVersion,
+      );
       if (absent.length > 0) {
         const remaining = findAbsenceClaims(stored, source);
         logger.warn(
