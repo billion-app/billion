@@ -1,9 +1,9 @@
-import type { AddressInfo } from "node:net";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { Readable } from "node:stream";
 import test from "node:test";
 import zlib from "node:zlib";
+import type { AddressInfo } from "node:net";
 
 import type { FetchDeps, HopResponse, ResolvedAddress } from "./fetch-page";
 import {
