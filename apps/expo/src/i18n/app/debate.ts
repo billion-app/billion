@@ -243,8 +243,8 @@ export const debateStrings = {
   },
   "debate.signal.wellArgued": {
     en: {
-      one: "{n} of {of} who challenged it says it's well argued",
-      other: "{n} of {of} who challenged it say it's well argued",
+      one: "{n} of {of} who challenged it says it’s well argued",
+      other: "{n} of {of} who challenged it say it’s well argued",
     },
     es: {
       one: "{n} de {of} que lo cuestionaron dice que está bien argumentado",
