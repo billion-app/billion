@@ -223,9 +223,14 @@ export function PressScale({
 }) {
   const reduce = useReducedMotion();
   const pressed = useSharedValue(0);
+  // The animated opacity replaces the style's own, so a dimmed (disabled)
+  // style would otherwise render at full strength.
+  const styleOpacity = (StyleSheet.flatten(style) as ViewStyle | undefined)
+    ?.opacity;
+  const restOpacity = typeof styleOpacity === "number" ? styleOpacity : 1;
   const animated = useAnimatedStyle(() => ({
     transform: [{ scale: 1 - (1 - scaleTo) * pressed.value }],
-    opacity: reduce ? 1 - 0.25 * pressed.value : 1,
+    opacity: restOpacity * (reduce ? 1 - 0.25 * pressed.value : 1),
   }));
   return (
     <AnimatedPressable
