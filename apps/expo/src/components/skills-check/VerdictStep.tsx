@@ -1,22 +1,23 @@
 /**
- * The verdict. Passing is the one celebration in the app: the title rises,
- * each unlocked verb arrives on an uneven beat, then each lock opens with a
- * light tick and turns into the verb's own symbol, and one success haptic
- * closes it. Not passing yet names one skill to practise and
- * explains the question that was missed.
+ * The verdict. Passing is the one celebration in the app, paced to feel
+ * weighty rather than quick (see `pass-timeline.ts`): the title settles on a
+ * heavy spring, each unlocked verb arrives on its own uneven beat, each lock
+ * squeezes and then opens with a light tick into the verb's own symbol, and
+ * one success haptic closes it. Not passing yet names one skill to practise
+ * and explains the question that was missed.
  */
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Text, View } from "react-native";
 import Animated, {
+  Easing,
   FadeIn,
   FadeInDown,
   interpolateColor,
+  Keyframe,
   ReduceMotion,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withDelay,
-  withSequence,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
@@ -32,12 +33,20 @@ import {
   DURATION,
   EASE_OUT,
   haptic,
-  SPRING_BOUNCE,
   SYMBOL,
   VERB,
 } from "~/components/debate/kit";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { Card, Kicker, s } from "./parts";
+import {
+  DONE_AT,
+  DONE_MS,
+  OPEN_AT,
+  ROW_AT,
+  SETTLE_MS,
+  SQUEEZE_MS,
+  SUCCESS_AT,
+} from "./pass-timeline";
 
 const UNLOCKED: readonly { verb: LockedVerb; kind: PostKind }[] = [
   { verb: "challenge", kind: "challenge" },
@@ -51,73 +60,104 @@ const UNLOCKED: readonly { verb: LockedVerb; kind: PostKind }[] = [
  * pass waits for it, so the two never show at once.
  */
 export const PASS_CLEAR_MS = 140;
-/** Rows arrive on uneven gaps (55, 65, 50 ms) so they read as arriving. */
-const ROW_DELAYS = [160, 215, 280, 330].map((ms) => ms + PASS_CLEAR_MS);
-/**
- * Once every row has landed, the locks open one after another, each gap a
- * little shorter, so the wave speeds up into the success haptic.
- */
-const UNLOCK_AT = [470, 580, 675, 755].map((ms) => ms + PASS_CLEAR_MS);
-/** How long an open lock shows before it turns into the verb's symbol. */
-const OPEN_HOLD = 130;
-/** When the last symbol has settled: the one success haptic. */
-const DONE_AT = (UNLOCK_AT[3] ?? 0) + OPEN_HOLD + 260;
 
-const rise = FadeInDown.withInitialValues({
+/** A heavy, slightly damped spring: the title lands with weight, not snap. */
+const HEAVY = { mass: 1.6, stiffness: 110, damping: 23 } as const;
+/** Critically damped, for the verb symbol settling once its lock opens. */
+const SETTLE = {
+  duration: SETTLE_MS,
+  dampingRatio: 1,
+  reduceMotion: ReduceMotion.Never,
+} as const;
+
+const titleIn = FadeInDown.withInitialValues({
   opacity: 0,
-  transform: [{ translateY: 18 }],
+  transform: [{ translateY: 26 }],
 })
   .delay(PASS_CLEAR_MS)
-  .duration(380)
+  .springify()
+  .mass(HEAVY.mass)
+  .stiffness(HEAVY.stiffness)
+  .damping(HEAVY.damping)
+  .reduceMotion(ReduceMotion.Never);
+const subtitleIn = FadeInDown.withInitialValues({
+  opacity: 0,
+  transform: [{ translateY: 12 }],
+})
+  .delay(PASS_CLEAR_MS + 150)
+  .duration(480)
   .easing(EASE_OUT)
   .reduceMotion(ReduceMotion.Never);
 const settle = FadeIn.delay(PASS_CLEAR_MS)
   .duration(DURATION.enter)
   .reduceMotion(ReduceMotion.Never);
 
+/**
+ * The pass's Done button. It shows quietly as the title lands, so a tap can
+ * close the check without waiting (iOS ignores touches on a view that is
+ * fully transparent), then lifts to full strength last, as the success lands.
+ */
+const QUIET = { opacity: 0.4, transform: [{ translateY: 8 }] };
+const doneTotal = DONE_AT + DONE_MS;
+const at = (ms: number) => Math.round((ms / doneTotal) * 100);
+export const passFooterIn = new Keyframe({
+  0: { opacity: 0, transform: [{ translateY: 8 }] },
+  [at(240)]: { ...QUIET, easing: EASE_OUT },
+  [at(DONE_AT)]: QUIET,
+  100: { opacity: 1, transform: [{ translateY: 0 }], easing: EASE_OUT },
+})
+  .delay(PASS_CLEAR_MS)
+  .duration(doneTotal)
+  .reduceMotion(ReduceMotion.Never);
+
 function UnlockedRow({
   label,
   kind,
-  delay,
-  unlockAt,
+  arriveAt,
+  openAt,
   reduce,
 }: {
   label: string;
   kind: PostKind;
-  delay: number;
-  unlockAt: number;
+  arriveAt: number;
+  openAt: number;
   reduce: boolean;
 }) {
   const look = VERB[kind];
   const [opened, setOpened] = useState(reduce);
-  const pop = useSharedValue(1);
-  const open = useSharedValue(0);
+  const squeeze = useSharedValue(1);
+  const open = useSharedValue(reduce ? 1 : 0);
   useEffect(() => {
-    if (reduce) {
-      open.value = withTiming(1, {
-        duration: DURATION.enter,
-        reduceMotion: ReduceMotion.Never,
-      });
-      return;
-    }
-    const timer = setTimeout(() => {
+    if (reduce) return;
+    // The lock gives a little first, so opening it takes a moment of effort.
+    const press = setTimeout(
+      () => {
+        squeeze.value = withTiming(0.84, {
+          duration: SQUEEZE_MS,
+          easing: Easing.out(Easing.quad),
+          reduceMotion: ReduceMotion.Never,
+        });
+      },
+      PASS_CLEAR_MS + openAt - SQUEEZE_MS,
+    );
+    const release = setTimeout(() => {
       setOpened(true);
       haptic.tap();
-      pop.value = withSequence(
-        withTiming(1.18, { duration: 90, easing: EASE_OUT }),
-        withTiming(1, { duration: 140, easing: EASE_OUT }),
-      );
-      open.value = withDelay(OPEN_HOLD, withSpring(1, SPRING_BOUNCE));
-    }, unlockAt);
-    return () => clearTimeout(timer);
-  }, [open, pop, unlockAt, reduce]);
+      squeeze.value = withSpring(1, SETTLE);
+      open.value = withSpring(1, SETTLE);
+    }, PASS_CLEAR_MS + openAt);
+    return () => {
+      clearTimeout(press);
+      clearTimeout(release);
+    };
+  }, [open, squeeze, openAt, reduce]);
   const lock = useAnimatedStyle(() => ({
     opacity: 1 - open.value,
-    transform: [{ scale: pop.value * (reduce ? 1 : 1 - 0.4 * open.value) }],
+    transform: [{ scale: squeeze.value * (1 - 0.35 * open.value) }],
   }));
   const verb = useAnimatedStyle(() => ({
     opacity: open.value,
-    transform: [{ scale: reduce ? 1 : 0.6 + 0.4 * open.value }],
+    transform: [{ scale: 0.7 + 0.3 * open.value }],
   }));
   const ink = useAnimatedStyle(() => ({
     color: interpolateColor(
@@ -130,10 +170,10 @@ function UnlockedRow({
     ? settle
     : FadeInDown.withInitialValues({
         opacity: 0,
-        transform: [{ translateY: 10 }],
+        transform: [{ translateY: 14 }],
       })
-        .delay(delay)
-        .duration(DURATION.screen)
+        .delay(PASS_CLEAR_MS + arriveAt)
+        .duration(460)
         .easing(EASE_OUT)
         .reduceMotion(ReduceMotion.Never);
   return (
@@ -174,26 +214,29 @@ export function PassedBody() {
     AccessibilityInfo.announceForAccessibility(
       t("skillsCheck.passed.announce"),
     );
-    // Under reduce motion everything arrives at once, so the success lands
-    // with it; otherwise it closes the wave of unlocks.
+    // Under reduce motion everything arrives in one fade, so the success
+    // lands with it; otherwise it closes the wave of unlocks.
     if (reduce) {
       haptic.success();
       return;
     }
-    const timer = setTimeout(() => haptic.success(), DONE_AT);
+    const timer = setTimeout(
+      () => haptic.success(),
+      PASS_CLEAR_MS + SUCCESS_AT,
+    );
     return () => clearTimeout(timer);
   }, [t, reduce]);
   return (
     <View style={{ gap: 12 }}>
       <Animated.Text
-        entering={reduce ? settle : rise}
+        entering={reduce ? settle : titleIn}
         style={[s.h1, { fontSize: 36, lineHeight: 42, letterSpacing: -0.8 }]}
         accessibilityRole="header"
       >
         {t("skillsCheck.passed.title")}
       </Animated.Text>
       <Animated.Text
-        entering={reduce ? settle : rise.delay(PASS_CLEAR_MS + 70)}
+        entering={reduce ? settle : subtitleIn}
         style={[s.muted, { fontSize: 17 }]}
       >
         {t("skillsCheck.passed.unlocked")}
@@ -204,8 +247,8 @@ export function PassedBody() {
             key={verb}
             label={t(`skillsCheck.verb.${verb}`)}
             kind={kind}
-            delay={ROW_DELAYS[i] ?? 0}
-            unlockAt={UNLOCK_AT[i] ?? 0}
+            arriveAt={ROW_AT[i] ?? 0}
+            openAt={OPEN_AT[i] ?? 0}
             reduce={reduce}
           />
         ))}

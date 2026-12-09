@@ -62,7 +62,12 @@ import { Button, Header, Kicker, ProgressBar, s, SIDE_MARGIN } from "./parts";
 import { PROBLEM_COPY, PROBLEM_RETRYABLE, problemOf } from "./problem";
 import { QuestionBody } from "./QuestionStep";
 import { ProblemBanner, ProblemBody, WaitingBody } from "./StateViews";
-import { NotYetBody, PASS_CLEAR_MS, PassedBody } from "./VerdictStep";
+import {
+  NotYetBody,
+  PASS_CLEAR_MS,
+  PassedBody,
+  passFooterIn,
+} from "./VerdictStep";
 
 /**
  * A full-width slide on the kit's EASE_OUT covers 95% of its travel in the
@@ -899,7 +904,9 @@ export function SkillsCheckFlow({
           {view.footer ? (
             <Animated.View
               key={footerKey}
-              entering={footerIn}
+              entering={
+                footerKey === "passed" && !reduce ? passFooterIn : footerIn
+              }
               exiting={footerOut}
               style={[
                 styles.footer,
