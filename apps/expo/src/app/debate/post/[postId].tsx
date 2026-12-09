@@ -1,0 +1,216 @@
+import { StyleSheet, Text, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
+
+import type { RouterOutputs } from "~/utils/api";
+import { SourceEvidence } from "~/components/debate/evidence";
+import { D, DebateSymbol, SYMBOL, VERB } from "~/components/debate/kit";
+import { quietLines } from "~/components/debate/model/thread";
+import {
+  ArgumentHead,
+  MindButton,
+  MoreButton,
+  QuietLines,
+  QuoteBar,
+  SignalLines,
+  VERB_PAST,
+} from "~/components/debate/Post";
+import { usePendingResolutions } from "~/components/debate/store";
+import { ThreadScreen } from "~/components/debate/ThreadScreen";
+import {
+  Avatar,
+  FrameworkTag,
+  LinkLine,
+  useAuthorName,
+} from "~/components/debate/ui";
+import { miniStyles } from "~/components/debate/VerbBar";
+import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { trpc } from "~/utils/api";
+
+type Thread = RouterOutputs["debate"]["thread"];
+type PostView = Thread["post"];
+
+/** What the bar and the title call this post: "the opponents' argument". */
+function usePostNames() {
+  const { t } = useAppTranslation();
+  const authorName = useAuthorName();
+  return (post: PostView) => {
+    const name = authorName(post.author);
+    if (post.kind !== "argument")
+      return {
+        title: t("debate.post.title.reply", { name }),
+        bar: t("debate.bar.reply", { name }),
+      };
+    if (post.author.kind === "official") {
+      const side =
+        post.side === "yes"
+          ? "supporters"
+          : post.side === "no"
+            ? "opponents"
+            : "official";
+      return {
+        title: t(`debate.post.title.${side}`),
+        bar: t(`debate.bar.${side}`),
+      };
+    }
+    if (post.author.kind === "person" && post.author.isYou)
+      return {
+        title: t("debate.post.title.yours"),
+        bar: t("debate.post.title.yours"),
+      };
+    return {
+      title: t("debate.post.title.person", { name }),
+      bar: t("debate.bar.person", { name }),
+    };
+  };
+}
+
+export default function PostThreadRoute() {
+  const { postId } = useLocalSearchParams<{ postId: string }>();
+  const { t } = useAppTranslation();
+  const query = useQuery(trpc.debate.thread.queryOptions({ postId }));
+  const names = usePostNames();
+  const thread = query.data;
+  const post = thread?.post;
+  const mine = post?.author.kind === "person" && post.author.isYou;
+  const measure = thread?.debate.measure;
+  return (
+    <ThreadScreen
+      title={post ? names(post).title : t("debate.post.loading")}
+      subtitle={
+        measure
+          ? t("debate.question.measureTitle", { number: measure.number })
+          : (thread?.debate.question ?? null)
+      }
+      data={
+        thread && post
+          ? {
+              debateId: thread.debate.id,
+              rootId: post.id,
+              rootIsYours: mine,
+              rootStepId: null,
+              replies: thread.replies,
+            }
+          : undefined
+      }
+      error={query.error}
+      onRetry={() => void query.refetch()}
+      onRefresh={() => query.refetch()}
+      respondable={
+        !!post && !mine && !post.removed && post.author.kind !== "deleted"
+      }
+      defaultTarget={
+        post
+          ? {
+              key: post.id,
+              name: names(post).bar,
+              mini:
+                post.author.kind === "official" ? (
+                  <View style={miniStyles.doc}>
+                    <DebateSymbol
+                      name={SYMBOL.source}
+                      size={12}
+                      color={D.text}
+                    />
+                  </View>
+                ) : (
+                  <Avatar author={post.author} size={22} />
+                ),
+              retargeted: false,
+            }
+          : null
+      }
+      emptyTitle={t("debate.post.noReplies")}
+      emptyBody={
+        mine ? t("debate.post.noRepliesYours") : t("debate.post.noRepliesBody")
+      }
+      header={(flash) =>
+        thread && post ? <PostHeader thread={thread} flash={flash} /> : null
+      }
+    />
+  );
+}
+
+function PostHeader({
+  thread,
+  flash,
+}: {
+  thread: Thread;
+  flash: Parameters<typeof ArgumentHead>[0]["flash"];
+}) {
+  const { t } = useAppTranslation();
+  const router = useRouter();
+  const pending = usePendingResolutions();
+  const authorName = useAuthorName();
+  const { post, debate, replies } = thread;
+  const name = authorName(post.author);
+  const mine = post.author.kind === "person" && post.author.isYou;
+  const lines = quietLines(
+    post.id,
+    replies,
+    (r) => pending.get(r.id) ?? r.resolution,
+  );
+  const canStep = post.kind === "argument" && !post.removed;
+  return (
+    <ArgumentHead
+      author={post.author}
+      side={post.side}
+      measure={debate.measure}
+      body={post.body}
+      removed={post.removed}
+      flash={flash}
+      aside={
+        post.removed ? null : (
+          <MoreButton postId={post.id} mine={mine} name={name} />
+        )
+      }
+      before={
+        post.kind !== "argument" ? (
+          <View style={{ marginTop: 2 }}>
+            <Text style={[styles.verb, { color: VERB[post.kind].color }]}>
+              {t(VERB_PAST[post.kind])}
+            </Text>
+            {post.quote ? <QuoteBar text={post.quote.text} /> : null}
+          </View>
+        ) : null
+      }
+    >
+      {post.source ? <SourceEvidence source={post.source} /> : null}
+      {post.framework ? <FrameworkTag framework={post.framework} /> : null}
+      {canStep && (post.stepCount > 0 || post.author.kind === "official") ? (
+        <LinkLine
+          style={{ marginTop: 10 }}
+          onPress={() =>
+            router.push({
+              pathname: "/debate/steps/[postId]",
+              params: { postId: post.id },
+            })
+          }
+        >
+          <Text style={styles.meta}>
+            {post.stepCount
+              ? t("debate.post.seeSteps", { count: post.stepCount })
+              : t("debate.post.seeInSteps")}
+          </Text>
+        </LinkLine>
+      ) : null}
+      <SignalLines postId={post.id} signals={post.signals} />
+      <QuietLines lines={lines} />
+      {!post.removed && !mine && post.author.kind !== "deleted" ? (
+        <View style={styles.foot}>
+          <MindButton
+            postId={post.id}
+            done={post.viewer.mindChanged}
+            name={name}
+          />
+        </View>
+      ) : null}
+    </ArgumentHead>
+  );
+}
+
+const styles = StyleSheet.create({
+  verb: { fontSize: 13, fontWeight: "500" },
+  meta: { color: D.muted, fontSize: 13 },
+  foot: { flexDirection: "row", gap: 8, marginTop: 12 },
+});
