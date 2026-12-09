@@ -150,6 +150,10 @@
     "./lib/campaign-ownership": {
       "types": "./dist/lib/campaign-ownership.d.ts",
       "default": "./src/lib/campaign-ownership.ts"
+    },
+    "./lib/debate/evidence-files": {
+      "types": "./dist/lib/debate/evidence-files.d.ts",
+      "default": "./src/lib/debate/evidence-files.ts"
     }
   },
   "license": "MIT",
@@ -159,7 +163,7 @@
     "dev": "tsc",
     "format": "prettier --check . --ignore-path ../../.gitignore",
     "lint": "eslint --flag unstable_native_nodejs_ts_config",
-    "test": "tsx --test \"src/**/*.test.ts\" \"test/*.test.ts\"",
+    "test": "tsx --test --test-concurrency=1 \"src/**/*.test.ts\" \"test/*.test.ts\"",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false && tsc -p test/tsconfig.json",
     "candidate-research": "tsx src/cli/candidate-research.ts"
   },
@@ -171,11 +175,13 @@
     "@ai-sdk/deepseek": "^2.0.80",
     "@ai-sdk/groq": "^3.0.82",
     "@ai-sdk/openai": "^3.0.139",
+    "@ai-sdk/openai-compatible": "2.0.59",
     "@openrouter/ai-sdk-provider": "^2.10.0",
     "@trpc/server": "catalog:",
     "ai": "^6.0.325",
     "cheerio": "^1.2.0",
     "superjson": "2.2.6",
+    "unpdf": "^1.6.2",
     "zod": "catalog:"
   },
   "devDependencies": {

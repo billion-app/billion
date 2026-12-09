@@ -28,6 +28,7 @@ import {
 } from "@acme/validators";
 
 import type { AdvisoryModel } from "./ai";
+import type { EvidenceDeps } from "./evidence";
 import type { Viewer } from "./views";
 import { resolveSourceQuote } from "./evidence";
 import { viewsOfDebate, viewsOfPost } from "./reads";
@@ -47,7 +48,11 @@ async function findDebate(id: string) {
   return debate;
 }
 
-export async function postArgument(input: ArgumentInput, writer: Writer) {
+export async function postArgument(
+  input: ArgumentInput,
+  writer: Writer,
+  evidence?: EvidenceDeps,
+) {
   if (!writer.checkPassed) throw debateError("CHECK_REQUIRED");
   const debate = await findDebate(input.debateId);
   const texts = [
@@ -68,7 +73,7 @@ export async function postArgument(input: ArgumentInput, writer: Writer) {
   if (linkedIds.some((id) => id === debate.id || !questions.has(id)))
     throw debateError("NOT_FOUND");
   const source = input.source
-    ? await resolveSourceQuote(input.source, debate)
+    ? await resolveSourceQuote(input.source, debate, writer, evidence)
     : null;
 
   const id = await db.transaction(async (tx) => {
@@ -113,7 +118,11 @@ export async function postArgument(input: ArgumentInput, writer: Writer) {
   return views.card(post);
 }
 
-export async function respond(input: RespondInput, writer: Writer) {
+export async function respond(
+  input: RespondInput,
+  writer: Writer,
+  evidence?: EvidenceDeps,
+) {
   const { views, post: target } = await viewsOfPost(input.targetPostId, writer);
   const parent = target.parentId ? views.post(target.parentId) : undefined;
   const step = input.targetStepId ? views.step(input.targetStepId) : undefined;
@@ -137,7 +146,7 @@ export async function respond(input: RespondInput, writer: Writer) {
     throw debateError("QUOTE_MISMATCH");
   if (hasPrivateInfo(input.body)) throw debateError("PRIVATE_INFO");
   const source = input.source
-    ? await resolveSourceQuote(input.source, views.debateRow)
+    ? await resolveSourceQuote(input.source, views.debateRow, writer, evidence)
     : null;
   // Replying to a request made of your own post answers it.
   const answers =
@@ -304,11 +313,13 @@ export async function suggest(
     verb: PostKind;
     body: string;
     quote?: QuotedWords;
+    /** The exact words of the source the draft quotes, when it has one. */
+    sourceText?: string;
   },
   writer: Writer,
   advisory: AdvisoryModel | null,
 ) {
-  const none = { suggestion: null };
+  const none = { suggestion: null, sourceFit: null };
   if (!advisory) return none;
   const views = await viewsOfDebate(input.debateId, writer);
   const target = input.targetPostId
@@ -336,29 +347,38 @@ export async function suggest(
   if (!allowed) return none;
   const steps = target ? views.steps(target) : [];
   const stepIndex = steps.findIndex((s) => s.id === input.targetStepId);
-  try {
-    const suggestion = await advisory.suggest({
-      question: views.summary.question,
+  const question = views.summary.question;
+  const [form, fit] = await Promise.allSettled([
+    advisory.suggest({
+      question,
       verb: input.verb,
       body: input.body,
       quote: input.quote?.text,
       targetText: stepIndex >= 0 ? steps[stepIndex]?.text : target?.body,
       steps: steps.map((s) => s.text),
       ...(stepIndex >= 0 ? { stepNumber: stepIndex + 1 } : {}),
-    });
-    if (!suggestion) return none;
-    const move =
-      suggestion.moveToStep !== undefined
-        ? steps[suggestion.moveToStep - 1]?.id
-        : undefined;
-    return {
-      suggestion: {
-        message: suggestion.message,
-        ...(move ? { moveToStepId: move } : {}),
-      },
-    };
-  } catch (error) {
-    console.warn("[debate] suggestion failed", error);
-    return none;
-  }
+    }),
+    input.sourceText
+      ? advisory.sourceFit({
+          question,
+          verb: input.verb,
+          body: input.body,
+          source: input.sourceText,
+        })
+      : Promise.resolve(null),
+  ]);
+  for (const result of [form, fit])
+    if (result.status === "rejected")
+      console.warn("[debate] suggestion failed", result.reason);
+  const suggestion = form.status === "fulfilled" ? form.value : null;
+  const move =
+    suggestion?.moveToStep !== undefined
+      ? steps[suggestion.moveToStep - 1]?.id
+      : undefined;
+  return {
+    suggestion: suggestion
+      ? { message: suggestion.message, ...(move ? { moveToStepId: move } : {}) }
+      : null,
+    sourceFit: fit.status === "fulfilled" ? fit.value : null,
+  };
 }

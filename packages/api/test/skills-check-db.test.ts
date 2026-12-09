@@ -63,20 +63,23 @@ void test(
         graded.push(input);
         const ok = !input.answer.includes("gap");
         return Promise.resolve({
-          holdsTogether: {
-            ok,
-            note: ok ? "Each step leads on." : "A step is missing.",
+          model: "fake/grader",
+          notes: {
+            holdsTogether: {
+              ok,
+              note: ok ? "Each step leads on." : "A step is missing.",
+            },
+            clear: { ok: true, note: "Easy to follow." },
+            short: { ok: true, note: "No extra words." },
+            ...(input.framework
+              ? {
+                  reasonedFrom: {
+                    framework: input.framework,
+                    note: "You reason that way.",
+                  },
+                }
+              : {}),
           },
-          clear: { ok: true, note: "Easy to follow." },
-          short: { ok: true, note: "No extra words." },
-          ...(input.framework
-            ? {
-                reasonedFrom: {
-                  framework: input.framework,
-                  note: "You reason that way.",
-                },
-              }
-            : {}),
         });
       },
     };

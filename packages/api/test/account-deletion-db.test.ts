@@ -7,6 +7,7 @@ import {
   Debate,
   DebateMindChange,
   DebatePost,
+  DebateScreenshot,
   DebateStep,
   SavedArticle,
   user,
@@ -114,6 +115,15 @@ void test(
       contentType: "bill",
     });
 
+    await db.insert(DebateScreenshot).values(
+      [leaving.id, staying.id].map((ownerId) => ({
+        ownerId,
+        contentType: "image/jpeg" as const,
+        byteSize: 3,
+        data: Buffer.from([0xff, 0xd8, 0xff]),
+      })),
+    );
+
     const result = await auth.api.deleteUser({
       body: {},
       headers: new Headers({ cookie: leaving.cookie }),
@@ -139,6 +149,16 @@ void test(
     for (const id of [challenge, deepAnswer, stayingArgument]) {
       assert.equal(byId.get(id)?.authorId, staying.id, "others' posts stay");
     }
+
+    const screenshots = await db
+      .select({ ownerId: DebateScreenshot.ownerId })
+      .from(DebateScreenshot)
+      .where(inArray(DebateScreenshot.ownerId, [leaving.id, staying.id]));
+    assert.deepEqual(
+      screenshots,
+      [{ ownerId: staying.id }],
+      "a deleted account's screenshots go with it",
+    );
 
     const steps = await db
       .select()

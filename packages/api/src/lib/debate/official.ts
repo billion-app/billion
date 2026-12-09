@@ -72,7 +72,7 @@ export interface SourcePassage {
 const MAX_PASSAGE = 600;
 const MIN_PASSAGE = 40;
 
-function baseLabel(source: TrillionSource, locator?: string): string {
+export function baseLabel(source: TrillionSource, locator?: string): string {
   const prop = `Prop ${source.number}`;
   switch (source.role) {
     case "legal-text": {

@@ -1968,3 +1968,62 @@ export const DebateAiUsage = pgTable(
     ),
   ],
 ).enableRLS();
+
+/**
+ * Billion's saved copy of a page someone quoted, so readers can see what the
+ * quote was checked against (owner, Dec 9). A page Billion could not read is
+ * kept too, with why, and no text. A page read twice with the same words
+ * keeps one row.
+ */
+export const DebateSourceSnapshot = pgTable(
+  "debate_source_snapshot",
+  (t) => ({
+    id: t.uuid().primaryKey().defaultRandom(),
+    /** The link as the person gave it. */
+    url: t.text().notNull(),
+    /** Where the link led after redirects. */
+    finalUrl: t.text().notNull(),
+    fetchedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+    status: t.text().$type<"read" | "unread">().notNull(),
+    /** Why a page wasn't read: "timeout", "not_public", "http_error"… */
+    reason: t.text(),
+    httpStatus: t.integer(),
+    contentType: t.text(),
+    /** SHA-256 of `text`. */
+    contentHash: t.text(),
+    /** The page's words in reading order, as the quote was matched against. */
+    text: t.text(),
+  }),
+  (table) => [
+    uniqueIndex("debate_source_snapshot_content_unique").on(
+      table.url,
+      table.contentHash,
+    ),
+    check(
+      "debate_source_snapshot_shape",
+      sql`(${table.status} = 'read') = (${table.text} is not null and ${table.contentHash} is not null)`,
+    ),
+  ],
+).enableRLS();
+
+/**
+ * A screenshot of a quoted passage: the evidence when a page can't be
+ * checked. Anyone can open it from its post; it is deleted with its owner.
+ */
+export const DebateScreenshot = pgTable(
+  "debate_screenshot",
+  (t) => ({
+    id: t.uuid().primaryKey().defaultRandom(),
+    ownerId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    contentType: t.text().$type<"image/jpeg" | "image/png">().notNull(),
+    byteSize: t.integer().notNull(),
+    data: bytea("data").notNull(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    index("debate_screenshot_owner_idx").on(table.ownerId, table.createdAt),
+  ],
+).enableRLS();

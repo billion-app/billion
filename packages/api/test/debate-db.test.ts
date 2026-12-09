@@ -555,6 +555,10 @@ void test(
               message: "this answers step 1. Move it?",
               moveToStep: 1,
             }),
+          sourceFit: ({ source }: { source: string }) =>
+            source.includes("may")
+              ? Promise.resolve({ message: "the quote says may, not will." })
+              : Promise.reject(new Error("model down")),
         };
         const suggestion = await writes.suggest(
           {
@@ -563,21 +567,36 @@ void test(
             targetStepId: a.steps[1]?.id,
             verb: "challenge",
             body: "Only billionaires pay it.",
+            sourceText: "Revenues may fall if residents move.",
           },
           await as(devon),
           advisory,
         );
-        assert.deepEqual(suggestion.suggestion, {
-          message: "this answers step 1. Move it?",
-          moveToStepId: a.steps[0]?.id,
+        assert.deepEqual(suggestion, {
+          suggestion: {
+            message: "this answers step 1. Move it?",
+            moveToStepId: a.steps[0]?.id,
+          },
+          sourceFit: { message: "the quote says may, not will." },
         });
+        const failedFit = await writes.suggest(
+          {
+            debateId,
+            verb: "argument",
+            body: "Revenue will fall.",
+            sourceText: "Revenue fell sharply in 2020.",
+          },
+          await as(devon),
+          advisory,
+        );
+        assert.equal(failedFit.sourceFit, null, "a failed check is no advice");
         assert.deepEqual(
           await writes.suggest(
             { debateId, verb: "argument", body: "Cope." },
             await as(devon),
             null,
           ),
-          { suggestion: null },
+          { suggestion: null, sourceFit: null },
         );
       },
     );

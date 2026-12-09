@@ -13,6 +13,7 @@ import { FRAMEWORKS } from "@acme/validators";
 import type { CheckLanguage, WrittenKind } from "./bank";
 import type { WrittenNotes } from "./sitting";
 import { llm } from "../ai-provider";
+import { localModel } from "../local-model";
 
 /** Bump when the grading prompt or its rules change; stored on every attempt. */
 export const RUBRIC_VERSION = "2026-12-09.1";
@@ -27,9 +28,10 @@ export interface GradeInput {
 }
 
 export interface WrittenAnswerGrader {
-  /** Identifies the model, stored with each graded answer. */
+  /** The model this grader tries first. */
   readonly model: string;
-  grade(input: GradeInput): Promise<WrittenNotes>;
+  /** The notes, and the model that wrote them, stored with the answer. */
+  grade(input: GradeInput): Promise<{ notes: WrittenNotes; model: string }>;
 }
 
 const LANGUAGE_NAME: Record<CheckLanguage, string> = {
@@ -99,8 +101,9 @@ export function modelIdOf(model: LanguageModel): string {
 }
 
 export function createLlmGrader(model: LanguageModel): WrittenAnswerGrader {
+  const id = modelIdOf(model);
   return {
-    model: modelIdOf(model),
+    model: id,
     async grade(input) {
       const { output } = await generateText({
         model,
@@ -111,24 +114,51 @@ export function createLlmGrader(model: LanguageModel): WrittenAnswerGrader {
         prompt: buildGradingPrompt(input),
       });
       return {
-        holdsTogether: output.holdsTogether,
-        clear: output.clear,
-        short: output.short,
-        ...(output.reasonedFrom ? { reasonedFrom: output.reasonedFrom } : {}),
-        ...(output.extraCredit ? { extraCredit: output.extraCredit } : {}),
+        model: id,
+        notes: {
+          holdsTogether: output.holdsTogether,
+          clear: output.clear,
+          short: output.short,
+          ...(output.reasonedFrom ? { reasonedFrom: output.reasonedFrom } : {}),
+          ...(output.extraCredit ? { extraCredit: output.extraCredit } : {}),
+        },
       };
     },
   };
 }
 
 /**
- * Grading runs on the API's configured `llm` in its existing provider order
- * (Groq Llama 3.3 70B first): already paid for and fast, with no new key.
- * Null when no provider key is set, which makes written answers ungradable.
+ * Grades with `preferred`, and with `fallback` when it fails, so a local
+ * model behind a tunnel that is down never leaves an answer ungraded.
  */
-export const defaultGrader: WrittenAnswerGrader | null = llm
-  ? createLlmGrader(llm)
-  : null;
+export function withFallback(
+  preferred: WrittenAnswerGrader,
+  fallback: WrittenAnswerGrader | null,
+): WrittenAnswerGrader {
+  if (!fallback) return preferred;
+  return {
+    model: preferred.model,
+    async grade(input) {
+      try {
+        return await preferred.grade(input);
+      } catch (error) {
+        console.warn("[skills-check] preferred grader failed", error);
+        return fallback.grade(input);
+      }
+    },
+  };
+}
+
+/**
+ * Grading prefers the owner's local model, which costs nothing per answer
+ * (owner, Dec 9), and falls back to the API's configured `llm` in its
+ * existing provider order. Null when neither is configured, which makes
+ * written answers ungradable.
+ */
+const llmGrader = llm ? createLlmGrader(llm) : null;
+export const defaultGrader: WrittenAnswerGrader | null = localModel
+  ? withFallback(createLlmGrader(localModel), llmGrader)
+  : llmGrader;
 export const GRADING_MODEL_ID: string | null = defaultGrader?.model ?? null;
 
 /** Graded written answers per person per rolling day, about six full sittings. */

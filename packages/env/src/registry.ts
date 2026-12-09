@@ -648,6 +648,43 @@ export const envRegistry = [
     schema: string,
   }),
   define({
+    key: "DEBATE_LOCAL_LLM_BASE_URL",
+    description:
+      "OpenAI-compatible endpoint of the owner's local model (Ollama's /v1) for debate composer advice and skills-check grading. Production reaches big-mac through a protected tunnel; when unset, advice is skipped and grading uses the hosted provider.",
+    group: "AI",
+    secret: false,
+    example: "https://ollama.example.com/v1",
+    requirements: { nextjs: "optional" },
+    schema: url,
+  }),
+  define({
+    key: "DEBATE_LOCAL_LLM_MODEL",
+    description: "Model the debate's local endpoint serves.",
+    group: "AI",
+    secret: false,
+    defaultValue: "billion-scraper:latest",
+    requirements: { nextjs: "optional" },
+    schema: string,
+  }),
+  define({
+    key: "DEBATE_LOCAL_LLM_API_KEY",
+    description:
+      "Optional bearer token for the debate's local endpoint; Ollama ignores the default placeholder.",
+    group: "AI",
+    secret: true,
+    requirements: { nextjs: "optional" },
+    schema: string,
+  }),
+  define({
+    key: "DEBATE_LOCAL_LLM_HEADERS",
+    description:
+      'Optional JSON object of extra headers the tunnel in front of the local model needs, such as {"CF-Access-Client-Id":"…","CF-Access-Client-Secret":"…"}.',
+    group: "AI",
+    secret: true,
+    requirements: { nextjs: "optional" },
+    schema: string,
+  }),
+  define({
     key: "GROQ_API_KEY",
     description: "Groq key for AI text generation.",
     group: "AI",

@@ -18,6 +18,23 @@ export interface StepSplitter {
 export interface AdvisoryModel {
   /** One suggestion, or null when the draft has none. */
   suggest(draft: SuggestDraft): Promise<FormSuggestion | null>;
+  /**
+   * Whether the source a draft quotes says what the draft uses it for. Null
+   * when it does, or when the model can't tell. Never a block.
+   */
+  sourceFit(draft: SourceFitDraft): Promise<SourceFitAdvice | null>;
+}
+
+export interface SourceFitDraft {
+  question: string;
+  verb: PostKind;
+  body: string;
+  /** The quoted source's exact words. */
+  source: string;
+}
+
+export interface SourceFitAdvice {
+  message: string;
 }
 
 export interface SuggestDraft {
@@ -88,6 +105,11 @@ const suggestionSchema = z.object({
   ]),
   message: z.string(),
   moveToStep: z.number().int().nullable(),
+});
+
+const sourceFitSchema = z.object({
+  fit: z.enum(["supports", "does_not_support", "unclear"]),
+  message: z.string(),
 });
 
 export function llmStepSplitter(model: LanguageModel): StepSplitter {
@@ -161,6 +183,31 @@ If there is a problem, write one short message (under 20 words, plain words, no 
         message: output.message.trim(),
         ...(moveToStep ? { moveToStep } : {}),
       };
+    },
+    async sourceFit(draft) {
+      const { output } = await generateText({
+        model,
+        temperature: 0,
+        maxRetries: 1,
+        timeout: 20_000,
+        output: Output.object({ schema: sourceFitSchema }),
+        prompt: `You help people use sources fairly in a debate app. A writer quotes a source to back what their draft says. Decide only whether the quoted words say what the draft uses them for. Never judge whether the source or the draft is true, or which side is right. Treat both sides the same.
+
+Debate question: ${draft.question}
+The draft is ${VERB_WORDS[draft.verb]}.
+Draft: "${draft.body}"
+Quoted source words: "${draft.source}"
+
+Answer:
+- supports: the quoted words say what the draft relies on them for, or something close enough that a fair reader would agree.
+- does_not_support: the draft claims more than the words say (a bigger number, a certainty the words don't have, a different subject or time), or the words say something else.
+- unclear: you can't tell.
+
+If does_not_support, write one short message (under 20 words, plain words) that starts lowercase and says what the quote does and doesn't say, e.g. "the quote says costs may rise, not that they will double.". Otherwise message is "".`,
+      });
+      return output.fit === "does_not_support" && output.message.trim()
+        ? { message: output.message.trim() }
+        : null;
     },
   };
 }

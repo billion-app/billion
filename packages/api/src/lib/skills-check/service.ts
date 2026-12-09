@@ -352,9 +352,9 @@ export async function answerQuestion(
   }
   await reserveGrade(deps.db, userId);
   const context = question.context?.[input.language];
-  let notes: WrittenNotes;
+  let graded: { notes: WrittenNotes; model: string };
   try {
-    notes = await grader.grade({
+    graded = await grader.grade({
       task: question.kind,
       prompt: question.prompt[input.language],
       ...(context ? { context } : {}),
@@ -373,12 +373,12 @@ export async function answerQuestion(
     type: "written",
     text,
     framework: input.framework ?? null,
-    notes,
-    right: notes.holdsTogether.ok,
-    model: grader.model,
+    notes: graded.notes,
+    right: graded.notes.holdsTogether.ok,
+    model: graded.model,
     answeredAt,
   });
-  return { saved: true, notes };
+  return { saved: true, notes: graded.notes };
 }
 
 const HIDDEN_STATS = Object.fromEntries(

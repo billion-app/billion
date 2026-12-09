@@ -14,13 +14,19 @@ import {
 
 import { llm } from "../lib/ai-provider";
 import { llmAdvisoryModel, llmStepSplitter } from "../lib/debate/ai";
+import {
+  uploadScreenshot,
+  uploadScreenshotInputSchema,
+} from "../lib/debate/evidence-files";
 import * as reads from "../lib/debate/reads";
 import { loadViewer } from "../lib/debate/store";
 import * as writes from "../lib/debate/writes";
+import { localModel } from "../lib/local-model";
 import { protectedProcedure, publicProcedure } from "../trpc";
 
 const splitter = llm ? llmStepSplitter(llm) : null;
-const advisory = llm ? llmAdvisoryModel(llm) : null;
+// Advice runs only on the owner's local model, so a post costs no model fees.
+const advisory = localModel ? llmAdvisoryModel(localModel) : null;
 
 interface SessionCtx {
   session: { user: { id: string; name: string } } | null;
@@ -181,9 +187,15 @@ export const debateRouter = {
         verb: z.enum(POST_KINDS),
         body: z.string().trim().min(2).max(1200),
         quote: quotedWordsSchema.optional(),
+        sourceText: z.string().trim().min(8).max(600).optional(),
       }),
     )
     .mutation(async ({ ctx, input }) =>
       writes.suggest(input, await writerOf(ctx), advisory),
     ),
+
+  /** A screenshot of a quoted passage, resized on the device first. */
+  uploadScreenshot: protectedProcedure
+    .input(uploadScreenshotInputSchema)
+    .mutation(({ ctx, input }) => uploadScreenshot(input, ctx.session.user.id)),
 } satisfies TRPCRouterRecord;
