@@ -70,11 +70,11 @@ export const debateRouter = {
       reads.getDebate(input.id, await viewerOf(ctx)),
     ),
 
-  thread: publicProcedure
-    .input(postId)
-    .query(async ({ ctx, input }) =>
-      reads.thread(input.postId, await viewerOf(ctx)),
-    ),
+  thread: publicProcedure.input(postId).query(async ({ ctx, input }) => ({
+    ...(await reads.thread(input.postId, await viewerOf(ctx))),
+    /** Without a model, an official argument has no steps to offer. */
+    stepsOffered: splitter !== null,
+  })),
 
   steps: publicProcedure
     .input(postId)

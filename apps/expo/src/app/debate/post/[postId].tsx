@@ -179,7 +179,9 @@ function PostHeader({
     >
       {post.source ? <SourceEvidence source={post.source} /> : null}
       {post.framework ? <FrameworkTag framework={post.framework} /> : null}
-      {canStep && (post.stepCount > 0 || post.author.kind === "official") ? (
+      {canStep &&
+      (post.stepCount > 0 ||
+        (post.author.kind === "official" && thread.stepsOffered)) ? (
         <LinkLine
           style={{ marginTop: 10 }}
           onPress={() =>
