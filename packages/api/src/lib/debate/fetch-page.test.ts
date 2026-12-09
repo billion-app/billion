@@ -60,6 +60,11 @@ void test("public and private addresses are told apart", () => {
     "::ffff:7f00:1",
     "::ffff:a9fe:a9fe",
     "64:ff9b::10.0.0.1",
+    // IPv4-compatible (::/96) is deprecated and never public, whatever it carries.
+    "::7f00:1",
+    "::a9fe:a9fe",
+    "::127.0.0.1",
+    "::8.8.8.8",
     "not-an-address",
   ])
     assert.equal(isPublicAddress(address), false, address);
