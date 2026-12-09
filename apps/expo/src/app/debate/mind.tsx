@@ -41,11 +41,19 @@ export default function MindRoute() {
   const parts = chosenParts(choices, chosen);
   const ready = parts.length > 0;
   const name = post ? authorName(post.author) : "";
-  const whose = post
-    ? post.kind === "argument"
-      ? t("debate.post.title.person", { name })
-      : t("debate.post.title.reply", { name })
-    : "";
+  const whose = !post
+    ? ""
+    : post.author.kind === "official"
+      ? t(
+          post.side === "yes"
+            ? "debate.post.title.supporters"
+            : post.side === "no"
+              ? "debate.post.title.opponents"
+              : "debate.post.title.official",
+        )
+      : post.kind === "argument"
+        ? t("debate.post.title.person", { name })
+        : t("debate.post.title.reply", { name });
 
   const submit = () => {
     if (!ready) return;

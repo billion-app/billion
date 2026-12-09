@@ -341,12 +341,12 @@ export const debateStrings = {
     zh: "你改变了看法",
   },
   "debate.mind.buttonA11y": {
-    en: "Say {name}’s post changed your mind",
+    en: "Say the post by {name} changed your mind",
     es: "Decir que la publicación de {name} te hizo cambiar de opinión",
     zh: "表示 {name} 的发言改变了你的看法",
   },
   "debate.mind.doneA11y": {
-    en: "You changed your mind because of {name}’s post. Change what you picked",
+    en: "You changed your mind because of the post by {name}. Change what you picked",
     es: "Cambiaste de opinión por la publicación de {name}. Cambiar lo que elegiste",
     zh: "你因 {name} 的发言改变了看法。修改你的选择",
   },
@@ -366,7 +366,7 @@ export const debateStrings = {
     zh: "添加备注（可选）",
   },
   "debate.mind.caption": {
-    en: "Posts with your name on {name}’s post. Readers see the parts you tapped.",
+    en: "Posts with your name on the post by {name}. Readers see the parts you tapped.",
     es: "Se publica con tu nombre en la publicación de {name}. Los lectores ven las partes que tocaste.",
     zh: "会以你的名字显示在 {name} 的发言下。读者能看到你选的部分。",
   },
@@ -646,7 +646,7 @@ export const debateStrings = {
     zh: "由 Billion 措辞",
   },
   "debate.steps.byAuthor": {
-    en: "In {name}’s words",
+    en: "In the words of {name}",
     es: "En palabras de {name}",
     zh: "{name} 的原话",
   },
@@ -1065,7 +1065,7 @@ export const debateStrings = {
     zh: "举报滥用",
   },
   "debate.menu.reportTitle": {
-    en: "What’s wrong with {name}’s post?",
+    en: "What’s wrong with the post by {name}?",
     es: "¿Qué tiene de malo la publicación de {name}?",
     zh: "{name} 的发言有什么问题？",
   },
