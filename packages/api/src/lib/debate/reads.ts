@@ -529,6 +529,9 @@ export async function profile(userId: string, viewer: Viewer) {
       if (row.framework) frameworks[row.framework] = row.n;
   }
 
+  // A mind change is the same fact the "own mind changes" count adds up, so
+  // it is listed only to people that count is shown to.
+  const listsMindChanges = shows("ownMindChanges");
   const [posts, mindChanges] = await Promise.all([
     db
       .select({
@@ -544,24 +547,29 @@ export async function profile(userId: string, viewer: Viewer) {
       .where(and(eq(DebatePost.authorId, userId), isNull(DebatePost.removedAt)))
       .orderBy(desc(DebatePost.createdAt))
       .limit(20),
-    db
-      .select({
-        postId: DebateMindChange.postId,
-        note: DebateMindChange.note,
-        parts: DebateMindChange.parts,
-        body: DebatePost.body,
-        debateId: Debate.id,
-        debateQuestion: Debate.question,
-        createdAt: DebateMindChange.createdAt,
-      })
-      .from(DebateMindChange)
-      .innerJoin(DebatePost, eq(DebatePost.id, DebateMindChange.postId))
-      .innerJoin(Debate, eq(Debate.id, DebatePost.debateId))
-      .where(
-        and(eq(DebateMindChange.userId, userId), isNull(DebatePost.removedAt)),
-      )
-      .orderBy(desc(DebateMindChange.createdAt))
-      .limit(20),
+    listsMindChanges
+      ? db
+          .select({
+            postId: DebateMindChange.postId,
+            note: DebateMindChange.note,
+            parts: DebateMindChange.parts,
+            body: DebatePost.body,
+            debateId: Debate.id,
+            debateQuestion: Debate.question,
+            createdAt: DebateMindChange.createdAt,
+          })
+          .from(DebateMindChange)
+          .innerJoin(DebatePost, eq(DebatePost.id, DebateMindChange.postId))
+          .innerJoin(Debate, eq(Debate.id, DebatePost.debateId))
+          .where(
+            and(
+              eq(DebateMindChange.userId, userId),
+              isNull(DebatePost.removedAt),
+            ),
+          )
+          .orderBy(desc(DebateMindChange.createdAt))
+          .limit(20)
+      : [],
   ]);
   return {
     name: publicName(person.name),

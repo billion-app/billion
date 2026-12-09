@@ -541,12 +541,28 @@ void test(
         assert.equal(karma.stats.karma, 3 + 5 + 1 + 1 + 1);
         const seenByOthers = await reads.profile(priya, await loadViewer(null));
         assert.deepEqual(seenByOthers.stats, {});
-        const changer = await reads.profile(newcomer, await loadViewer(null));
-        assert.ok(
-          changer.recent.mindChanges.some(
+        const changedOn = (p: Awaited<ReturnType<typeof reads.profile>>) =>
+          p.recent.mindChanges.some(
             (m) => m.note === "I hadn't thought about that.",
-          ),
+          );
+        assert.ok(changedOn(await reads.profile(newcomer, await as(newcomer))));
+        const hidden = await reads.profile(newcomer, await loadViewer(null));
+        assert.equal(
+          changedOn(hidden),
+          false,
+          "others don't see mind changes while the count is hidden",
         );
+        assert.equal(hidden.stats.ownMindChanges, undefined);
+        const settings = await reads.profileSettings(newcomer);
+        await reads.setProfileSettings(newcomer, {
+          ...settings,
+          ownMindChanges: true,
+        });
+        assert.ok(
+          changedOn(await reads.profile(newcomer, await loadViewer(null))),
+          "showing the count lists them",
+        );
+        await reads.setProfileSettings(newcomer, settings);
       },
     );
 
@@ -799,7 +815,7 @@ void test(
           ],
         );
         assert.equal((await reads.stepThread(step.id, anyone)).step.text, "");
-        const changer = await reads.profile(newcomer, anyone);
+        const changer = await reads.profile(newcomer, await as(newcomer));
         assert.ok(
           !changer.recent.mindChanges.some((m) => m.postId === card.id),
           "a removed post leaves the changer's profile",
