@@ -1,0 +1,563 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skills check, karma and sharing</title>
+<style>
+:root{--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--sheet:#121213;--hair:#2a2a2c;--t:#f3f5f7;--t2:#8e8e93;--t3:#636366;--acc:#FFD60A;--yes:#0A84FF;--no:#FF4FA0;--up:#30D158;--ch:#FF453A;--q:#BF5AF2;--ask:#FF9F0A}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--bg)}
+body{color:var(--t);font:15px/1.4 -apple-system,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
+.screen{display:none;min-height:874px;position:relative;overflow:hidden}.screen.is-on{display:block}
+.status{height:54px;display:flex;align-items:center;justify-content:space-between;padding:14px 32px 0 40px;font:600 17px -apple-system}
+.nav{height:44px;display:grid;grid-template-columns:60px 1fr 60px;align-items:center;padding:0 8px}
+.nav .t{text-align:center;font:600 16px -apple-system}
+.nav .t small{display:block;font:400 13px -apple-system;color:var(--t2)}
+.nav .x{color:var(--t2);font-size:15px;text-align:right;padding-right:8px}
+.ib{width:44px;height:44px;display:grid;place-items:center;position:relative}
+.hair{height:.5px;background:var(--hair)}
+.g{color:var(--t2)}.s13{font-size:13px}
+.c-up{color:var(--up)}.c-ch{color:var(--ch)}.c-q{color:var(--q)}.c-ask{color:var(--ask)}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:600 13px -apple-system;color:#fff;flex:none}
+h1{font:700 26px/1.2 -apple-system;letter-spacing:-.02em;text-wrap:balance}
+h2{font:700 21px/1.25 -apple-system;letter-spacing:-.015em;text-wrap:balance}
+p{text-wrap:pretty}
+.pad{padding:0 20px}
+.btn{display:block;text-align:center;border-radius:14px;padding:15px;font:600 17px -apple-system}
+.btn.acc{background:var(--acc);color:#000}
+.btn.plain{color:var(--t)}.btn.plain.g{color:var(--t2)}
+.btn.ghost{background:var(--card);color:var(--t)}
+.foot-btns{position:absolute;left:20px;right:20px;bottom:34px;display:flex;flex-direction:column;gap:4px}
+/* progress */
+.prog{display:flex;gap:4px;padding:6px 20px 0}.prog i{flex:1;height:4px;border-radius:2px;background:var(--card2)}.prog i.on{background:var(--acc)}
+.kick{font-size:13px;color:var(--t2);padding:14px 20px 6px}
+/* options */
+.opt{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:14px;padding:14px;margin-bottom:8px;border:1.5px solid transparent}
+.opt .dot{width:22px;height:22px;border-radius:50%;border:1.5px solid #48484a;flex:none;margin-top:1px;display:grid;place-items:center}
+.opt.sel{border-color:var(--t)}.opt.sel .dot{border-color:var(--t);background:var(--t)}
+.opt.right{border-color:var(--t)}.opt.right .dot{background:var(--t);border-color:var(--t)}
+.opt .why{font-size:13px;color:var(--t2);margin-top:6px}
+.mark{font:700 12px -apple-system;color:#000}
+/* mock posts inside lessons */
+.mock{background:var(--card);border-radius:14px;padding:12px 14px;margin:10px 0}
+.mock .nm{font-weight:600}.mock .tx{margin-top:2px}
+.lesson{font-size:17px;line-height:1.45}
+/* threads (from Dec 8 prototype) */
+.parent{padding:14px 16px 14px}.parent .k{font-size:13px;color:var(--t2)}
+.parent .tx{font:600 19px/1.3 -apple-system;letter-spacing:-.01em;margin-top:4px;text-wrap:balance}
+.post{display:grid;grid-template-columns:36px 1fr;column-gap:12px;padding:14px 16px 0}
+.post .r{padding-bottom:14px;min-width:0}
+.row{display:flex;align-items:baseline;gap:6px}
+.nm{font-weight:600}.tm{color:var(--t2);margin-left:auto;font-size:13px}
+.vlab{font-size:13px;font-weight:500}
+.body{margin-top:3px}
+.bar{margin-top:6px;border-left:2px solid #48484a;padding-left:10px;color:var(--t2);font-size:13px}
+.srcq{margin-top:10px;border-left:2px solid #48484a;padding:1px 0 1px 10px}.srcq .from{color:var(--t2);font-size:13px;margin-top:3px}
+.foot{margin-top:8px;font-size:13px;color:var(--t2);display:flex;gap:16px;align-items:center;flex-wrap:wrap}.foot b{font-weight:600;color:var(--t)}
+.signals{margin-top:10px;display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--t2)}
+.dock{position:absolute;left:0;right:0;bottom:0;padding:10px 16px 34px;background:var(--bg);border-top:.5px solid var(--hair);display:flex;gap:10px;align-items:center}
+.dock .av{width:30px;height:30px;font-size:12px}
+.field{flex:1;background:var(--card);border-radius:20px;padding:9px 14px;color:var(--t2);font-size:15px}
+/* sheets */
+.dim{position:absolute;inset:0;background:#000a}
+.sheet{position:absolute;top:62px;left:0;right:0;bottom:0;background:var(--sheet);border-radius:14px 14px 0 0}
+.sheet.low{top:auto;height:auto;padding-bottom:34px}
+.grab{width:36px;height:5px;border-radius:3px;background:#48484a;margin:8px auto 0}
+.sh-top{display:grid;grid-template-columns:70px 1fr 70px;align-items:center;padding:14px 16px 12px}
+.sh-top .t{text-align:center;font:600 16px -apple-system}
+.vrow{display:grid;grid-template-columns:1fr 16px;padding:12px 0;border-bottom:.5px solid var(--hair);align-items:center}
+.vrow b{font-weight:600;font-size:16px}
+.vrow div div{font-size:13px;color:var(--t2);margin-top:1px}
+.vrow.locked b{color:var(--t2)!important}
+.lock{color:var(--t2)}
+.caret{display:inline-block;width:2px;height:18px;background:var(--t);vertical-align:-3px;margin-left:1px}
+.pill{display:inline-block;background:var(--t);color:#000;font:600 14px -apple-system;border-radius:999px;padding:6px 16px}
+.chip{display:inline-block;border:1px solid #48484a;border-radius:999px;padding:7px 12px;font-size:14px;margin:0 6px 8px 0}
+.chip.on{background:var(--t);color:#000;border-color:var(--t);font-weight:600}
+.seg{display:flex;background:var(--card);border-radius:10px;padding:2px}.seg span{flex:1;text-align:center;padding:7px 0;font-size:14px;border-radius:8px;color:var(--t2)}.seg span.on{background:#48484a;color:var(--t);font-weight:600}
+.list{background:var(--card);border-radius:14px;overflow:hidden}
+.li{display:grid;grid-template-columns:1fr auto;gap:12px;padding:13px 14px;border-bottom:.5px solid var(--hair);align-items:center}.li:last-child{border-bottom:0}
+.li .sub{font-size:13px;color:var(--t2);margin-top:1px}
+.li .cnt{color:var(--t);font-variant-numeric:tabular-nums;display:flex;gap:6px;align-items:center}.li .cnt svg{color:var(--t3)}
+.li .n{font:600 17px -apple-system;font-variant-numeric:tabular-nums}
+.check{width:22px;height:22px;border-radius:50%;background:var(--t);display:grid;place-items:center;flex:none}
+.skill{display:grid;grid-template-columns:22px 1fr auto;gap:12px;padding:12px 14px;border-bottom:.5px solid var(--hair);align-items:center}.skill:last-child{border-bottom:0}
+.skill .open{width:22px;height:22px;border-radius:50%;border:1.5px solid #48484a}
+.kb{position:absolute;left:0;right:0;bottom:0;height:291px;background:#2b2b2d;padding:8px 3px 0}
+.kr{display:flex;justify-content:center;gap:6px;margin-bottom:11px}
+.key{height:42px;width:34px;border-radius:5px;background:#5c5c5e;color:#fff;font:400 22px -apple-system;display:grid;place-items:center}
+.key.sp{background:#3e3e40;font-size:15px}
+.abar{position:absolute;left:0;right:0;bottom:291px;display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:.5px solid var(--hair);background:var(--sheet)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--t2)}
+#sw{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:2px;background:#1c1c1ecc;backdrop-filter:blur(20px);border-radius:999px;padding:4px;z-index:20;max-width:96vw;overflow-x:auto}
+#sw button{border:0;background:none;color:#999;font:600 12px -apple-system;padding:7px 10px;border-radius:999px;white-space:nowrap}
+#sw button.is-on{background:#fff;color:#000}
+body.shot #sw{display:none}
+.xbtn{width:30px;height:30px;border-radius:50%;background:#3a3a3c;display:grid;place-items:center;font-size:13px;color:var(--t2)}
+.mini{width:240px;aspect-ratio:9/16;display:flex;flex-direction:column;justify-content:space-between;border-color:#3a3a3c!important;box-shadow:0 8px 30px #000a;background:#0a0a0a;border:1px solid #2c2c2e;border-radius:14px;padding:16px 14px;overflow:hidden}
+.mrow{display:grid;grid-template-columns:26px 1fr;gap:8px;align-items:start;font:600 12px/1.3 -apple-system;padding:6px 0}
+.mnum{width:24px;height:24px;border-radius:50%;border:1.5px solid #636366;display:grid;place-items:center;font:700 8px -apple-system}
+.mslot{border:2px dashed var(--acc);border-radius:8px;color:var(--acc);text-align:center;padding:5px;font-weight:700}
+.argrow2{display:grid;grid-template-columns:36px 1fr;gap:12px;padding:16px}
+.tile2{width:36px;height:36px;border-radius:9px;background:#2c2c2e;display:grid;place-items:center}.tile2 svg{width:18px;height:18px}
+
+.tri{width:34px;height:34px;border-radius:8px;background:#2c2c2e;display:block}.tri.on{background:var(--acc)}
+.story{background:#0a0a0a!important}
+.igh{display:flex;gap:8px;align-items:center;padding:10px 14px 0;font:600 13px -apple-system}.igav{width:28px;height:28px;border-radius:50%;background:#3a3a3c;display:block}
+.sbody{position:absolute!important;left:26px!important;right:26px!important;top:140px!important;transform:none!important}
+.lock2{display:flex;justify-content:space-between;align-items:baseline}
+.hook{font:800 34px/1.12 -apple-system;letter-spacing:-.025em;margin:22px 0 14px;text-wrap:balance}
+.srow2{display:grid;grid-template-columns:40px 1fr;gap:14px;align-items:start;padding:12px 0;font:600 20px/1.3 -apple-system}
+.snum2{width:38px;height:38px;border-radius:50%;border:2px solid #636366;display:grid;place-items:center;font:700 13px -apple-system;color:var(--t2)}
+.who2{font:600 13px -apple-system;margin-bottom:3px;letter-spacing:.01em}
+.slot{border-width:3px!important;display:flex!important;align-items:center;justify-content:center;width:100%;min-height:50px;border:2.5px dashed var(--acc);border-radius:14px;color:var(--acc);font:700 19px -apple-system;padding:8px 12px;text-align:center}
+.src2{font-size:13px;color:var(--t2);margin-top:8px}
+.sticker{position:absolute;left:50%;transform:translateX(-50%);bottom:96px;background:#fff;color:#0a84ff;font:700 15px -apple-system;padding:10px 16px;border-radius:12px;white-space:nowrap}
+
+.tog{width:51px;height:31px;border-radius:16px;background:#39393d;position:relative;display:block}.tog i{position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff}.tog.on{background:var(--t)}.tog.on i{background:#000}.tog.on i{left:22px}
+.fwtag{display:inline-block;margin-top:10px;border:1px solid #3a3a3c;border-radius:999px;padding:4px 10px;font-size:13px}
+.story{position:absolute;top:54px;left:8px;right:8px;bottom:20px;border-radius:16px;background:radial-gradient(120% 70% at 100% 0%,#2a2508 0%,#0a0a0a 55%);overflow:hidden}
+.sbar{display:flex;gap:4px;padding:10px 12px 0}.sbar i{flex:1;height:2.5px;border-radius:2px;background:#ffffff40}.sbar i.on{background:#fff}
+.sbody{position:absolute;left:24px;right:24px;top:50%;transform:translateY(-55%)}.kick2{font-size:14px;color:var(--t2);line-height:1.35}
+.big{font:700 28px/1.2 -apple-system;letter-spacing:-.02em;margin-top:8px;text-wrap:balance}.y2{color:var(--acc)}
+.med{font:500 18px/1.35 -apple-system;margin-top:4px}.s15g{font-size:15px;color:var(--t2)}
+.lab{font:600 12px -apple-system;letter-spacing:.06em;text-transform:uppercase;color:var(--t3);margin-top:22px}
+.sfoot2{position:absolute;left:0;right:0;bottom:28px;text-align:center;font:600 15px -apple-system}
+.srow{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;padding:9px 0}
+.snum{width:30px;height:30px;border-radius:50%;border:1.5px solid #636366;display:grid;place-items:center;font:600 13px -apple-system;color:var(--t2)}
+.stx{font:600 18px/1.3 -apple-system}.mock .stx{font-size:15px}.mock .snum{width:24px;height:24px;font-size:11px}.mock .srow{grid-template-columns:28px 1fr;padding:5px 0}
+.slot{display:inline-grid;place-items:center;width:100%;height:44px;border:2px dashed var(--acc);border-radius:12px;color:var(--acc);font:700 22px -apple-system}
+.tapstep{border:1.5px solid #2c2c2e;border-radius:14px;padding:4px 12px;margin-top:8px}.tapstep.on{border-color:var(--acc)}.tapstep{position:relative}.tapstep .stx{padding-right:8px}.tagp{position:absolute;right:10px;top:-9px;font:700 11px -apple-system;background:var(--acc);color:#000;border-radius:999px;padding:2px 8px}.tapstep .stx{font-size:16px}
+
+.scard{background:#0b0b0c;border:1px solid #2c2c2e;border-radius:18px;padding:20px 18px 14px;margin-top:6px}
+.sfoot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding-top:12px;border-top:.5px solid var(--hair)}
+.targets{display:flex;justify-content:space-around;padding:22px 16px 0;text-align:center}.tgt{display:block;width:54px;height:54px;border-radius:14px;background:var(--card2);margin:0 auto 6px}
+.webbar{margin:0 12px;background:var(--card);border-radius:12px;padding:9px;text-align:center;font-size:14px;color:var(--t2)}
+
+.pick{padding:12px 14px;border-bottom:.5px solid var(--hair)}.pick:last-child{border-bottom:0}.pick{display:flex;gap:10px;justify-content:space-between;align-items:center}.ring{width:22px;height:22px;border-radius:50%;border:1.5px solid #48484a;flex:none}
+.pick.on{background:#3a3a3c;font-weight:600;display:flex;gap:10px;justify-content:space-between;align-items:center}
+.lcard{margin-top:8px;border:1px solid #3a3a3c;border-radius:10px;padding:8px 12px;font-size:13px;color:var(--t);display:flex;justify-content:space-between}
+.orig{padding:14px 16px 6px;display:grid;grid-template-columns:36px 1fr;gap:12px}
+.who{font-size:15px}.who b{font-weight:600}.side{font-size:13px;font-weight:600;margin-top:1px}.y{color:var(--yes)}
+.claim{margin-top:6px;font-size:15px}
+.cap{padding:10px 16px 4px 64px;font-size:13px;color:var(--t2)}
+.steps{position:relative;padding:4px 0 0}
+.steps:before{content:"";position:absolute;left:33px;top:34px;bottom:60px;width:1.5px;background:var(--hair)}
+.step{display:grid;grid-template-columns:36px 1fr 10px;gap:12px;padding:12px 16px;align-items:start;position:relative}
+.num{width:26px;height:26px;border-radius:50%;background:var(--bg);border:1.5px solid #48484a;display:grid;place-items:center;font:600 13px -apple-system;color:var(--t2);margin:0 5px;position:relative}
+.num.so{width:30px;margin:0 3px;border-radius:13px;font-size:12px}
+.step .tx{font:600 15px/1.38 -apple-system}.step .st{font-size:13px;color:var(--t2);margin-top:3px}.chev{color:#48484a;padding-top:4px}
+
+.btn.wht{background:var(--t);color:#000}
+.prog i.on{background:var(--t)}
+.opt.dimmed{opacity:.45}.opt.wrong{border-color:#636366}.opt.wrong .dot{background:#636366;border-color:#636366}
+.opt.right .why,.opt.wrong .why{color:#aeaeb2;font-size:14px}
+.more{color:var(--t2);margin-left:10px;letter-spacing:1px}
+.sig{margin-top:10px;font-size:13px;line-height:1.55;color:var(--t2)}
+.rev{background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.ok{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:15px}.tk{color:var(--t2);display:flex}
+.rr{display:flex;justify-content:space-between;align-items:center;padding:10px 10px 10px 14px;border-bottom:.5px solid var(--hair)}.rr:last-child{border-bottom:0}
+.yn{display:flex;gap:6px}.yn span{width:44px;height:36px;border-radius:10px;border:1.5px solid #48484a;display:grid;place-items:center;color:var(--t)}.yn span.on{border-color:var(--t)}.yn span.on{background:var(--t);color:#000}
+
+</style></head><body>
+<div id="app"></div><div id="sw"></div>
+<script>
+const I={
+ back:'<svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 2 10l8 8"/></svg>',
+ chev:'<svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 1.5 5 5-5 5"/></svg>',
+ lock:'<svg width="13" height="16" viewBox="0 0 13 16" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="1" y="7" width="11" height="8" rx="2"/><path d="M3.5 7V5a3 3 0 0 1 6 0v2"/></svg>',
+ tick:'<svg width="12" height="10" viewBox="0 0 12 10" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 5 3 3 6-6.5"/></svg>',
+ x:'<svg width="10" height="10" viewBox="0 0 10 10" stroke="#000" stroke-width="2" stroke-linecap="round"><path d="m1.5 1.5 7 7m0-7-7 7"/></svg>',
+ tickW:'<svg width="14" height="12" viewBox="0 0 12 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 5 3 3 6-6.5"/></svg>',
+ tickS:'<svg width="14" height="12" viewBox="0 0 12 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 5 3 3 6-6.5"/></svg>',
+ xS:'<svg width="11" height="11" viewBox="0 0 10 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m1.5 1.5 7 7m0-7-7 7"/></svg>',
+ tray:'<svg width="22" height="20" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M2 13 5 3h14l3 10v6H2z"/><path d="M2 13h6l1.5 3h5L16 13h6"/></svg>',
+ doc:'<svg viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="1.8" stroke-linejoin="round"><path d="M6 2.8h8l4 4V21H6z"/><path d="M14 2.8v4h4M9 12h6M9 15.5h6"/></svg>',
+ shareG:'<svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14V2M5.5 6.5 10 2l4.5 4.5"/><path d="M6 9H3v11h14V9h-3"/></svg>',
+ quote:'<svg width="16" height="14" viewBox="0 0 16 14" fill="currentColor"><path d="M0 14V8C0 3.5 2 1 6 0l.8 1.6C4.5 2.5 3.5 4 3.4 6H6v8zm9 0V8c0-4.5 2-7 6-8l.8 1.6C13.5 2.5 12.5 4 12.4 6H15v8z"/></svg>',
+};
+const TINT={'Priya S.':'#5a5a5e','Sam T.':'#48484c','Devon K.':'#6a6a6e','Maya R.':'#3e3e42','Alex M.':'#4a4a4e','Lee W.':'#545458','Sam K.':'#5e5e62'};
+const status=`<div class="status"><span>9:41</span><svg width="72" height="13" viewBox="0 0 72 13" fill="#fff"><rect x="0" y="8" width="3" height="5" rx="1"/><rect x="5" y="5.5" width="3" height="7.5" rx="1"/><rect x="10" y="3" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1"/><path d="M33 3.2a9 9 0 0 1 12 0l-1.4 1.5a7 7 0 0 0-9.2 0zM35.5 6a5.5 5.5 0 0 1 7 0L41 7.6a3.4 3.4 0 0 0-4 0zM39 12.5l-2-2.2a3 3 0 0 1 4 0z"/><rect x="48.5" y=".5" width="21" height="12" rx="3.5" fill="none" stroke="#fff" stroke-opacity=".4"/><rect x="50.5" y="2.5" width="17" height="8" rx="2"/></svg></div>`;
+const nav=(t,s,right)=>`<div class="nav"><span class="ib">${I.back}</span><span class="t">${t}${s?`<small>${s}</small>`:''}</span><span class="x">${right||''}</span></div><div class="hair"></div>`;
+const av=n=>`<div class="av" style="background:${TINT[n]}">${n.replace('.','').split(' ').map(w=>w[0]).join('')}</div>`;
+const bar=f=>`<div style="margin:6px 20px 0;height:4px;border-radius:2px;background:var(--card2)"><div style="width:${f*100}%;height:4px;border-radius:2px;background:var(--t)"></div></div>`;
+const prog=(n,of)=>`<div class="prog">${Array.from({length:of},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
+const opt=(text,state,why)=>`<div class="opt ${state||''}"><span class="dot">${state==='right'?I.tick:state==='wrong'?I.x:''}</span><div>${text}${why?`<div class="why">${why}</div>`:''}</div></div>`;
+const kb=`<div class="kb">${['qwertyuiop','asdfghjkl','⇧zxcvbnm⌫'].map(r=>`<div class="kr">${[...r].map(c=>`<span class="key${'⇧⌫'.includes(c)?' sp':''}">${c}</span>`).join('')}</div>`).join('')}<div class="kr"><span class="key sp" style="width:88px">123</span><span class="key" style="width:186px;font-size:15px">space</span><span class="key sp" style="width:88px">return</span></div></div>`;
+const V={ch:['challenges','c-ch','Challenge it','Say why it’s wrong'],up:['backs it up','c-up','Back it up','Add a reason or a source that supports it'],ask:['asks for proof','c-ask','Ask for proof','Ask where a claim comes from'],q:['adds a condition','c-q','Add a condition','Say when it’s true and when it isn’t']};
+const S={};
+
+/* ---------- GATE ---------- */
+const gnav=(t,s,right)=>`<div class="nav"><span></span><span class="t">${t}${s?`<small>${s}</small>`:''}</span><span class="x">${right||''}</span></div>`;
+const stepTarget=`<div class="post" style="padding-top:12px">${av('Priya S.')}<div class="r" style="padding-bottom:10px"><div class="row"><span class="nm">Priya S.</span><span class="vlab c-ch">challenges</span></div><div class="body">Not this tax. Who owes it was fixed on January 1, 2026, so moving away later doesn’t avoid it.</div></div></div>`;
+S.lock=['1 Locked',()=>status+`<div class="sheet"><div class="sh-top"><span>Cancel</span><span class="t">Respond</span><span></span></div><div class="hair"></div>${stepTarget}<div class="hair" style="margin-left:64px"></div>
+ <div style="padding:6px 16px 0"><div style="font:600 15px -apple-system;margin:14px 0 4px">What does your answer do?</div>
+ <div class="vrow locked"><div><b>Challenge it</b><div>Say why it’s wrong</div></div><span class="lock">${I.lock}</span></div>
+ <div class="vrow locked"><div><b>Back it up</b><div>Add a reason or a source that supports it</div></div><span class="lock">${I.lock}</span></div>
+ <div class="vrow"><div><b class="c-ask">Ask for proof</b><div>Ask where a claim comes from · 2 of 3 left today</div></div><span class="g">${I.chev}</span></div>
+ <div class="vrow locked"><div><b>Add a condition</b><div>Say when it’s true and when it isn’t</div></div><span class="lock">${I.lock}</span></div>
+ <div class="vrow"><div><b>It changed my mind</b><div>Tap the part that convinced you</div></div><span class="g">${I.chev}</span></div></div>
+ <div class="dim"></div>
+ <div class="sheet low" style="background:var(--card)"><div class="grab"></div><div class="pad" style="padding-top:18px">
+  <h2>Pass the skills check to challenge, back up or add a condition</h2>
+  <p class="g" style="margin-top:8px">It checks how you argue, never what you believe. About 15 minutes.</p>
+  <div style="margin-top:20px"><span class="btn wht">See the five skills</span><span class="btn plain g">Not now</span></div>
+ </div></div></div>`];
+
+S.intro=['2 Intro',()=>status+gnav('','','Close')+`<div class="pad" style="padding-top:18px">
+ <h1>Five skills to unlock challenges</h1>
+ <div class="list" style="margin-top:20px">
+ ${[['Answer the point','Reply to what was said, not who said it'],['Check the source','Does the source really say that?'],['Find the missing step','What does the argument need but never say?'],['Facts or values?','Is the fight about what’s true, or what matters?'],['Describe the other side fairly','Say it the way the people who hold it would']].map((s,i)=>`<div class="skill" style="grid-template-columns:22px 1fr"><span class="g" style="font:600 15px -apple-system">${i+1}</span><div><div>${s[0]}</div><div class="s13 g">${s[1]}</div></div></div>`).join('')}
+ </div>
+ <p class="s13 g" style="margin-top:12px">Your answers stay private.</p>
+ </div><div class="foot-btns"><span class="btn acc">Start</span><span class="btn plain g">Skip lessons, take the check</span></div>`];
+
+const lib=`<div class="mock" style="display:grid;grid-template-columns:36px 1fr;gap:12px">${av('Lee W.')}<div><div class="nm">Lee W.</div><div class="tx">Our town should build a new library. The old one is too small for the kids’ reading programs.</div></div></div>`;
+const libQ=`<div style="font:600 17px -apple-system;margin:18px 0 10px">Which reply answers the point?</div>`;
+const lesson=`<p class="lesson">A good reply says what’s wrong with the claim itself, not with the person who made it.</p>`;
+S.learn=['3 Lesson',()=>status+gnav('Answer the point','','Close')+prog(1,5)+`<div class="pad" style="padding-top:16px">${lesson}${lib}${libQ}
+ ${opt('You just want a job at the new library.','sel')}${opt('The programs only fill half the old building most days.')}${opt('My kids don’t even like reading.')}
+ </div><div class="foot-btns"><span class="btn wht">Check</span></div>`];
+
+S.learnFb=['4 Feedback',()=>status+gnav('Answer the point','','Close')+prog(1,5)+`<div class="pad" style="padding-top:16px">${lesson}${lib}${libQ}
+ ${opt('You just want a job at the new library.','wrong','Your pick. It’s about Lee, not the library. Even if it’s true, the claim could still be right.')}
+ ${opt('The programs only fill half the old building most days.','right','It takes on “too small” and gives a reason. Next, someone could ask for proof.')}
+ ${opt('My kids don’t even like reading.','dimmed')}
+ </div><div class="foot-btns"><span class="btn wht">Next skill</span></div>`];
+
+const FW=[['Consequences','Judge an act by what it does to everyone it affects.','Also called utilitarianism.'],['Rights and duties','Some things are wrong no matter how well they turn out.','Like “never use a person just as a tool.”'],['Fairness','Treat people as equals and share burdens fairly.','Often asks “would you accept this if you didn’t know your place?”'],['Character','Ask what a good, honest, brave person would do.','Also called virtue ethics.'],['Faith','Right and wrong come from God or a religious tradition.','Many traditions also use the four above.']];
+S.lessonFw=['3b Lesson: right and wrong',()=>status+gnav('Facts or values?','','Close')+prog(4,5)+`<div class="pad" style="padding-top:16px">
+ <p class="lesson">When people argue about right and wrong, most reason in one of these ways. None is the official answer. Each has thoughtful people behind it.</p>
+ <div class="list" style="margin-top:14px">${FW.map(f=>`<div class="li" style="grid-template-columns:1fr"><div><b style="font-weight:600">${f[0]}</b><div style="margin-top:2px;font-size:14px">${f[1]}</div><div class="sub">${f[2]}</div></div></div>`).join('')}</div>
+ <p class="s13 g" style="margin-top:12px">You don’t need the names. You do need each step to lead to the next.</p>
+ </div><div class="foot-btns"><span class="btn wht">Try one</span></div>`];
+
+
+S.quizA=['5 Check',()=>status+gnav('Skills check','','Close')+bar(5/12)+`<div class="pad" style="padding-top:18px">
+ <div class="s13 g">Facts or values?</div>
+ <div style="font:600 19px/1.3 -apple-system;margin:6px 0 14px">Two parents argue about a four-day school week. Which line is about values, not facts?</div>
+ ${opt('“Kids score lower on tests with a four-day week.”')}${opt('“A day with family is worth more than a day in class.”')}${opt('“Districts that switched saved money on buses.”','sel')}
+ </div><div class="foot-btns"><span class="btn wht">Next</span></div>`];
+
+S.quizB=['6 Missing step',()=>status+gnav('Skills check','','Close')+bar(7/12)+`<div class="pad" style="padding-top:18px">
+ <div class="s13 g">Find the missing step</div>
+ <div style="font:600 19px/1.3 -apple-system;margin:6px 0 12px">Which step has to be true for the “So” to follow?</div>
+ <div class="list" style="margin-bottom:16px">
+  <div class="skill" style="grid-template-columns:28px 1fr"><span class="g" style="font-weight:600">1</span><div>Bike lanes make streets safer.</div></div>
+  <div class="skill" style="grid-template-columns:28px 1fr"><span class="g" style="font-weight:600">2</span><div class="g">?</div></div>
+  <div class="skill" style="grid-template-columns:28px 1fr"><span class="g" style="font-weight:600">So</span><div>Main Street should replace its parking with bike lanes.</div></div>
+ </div>
+ ${opt('Main Street has more crashes than any other street.')}${opt('Safer streets are worth losing the parking.','sel')}${opt('Most drivers on Main Street would switch to bikes.')}
+ </div><div class="foot-btns"><span class="btn wht">Next</span></div>`];
+
+S.quizC=['6b Free answer',()=>status+gnav('Skills check','','Close')+bar(9/12)+`<div class="pad" style="padding-top:18px">
+ <div class="s13 g">Check the source · in your own words</div>
+ <div class="mock" style="margin:8px 0 14px"><div class="s13 g">Prop 40, in one line</div><div class="tx" style="margin-top:4px">A one-time tax on the wealth of California billionaires.</div></div>
+ <div style="font:600 19px/1.3 -apple-system;margin-bottom:12px">What would you need to find out before deciding? Name two things.</div>
+ <div style="border:1.5px solid #48484a;border-radius:14px;padding:14px;min-height:150px;font-size:16px">How much it would really raise, because some billionaires might move first.<br><br>What the money would pay for.<br><br>Also, this only asks about facts. Whether it’s fair to tax wealth is a values question too.<span class="caret"></span></div>
+ <p class="s13 g" style="margin-top:10px">Graded on whether your reasoning holds together, never on what you think of Prop 40.</p>
+ </div><div class="foot-btns"><span class="btn wht">Next</span></div>`];
+
+const cc=(name,ok,note)=>`<div class="li" style="grid-template-columns:22px 1fr;align-items:start">${ok?`<span class="check">${I.tick}</span>`:`<span style="width:22px;height:22px;border-radius:50%;background:#48484a;display:grid;place-items:center;font:700 14px -apple-system;color:var(--t)">!</span>`}<div>${name}<div class="sub" style="color:#aeaeb2">${note}</div></div></div>`;
+S.notes=['7b Notes on your answer',()=>status+gnav('Notes on your answer','','')+`<div class="pad" style="padding-top:18px">
+ <div class="list">
+  ${cc('Holds together',1,'Counts toward passing. Each point bears on how to vote.')}
+  ${cc('Clear',0,'“Move first” leaves a gap: first before what?')}
+  ${cc('Short',1,'No extra words.')}
+ </div>
+ <div class="kick" style="padding:18px 0 6px">Extra credit</div>
+ <div class="mock" style="margin-top:0"><div class="tx">You noticed the question only asked about facts. Spotting what a question leaves out is a skill.</div></div>
+ <p class="s13 g" style="margin-top:12px">Only you see this.</p>
+ </div><div class="foot-btns"><span class="btn wht">Next</span></div>`];
+
+S.notesM=['7c Notes: values answer',()=>status+gnav('Notes on your answer','','')+`<div class="pad" style="padding-top:18px">
+ <div class="list">
+  ${cc('Holds together',1,'Counts toward passing. Each reason leads to the next.')}
+  ${cc('Clear',1,'Each step is stated.')}
+  ${cc('Short',1,'No extra words.')}
+ </div>
+ <div class="kick" style="padding:18px 0 6px">The way you reasoned</div>
+ <div class="mock" style="margin-top:0"><div class="tx">You tagged <b>Consequences</b>, and your answer reasons that way: it weighs what murder does to everyone. Then you found its limit.</div></div>
+ <div class="kick" style="padding:14px 0 6px">Extra credit toward passing</div>
+ <div class="mock" style="margin-top:0"><div class="tx">You tested your own reason against a hard case.</div></div>
+ </div><div class="foot-btns"><span class="btn wht">Next</span></div>`];
+
+S.notesF=['7d Notes: a short answer',()=>status+gnav('Notes on your answer','','')+`<div class="pad" style="padding-top:18px">
+ <div class="mock" style="margin-top:0"><div class="s13 g">Your answer</div><div class="tx" style="margin-top:4px">Because it hurts people.</div></div>
+ <div class="list" style="margin-top:14px">
+  ${cc('Holds together',0,'It gives a reason, but not why hurting people makes something wrong. Add one more step.')}
+  ${cc('Clear',1,'Easy to follow.')}
+  ${cc('Short',1,'No extra words.')}
+ </div>
+ <p class="s13 g" style="margin-top:12px">A reason from rights, fairness or faith works too. What counts is that each step leads to the next.</p>
+ </div><div class="foot-btns"><span class="btn wht">Try again</span></div>`];
+
+S.pass=['7 Passed',()=>status+gnav('','','')+`<div class="pad" style="padding-top:22px">
+ <h1>You passed</h1>
+ <p class="g" style="margin-top:10px;font-size:16px">Now unlocked:</p><div style="margin-top:14px;display:flex;flex-direction:column;gap:10px;font:600 19px -apple-system"><span class="c-ch">Challenge it</span><span class="c-up">Back it up</span><span class="c-q">Add a condition</span><span>Post your own argument</span></div>
+ </div><div class="foot-btns"><span class="btn acc">Back to Priya’s post</span></div>`];
+
+S.retry=['8 Not yet',()=>status+gnav('','','Close')+`<div class="pad" style="padding-top:22px">
+ <div class="s13 g">Four of five skills done</div>
+ <h1 style="margin-top:4px">Practice one more: facts or values?</h1>
+ <div class="mock" style="margin-top:20px"><div class="s13 g">Which line is about values, not facts?</div>
+  <div class="tx" style="margin-top:8px">You picked <b>“Districts that switched saved money on buses.”</b></div>
+  <div class="tx g" style="margin-top:6px">That’s a claim someone can check. “A day with family is worth more” is about what matters most.</div></div>
+ </div><div class="foot-btns"><span class="btn wht">Practice · 3 min</span></div>`];
+
+/* ---------- KARMA ---------- */
+const priya=(signals,menu)=>`<div class="post">${av('Priya S.')}<div class="r">
+ <div class="row"><span class="nm">Priya S.</span><span class="vlab c-ch">challenges</span><span class="tm">3d</span><span class="more">···</span></div>
+ <div class="body">Not this tax. Who owes it was fixed on January 1, 2026, so moving away later doesn’t avoid it.</div>
+ <div class="srcq">“‘Tax obligation date’ means January 1, 2026.”<div class="from">From Prop 40’s text ›</div></div>
+ ${signals}<div class="foot"><b>Respond</b><span>Changed my mind</span></div></div></div>`;
+const threadBody=(menu)=>status+nav('Step 2','Prop 40 opponents’ argument','<span style="color:var(--t)">'+I.tray+'</span>')+`
+ <div class="parent"><div class="k">Billion’s wording of one step in the opponents’ argument</div><div class="tx">When wealthy people leave, California loses tax money.</div></div><div class="hair"></div>
+ ${priya(`<div class="sig">2 changed their mind ›<br>2 people who challenged this call it well argued ›</div>`)}
+ <div class="hair"></div>
+ <div class="post">${av('Devon K.')}<div class="r"><div class="row"><span class="nm">Devon K.</span><span class="vlab c-up">backs it up</span><span class="tm">2d</span><span class="more">···</span></div>
+ <div class="body">The state’s budget analyst also expects some loss when people move away.</div>
+ <div class="srcq">“Some billionaires may decide to leave California. The income taxes they currently pay to the state also would go away.”<div class="from">From the state budget analyst ›</div></div>
+ <div class="sig">1 person who challenged this calls it well argued ›</div>
+ <div class="foot"><b>Respond</b><span>Changed my mind</span></div></div></div>
+ <div class="dock">${av('Alex M.')}<div class="field">Respond to step 2…</div></div>`;
+S.thread=['9 Signals on a post',()=>threadBody()];
+
+S.menu=['10 ··· menu',()=>`<div style="filter:brightness(.45);position:absolute;inset:0">${threadBody()}</div>
+ <div class="sheet low" style="background:var(--card);z-index:5"><div class="grab"></div><div style="padding:10px 16px 0">
+  <div class="list" style="background:var(--card2)">
+   <div class="li" style="border-bottom:.5px solid #3a3a3c"><div>Review how it’s argued</div></div>
+   <div class="li"><div>Report abuse</div></div>
+  </div>
+ </div></div>`];
+
+S.why=['11 Why sheet',()=>status+`<div style="opacity:.35">${nav('Step 2','Prop 40 opponents’ argument')}</div><div class="dim"></div>
+ <div class="sheet" style="top:120px"><div class="grab"></div><div class="sh-top"><span></span><span class="t">Priya’s challenge</span><span style="text-align:right">Done</span></div><div class="hair"></div>
+ <div class="pad" style="padding:14px 16px 0">
+ <div style="font:600 15px -apple-system">2 changed their mind</div>
+ <div class="post" style="padding:12px 0 0">${av('Alex M.')}<div class="r" style="padding-bottom:10px"><div class="row"><span class="nm">Alex M.</span><span class="tm">2d</span></div><div class="body">I thought moving away got you out of it. The date in the text says it doesn’t.</div></div></div>
+ <div class="post" style="padding:4px 0 0">${av('Maya R.')}<div class="r" style="padding-bottom:10px"><div class="row"><span class="nm">Maya R.</span><span class="tm">1d</span></div><div class="body">Only about this step. I still think people will leave, but this tax can’t follow them.</div></div></div>
+ <div class="hair" style="margin:6px 0 16px"></div>
+ <div style="font:600 15px -apple-system">2 people who challenged this call it well argued</div>
+ <p class="s13 g" style="margin:2px 0 12px">Only people who posted a challenge to it count. Names aren’t shown.</p>
+ <div class="list">
+  <div class="li"><div>Its source says what it claims</div><span class="g">2</span></div>
+  <div class="li"><div>It answers this exact step</div><span class="g">1</span></div>
+ </div>
+ </div></div>`];
+
+const rrow=(t,v)=>`<div class="rr"><span>${t}</span><span class="yn"><span class="${v==='y'?'on':''}">${I.tickS}</span><span class="${v==='n'?'on':''}">${I.xS}</span></span></div>`;
+S.review=['12 Review',()=>status+`<div class="sheet"><div class="sh-top"><span>Cancel</span><span class="t">Review</span><span></span></div><div class="hair"></div>
+ <div class="post" style="padding-top:12px">${av('Priya S.')}<div class="r" style="padding-bottom:10px"><div class="row"><span class="nm">Priya S.</span><span class="vlab c-ch">challenges</span></div><div class="body">Not this tax. Who owes it was fixed on January 1, 2026, so moving away later doesn’t avoid it.</div><div class="srcq">“‘Tax obligation date’ means January 1, 2026.”<div class="from">From Prop 40’s text ›</div></div></div></div><div class="hair"></div>
+ <div style="padding:16px 16px 0">
+  <div style="font:600 17px -apple-system;margin-bottom:12px">How is it argued?</div>
+  <div class="list">${rrow('Its source says what it claims','y')}${rrow('It answers this exact step','y')}${rrow('No step is skipped','')}${rrow('It argues the claim, not the person','')}</div>
+  <p class="s13 g" style="margin-top:10px">You challenged this post, so your ticks show on it, without your name. Crosses go only to Priya.</p>
+ </div>
+ <div class="foot-btns"><span class="btn wht">Send</span></div></div>`];
+
+S.changed=['13 Changed my mind',()=>status+`<div class="sheet"><div class="sh-top"><span>Cancel</span><span class="t">Changed my mind</span><span></span></div><div class="hair"></div>
+ <div style="padding:16px 16px 0">
+  <div style="font:600 17px -apple-system">Which parts did it?</div><p class="s13 g" style="margin:2px 0 12px">Tap all that apply.</p>
+  <div class="list">
+   <div class="pick"><span>Not this tax.</span><span class="ring"></span></div>
+   <div class="pick on"><span>Who owes it was fixed on January 1, 2026, so moving away later doesn’t avoid it.</span><span class="check">${I.tick}</span></div>
+   <div class="pick on"><span><span class="g">Source:</span> “‘Tax obligation date’ means January 1, 2026.”</span><span class="check">${I.tick}</span></div>
+  </div>
+  <div style="border:1.5px solid #48484a;border-radius:14px;padding:12px 14px;margin-top:14px;color:var(--t2)">What did you think before? (optional)</div>
+  <p class="s13 g" style="margin-top:12px">Posts with your name on Priya’s challenge. Readers see the parts you tapped.</p>
+ </div>
+ <div class="foot-btns"><span class="btn wht">Post</span></div></div>`];
+
+const phead=`<div style="display:flex;gap:14px;align-items:center"><div class="av" style="width:60px;height:60px;font-size:20px;background:#5a5a5e">PS</div><div><h2>Priya S.</h2><div class="s13 g">Passed the skills check · Nov 2026</div></div></div>`;
+S.prof=['14 Profile',()=>status+nav('Profile','')+`<div class="pad" style="padding-top:18px">${phead}
+ <div style="display:flex;align-items:baseline;gap:8px;margin-top:18px"><span style="font:700 34px -apple-system">104</span><span class="g">karma ›</span></div>
+ <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px"><div><div style="font:600 17px -apple-system">5</div><div class="s13 g">changed someone’s mind</div></div><div><div style="font:600 17px -apple-system">3</div><div class="s13 g">changed own mind</div></div><div><div style="font:600 17px -apple-system">4</div><div class="s13 g">called well argued</div></div></div>
+ <div class="hair" style="margin:16px -20px 0"></div>
+ <div class="post" style="padding:14px 0 0">${av('Priya S.')}<div class="r"><div class="row"><span class="nm">Priya S.</span><span class="vlab c-ch">challenges</span><span class="tm">3d</span></div><div class="s13 g">Prop 40 · opponents’ argument, step 2</div><div class="body">Not this tax. Who owes it was fixed on January 1, 2026, so moving away later doesn’t avoid it.</div><div class="foot"><span>2 changed their mind ›</span></div></div></div>
+ <div class="hair" style="margin:0 -20px"></div>
+ <div class="post" style="padding:14px 0 0">${av('Priya S.')}<div class="r"><div class="row"><span class="nm">Priya S.</span><span class="vlab">changed their mind</span><span class="tm">2w</span></div><div class="s13 g">Prop 41 · step 1</div><div class="body">I thought the cap applied per year. The text says per lifetime.</div></div></div>
+ </div>`];
+const linkCard=`<div class="lcard"><span>Argued in its own debate · 18 arguments</span><span>›</span></div>`;
+S.argLink=['16 Debate as a step',()=>status+nav('Argument','Prop 40')+`
+ <div class="orig">${av('Sam K.')}<div><div class="who"><b>Sam K.</b></div><div class="side y">Argues Yes on 40</div>
+  <div class="claim">“The money helps millions of people and costs a few billionaires little. That’s the most good for the most people.”</div></div></div>
+ <div class="cap">Billion split this into steps.</div>
+ <div class="steps">
+  <div class="step"><span class="num">1</span><div><div class="tx">The money would help millions of people.</div><div class="st">1 response</div></div><span class="chev">${I.chev}</span></div>
+  <div class="step"><span class="num">2</span><div><div class="tx">Paying it costs a few billionaires little.</div><div class="st">3 responses</div></div><span class="chev">${I.chev}</span></div>
+  <div class="step"><span class="num">3</span><div><div class="tx">Laws should do the most good for the most people.</div>${linkCard}<div class="st" style="margin-top:8px">Why it applies here: “This tax trades a few people’s money for many people’s help.” · 2 responses</div></div><span class="chev">${I.chev}</span></div>
+  <div class="step"><span class="num so">So</span><div><div class="tx">Vote Yes on 40.</div><div class="st">No responses yet</div></div><span class="chev">${I.chev}</span></div>
+ </div>`];
+
+S.linkPick=['17 Link a debate',()=>status+`<div class="sheet"><div class="sh-top"><span>Cancel</span><span class="t">Add a step</span><span></span></div><div class="hair"></div>
+ <div style="padding:14px 16px 0">
+  <div class="seg"><span>Write a step</span><span class="on">Use another debate</span></div>
+  <div class="field" style="margin-top:14px;color:var(--t)"><span class="g">⌕</span> most good</div>
+  <div class="list" style="margin-top:12px">
+   <div class="li" style="background:#2c2c2e"><div>Should laws aim for the most good for the most people?<div class="sub">18 arguments · used in 9 debates</div></div><span class="check">${I.tick}</span></div>
+   <div class="li"><div>Is it fair to tax wealth instead of income?<div class="sub">7 arguments · used in 3 debates</div></div></div>
+  </div>
+  <div class="s13 g" style="margin-top:10px">Your step 3 will read: <span style="color:var(--t)">“Laws should do the most good for the most people.”</span></div>
+  <div style="font:600 15px -apple-system;margin:16px 0 6px">Why does it apply here?</div>
+  <div style="border:1.5px solid #48484a;border-radius:14px;padding:12px 14px;min-height:70px">This tax trades a few people’s money for many people’s help.<span class="caret"></span></div>
+  
+ </div><div class="foot-btns"><span class="btn wht">Add step 3</span></div></div>`];
+
+const wm=`<span style="font:800 17px -apple-system;letter-spacing:-.02em;color:var(--acc)">Billion</span>`;
+const story=(head,inner,cta)=>status+`<div class="story"><div class="sbar"><i class="on"></i><i></i><i></i></div>
+ <div class="igh"><span class="igav"></span><span>your_handle</span></div>
+ <div class="sbody"><div class="lock2">${wm}<span class="g" style="font-size:14px">${head}</span></div>${inner}</div>
+ <div class="sticker">🔗 ${cta}</div></div>`;
+const srow=(n,t,extra)=>`<div class="srow"><span class="snum">${n}</span><div class="stx ${extra||''}">${t}</div></div>`;
+const slot=t=>`<span class="slot">${t}</span>`;
+const rrow2=(n,t,c)=>`<div class="srow2"><span class="snum2" ${c?`style="border-color:${c};color:${c}"`:''}>${n}</span><div>${t}</div></div>`;
+
+S.storyQ=['18 Story: both sides',()=>story('Prop 40 · California’s billionaire tax',`
+ <div class="hook">How much would Prop 40 raise?</div>
+ ${rrow2('Yes','<div class="who2" style="color:var(--yes)">Supporters say</div>“It will raise about $100 billion…”','var(--yes)')}
+ ${rrow2('No','<div class="who2" style="color:var(--no)">Opponents, citing a Stanford study, say</div>“…the tax will cost California $25 billion…”','var(--no)')}
+ ${rrow2('?',slot('How would you check?'),'var(--acc)')}
+ <div class="src2">Both quotes: official voter guide</div>`,'billion-news.app')];
+
+S.storyMind=['19 Story: I changed my mind',()=>story('Alex M. · Prop 40, California’s billionaire tax',`
+ <div class="hook">I changed my mind.</div>
+ ${rrow2('1','<div class="who2 g">I thought</div><span class="g">Moving away gets you out of the tax.</span>')}
+ ${rrow2('2','<div class="who2 g">Then I read</div>“Who owes it was fixed on January 1, 2026, so moving away later doesn’t avoid it.”<div class="src2">Prop 40’s text: “‘Tax obligation date’ means January 1, 2026.”</div>')}
+ ${rrow2('?',slot('Would it change yours?'),'var(--acc)')}`,'billion-news.app')];
+
+S.storyPuzzle=['20 Story: daily missing step',()=>story('Dec 8',`
+ <div class="hook">The missing step</div>
+ ${rrow2('1','Bike lanes make streets safer.')}
+ ${rrow2('2',slot('?'),'var(--acc)')}
+ ${rrow2('So','Main Street should replace its parking with bike lanes.')}
+ <div style="display:flex;gap:6px;margin-top:20px"><span class="tri on"></span><span class="tri"></span><span class="tri"></span></div><div class="src2" style="color:var(--t);font-size:17px;font-weight:600;margin-top:10px">Solved on try 1 of 3. Can you?</div>`,'play on billion-news.app')];
+
+const OPP=[['1','The tax will drive wealthy residents and companies out of state.'],['2','When they leave, California loses tax money.'],['So','The tax will cost California $25 billion, a Stanford study found.']];
+const pickRows=(sel,mine,theirs)=>OPP.map(([n,t])=>{const tags=[n===mine?'You':'',n===theirs?'Alex':''].filter(Boolean).join(' + ');return `<div class="tapstep${n===sel||tags?' on':''}">${srow(n,t)}${tags?`<div class="tagp">${tags}</div>`:''}</div>`}).join('');
+S.invite=['21 Ask a friend',()=>status+`<div class="sheet"><div class="sh-top"><span>Cancel</span><span class="t">Ask a friend</span><span></span></div><div class="hair"></div>
+ <div style="padding:14px 16px 0">
+  <div class="s13 g">Prop 40 opponents’ argument, split into steps by Billion</div>
+  <div style="font:600 19px/1.3 -apple-system;margin:6px 0 6px">Which step is weakest?</div>
+  <p class="s13 g">Pick yours. Your friend picks theirs, then you both see each other’s.</p>
+  <div style="margin-top:8px">${pickRows('2')}<div class="tapstep" style="text-align:center;padding:12px;color:var(--t2)">None. I buy all of it.</div></div>
+ </div><div class="foot-btns"><span class="btn wht">Send to a friend</span></div></div>`];
+
+const web=`<div style="height:54px"></div><div class="webbar"><span>billion-news.app</span></div>`;
+S.landing=['22 Friend opens the link',()=>web+`<div class="pad" style="padding-top:14px">
+  <div style="display:flex;justify-content:space-between;align-items:center">${wm}<span class="s13 g">From Alex</span></div>
+  <h2 style="margin-top:14px">Which step is weakest?</h2>
+  <p class="s13 g" style="margin-top:6px">Alex already picked one. Pick yours to see theirs.<br>Prop 40 was California’s 2026 ballot measure to tax billionaires’ wealth once. These are its opponents’ steps, as Billion split them.</p>
+  <div style="border:1.5px solid #48484a;border-radius:14px;padding:11px 14px;margin-top:12px;color:var(--t2)">Your name, so Alex knows it’s you</div>
+ </div>
+ <div style="padding:4px 16px 0">${pickRows('')}
+  <div class="tapstep" style="text-align:center;padding:12px;color:var(--t2)">None. I buy all of it.</div>
+ </div>
+ <div class="foot-btns"><span class="s13 g" style="text-align:center;padding:6px 0">Tapping a step sends it to Alex. No app or account.</span></div>`];
+
+S.landingSent=['23 The reveal',()=>web+`<div class="pad" style="padding-top:14px">
+  ${wm}
+  <h2 style="margin-top:14px">You and Alex disagree.</h2>
+  <p class="s13 g" style="margin-top:4px">Sent to Alex: you picked step 1.</p>
+ </div>
+ <div style="padding:4px 16px 0">${pickRows('','1','2')}
+  <div style="border:1.5px solid #48484a;border-radius:14px;padding:12px 14px;margin-top:12px;color:var(--t2)">Tell Alex why (optional)</div>
+ </div>
+ <div class="foot-btns"><span class="btn wht">Ask your own friend</span><span class="btn plain g" style="font-size:15px">See both sides of Prop 40</span></div>`];
+
+S.inviteBack=['24 Alex sees the answer',()=>status+nav('Your turn','')+`
+ <div class="act" style="display:grid;grid-template-columns:36px 1fr;gap:12px;padding:16px">${av('Lee W.').replace('LW','S')}<div>
+  <div class="row"><span class="nm">Sam</span><span class="s13 g" style="margin-left:6px">answered your link</span><span class="tm">2m</span></div>
+  <div class="s13 g" style="margin-top:2px">Prop 40 opponents’ argument</div>
+  <div style="margin-top:8px">Sam thinks step 1 is weakest. You picked step 2.</div>
+  <div class="bar" style="margin-top:8px">Step 1: The tax will drive wealthy residents and companies out of state.</div>
+  <div style="margin-top:12px;display:flex;gap:10px"><span class="pill">Reply to Sam</span><span class="pill" style="background:var(--card2);color:var(--t)">Ask someone else</span></div>
+ </div></div>`];
+
+
+
+const fwChips=(on)=>`<div style="margin-top:12px"><div class="s13 g" style="margin-bottom:8px">Reasoning from (optional)</div>${['Consequences','Rights and duties','Fairness','Character','Faith'].map(c=>`<span class="chip${c===on?' on':''}">${c}</span>`).join('')}</div>`;
+S.quizM=['6c Values answer',()=>status+gnav('Skills check','','Close')+bar(10/12)+`<div class="pad" style="padding-top:18px">
+ <div class="row"><span class="s13 g">In your own words</span><span class="s13" style="margin-left:auto">Refresher ›</span></div>
+ <div style="font:600 19px/1.3 -apple-system;margin:6px 0 12px">Explain why murder is wrong.</div>
+ <div style="border:1.5px solid #48484a;border-radius:14px;padding:14px;font-size:16px">It takes away everything a person would ever do or feel. If anyone could be killed, everyone would live afraid.<br><br>One gap: if harm is all that counts, killing one person to save five could seem right.<span class="caret"></span></div>
+ ${fwChips('Consequences')}
+ </div><div class="foot-btns"><span class="btn wht">Next</span></div>`];
+
+const fwTag=`<div class="fwtag">Reasoning from: Consequences ›</div>`;
+S.argFw=['16b Framework on an argument',()=>status+nav('Argument','Prop 40')+`
+ <div class="orig">${av('Sam K.')}<div><div class="who"><b>Sam K.</b></div><div class="side y">Argues Yes on 40</div>
+  <div class="claim">“The money helps millions of people and costs a few billionaires little. That’s the most good for the most people.”</div>${fwTag}</div></div>
+ <div class="hair" style="margin:14px 0 0"></div>
+ <div style="padding:16px">
+  <div class="s13 g">Tapping “Consequences” opens its own debate</div>
+  <div class="mock" style="margin-top:8px"><div style="font-weight:600">Should laws be judged by their consequences?</div>
+   <div class="s13 g" style="margin-top:4px">Its strongest rival: Rights and duties</div>
+   <div class="s13 g" style="margin-top:8px">22 arguments · cited in 41 debates ›</div></div>
+  <p class="s13 g" style="margin-top:10px">Disagree with the framework itself? Argue it there, once, instead of in every debate that uses it.</p>
+ </div>`];
+
+
+
+S.profFw=['14b Profile: frameworks (opt-in)',()=>status+nav('Profile','')+`<div class="pad" style="padding-top:18px">${phead}
+ <div style="display:flex;align-items:baseline;gap:8px;margin-top:18px"><span style="font:700 34px -apple-system">104</span><span class="g">karma ›</span></div>
+ <div class="kick" style="padding:20px 0 6px">Frameworks Priya cites</div>
+ <div class="list"><div class="li"><div>Consequences</div><span class="cnt">6 posts</span></div><div class="li"><div>Fairness</div><span class="cnt">2 posts</span></div><div class="li"><div>Rights and duties</div><span class="cnt">1 post</span></div></div>
+ <p class="s13 g" style="margin-top:10px">Priya chose to show this. Counted from public posts.</p>
+ </div>`];
+S.statsSet=['14c Choose public stats',()=>status+nav('Public profile','')+`<div class="pad" style="padding-top:18px">
+ <p class="g">Pick what others see. Only counts from your public posts can be shown.</p>
+ <div class="list" style="margin-top:14px">
+  ${[['Karma',1],['Minds you changed',1],['Times you changed your own mind',1],['Posts called well argued',1],['Frameworks you cite',1]].map(r=>`<div class="li"><div>${r[0]}</div><span class="tog${r[1]?' on':''}"><i></i></span></div>`).join('')}
+ </div>
+ <p class="s13 g" style="margin-top:10px">Your check answers and private notes are never shown.</p>
+ </div>`];
+
+const KICK='Prop 40 · California’s 2026 measure to tax billionaires’ wealth once';
+const QY='“It will raise about $100 billion to replace the funding Trump and his billionaire donors took from working people…”';
+const QN='“A study by Stanford University economists found the tax will cost California $25 billion…”';
+const QH='Would Prop 40 bring California money, or cost it?';
+const miniCard=`<div class="mini"><div>${wm}<div style="font-size:10px;color:var(--t2);margin-top:3px">${KICK}</div></div>
+ <div><div style="font:800 21px/1.15 -apple-system;margin:0 0 10px;letter-spacing:-.02em">${QH}</div>
+ <div class="mrow"><span class="mnum" style="border-color:var(--yes);color:var(--yes)">Yes</span><div><div style="color:var(--yes);font-size:10px;font-weight:600">Supporters say</div>${QY}</div></div>
+ <div class="mrow"><span class="mnum" style="border-color:var(--no);color:var(--no)">No</span><div><div style="color:var(--no);font-size:10px;font-weight:600">Opponents say</div>${QN}</div></div></div>
+ <div style="font-size:10px;color:var(--t2)">Both quotes: official voter guide · billion-news.app</div></div>`;
+const qPage=status+nav('Prop 40','A question people disagree about','<span style="color:var(--t)">'+I.shareG+'</span>')+`<div class="pad" style="padding-top:14px"><h1>${QH}</h1></div>
+ <div class="argrow2"><div class="tile2">${I.doc}</div><div><b>Prop 40 supporters</b><div class="y" style="font-size:13px;font-weight:600">Argues Yes on 40</div><div style="margin-top:4px">${QY}</div></div></div>`;
+const tgt=(svg,bg,l)=>`<div style="width:72px"><span class="tgt" style="background:${bg};display:grid;place-items:center">${svg}</span><div class="s13" style="font-size:12px">${l}</div></div>`;
+S.share=['18 Share',()=>`<div style="filter:brightness(.4);position:absolute;inset:0">${qPage}</div>
+ <div class="sheet low" style="background:var(--card);z-index:5;padding-bottom:30px"><div class="grab"></div>
+  <div style="display:flex;justify-content:flex-end;padding:6px 16px 0"><span class="xbtn">✕</span></div>
+  <div style="display:flex;justify-content:center;padding:0 0 14px">${miniCard}</div>
+  <div class="targets" style="padding-top:4px">
+   ${tgt('<span style="width:24px;height:24px;border:2.5px solid #fff;border-radius:7px;display:block"></span>','linear-gradient(45deg,#f9a03f,#d62976,#962fbf)','Stories')}
+   ${tgt('<span style="width:26px;height:20px;background:#fff;border-radius:50%;display:block"></span>','#34c759','Messages')}
+   ${tgt('<span style="font:700 22px -apple-system;color:#fff">🔗</span>','#48484a','Copy link')}
+   ${tgt('<span style="font:700 22px -apple-system;color:#fff">···</span>','#48484a','More')}
+  </div>
+ </div>`];
+S.webDebate=['19 Someone opens the link',()=>`<div style="height:54px"></div><div class="webbar"><span>billion-news.app</span></div>
+ <div class="pad" style="padding-top:14px">
+  ${wm}
+  <div class="s13 g" style="margin-top:14px">${KICK}</div>
+  <h1 style="margin-top:6px">${QH}</h1>
+  <p class="g" style="margin-top:6px">People disagree. Here is each side, in its own words.</p>
+ </div>
+ <div class="argrow2"><div class="tile2" style="border:1.5px solid var(--yes)">${I.doc}</div><div><b>Prop 40 supporters</b><div class="y" style="font-size:13px;font-weight:600">Argues Yes on 40</div><div style="margin-top:4px">${QY}</div><div class="s13" style="margin-top:6px">Read responses ›</div></div></div>
+ <div class="hair" style="margin-left:64px"></div>
+ <div class="argrow2"><div class="tile2" style="border:1.5px solid var(--no)">${I.doc}</div><div><b>Prop 40 opponents</b><div style="font-size:13px;font-weight:600;color:var(--no)">Argues No on 40</div><div style="margin-top:4px">${QN}</div><div class="s13" style="margin-top:6px">Read responses ›</div></div></div>
+ <div class="pad"><div class="s13 g">Both quotes: <span style="color:var(--t)">California’s official voter guide ›</span></div></div>
+ <div class="foot-btns"><span class="btn wht">Open in Billion</span><span class="s13 g" style="text-align:center;padding:6px 0">Billion explains bills and ballot measures, with both sides.</span></div>`];
+
+
+const LABEL={"lock": "A locked action explains itself", "intro": "Intro: five skills", "learn": "Lesson", "learnFb": "Lesson feedback", "lessonFw": "Lesson: ways to reason about right and wrong", "quizA": "Check: facts or values", "quizB": "Check: the missing step", "quizC": "Check: written answer on a bill", "quizM": "Check: moral reasoning, with framework tag", "notes": "Notes on a written answer", "notesM": "Notes: framework named", "notesF": "Notes: a short answer", "pass": "Passed", "retry": "Not yet: practise one skill", "thread": "Signals on posts", "menu": "The ··· menu", "why": "Why: changed minds and reviews", "review": "Review how it’s argued", "prof": "Profile with karma", "profFw": "Profile: frameworks (opt-in)", "statsSet": "Choose public stats", "argLink": "A step that is its own debate", "linkPick": "Use another debate as a step", "argFw": "Framework tag on an argument", "share": "Share a debate", "webDebate": "Someone opens the link", "storyQ": "Story card: both sides", "storyMind": "Story card: I changed my mind", "storyPuzzle": "Story card: daily missing step"};
+const keys=["lock", "intro", "learn", "learnFb", "lessonFw", "quizA", "quizB", "quizC", "quizM", "notes", "notesM", "notesF", "pass", "retry", "thread", "menu", "why", "review", "prof", "profFw", "statsSet", "argLink", "linkPick", "argFw", "share", "webDebate", "storyQ", "storyMind", "storyPuzzle"];
+for(const k of keys)S[k][0]=LABEL[k];
+const app=document.getElementById('app'),sw=document.getElementById('sw');
+app.innerHTML=keys.map(k=>`<section class="screen" id="${k}">${S[k][1]()}</section>`).join('');
+sw.innerHTML=keys.map(k=>`<button data-k="${k}">${S[k][0]}</button>`).join('');
+function show(k){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('is-on',s.id===k));sw.querySelectorAll('button').forEach(b=>b.classList.toggle('is-on',b.dataset.k===k))}
+sw.onclick=e=>e.target.dataset.k&&show(e.target.dataset.k);
+const h=location.hash.slice(1);if(h.endsWith('!'))document.body.classList.add('shot');
+show(h.replace('!','')||'lock');
+window.addEventListener('hashchange',()=>show(location.hash.slice(1).replace('!','')));
+</script>
+</body></html>
