@@ -16,6 +16,13 @@ the plain-start and everyday-word rules.
   replacements in
   [`plain-words.ts`](../apps/scraper/src/utils/ai/plain-words.ts).
 - Start with who or what changes, not "This bill" or the official title.
+- Every sentence says who acts. Shortening a sentence must never swap who does
+  what to whom: a company that must give inspectors access does not "give the
+  company access".
+- Each person, group or office keeps one name everywhere: the plainest accurate
+  one, even where the bill uses an official term, which goes in the glossary.
+  Calling the same people "monitors" in the headline and "evaluators" in the
+  answers makes a reader think there are two groups.
 - Lead with the biggest change for people, not the largest number. A new power
   or rule comes before the penalty that enforces it.
 - No sentence about legal status, such as "It is a proposal only." The app
@@ -30,9 +37,11 @@ for the opening paragraph, 15 for a group's takeaway. The writer's field
 descriptions, its prompt and the check all read that one table.
 
 A bill brief is regenerated once when it still uses an official word, when a
-field runs past its limit, when a sentence runs past 25 words, or when a
-sentence only states legal status. The second draft is kept even if it still
-runs long: nothing rejects a summary for breaking these rules. Court briefs and
+field runs past its limit, when a sentence runs past 25 words, when a sentence
+only states legal status, when an answer bolds more than 8 words, or when one
+role goes by two names such as "monitors" and "evaluators". The second draft is
+kept even if it still fails a check: nothing rejects a summary for breaking
+these rules. Court briefs and
 card summaries get the rules as instructions only. Quotes, source titles and
 official documents are never rewritten.
 

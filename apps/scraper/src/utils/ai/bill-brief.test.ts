@@ -22,6 +22,7 @@ import {
   dropUnrecognisedChangeKinds,
   findAbsenceClaims,
   findLoadedLanguage,
+  findNameDrift,
   findOveremphasis,
   findUnexplainedJargon,
   findWordiness,
@@ -345,6 +346,59 @@ void test("a sentence that mentions status alongside a real change is not filler
       brief({ hook: "It would skip reviews. It has not become law." }),
     ).length,
     1,
+  );
+});
+
+void test("an answer bolds its answering phrase, not a whole list", () => {
+  const answering = (answer: string) =>
+    findWordiness(
+      brief({
+        changes: [
+          {
+            ...brief().changes[0]!,
+            reader: {
+              summary: "The Secretary could skip some environmental reviews.",
+              question: "Which deadlines count?",
+              answer,
+            },
+          },
+        ],
+      }),
+    );
+  assert.deepEqual(
+    answering("Only **deadlines set by an emergency order** would count."),
+    [],
+  );
+  assert.deepEqual(
+    answering(
+      "**Deadlines for flood repair, wildfire recovery, bridge safety work and power restoration** would count.",
+    ),
+    [
+      "changes[0].reader.answer bolds 12 words (limit 8): bold only the answering phrase",
+    ],
+  );
+});
+
+void test("one role named two ways is flagged, one name is not", () => {
+  assert.deepEqual(
+    findNameDrift(
+      brief({
+        summary: "State evaluators would work inside large AI companies.",
+        hook: "Evaluators would check safety tests. Companies would give evaluators access.",
+      }),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    findNameDrift(
+      brief({
+        summary: "State monitors would work inside large AI companies.",
+        hook: "Evaluators would check safety tests.",
+      }),
+    ),
+    [
+      'the brief calls one role "monitor" and "evaluator": use one plain name in every field, including before, after, answers and the deepDive',
+    ],
   );
 });
 

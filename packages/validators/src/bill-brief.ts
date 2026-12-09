@@ -61,6 +61,8 @@ export const BRIEF_WORDS = {
   after: 25,
   readerSummary: 25,
   readerAnswer: 60,
+  /** The phrase a reader.answer bolds: the answer itself, never a list. */
+  answerBold: 8,
   takeaway: 15,
   effect: 35,
   unknown: 20,
@@ -228,7 +230,7 @@ export const BriefReaderIntroSchema = z.object({
     .trim()
     .min(12)
     .describe(
-      `A complete source-grounded answer to the follow-up in familiar words, at most ${BRIEF_WORDS.readerAnswer} words and less for a simple provision. ${SENTENCES} Explain required conditions and exceptions. Never invent a list or repeat the summary. All claims must be supported by the change's source passage.`,
+      `A complete source-grounded answer to the follow-up in familiar words, at most ${BRIEF_WORDS.readerAnswer} words and less for a simple provision. ${SENTENCES} Explain required conditions and exceptions. Never invent a list or repeat the summary. Bold the one phrase that answers the question, such as the action, the deadline or the amount, in ${BRIEF_WORDS.answerBold} words or fewer; never bold a list. All claims must be supported by the change's source passage.`,
     ),
 });
 
