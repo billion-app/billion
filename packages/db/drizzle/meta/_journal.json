@@ -239,6 +239,34 @@
       "when": 1793389908751,
       "tag": "0033_supreme_miss_america",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796096797534,
+      "tag": "0034_debate_maps",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796102761077,
+      "tag": "0035_debate_attachments",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796134790301,
+      "tag": "0036_debate_mascot",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796136185413,
+      "tag": "0037_debate_proof",
+      "breakpoints": true
     }
   ]
 }

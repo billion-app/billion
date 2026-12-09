@@ -20,6 +20,7 @@ New to Billion? Read the [architecture tour](architecture.md) for the data flow,
 | [Candidate research reader](candidate-research-reader.md)         | Native research, promise and finance views, whole-race releases and publication gates |
 | [Candidate explainer](candidate-explainer.md)                     | Individual candidate page sources, review, correction, and refresh path               |
 | [Local government and Legistar](local-government-legistar.md)     | Implemented ingestion and read API, San José policy, and remaining work               |
+| [Debate maps](debate-maps.md)                                     | Reader debates on bills: the format, ordering, records, clashes and launch gaps       |
 | [Sharing and saves](virality.md)                                  | Public previews, generated share images, bookmarks, and screenshot detection          |
 | [Homepage art direction](homepage-art-direction.md)               | The marketing homepage's scenes, rules, pictures and sources                          |
 

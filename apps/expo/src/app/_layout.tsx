@@ -27,7 +27,6 @@ import { posthog } from "~/config/posthog";
 import { useLanguage } from "~/hooks/useLanguage";
 import { useTheme } from "~/styles";
 import { queryClient } from "~/utils/api";
-import { authClient } from "~/utils/auth";
 import { markSplashHidden } from "~/utils/splash-gate";
 
 import "../styles.css";
@@ -75,21 +74,6 @@ const NAVIGATION_THEME = {
 
 function statusBarStyleFor(pathname: string): "light" | "dark" {
   return PAPER_ROUTES.has(pathname) ? "dark" : "light";
-}
-
-function PostHogAuthSync() {
-  const { data: session } = authClient.useSession();
-  const user = session?.user;
-
-  useEffect(() => {
-    if (user) {
-      posthog.identify(user.id, {
-        $set: { name: user.name },
-        $set_once: { first_seen_at: new Date().toISOString() },
-      });
-    }
-  }, [user]);
-  return null;
 }
 
 // This is the main layout of the app
@@ -164,7 +148,6 @@ export default function RootLayout() {
           maxElementsCaptured: 20,
         }}
       >
-        <PostHogAuthSync />
         <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#000000" }}>
           <ThemeProvider value={NAVIGATION_THEME}>
             <Stack

@@ -4,6 +4,7 @@ import { candidateBriefsRouter } from "./router/candidate-briefs";
 import { candidateResearchEditorialRouter } from "./router/candidate-research-editorial";
 import { civicRouter } from "./router/civic";
 import { contentRouter } from "./router/content";
+import { debateRouter } from "./router/debate";
 import { feedbackRouter } from "./router/feedback";
 import { legistarRouter } from "./router/legistar";
 import { notificationsRouter } from "./router/notifications";
@@ -23,6 +24,7 @@ export const appRouter = createTRPCRouter({
   openStates: openStatesRouter,
   post: postRouter,
   content: contentRouter,
+  debate: debateRouter,
   feedback: feedbackRouter,
   notifications: notificationsRouter,
   video: videoRouter,

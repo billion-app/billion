@@ -18,6 +18,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -710,6 +711,15 @@ export function DigestGreetingBar({
         style={{ height: compactH, backgroundColor: CANVAS }}
         pointerEvents="none"
       />
+      {/* The page dissolves under the black top instead of being sliced off. */}
+      {settledUI ? (
+        <LinearGradient
+          colors={[CANVAS, "rgba(0,0,0,0.72)", "rgba(0,0,0,0)"]}
+          locations={[0, 0.4, 1]}
+          style={[styles.fade, { top: compactH }]}
+          pointerEvents="none"
+        />
+      ) : null}
       <View
         style={{
           position: "absolute",
@@ -864,6 +874,14 @@ export function DigestGreetingBar({
 }
 
 const styles = StyleSheet.create({
+  fade: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    height: 36,
+    zIndex: 39,
+    elevation: 39,
+  },
   sheet: {
     position: "absolute",
     top: 0,

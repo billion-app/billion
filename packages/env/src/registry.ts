@@ -222,6 +222,25 @@ export const envRegistry = [
     schema: string.min(32, "must be at least 32 characters"),
   }),
   define({
+    key: "DEBATES",
+    description:
+      'Set to "on" to open bill debates and email sign-in. Read docs/debate-maps.md first.',
+    group: "Authentication",
+    secret: false,
+    requirements: { nextjs: "optional" },
+    schema: string,
+  }),
+  define({
+    key: "SIGN_IN_FROM_EMAIL",
+    description:
+      "Verified Resend sender for sign-in codes, for example Billion <signin@example.com>.",
+    group: "Authentication",
+    secret: false,
+    setupUrl: "https://resend.com/docs/dashboard/domains/introduction",
+    requirements: { nextjs: "optional" },
+    schema: string,
+  }),
+  define({
     key: "AUTH_DISCORD_ID",
     description: "Discord OAuth application client ID.",
     group: "Authentication",

@@ -1,4 +1,5 @@
 import type { SQL, SQLWrapper } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -18,7 +19,16 @@ import type {
   CandidateRaceManifest,
   CandidateResearchCollectionDocument,
   CourtBriefRecord,
+  DebateAim,
+  DebateAnswer,
+  DebateAttachment,
+  DebateClaimKind,
+  DebateMascot,
+  DebateRelation,
+  DebateReportReason,
 } from "@acme/validators";
+
+import { user } from "./auth-schema";
 
 // Custom bytea type for binary data storage
 const bytea = customType<{ data: Buffer; notNull: false; default: false }>({
@@ -1575,4 +1585,254 @@ export const CaliforniaResearchArtifact = pgTable(
     document: t.jsonb().$type<unknown>().notNull(),
     createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
   }),
+).enableRLS();
+
+/**
+ * The name a reader chose to be seen as in debates. Kept apart from the auth
+ * `user` row so that an email address, or a name from a sign-in provider, is
+ * never what other readers see. A row exists only once the reader has accepted
+ * the debate rules.
+ */
+export const DebateProfile = pgTable(
+  "debate_profile",
+  (t) => ({
+    userId: t
+      .text()
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    displayName: t.varchar({ length: 48 }).notNull(),
+    /** The chosen picture. Null wears the one the name draws. */
+    mascot: t.varchar({ length: 16 }).$type<DebateMascot>(),
+    rulesAcceptedAt: t.timestamp({ withTimezone: true }).notNull(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    uniqueIndex("debate_profile_name_idx").on(sql`lower(${table.displayName})`),
+  ],
+).enableRLS();
+
+/**
+ * One statement in a debate. A claim does not belong to a place in a thread:
+ * `DebateLink` rows say where it is used, and it can be used more than once.
+ *
+ * A claim with no author was written by Billion. `quoteChecked` is true only
+ * when the server found the quote word for word in the bill's own text.
+ */
+export const DebateClaim = pgTable(
+  "debate_claim",
+  (t) => ({
+    id: t.uuid().notNull().primaryKey().defaultRandom(),
+    kind: t.varchar({ length: 10 }).$type<DebateClaimKind>().notNull(),
+    body: t.text().notNull(),
+    authorId: t.text().references(() => user.id, { onDelete: "set null" }),
+    /** Where it was first written. A belief outlives that bill. */
+    originBillId: t.uuid().references(() => Bill.id, { onDelete: "set null" }),
+    quote: t.text(),
+    sourceUrl: t.text(),
+    quoteChecked: t.boolean().notNull().default(false),
+    /** A chart or a poll sent with the words. */
+    attachment: t.jsonb().$type<DebateAttachment>(),
+    byBillion: t.boolean().notNull().default(false),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+    /** Its author no longer holds it. */
+    withdrawnAt: t.timestamp({ withTimezone: true }),
+    /** The challenge that changed their mind. */
+    withdrawnForId: t
+      .uuid()
+      .references((): AnyPgColumn => DebateClaim.id, { onDelete: "set null" }),
+    deletedAt: t.timestamp({ withTimezone: true }),
+    /** Taken out of view after reports, or by hand, pending review. */
+    hiddenAt: t.timestamp({ withTimezone: true }),
+  }),
+  (table) => [
+    index("debate_claim_author_idx").on(table.authorId, table.createdAt),
+    index("debate_claim_kind_idx").on(table.kind, table.createdAt),
+    check("debate_claim_kind", sql`${table.kind} in ('point', 'belief')`),
+    check("debate_claim_length", sql`char_length(${table.body}) <= 280`),
+  ],
+).enableRLS();
+
+/**
+ * How one claim is used on one bill: arguing an answer to the question (`toId`
+ * is null), or backing or challenging another claim.
+ */
+export const DebateLink = pgTable(
+  "debate_link",
+  (t) => ({
+    id: t.uuid().notNull().primaryKey().defaultRandom(),
+    billId: t
+      .uuid()
+      .notNull()
+      .references(() => Bill.id, { onDelete: "cascade" }),
+    fromId: t
+      .uuid()
+      .notNull()
+      .references(() => DebateClaim.id, { onDelete: "cascade" }),
+    toId: t.uuid().references(() => DebateClaim.id, { onDelete: "cascade" }),
+    relation: t.varchar({ length: 12 }).$type<DebateRelation>().notNull(),
+    aim: t.varchar({ length: 8 }).$type<DebateAim>(),
+    authorId: t.text().references(() => user.id, { onDelete: "set null" }),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    index("debate_link_bill_idx").on(table.billId),
+    index("debate_link_from_idx").on(table.fromId),
+    index("debate_link_to_idx").on(table.toId),
+    uniqueIndex("debate_link_question_idx")
+      .on(table.billId, table.fromId)
+      .where(sql`${table.toId} is null`),
+    uniqueIndex("debate_link_pair_idx")
+      .on(table.billId, table.fromId, table.toId)
+      .where(sql`${table.toId} is not null`),
+    check(
+      "debate_link_shape",
+      sql`(${table.toId} is null and ${table.relation} in ('yes', 'no') and ${table.aim} is null) or (${table.toId} is not null and ${table.toId} <> ${table.fromId} and ((${table.relation} = 'supports' and ${table.aim} is null) or (${table.relation} = 'challenges' and ${table.aim} in ('truth', 'step', 'source', 'assumes'))))`,
+    ),
+  ],
+).enableRLS();
+
+/**
+ * A reader asking a claim's writer for proof. It is not a challenge: it changes
+ * no standing or order, and only says "Proof asked" until proof is added.
+ */
+export const DebateProofRequest = pgTable(
+  "debate_proof_request",
+  (t) => ({
+    claimId: t
+      .uuid()
+      .notNull()
+      .references(() => DebateClaim.id, { onDelete: "cascade" }),
+    userId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [primaryKey({ columns: [table.claimId, table.userId] })],
+).enableRLS();
+
+/** One reader's choice in a claim's poll. Only totals are shown to others. */
+export const DebatePollVote = pgTable(
+  "debate_poll_vote",
+  (t) => ({
+    claimId: t
+      .uuid()
+      .notNull()
+      .references(() => DebateClaim.id, { onDelete: "cascade" }),
+    userId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    option: t.integer().notNull(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [primaryKey({ columns: [table.claimId, table.userId] })],
+).enableRLS();
+
+/** A reader's private answer to "should this become law?". */
+export const DebateBillAnswer = pgTable(
+  "debate_answer",
+  (t) => ({
+    billId: t
+      .uuid()
+      .notNull()
+      .references(() => Bill.id, { onDelete: "cascade" }),
+    userId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    answer: t.varchar({ length: 6 }).$type<DebateAnswer>().notNull(),
+    updatedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    primaryKey({ columns: [table.billId, table.userId] }),
+    index("debate_answer_user_idx").on(table.userId),
+    check(
+      "debate_answer_value",
+      sql`${table.answer} in ('yes', 'no', 'unsure')`,
+    ),
+  ],
+).enableRLS();
+
+/** Whether a reader privately holds or rejects a claim. */
+export const DebatePosition = pgTable(
+  "debate_position",
+  (t) => ({
+    claimId: t
+      .uuid()
+      .notNull()
+      .references(() => DebateClaim.id, { onDelete: "cascade" }),
+    userId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    holds: t.boolean().notNull(),
+    updatedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    primaryKey({ columns: [table.claimId, table.userId] }),
+    index("debate_position_user_idx").on(table.userId),
+  ],
+).enableRLS();
+
+/**
+ * Why two of a reader's positions that look like they clash do not. `clashKey`
+ * names the pair, so a changed position that makes a new clash asks again.
+ */
+export const DebateExplanation = pgTable(
+  "debate_explanation",
+  (t) => ({
+    userId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    clashKey: t.varchar({ length: 160 }).notNull(),
+    body: t.text().notNull(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    primaryKey({ columns: [table.userId, table.clashKey] }),
+    check("debate_explanation_length", sql`char_length(${table.body}) <= 280`),
+  ],
+).enableRLS();
+
+export const DebateReport = pgTable(
+  "debate_report",
+  (t) => ({
+    claimId: t
+      .uuid()
+      .notNull()
+      .references(() => DebateClaim.id, { onDelete: "cascade" }),
+    reporterId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    reason: t.varchar({ length: 10 }).$type<DebateReportReason>().notNull(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    primaryKey({ columns: [table.claimId, table.reporterId] }),
+    index("debate_report_reporter_idx").on(table.reporterId),
+  ],
+).enableRLS();
+
+/** One reader hiding another. `id` lets the app undo it without a user id. */
+export const DebateBlock = pgTable(
+  "debate_block",
+  (t) => ({
+    id: t.uuid().notNull().primaryKey().defaultRandom(),
+    blockerId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    blockedId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    unique("debate_block_pair").on(table.blockerId, table.blockedId),
+    index("debate_block_blocked_idx").on(table.blockedId),
+  ],
 ).enableRLS();

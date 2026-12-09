@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 import { initAuth } from "@acme/auth";
 
 import { env } from "~/env";
+import { sendSignInCode } from "./sign-in-code";
 
 const baseUrl =
   env.VERCEL_ENV === "production"
@@ -20,6 +21,7 @@ export const auth = initAuth({
   secret: env.BETTER_AUTH_SECRET,
   discordClientId: env.AUTH_DISCORD_ID,
   discordClientSecret: env.AUTH_DISCORD_SECRET,
+  sendSignInCode: env.DEBATES === "on" ? sendSignInCode : undefined,
 });
 
 export const getSession = cache(async () =>

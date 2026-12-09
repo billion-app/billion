@@ -26,6 +26,10 @@ import { briefWithRecordStatus } from "@acme/validators";
 
 import type { BillBriefData, BriefQuote } from "~/components/ui";
 import type { ShareSurface } from "~/utils/share";
+import {
+  DEBATE_DOOR_CLEARANCE,
+  DebateDoor,
+} from "~/components/debate/DebateDoor";
 import { LanguageCorner } from "~/components/LanguageButton";
 import { ListenBar } from "~/components/ListenBar";
 import { ReaderTranslationState } from "~/components/ReaderTranslationState";
@@ -62,6 +66,7 @@ import {
 import { posthog } from "~/config/posthog";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useArticleSpeech } from "~/hooks/useArticleSpeech";
+import { useDebateOpen } from "~/hooks/useDebate";
 import { useLanguage } from "~/hooks/useLanguage";
 import { useReadContent } from "~/hooks/useReadContent";
 import { useSavedContent } from "~/hooks/useSavedContent";
@@ -127,6 +132,7 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
   const reading = useReadingScroll();
   const insets = useSafeAreaInsets();
   const sourcePanelY = useRef(0);
+  const debateOpen = useDebateOpen();
 
   useFocusEffect(
     useCallback(
@@ -682,6 +688,9 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
         </Text>
       </View>
     ) : null;
+
+  // The way into the debate steps aside while the listening bar is in use.
+  const debateDoor = debateOpen && isBill && speech.status === "idle";
 
   // The controls float over the story unless a translation notice needs the room.
   const floating = !translationLanguage;
@@ -1281,6 +1290,9 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
               ) : null}
             </>
           )}
+          {debateDoor ? (
+            <View style={{ height: DEBATE_DOOR_CLEARANCE }} />
+          ) : null}
         </ScrollView>
       </ScrollOffset.Provider>
       <ReadingProgress
@@ -1294,6 +1306,8 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
           {tr("listen.error")}
         </Text>
       )}
+      {debateDoor ? <DebateDoor billId={content.id} /> : null}
+
       <ListenBar
         status={speech.status}
         index={speech.index}
