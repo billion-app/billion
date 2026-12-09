@@ -99,6 +99,7 @@ export const SYMBOL = {
   check: "checkmark",
   cross: "xmark",
   offline: "wifi.slash",
+  unreachable: "icloud.slash",
   error: "exclamationmark.triangle",
 } as const satisfies Record<string, SFName>;
 

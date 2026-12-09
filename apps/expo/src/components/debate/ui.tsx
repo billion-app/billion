@@ -517,9 +517,11 @@ export function ErrorState({
       >
         <DebateSymbol
           name={
-            failure === "offline" || failure === "unreachable"
+            failure === "offline"
               ? SYMBOL.offline
-              : SYMBOL.error
+              : failure === "unreachable"
+                ? SYMBOL.unreachable
+                : SYMBOL.error
           }
           size={28}
           color={D.muted}
