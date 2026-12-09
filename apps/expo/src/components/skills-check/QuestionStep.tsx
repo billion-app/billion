@@ -10,8 +10,8 @@ import type { Framework } from "@acme/validators";
 import { MAX_POST_CHARS } from "@acme/validators";
 
 import type { Draft, Question } from "./flow";
-import { D, haptic, PressScale } from "~/components/debate/kit";
-import { Chip } from "~/components/debate/ui";
+import { D, haptic } from "~/components/debate/kit";
+import { Chip, Pill } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { lengthGuide, stepsOf } from "./flow";
 import { Card, Kicker, Option, s } from "./parts";
@@ -214,37 +214,18 @@ function FrameworkChips({
         {frameworks.map((framework) => {
           const on = chosen === framework.id;
           return (
-            <PressScale
+            <Pill
               key={framework.id}
+              label={framework.name}
+              selected={on}
               disabled={locked}
+              // A sent answer keeps its choice readable, not dimmed.
+              style={locked ? { opacity: 1 } : undefined}
               onPress={() => {
                 haptic.tap();
                 onChoose(on ? undefined : framework.id);
               }}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: on, disabled: locked }}
-              accessibilityLabel={framework.name}
-              style={{
-                borderRadius: 999,
-                borderWidth: 1,
-                borderColor: on ? D.text : "#48484A",
-                backgroundColor: on ? D.text : "transparent",
-                paddingHorizontal: 14,
-                paddingVertical: 8,
-                minHeight: 36,
-                justifyContent: "center",
-              }}
-            >
-              <Text
-                style={{
-                  color: on ? D.onAccent : D.text,
-                  fontSize: 15,
-                  fontWeight: on ? "600" : "400",
-                }}
-              >
-                {framework.name}
-              </Text>
-            </PressScale>
+            />
           );
         })}
       </View>

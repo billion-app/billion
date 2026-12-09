@@ -43,7 +43,7 @@ import {
   SYMBOL,
 } from "~/components/debate/kit";
 import { PartToggle } from "~/components/debate/PartToggle";
-import { RetryButton } from "~/components/debate/ui";
+import { RetryButton, Segmented } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 import {
@@ -297,30 +297,29 @@ export default function QuoteSourceSheet() {
           ) : null}
         </Field>
 
-        <View style={styles.segment} accessibilityRole="tablist">
-          <Segment
-            label={t("quoteSource.pasteText")}
-            symbol="doc.on.clipboard"
-            selected={mode === "paste"}
-            onPress={() => {
-              haptic.tap();
-              setMode("paste");
-            }}
-          />
-          {canRead ? (
-            <Segment
-              label={t("quoteSource.addScreenshot")}
-              symbol="photo.on.rectangle"
-              selected={mode === "screenshot"}
-              onPress={() => {
-                if (screenshot) {
-                  haptic.tap();
-                  setMode("screenshot");
-                } else void pickScreenshot();
-              }}
-            />
-          ) : null}
-        </View>
+        <Segmented
+          options={[
+            {
+              value: "paste" as const,
+              label: t("quoteSource.pasteText"),
+              symbol: "doc.on.clipboard",
+            },
+            ...(canRead
+              ? [
+                  {
+                    value: "screenshot" as const,
+                    label: t("quoteSource.addScreenshot"),
+                    symbol: "photo.on.rectangle" as const,
+                  },
+                ]
+              : []),
+          ]}
+          value={mode}
+          onChange={(next) => {
+            if (next === "screenshot" && !screenshot) void pickScreenshot();
+            else setMode(next);
+          }}
+        />
         {!canRead ? <Hint text={t("quoteSource.noOcr")} /> : null}
 
         {mode === "screenshot" && screenshot ? (
@@ -610,42 +609,6 @@ function SmallButton({
   );
 }
 
-/** One side of the Paste text / Add screenshot switch. */
-function Segment({
-  label,
-  symbol,
-  selected,
-  onPress,
-}: {
-  label: string;
-  symbol: "doc.on.clipboard" | "photo.on.rectangle";
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="tab"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[styles.segmentItem, selected && styles.segmentOn]}
-    >
-      <DebateSymbol
-        name={symbol}
-        color={selected ? "#000000" : D.muted}
-        size={15}
-      />
-      <Text
-        style={[styles.segmentText, selected && styles.segmentTextOn]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.85}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 function HeaderButton({
   label,
   onPress,
@@ -715,25 +678,6 @@ const styles = StyleSheet.create({
   countOver: { color: D.text },
   hint: { flexShrink: 1, color: D.muted, fontSize: 13, lineHeight: 18 },
   checkNote: { color: D.faint, fontSize: 13, lineHeight: 18, marginTop: 10 },
-  segment: {
-    flexDirection: "row",
-    padding: 3,
-    borderRadius: 12,
-    backgroundColor: D.card,
-  },
-  segmentItem: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    minHeight: 40,
-    paddingHorizontal: 8,
-    borderRadius: 9,
-  },
-  segmentOn: { backgroundColor: D.text },
-  segmentText: { color: D.muted, fontSize: 15, fontWeight: "500" },
-  segmentTextOn: { color: "#000000", fontWeight: "600" },
   donePill: {
     minWidth: 64,
     height: 34,

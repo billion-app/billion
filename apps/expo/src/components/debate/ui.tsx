@@ -5,12 +5,7 @@
 import type { ReactNode } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
 import { useEffect, useRef, useState } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNetworkState } from "expo-network";
@@ -26,6 +21,7 @@ import {
   D,
   DebateSymbol,
   fadeIn,
+  haptic,
   PressScale,
   SkeletonBlock,
   SYMBOL,
@@ -191,6 +187,7 @@ export function Pill({
   symbolNode,
   trailing,
   disabled,
+  selected,
   accessibilityLabel,
   style,
 }: {
@@ -203,16 +200,22 @@ export function Pill({
   /** After the label: a chevron that says the pill opens a choice. */
   trailing?: ReactNode;
   disabled?: boolean;
+  /** One of a set of choices: drawn as `primary` when chosen. */
+  selected?: boolean;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }) {
+  if (selected) tone = "primary";
   return (
     <PressScale
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled: !!disabled }}
+      accessibilityState={{
+        disabled: !!disabled,
+        ...(selected === undefined ? {} : { selected }),
+      }}
       style={[
         styles.pill,
         tone === "primary" && styles.pillPrimary,
@@ -240,6 +243,77 @@ export function Pill({
       </Text>
       {trailing}
     </PressScale>
+  );
+}
+
+export interface SegmentOption<T> {
+  value: T;
+  label: string;
+  symbol?: Parameters<typeof DebateSymbol>[0]["name"];
+  /** A colour that names the option (a side), shown whether chosen or not. */
+  dot?: string;
+}
+
+/**
+ * The one segmented control on debate screens: a dark track, and the chosen
+ * segment filled white with black text (as Quote a source draws it).
+ */
+export function Segmented<T>({
+  options,
+  value,
+  onChange,
+  role = "tab",
+  style,
+}: {
+  options: readonly SegmentOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  /** `tab` switches what's shown below; `radio` picks a value. */
+  role?: "tab" | "radio";
+  /** For the track: on a card, give it a darker background. */
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View
+      style={[styles.segment, style]}
+      accessibilityRole={role === "tab" ? "tablist" : "radiogroup"}
+    >
+      {options.map((option) => {
+        const on = option.value === value;
+        return (
+          <Pressable
+            key={option.label}
+            onPress={() => {
+              haptic.tap();
+              onChange(option.value);
+            }}
+            style={[styles.segmentItem, on && styles.segmentOn]}
+            accessibilityRole={role}
+            accessibilityState={{ selected: on }}
+          >
+            {option.dot ? (
+              <View style={[styles.dot, { backgroundColor: option.dot }]} />
+            ) : null}
+            {option.symbol ? (
+              <DebateSymbol
+                name={option.symbol}
+                color={on ? D.onAccent : D.muted}
+                size={15}
+              />
+            ) : null}
+            <Text
+              style={[styles.segmentText, on && styles.segmentTextOn]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              maxFontSizeMultiplier={1.6}
+            >
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -652,6 +726,30 @@ export const styles = StyleSheet.create({
   pillText: { color: D.text, fontSize: 14, fontWeight: "600" },
   disabled: { opacity: 0.4 },
   dot: { width: 8, height: 8, borderRadius: 4 },
+  segment: {
+    flexDirection: "row",
+    padding: 3,
+    borderRadius: 12,
+    backgroundColor: D.card,
+  },
+  segmentItem: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    minHeight: 40,
+    paddingHorizontal: 8,
+    borderRadius: 9,
+  },
+  segmentOn: { backgroundColor: D.text },
+  segmentText: {
+    flexShrink: 1,
+    color: D.muted,
+    fontSize: 15,
+    fontWeight: "500",
+  },
+  segmentTextOn: { color: D.onAccent, fontWeight: "600" },
   linkLine: {
     flexDirection: "row",
     alignItems: "center",

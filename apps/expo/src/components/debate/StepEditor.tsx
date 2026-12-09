@@ -14,7 +14,7 @@ import type { StepDraft } from "./model/composer";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 import { D, DebateSymbol, fadeIn, haptic, SYMBOL } from "./kit";
-import { Pill } from "./ui";
+import { Pill, Segmented } from "./ui";
 
 type Mode = "text" | "debate";
 
@@ -59,29 +59,15 @@ export function StepEditor({
   return (
     <Animated.View entering={fadeIn} style={styles.card}>
       <View style={styles.top}>
-        <View style={styles.segment} accessibilityRole="tablist">
-          {(["text", "debate"] as const).map((m) => (
-            <Pressable
-              key={m}
-              onPress={() => {
-                haptic.tap();
-                setMode(m);
-              }}
-              style={[styles.segmentItem, mode === m && styles.segmentOn]}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: mode === m }}
-            >
-              <Text
-                style={[styles.segmentText, mode === m && styles.segmentTextOn]}
-                numberOfLines={1}
-              >
-                {m === "text"
-                  ? t("debate.compose.steps.write")
-                  : t("debate.compose.steps.useDebate")}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <Segmented
+          options={[
+            { value: "text", label: t("debate.compose.steps.write") },
+            { value: "debate", label: t("debate.compose.steps.useDebate") },
+          ]}
+          value={mode}
+          onChange={setMode}
+          style={styles.segment}
+        />
         <Pressable
           onPress={onCancel}
           style={styles.close}
@@ -226,22 +212,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  segment: {
-    flex: 1,
-    flexDirection: "row",
-    padding: 3,
-    borderRadius: 10,
-    backgroundColor: D.sheet,
-  },
-  segmentItem: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: 8,
-    alignItems: "center",
-  },
-  segmentOn: { backgroundColor: "#48484A" },
-  segmentText: { color: D.muted, fontSize: 14, fontWeight: "500" },
-  segmentTextOn: { color: D.text, fontWeight: "600" },
+  segment: { flex: 1, backgroundColor: D.sheet },
   field: {
     minHeight: 64,
     borderRadius: 12,

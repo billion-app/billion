@@ -40,6 +40,7 @@ import {
 
 import type { ComposerTarget } from "./model/composer";
 import type { useSideLabel } from "./Post";
+import type { SegmentOption } from "./ui";
 import { openSkillsCheckLock } from "~/components/skills-check/navigation";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc, trpcClient } from "~/utils/api";
@@ -78,6 +79,7 @@ import {
   FRAMEWORK_NAME,
   M,
   Pill,
+  Segmented,
   Skeleton,
   useAuthorName,
   useOffline,
@@ -666,15 +668,17 @@ function SideChoice({
   onChange: (side: Side | null) => void;
 }) {
   const { t } = useAppTranslation();
-  const options: { value: Side | null; label: string }[] = [
+  const options: SegmentOption<Side | null>[] = [
     {
       value: "yes",
+      dot: SIDE_COLOR.yes,
       label: measure
         ? t("debate.compose.side.yesOn", { number: measure.number })
         : t("debate.compose.side.yes"),
     },
     {
       value: "no",
+      dot: SIDE_COLOR.no,
       label: measure
         ? t("debate.compose.side.noOn", { number: measure.number })
         : t("debate.compose.side.no"),
@@ -684,30 +688,13 @@ function SideChoice({
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{t("debate.compose.side.title")}</Text>
-      <View style={styles.segment} accessibilityRole="radiogroup">
-        {options.map((option) => {
-          const on = option.value === side;
-          const tint = option.value ? SIDE_COLOR[option.value] : D.text;
-          return (
-            <Pressable
-              key={option.label}
-              onPress={() => onChange(option.value)}
-              style={[
-                styles.segmentItem,
-                on && { backgroundColor: D.button, borderColor: tint },
-              ]}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
-            >
-              <Text
-                style={[styles.segmentText, on && { color: tint }]}
-                numberOfLines={1}
-              >
-                {option.label}
-              </Text>
-            </Pressable>
-          );
-        })}
+      <View style={{ marginTop: 10 }}>
+        <Segmented
+          options={options}
+          value={side}
+          onChange={onChange}
+          role="radio"
+        />
       </View>
     </View>
   );
@@ -808,7 +795,7 @@ function FrameworkChoice({
           <Pill
             key={f}
             label={t(FRAMEWORK_NAME[f])}
-            tone={framework === f ? "live" : "plain"}
+            selected={framework === f}
             onPress={() => onChange(framework === f ? null : f)}
           />
         ))}
@@ -901,19 +888,6 @@ const styles = StyleSheet.create({
   section: { marginHorizontal: M, marginTop: 20 },
   sectionTitle: { color: D.text, fontSize: 15, fontWeight: "600" },
   sectionHint: { color: D.muted, fontSize: 13, lineHeight: 18, marginTop: 2 },
-  segment: { flexDirection: "row", gap: 8, marginTop: 10 },
-  segmentItem: {
-    flex: 1,
-    minHeight: 38,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: "transparent",
-    backgroundColor: D.card,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 6,
-  },
-  segmentText: { color: D.muted, fontSize: 14, fontWeight: "600" },
   stepRow: {
     flexDirection: "row",
     gap: 10,
