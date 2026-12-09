@@ -1,0 +1,218 @@
+/**
+ * Why a post shows its two grey lines (#455 §7.3): who changed their mind and
+ * what did it, then how the people who challenged it judged the way it's
+ * argued. A form sheet with detents; swipe down to dismiss.
+ */
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
+
+import type { RouterOutputs } from "~/utils/api";
+import { MindChangeRow } from "~/components/debate/karma/MindChangeRow";
+import { LoadFailed, PostSkeleton } from "~/components/debate/karma/parts";
+import { firstName } from "~/components/debate/karma/profile-view";
+import { tickedChecks } from "~/components/debate/karma/review-choices";
+import { D, fadeIn, PressScale, SkeletonBlock } from "~/components/debate/kit";
+import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { trpc } from "~/utils/api";
+
+type Post = RouterOutputs["debate"]["thread"]["post"];
+
+export default function WhySheet() {
+  const { t } = useAppTranslation();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { postId } = useLocalSearchParams<{ postId: string }>();
+  const thread = useQuery(trpc.debate.thread.queryOptions({ postId }));
+  const why = useQuery(trpc.debate.why.queryOptions({ postId }));
+  const post = thread.data?.post;
+  const failed = thread.isError || why.isError;
+  const retry = () => {
+    void thread.refetch();
+    void why.refetch();
+  };
+
+  return (
+    <View style={styles.sheet}>
+      <View style={styles.header}>
+        <View style={styles.headerSide} />
+        <Text
+          style={styles.title}
+          accessibilityRole="header"
+          numberOfLines={2}
+          maxFontSizeMultiplier={1.6}
+        >
+          {post ? titleOf(post, t) : ""}
+        </Text>
+        <View style={[styles.headerSide, styles.headerEnd]}>
+          <PressScale
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel={t("karma.why.done")}
+            hitSlop={10}
+          >
+            <Text style={styles.done} maxFontSizeMultiplier={1.6}>
+              {t("karma.why.done")}
+            </Text>
+          </PressScale>
+        </View>
+      </View>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: insets.bottom + 32 },
+        ]}
+      >
+        {failed ? (
+          <LoadFailed onRetry={retry} />
+        ) : !post || !why.data ? (
+          <WhySkeleton />
+        ) : (
+          <WhyBody post={post} why={why.data} />
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+function titleOf(post: Post, t: ReturnType<typeof useAppTranslation>["t"]) {
+  return post.author.kind === "person"
+    ? t(`karma.why.title.${post.kind}`, { name: firstName(post.author.name) })
+    : t("karma.why.titleOther");
+}
+
+function WhyBody({
+  post,
+  why,
+}: {
+  post: Post;
+  why: RouterOutputs["debate"]["why"];
+}) {
+  const { t } = useAppTranslation();
+  const { yes, of } = post.signals.wellArgued;
+  const ticks = tickedChecks(why.reviews);
+  return (
+    <Animated.View entering={fadeIn}>
+      <Text style={styles.heading} accessibilityRole="header">
+        {t("karma.why.minds", { count: why.mindChanges.length })}
+      </Text>
+      {why.mindChanges.length === 0 ? (
+        <Text style={styles.empty}>{t("karma.why.noMinds")}</Text>
+      ) : (
+        why.mindChanges.map((change) => (
+          <MindChangeRow
+            key={`${change.author.kind === "person" ? change.author.id : ""}:${change.createdAt.getTime()}`}
+            change={change}
+          />
+        ))
+      )}
+
+      <View style={styles.rule} />
+
+      <Text style={styles.heading} accessibilityRole="header">
+        {yes > 0
+          ? t("karma.why.wellArgued", { count: yes })
+          : of > 0
+            ? t("karma.why.wellArguedNoneYet")
+            : t("karma.why.noChallengers")}
+      </Text>
+      <Text style={styles.caption}>{t("karma.why.onlyChallengers")}</Text>
+      {ticks.length > 0 ? (
+        <View style={styles.card}>
+          {ticks.map(({ check, ticks: count }, i) => {
+            const label = t(`karma.check.${check}`);
+            return (
+              <View
+                key={check}
+                style={[styles.checkRow, i > 0 && styles.checkDivider]}
+                accessible
+                accessibilityLabel={t("karma.why.ticks", { label, count })}
+              >
+                <Text style={styles.checkLabel}>{label}</Text>
+                <Text style={styles.checkCount}>{count}</Text>
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
+    </Animated.View>
+  );
+}
+
+function WhySkeleton() {
+  return (
+    <View accessibilityElementsHidden>
+      <SkeletonBlock width="50%" height={18} />
+      <PostSkeleton />
+      <PostSkeleton />
+      <View style={styles.rule} />
+      <SkeletonBlock width="80%" height={18} />
+      <SkeletonBlock
+        width="100%"
+        height={96}
+        radius={14}
+        style={styles.cardSkeleton}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  sheet: { flex: 1, backgroundColor: D.sheet },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingTop: 20,
+    paddingBottom: 14,
+    paddingHorizontal: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: D.hair,
+  },
+  headerSide: { width: 72 },
+  headerEnd: { alignItems: "flex-end" },
+  title: {
+    flex: 1,
+    textAlign: "center",
+    color: D.text,
+    fontSize: 17,
+    fontWeight: "700",
+  },
+  done: { color: D.text, fontSize: 17 },
+  content: { paddingHorizontal: 16, paddingTop: 20 },
+  heading: {
+    color: D.text,
+    fontSize: 17,
+    fontWeight: "700",
+    lineHeight: 23,
+    marginBottom: 4,
+  },
+  empty: { color: D.muted, fontSize: 16, lineHeight: 22, paddingVertical: 8 },
+  rule: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: D.hair,
+    marginVertical: 20,
+  },
+  caption: { color: D.muted, fontSize: 15, lineHeight: 20, marginBottom: 16 },
+  card: { backgroundColor: D.card, borderRadius: 14, overflow: "hidden" },
+  checkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 52,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  checkDivider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: D.hair,
+  },
+  checkLabel: { flex: 1, color: D.text, fontSize: 16, lineHeight: 21 },
+  checkCount: {
+    color: D.muted,
+    fontSize: 16,
+    fontVariant: ["tabular-nums"],
+  },
+  cardSkeleton: { marginTop: 16 },
+});

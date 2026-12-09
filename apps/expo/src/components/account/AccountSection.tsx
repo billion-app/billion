@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { AccessibilityInfo, Alert, StyleSheet, View } from "react-native";
 import * as Haptics from "expo-haptics";
+import { useRouter } from "expo-router";
 
 import { Kicker, SettingsRow } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
@@ -12,6 +13,7 @@ import { useRequireSignIn, useSignInAgain } from "./SignInRequest";
 
 export function AccountSection() {
   const { t } = useAppTranslation();
+  const router = useRouter();
   const { data: session } = authClient.useSession();
   const requireSignIn = useRequireSignIn();
   const signInAgain = useSignInAgain();
@@ -61,6 +63,12 @@ export function AccountSection() {
       <Kicker style={s.kicker}>{t("account.settings.section")}</Kicker>
       {session ? (
         <>
+          <SettingsRow
+            icon="user"
+            label={t("karma.settings.title")}
+            sub={t("karma.settings.rowSub")}
+            onPress={() => router.push("/settings/public-profile")}
+          />
           <SettingsRow
             icon="lock"
             label={t("account.settings.signOut")}
