@@ -23,7 +23,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { Toast } from "./store";
-import { D, DURATION, EASE_OUT, SPRING } from "./kit";
+import { D, DURATION, EASE_IN_OUT, SPRING } from "./kit";
 import { toast, toastInset, useToast } from "./store";
 
 export function ToastHost() {
@@ -59,9 +59,11 @@ function ToastCard({ toast: shown }: { toast: Toast }) {
         if (ok) runOnJS(done)();
       });
     } else {
+      // Eased at both ends: a strong ease-out covered the whole way down in
+      // one frame and read as a cut.
       y.value = withTiming(
         HIDDEN,
-        { duration: DURATION.screen, easing: EASE_OUT },
+        { duration: DURATION.screen, easing: EASE_IN_OUT },
         (ok) => {
           if (ok) runOnJS(done)();
         },
@@ -94,11 +96,16 @@ function ToastCard({ toast: shown }: { toast: Toast }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // On the JS thread: the toast is small, and its callbacks touch timers.
+  const pauseTimer = () => {
+    if (timer.current) clearTimeout(timer.current);
+  };
+
+  // Tracks from the first couple of points of travel, on the UI thread, so
+  // the card is under the finger from the start of a swipe.
   const pan = Gesture.Pan()
-    .runOnJS(true)
+    .minDistance(2)
     .onBegin(() => {
-      if (timer.current) clearTimeout(timer.current);
+      runOnJS(pauseTimer)();
     })
     .onUpdate((event) => {
       y.value =
@@ -115,8 +122,13 @@ function ToastCard({ toast: shown }: { toast: Toast }) {
         );
       } else {
         y.value = withSpring(0, SPRING);
-        startTimer();
+        runOnJS(startTimer)();
       }
+    })
+    .onFinalize((_event, activated) => {
+      // A touch that never became a swipe (a tap on Undo, or a rest) gives
+      // the timer back.
+      if (!activated) runOnJS(startTimer)();
     });
 
   const style = useAnimatedStyle(() => ({

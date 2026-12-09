@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Pressable,
   RefreshControl,
@@ -26,6 +26,7 @@ import {
   VERB,
 } from "~/components/debate/kit";
 import { debateProblem } from "~/components/debate/model/problems";
+import { scrollToClear } from "~/components/debate/model/toast-clear";
 import { RequestPair, RequestState, VERB_PAST } from "~/components/debate/Post";
 import {
   usePendingResolutions,
@@ -106,6 +107,35 @@ export default function InboxRoute() {
   ).length;
 
   const toastCover = useToastInset();
+  // The room made for a toast stays after it leaves: shrinking it would snap
+  // a list scrolled to its end back down in one frame.
+  const [bottomRoom, setBottomRoom] = useState(40);
+  if (toastCover > bottomRoom) setBottomRoom(toastCover);
+  const scroll = useRef<ScrollView>(null);
+  const scrollY = useRef(0);
+  const viewport = useRef(0);
+  // Where each row sits in the list, and its answer buttons within the row
+  // (absent once answered).
+  const rowTops = useRef(new Map<string, number>());
+  const buttons = useRef(new Map<string, { y: number; height: number }>());
+  const [layoutVersion, setLayoutVersion] = useState(0);
+  const relayout = () => setLayoutVersion((v) => v + 1);
+  useEffect(() => {
+    const targets = [...buttons.current].flatMap(([id, foot]) => {
+      const rowTop = rowTops.current.get(id);
+      if (rowTop === undefined) return [];
+      const top = rowTop + styles.item.paddingTop + foot.y;
+      return [{ top, bottom: top + foot.height }];
+    });
+    const delta = scrollToClear({
+      targets,
+      scrollY: scrollY.current,
+      viewport: viewport.current,
+      cover: toastCover,
+    });
+    if (delta > 0)
+      scroll.current?.scrollTo({ y: scrollY.current + delta, animated: true });
+  }, [toastCover, layoutVersion]);
 
   const signedOut =
     inbox.isError && debateProblem(inbox.error).kind === "signedOut";
@@ -118,8 +148,16 @@ export default function InboxRoute() {
       {data ? (
         <Animated.View entering={entering} style={{ flex: 1 }}>
           <ScrollView
+            ref={scroll}
+            onLayout={(event) => {
+              viewport.current = event.nativeEvent.layout.height;
+            }}
+            onScroll={(event) => {
+              scrollY.current = event.nativeEvent.contentOffset.y;
+            }}
+            scrollEventThrottle={16}
             contentContainerStyle={{
-              paddingBottom: Math.max(40, toastCover),
+              paddingBottom: bottomRoom,
               flexGrow: 1,
             }}
             refreshControl={
@@ -154,8 +192,23 @@ export default function InboxRoute() {
                   entering={enterRow}
                   exiting={exitRow}
                   layout={listLayout}
+                  onLayout={(event) => {
+                    rowTops.current.set(
+                      item.request.id,
+                      event.nativeEvent.layout.y,
+                    );
+                    relayout();
+                  }}
                 >
-                  <OwedItem item={item} resolution={resolutionOf(item)} />
+                  <OwedItem
+                    item={item}
+                    resolution={resolutionOf(item)}
+                    onButtonsLayout={(foot) => {
+                      if (foot) buttons.current.set(item.request.id, foot);
+                      else buttons.current.delete(item.request.id);
+                      relayout();
+                    }}
+                  />
                 </Animated.View>
               ))
             ) : (
@@ -208,10 +261,18 @@ export default function InboxRoute() {
 function OwedItem({
   item,
   resolution,
+  onButtonsLayout,
 }: {
   item: Item;
   resolution: "accepted" | "no_proof" | null;
+  /** Where the answer buttons sit in the row, or null once answered. */
+  onButtonsLayout: (foot: { y: number; height: number } | null) => void;
 }) {
+  useEffect(() => {
+    if (resolution) onButtonsLayout(null);
+    // Reported once per change of state; the callback is a fresh closure.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resolution]);
   const { t } = useAppTranslation();
   const router = useRouter();
   const name = useAuthorName()(item.request.author);
@@ -264,7 +325,13 @@ function OwedItem({
             name={name}
           />
         ) : (
-          <View style={styles.foot}>
+          <View
+            style={styles.foot}
+            onLayout={(event) => {
+              const { y, height } = event.nativeEvent.layout;
+              onButtonsLayout({ y, height });
+            }}
+          >
             <RequestPair reply={request} debateId="" />
           </View>
         )}
