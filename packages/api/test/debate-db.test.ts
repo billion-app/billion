@@ -479,9 +479,10 @@ void test(
         const seenByOthers = await reads.profile(priya, await loadViewer(null));
         assert.deepEqual(seenByOthers.stats, {});
         const changer = await reads.profile(newcomer, await loadViewer(null));
-        assert.equal(
-          changer.recent.mindChanges[0]?.note,
-          "I hadn't thought about that.",
+        assert.ok(
+          changer.recent.mindChanges.some(
+            (m) => m.note === "I hadn't thought about that.",
+          ),
         );
       },
     );

@@ -13,7 +13,7 @@ import Animated from "react-native-reanimated";
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { TRPCClientError } from "@trpc/client";
 
@@ -213,15 +213,6 @@ export default function QuoteSourceSheet() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          presentation: "formSheet",
-          sheetAllowedDetents: [0.75, 1],
-          sheetGrabberVisible: true,
-          sheetCornerRadius: 28,
-          contentStyle: { backgroundColor: D.sheet },
-        }}
-      />
       <View style={styles.header}>
         <HeaderButton
           label={t("quoteSource.cancel")}
