@@ -4,6 +4,7 @@
  * Reading it needs no account; starting the check does.
  */
 import { Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
 import type { LockedVerb } from "./navigation";
@@ -23,15 +24,18 @@ export function LockSheet({
   const { t } = useAppTranslation();
   const router = useRouter();
   const requireSignIn = useRequireSignIn();
+  const insets = useSafeAreaInsets();
   return (
     <View
       style={{
         backgroundColor: D.card,
         paddingHorizontal: SIDE_MARGIN,
         paddingTop: 28,
-        // The fit-to-contents sheet already sits above the home indicator;
-        // adding the inset again left a band of dead space under Not now.
-        paddingBottom: 12,
+        paddingBottom: 4,
+        // A fit-to-contents sheet adds the home-indicator inset under its
+        // content. Letting the buttons reach into it leaves the same space
+        // under Not now as beside it.
+        marginBottom: -Math.max(insets.bottom - SIDE_MARGIN, 0),
         gap: 8,
       }}
     >
