@@ -37,7 +37,10 @@ export function openSharePuzzle(
   date: string,
   outcome: PuzzleOutcome,
 ) {
-  open(router, { kind: "puzzle", date, outcome });
+  router.push({
+    pathname: "/puzzle-share",
+    params: shareParams({ kind: "puzzle", date, outcome }),
+  });
 }
 
 /**
