@@ -80,8 +80,10 @@ function measureLine(measure: DebateView["measure"]): MeasureLine | null {
   if (!measure) return null;
   // Without the guide the API falls back to "Proposition 40", which would
   // only repeat the number.
-  const fallback = measure.title === `Proposition ${measure.number}`;
-  return { number: measure.number, title: fallback ? null : measure.title };
+  // The ballot title is in capitals; the display title reads as a sentence.
+  const title = measure.displayTitle ?? measure.title;
+  const fallback = title === `Proposition ${measure.number}`;
+  return { number: measure.number, title: fallback ? null : title };
 }
 
 export function questionCard(view: DebateView): QuestionCard {

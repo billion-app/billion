@@ -40,7 +40,8 @@ const debate = (args: unknown[]) =>
     question: "Would Prop 40 bring California money, or cost it?",
     measure: {
       number: "40",
-      title: "Billionaire tax",
+      title: "TAX ON BILLIONAIRES. INITIATIVE CONSTITUTIONAL AMENDMENT.",
+      displayTitle: "Billionaire tax",
       electionDate: "2026-11-03",
     },
     arguments: args,
