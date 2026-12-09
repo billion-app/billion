@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
   cardValue: { color: D.text, fontSize: 16, fontVariant: ["tabular-nums"] },
   note: { color: D.muted, fontSize: 15, lineHeight: 20, marginTop: 12 },
   recent: { marginTop: 24 },
-  shareOwn: { paddingLeft: 44, marginTop: -8 },
+  shareOwn: { paddingLeft: 48, marginTop: -8, paddingBottom: 16 },
   empty: { color: D.muted, fontSize: 16, lineHeight: 22, paddingVertical: 16 },
   gone: { alignItems: "center", gap: 10, paddingVertical: 64 },
   goneTitle: { color: D.text, fontSize: 18, fontWeight: "700" },

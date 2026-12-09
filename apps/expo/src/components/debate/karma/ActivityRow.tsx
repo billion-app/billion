@@ -41,8 +41,7 @@ export function ActivityRow({ item, name }: { item: Activity; name: string }) {
       <View style={styles.body}>
         <View style={styles.head}>
           <Text style={styles.headText}>
-            <Text style={styles.name}>{name}</Text>
-            {"  "}
+            <Text style={styles.name}>{name}</Text>{" "}
             <Text
               style={{
                 color: item.type === "post" ? VERB[item.kind].color : D.text,
