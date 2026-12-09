@@ -534,21 +534,29 @@ export function EmptyState({
   title,
   body,
   children,
+  under,
 }: {
   title: string;
   body?: string;
   /** An action under the words. */
   children?: ReactNode;
+  /**
+   * Under a post rather than filling a screen: it sits just below what it
+   * describes, so a long post can't push it under the verb bar.
+   */
+  under?: boolean;
 }) {
-  return (
-    <OpticalCenter>
-      <Animated.View entering={fadeIn} style={styles.empty}>
-        <Text style={styles.emptyTitle}>{title}</Text>
-        {body ? <Text style={styles.emptyBody}>{body}</Text> : null}
-        {children}
-      </Animated.View>
-    </OpticalCenter>
+  const content = (
+    <Animated.View
+      entering={fadeIn}
+      style={[styles.empty, under && styles.emptyUnder]}
+    >
+      <Text style={styles.emptyTitle}>{title}</Text>
+      {body ? <Text style={styles.emptyBody}>{body}</Text> : null}
+      {children}
+    </Animated.View>
   );
+  return under ? content : <OpticalCenter>{content}</OpticalCenter>;
 }
 
 /** The one retry button on every debate screen. */
@@ -785,6 +793,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 32,
     paddingVertical: 40,
   },
+  emptyUnder: { paddingTop: 36, paddingBottom: 24 },
   centered: { alignSelf: "center" },
   emptyTitle: {
     color: D.text,

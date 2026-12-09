@@ -46,6 +46,7 @@ import {
   ErrorState,
   FRAMEWORK_NAME,
   IconButton,
+  LinkLine,
   M,
   NavBar,
   OfflineBanner,
@@ -204,18 +205,21 @@ function FrameworkNote({ framework }: { framework: Framework }) {
   const rival = FRAMEWORK_DEBATES[framework].rival;
   return (
     <View style={{ marginTop: 10, gap: 6 }}>
-      <Text
-        style={styles.note}
-        accessibilityRole="link"
+      <LinkLine
         onPress={() =>
           router.push({
             pathname: "/debate/framework/[framework]",
             params: { framework: rival },
           })
         }
+        accessibilityLabel={t("debate.framework.rival", {
+          name: t(FRAMEWORK_NAME[rival]),
+        })}
       >
-        {t("debate.framework.rival", { name: t(FRAMEWORK_NAME[rival]) })} ›
-      </Text>
+        <Text style={styles.note}>
+          {t("debate.framework.rival", { name: t(FRAMEWORK_NAME[rival]) })}
+        </Text>
+      </LinkLine>
       <Text style={styles.note}>{t("debate.framework.note")}</Text>
     </View>
   );

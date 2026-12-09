@@ -62,7 +62,7 @@ export function SourceEvidence({ source }: { source: SourceQuote }) {
           <LinearGradient
             pointerEvents="none"
             colors={["rgba(28,28,30,0)", D.card, D.card]}
-            locations={[0, 0.65, 1]}
+            locations={[0, 0.7, 1]}
             style={styles.shotFade}
           />
         </PressScale>
@@ -70,31 +70,35 @@ export function SourceEvidence({ source }: { source: SourceQuote }) {
 
       {label ? <Text style={styles.label}>{label}</Text> : null}
 
-      <View style={styles.links}>
-        {source.url ? (
-          <Chip
-            label={t("evidence.openPage")}
-            accessibilityLabel={t("evidence.openSource", { label })}
-            onPress={() => source.url && open(source.url)}
-          />
-        ) : null}
-        {view.savedCopyPath ? (
-          <Chip
-            label={t("evidence.savedCopy")}
-            accessibilityLabel={t("evidence.savedCopyA11y")}
-            onPress={() =>
-              view.savedCopyPath && open(hosted(view.savedCopyPath))
-            }
-          />
-        ) : null}
-        {screenshotUrl && !showScreenshot ? (
-          <Chip
-            label={t("evidence.screenshot")}
-            accessibilityLabel={t("evidence.screenshotA11y")}
-            onPress={() => open(screenshotUrl)}
-          />
-        ) : null}
-      </View>
+      {source.url ||
+      view.savedCopyPath ||
+      (screenshotUrl && !showScreenshot) ? (
+        <View style={styles.links}>
+          {source.url ? (
+            <Chip
+              label={t("evidence.openPage")}
+              accessibilityLabel={t("evidence.openSource", { label })}
+              onPress={() => source.url && open(source.url)}
+            />
+          ) : null}
+          {view.savedCopyPath ? (
+            <Chip
+              label={t("evidence.savedCopy")}
+              accessibilityLabel={t("evidence.savedCopyA11y")}
+              onPress={() =>
+                view.savedCopyPath && open(hosted(view.savedCopyPath))
+              }
+            />
+          ) : null}
+          {screenshotUrl && !showScreenshot ? (
+            <Chip
+              label={t("evidence.screenshot")}
+              accessibilityLabel={t("evidence.screenshotA11y")}
+              onPress={() => open(screenshotUrl)}
+            />
+          ) : null}
+        </View>
+      ) : null}
 
       {source.via === "screenshot" ? (
         <View style={styles.via}>
@@ -118,13 +122,14 @@ const styles = StyleSheet.create({
   state: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   stateText: { flex: 1, color: D.muted, fontSize: 13, lineHeight: 18 },
   shot: {
-    height: 140,
+    height: 128,
     borderRadius: 8,
     overflow: "hidden",
     backgroundColor: D.button,
   },
-  // Opaque for its last third, so no scrap of a glyph shows at the bottom.
-  shotFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 72 },
+  // Opaque only for its last few points, enough to hide a scrap of glyph
+  // without leaving an empty band under the picture.
+  shotFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 64 },
   label: { color: D.secondary, fontSize: 13, lineHeight: 18 },
   links: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   via: { flexDirection: "row", alignItems: "center", gap: 4 },

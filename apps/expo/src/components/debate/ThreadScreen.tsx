@@ -7,6 +7,7 @@ import type { FlatList } from "react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
@@ -197,7 +198,7 @@ export function ThreadScreen({
               </View>
             }
             ListEmptyComponent={
-              <EmptyState title={emptyTitle} body={emptyBody} />
+              <EmptyState title={emptyTitle} body={emptyBody} under />
             }
             renderItem={({ item, index }) => (
               <Animated.View
@@ -230,6 +231,14 @@ export function ThreadScreen({
               </Animated.View>
             )}
           />
+          {target ? (
+            // A line cut by the verb bar softens into it instead of slicing.
+            <LinearGradient
+              pointerEvents="none"
+              colors={["rgba(0,0,0,0)", D.bg]}
+              style={styles.barFade}
+            />
+          ) : null}
         </Animated.View>
       ) : error ? (
         <ErrorState error={error} onRetry={onRetry} />
@@ -256,4 +265,5 @@ export function ThreadScreen({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: D.bg },
   fill: { flex: 1 },
+  barFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 28 },
 });
