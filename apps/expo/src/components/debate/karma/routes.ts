@@ -13,13 +13,16 @@ type ScreenOptions = Extract<
   object
 >;
 
-/** Opens at about half height, drags to full, swipes away. */
+/**
+ * As tall as what it shows, up to the full screen (then it scrolls); swipes
+ * away. A fixed half-height detent left long lists cut off and short ones
+ * sitting on an empty half once dragged up.
+ */
 export const WHY_SHEET = {
   presentation: "formSheet",
-  sheetAllowedDetents: [0.55, 1],
+  sheetAllowedDetents: "fitToContents",
   sheetGrabberVisible: true,
   sheetCornerRadius: 28,
-  sheetExpandsWhenScrolledToEdge: true,
   contentStyle: { backgroundColor: D.sheet },
 } satisfies ScreenOptions;
 

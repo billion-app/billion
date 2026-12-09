@@ -3,7 +3,13 @@
  * what did it, then how the people who challenged it judged the way it's
  * argued. A form sheet with detents; swipe down to dismiss.
  */
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -14,6 +20,7 @@ import { MindChangeRow } from "~/components/debate/karma/MindChangeRow";
 import { LoadFailed, PostSkeleton } from "~/components/debate/karma/parts";
 import { tickedChecks } from "~/components/debate/karma/review-choices";
 import { D, fadeIn, PressScale, SkeletonBlock } from "~/components/debate/kit";
+import { useFitSheetStyle } from "~/components/debate/sheet-fit";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 
@@ -23,6 +30,10 @@ export default function WhySheet() {
   const { t } = useAppTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const fit = useFitSheetStyle();
+  // The sheet takes its height from the scroll view, which grows with its
+  // content up to the screen and scrolls beyond it.
+  const maxHeight = useWindowDimensions().height - insets.top - 10;
   const { postId } = useLocalSearchParams<{ postId: string }>();
   const thread = useQuery(trpc.debate.thread.queryOptions({ postId }));
   const why = useQuery(trpc.debate.why.queryOptions({ postId }));
@@ -37,7 +48,7 @@ export default function WhySheet() {
     // The ScrollView is the sheet's root: a native form sheet lays a nested
     // scroll view over the header above it.
     <ScrollView
-      style={styles.sheet}
+      style={[styles.sheet, { maxHeight }, fit]}
       contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
     >
       <View style={styles.header}>
@@ -168,7 +179,7 @@ function WhySkeleton() {
 }
 
 const styles = StyleSheet.create({
-  sheet: { flex: 1, backgroundColor: D.sheet },
+  sheet: { flexGrow: 0, backgroundColor: D.sheet },
   header: {
     flexDirection: "row",
     alignItems: "center",
