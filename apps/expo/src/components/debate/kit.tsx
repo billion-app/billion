@@ -1,0 +1,375 @@
+/**
+ * One visual and motion vocabulary for every Trillion debate screen.
+ *
+ * Colour rules (#455 P7, owner Dec 8): blue and pink only ever mean Yes and
+ * No; green and red only ever mean "backs up" and "challenges". Buttons are
+ * neutral; colour marks what a response *is*. Anything that animates a side
+ * animates both sides the same way.
+ */
+import type { SymbolViewProps } from "expo-symbols";
+import type { ReactNode } from "react";
+import type {
+  PressableProps,
+  StyleProp,
+  TextStyle,
+  ViewStyle,
+} from "react-native";
+import { useEffect, useRef } from "react";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  FadeOut,
+  LinearTransition,
+  ReduceMotion,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
+import * as Haptics from "expo-haptics";
+import { SymbolView } from "expo-symbols";
+
+import type { PostKind, Side } from "@acme/validators";
+
+import { accent } from "~/design/accent";
+
+type SFName = Extract<SymbolViewProps["name"], string>;
+
+/** Surfaces and text, from the prototype's reader look. */
+export const D = {
+  bg: "#000000",
+  card: "#1C1C1E",
+  button: "#2C2C2E",
+  sheet: "#121213",
+  hair: "#2A2A2C",
+  text: "#F3F5F7",
+  muted: "#8E8E93",
+  faint: "#636366",
+  accent: accent.main,
+  onAccent: "#000000",
+  /** Amber is for what someone owes: "2 waiting on you". */
+  owed: "#FF9F0A",
+  yes: "#0A84FF",
+  no: "#FF4FA0",
+  danger: "#FF453A",
+} as const;
+
+export const SIDE_COLOR: Record<Side, string> = { yes: D.yes, no: D.no };
+
+export interface VerbLook {
+  color: string;
+  symbol: SFName;
+}
+
+/**
+ * Each kind of post: its colour and its symbol. The symbols are one family
+ * (speech bubbles) so the verb bar reads as one set of four.
+ */
+export const VERB: Record<PostKind, VerbLook> = {
+  argument: { color: D.text, symbol: "text.bubble" },
+  challenge: { color: "#FF453A", symbol: "exclamationmark.bubble" },
+  back_up: { color: "#30D158", symbol: "checkmark.bubble" },
+  ask_proof: { color: "#FF9F0A", symbol: "questionmark.bubble" },
+  condition: { color: "#BF5AF2", symbol: "arrow.triangle.branch" },
+  proof: { color: "#30D158", symbol: "doc.text.magnifyingglass" },
+};
+
+export const SYMBOL = {
+  mindChanged: "arrow.triangle.2.circlepath",
+  lock: "lock.fill",
+  unlocked: "lock.open.fill",
+  framework: "scalemass",
+  share: "square.and.arrow.up",
+  inbox: "tray",
+  inboxFull: "tray.full",
+  source: "doc.text",
+  steps: "list.number",
+  linkedDebate: "arrow.triangle.turn.up.right.diamond",
+  more: "ellipsis",
+  close: "xmark",
+  chevron: "chevron.right",
+  back: "chevron.left",
+  check: "checkmark",
+  cross: "xmark",
+  offline: "wifi.slash",
+  error: "exclamationmark.triangle",
+} as const satisfies Record<string, SFName>;
+
+/** An SF Symbol that also draws on web and Android as plain text-free space. */
+export function DebateSymbol({
+  name,
+  color = D.text,
+  size = 17,
+  weight = "regular",
+  style,
+}: {
+  name: SFName;
+  color?: string;
+  size?: number;
+  weight?: SymbolViewProps["weight"];
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <SymbolView
+      name={name}
+      tintColor={color}
+      size={size}
+      weight={weight}
+      style={[{ width: size, height: size }, style]}
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+    />
+  );
+}
+
+/* Motion. Values come from Emil Kowalski's and Apple's guidance: a strong
+ * ease-out for UI, springs with no overshoot unless a gesture threw it. */
+
+export const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+export const EASE_IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
+
+export const DURATION = {
+  press: 120,
+  small: 180,
+  enter: 220,
+  screen: 260,
+} as const;
+
+/** Critically damped: no overshoot, for anything not thrown by a finger. */
+export const SPRING = {
+  duration: 380,
+  dampingRatio: 1,
+  reduceMotion: ReduceMotion.System,
+} as const;
+/** A small, earned bounce: celebration and things the finger flicked. */
+export const SPRING_BOUNCE = {
+  duration: 420,
+  dampingRatio: 0.72,
+  reduceMotion: ReduceMotion.System,
+} as const;
+
+/** A post or row arriving in a list: a short rise and fade. */
+export const enterRow = FadeInDown.withInitialValues({
+  opacity: 0,
+  transform: [{ translateY: 8 }],
+})
+  .duration(DURATION.enter)
+  .easing(EASE_OUT)
+  .reduceMotion(ReduceMotion.System);
+
+export const exitRow = FadeOut.duration(DURATION.small).reduceMotion(
+  ReduceMotion.System,
+);
+
+export const fadeIn = FadeIn.duration(DURATION.enter).reduceMotion(
+  ReduceMotion.System,
+);
+
+/** Siblings slide into the gap at the same moment something leaves. */
+export const listLayout = LinearTransition.duration(DURATION.enter)
+  .easing(EASE_OUT)
+  .reduceMotion(ReduceMotion.System);
+
+/* Haptics: only on meaningful moments (commit, success, error), on the same
+ * frame as the visual change. Never on scroll or on every press. */
+
+const canBuzz = Platform.OS === "ios" || Platform.OS === "android";
+
+export const haptic = {
+  /** Opening a composer, choosing a verb or a part. */
+  tap() {
+    if (canBuzz) void Haptics.selectionAsync();
+  },
+  /** A post sent, a mind change recorded. */
+  commit() {
+    if (canBuzz) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  },
+  /** Passing the skills check. */
+  success() {
+    if (canBuzz)
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  },
+  /** A locked verb, a rejected post. */
+  warning() {
+    if (canBuzz)
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+  },
+  error() {
+    if (canBuzz)
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+  },
+};
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/**
+ * A press that answers on touch-down: scales to 0.97 instantly-ish, never
+ * delays the action, and leaves ScrollView's native cancellation alone.
+ */
+export function PressScale({
+  children,
+  style,
+  onPressIn,
+  onPressOut,
+  scaleTo = 0.97,
+  ...props
+}: Omit<PressableProps, "children" | "style"> & {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  scaleTo?: number;
+}) {
+  const reduce = useReducedMotion();
+  const pressed = useSharedValue(0);
+  const animated = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 - (1 - scaleTo) * pressed.value }],
+    opacity: reduce ? 1 - 0.25 * pressed.value : 1,
+  }));
+  return (
+    <AnimatedPressable
+      {...props}
+      style={[style, animated]}
+      onPressIn={(event) => {
+        pressed.value = withTiming(1, {
+          duration: DURATION.press,
+          easing: EASE_OUT,
+        });
+        onPressIn?.(event);
+      }}
+      onPressOut={(event) => {
+        pressed.value = withTiming(0, {
+          duration: DURATION.small,
+          easing: EASE_OUT,
+        });
+        onPressOut?.(event);
+      }}
+    >
+      {children}
+    </AnimatedPressable>
+  );
+}
+
+/**
+ * A count that rolls when it changes: the new number rises in from below when
+ * it grows and drops in from above when it shrinks. Screen readers hear only
+ * the final text.
+ */
+export function RollingCount({
+  value,
+  format = String,
+  style,
+}: {
+  value: number;
+  format?: (n: number) => string;
+  style?: StyleProp<TextStyle>;
+}) {
+  const previous = useRef(value);
+  const changed = previous.current !== value;
+  const direction = value >= previous.current ? 1 : -1;
+  useEffect(() => {
+    previous.current = value;
+  }, [value]);
+  return (
+    <View style={styles.rollClip}>
+      <Animated.Text
+        key={value}
+        entering={
+          changed
+            ? FadeInDown.withInitialValues({
+                opacity: 0,
+                transform: [{ translateY: 10 * direction }],
+              })
+                .duration(DURATION.enter)
+                .easing(EASE_OUT)
+                .reduceMotion(ReduceMotion.System)
+            : undefined
+        }
+        style={style}
+      >
+        {format(value)}
+      </Animated.Text>
+    </View>
+  );
+}
+
+/**
+ * A brief highlight behind something that just changed (a step that was
+ * challenged, a quote that got answered): fades in fast, out slowly. It marks
+ * the change without moving anything.
+ */
+export function useFlash(trigger: unknown, color: string = D.accent) {
+  const level = useSharedValue(0);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    level.value = withSequence(
+      withTiming(1, { duration: DURATION.small, easing: EASE_OUT }),
+      withTiming(0, { duration: 900, easing: Easing.out(Easing.quad) }),
+    );
+  }, [trigger, level]);
+  return useAnimatedStyle(() => ({
+    backgroundColor: color,
+    opacity: level.value * 0.22,
+  }));
+}
+
+/** A placeholder block for loading skeletons. Holds still under reduce motion. */
+export function SkeletonBlock({
+  width,
+  height = 14,
+  radius = 6,
+  style,
+}: {
+  width: number | `${number}%`;
+  height?: number;
+  radius?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const reduce = useReducedMotion();
+  const pulse = useSharedValue(0);
+  useEffect(() => {
+    if (reduce) return;
+    pulse.value = withTiming(1, { duration: 900, easing: EASE_IN_OUT });
+    const id = setInterval(() => {
+      pulse.value = withTiming(pulse.value > 0.5 ? 0 : 1, {
+        duration: 900,
+        easing: EASE_IN_OUT,
+      });
+    }, 900);
+    return () => clearInterval(id);
+  }, [reduce, pulse]);
+  const animated = useAnimatedStyle(() => ({
+    opacity: 0.5 + 0.3 * pulse.value,
+  }));
+  return (
+    <Animated.View
+      style={[
+        { width, height, borderRadius: radius, backgroundColor: D.button },
+        animated,
+        style,
+      ]}
+    />
+  );
+}
+
+/** "Argues Yes on 40" / "Argues No on 40": same weight, only the hue differs. */
+export function SideLabel({ side, label }: { side: Side; label: string }) {
+  return (
+    <Text
+      style={[styles.side, { color: SIDE_COLOR[side] }]}
+      maxFontSizeMultiplier={1.6}
+    >
+      {label}
+    </Text>
+  );
+}
+
+const styles = StyleSheet.create({
+  rollClip: { overflow: "hidden" },
+  side: { fontSize: 13, fontWeight: "600" },
+});
