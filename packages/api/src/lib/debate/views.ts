@@ -165,6 +165,15 @@ export interface StepView {
   waitingOnYou: number;
 }
 
+/**
+ * Per-check ticks are published only once this many challengers reviewed.
+ * With fewer, a missing tick points at one known challenger's private cross
+ * (one reviewer, three ticks out of four: you know which box they crossed),
+ * so below it only the well-argued total (`yes` of `of`) is shown and every
+ * row reads 0.
+ */
+export const MIN_REVIEWERS_FOR_TICKS = 3;
+
 export interface WhyView {
   mindChanges: {
     author: AuthorView;
@@ -174,7 +183,8 @@ export interface WhyView {
   }[];
   /**
    * Ticks from challengers' reviews only; reviewers are never named. Crosses
-   * go privately to the author (inbox), so they are not tallied here.
+   * go privately to the author (inbox), so they are not tallied here. All 0
+   * until `MIN_REVIEWERS_FOR_TICKS` challengers have reviewed.
    */
   reviews: Record<ReviewCheck, number>;
   challengerCount: number;
@@ -469,12 +479,14 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       const reviews = Object.fromEntries(
         REVIEW_CHECKS.map((c) => [c, 0]),
       ) as WhyView["reviews"];
-      for (const review of snapshot.reviews)
-        if (
+      const counted = snapshot.reviews.filter(
+        (review) =>
           review.postId === post.id &&
           review.wasChallenger &&
-          challengers.has(review.reviewerId)
-        )
+          challengers.has(review.reviewerId),
+      );
+      if (counted.length >= MIN_REVIEWERS_FOR_TICKS)
+        for (const review of counted)
           for (const check of REVIEW_CHECKS)
             if (review.checks[check] === true) reviews[check] += 1;
       return {

@@ -403,15 +403,22 @@ void test(
         assert.deepEqual(after.signals.wellArgued, { yes: 1, of: 1 });
         const why = await reads.why(priyaPost, await loadViewer(null));
         assert.equal(why.challengerCount, 1);
-        assert.equal(why.reviews.noStepSkipped, 1);
         // A challenger's cross reaches only the author, never the public tally.
         await writes.review(
           { postId: priyaPost, checks: { ...yes, arguesTheClaim: false } },
           await as(devon),
         );
         const crossed = await reads.why(priyaPost, await loadViewer(null));
-        assert.equal(crossed.reviews.arguesTheClaim, 0);
-        assert.equal(crossed.reviews.noStepSkipped, 1);
+        assert.deepEqual(
+          crossed.reviews,
+          {
+            sourceSaysWhatItClaims: 0,
+            answersThisExactStep: 0,
+            noStepSkipped: 0,
+            arguesTheClaim: 0,
+          },
+          "one reviewer's ticks would show which box they crossed",
+        );
         await writes.review(
           { postId: priyaPost, checks: yes },
           await as(devon),
@@ -421,6 +428,56 @@ void test(
           crosses.map((c) => [c.postId, c.failedChecks]),
           [[priyaPost, ["noStepSkipped"]]],
         );
+      },
+    );
+
+    await t.test(
+      "per-check ticks show only once three challengers have reviewed",
+      async () => {
+        const ana = await person("Ana Ruiz", true);
+        const card = await writes.postArgument(
+          {
+            debateId,
+            side: "yes",
+            body: "The tax falls on very few people. Most residents pay nothing.",
+            steps: [],
+          },
+          await as(ana),
+        );
+        const all = {
+          sourceSaysWhatItClaims: true,
+          answersThisExactStep: true,
+          noStepSkipped: true,
+          arguesTheClaim: true,
+        };
+        const challengeAndReview = async (
+          id: string,
+          checks: typeof all | Record<keyof typeof all, boolean>,
+        ) => {
+          await writes.respond(
+            {
+              targetPostId: card.id,
+              verb: "challenge",
+              quote: { start: 0, end: 7, text: "The tax" },
+              body: "Few people pay it, but they pay most of the state's income tax.",
+            },
+            await as(id),
+          );
+          return writes.review({ postId: card.id, checks }, await as(id));
+        };
+        await challengeAndReview(devon, { ...all, noStepSkipped: false });
+        const two = await challengeAndReview(priya, all);
+        assert.deepEqual(two.signals.wellArgued, { yes: 1, of: 2 });
+        const hidden = await reads.why(card.id, await loadViewer(null));
+        assert.ok(Object.values(hidden.reviews).every((n) => n === 0));
+        await challengeAndReview(sam, all);
+        const shown = await reads.why(card.id, await loadViewer(null));
+        assert.deepEqual(shown.reviews, {
+          sourceSaysWhatItClaims: 3,
+          answersThisExactStep: 3,
+          noStepSkipped: 2,
+          arguesTheClaim: 3,
+        });
       },
     );
 
