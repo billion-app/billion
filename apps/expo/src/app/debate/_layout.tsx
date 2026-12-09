@@ -4,6 +4,7 @@ import { Stack } from "expo-router";
 import { REVIEW_SHEET, WHY_SHEET } from "~/components/debate/karma/routes";
 import { D } from "~/components/debate/kit";
 import { ToastHost } from "~/components/debate/ToastHost";
+import { shareSheetOptions } from "~/components/share/navigation";
 
 /** Composers open with the system spring and swipe away (native modals). */
 const COMPOSER = {
@@ -34,6 +35,7 @@ export default function DebateLayout() {
         />
         <Stack.Screen name="why" options={WHY_SHEET} />
         <Stack.Screen name="review" options={REVIEW_SHEET} />
+        <Stack.Screen name="share" options={shareSheetOptions} />
       </Stack>
       <ToastHost />
     </View>
