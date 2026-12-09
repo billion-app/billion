@@ -1,15 +1,18 @@
 /**
  * What others see on your debate profile (#455 P10). Every count starts
  * hidden; each toggle saves on its own and rolls back if the save fails.
+ * It wears the debate screens' nav bar, since it's reached from a profile.
  */
 import {
   AccessibilityInfo,
+  ScrollView,
   StyleSheet,
   Switch,
   Text,
   View,
 } from "react-native";
 import Animated from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -27,7 +30,7 @@ import {
   SkeletonBlock,
   SYMBOL,
 } from "~/components/debate/kit";
-import { ScreenShell } from "~/components/ui";
+import { NavBar } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 import { authClient } from "~/utils/auth";
@@ -36,18 +39,27 @@ type Settings = Record<ProfileStat, boolean>;
 
 export default function PublicProfileSettings() {
   const { t } = useAppTranslation();
+  const insets = useSafeAreaInsets();
   const { data: session, isPending } = authClient.useSession();
   return (
-    <ScreenShell title={t("karma.settings.title")}>
-      <Text style={styles.intro}>{t("karma.settings.intro")}</Text>
-      {isPending ? (
-        <ToggleSkeleton />
-      ) : session ? (
-        <Toggles userId={session.user.id} />
-      ) : (
-        <SignInFirst />
-      )}
-    </ScreenShell>
+    <View style={styles.screen}>
+      <NavBar title={t("karma.settings.title")} />
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: insets.bottom + 40 },
+        ]}
+      >
+        <Text style={styles.intro}>{t("karma.settings.intro")}</Text>
+        {isPending ? (
+          <ToggleSkeleton />
+        ) : session ? (
+          <Toggles userId={session.user.id} />
+        ) : (
+          <SignInFirst />
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -174,6 +186,8 @@ function ToggleSkeleton() {
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: D.bg },
+  content: { paddingHorizontal: 20, paddingTop: 16 },
   intro: { color: D.muted, fontSize: 16, lineHeight: 22, marginBottom: 16 },
   card: { backgroundColor: D.card, borderRadius: 14, overflow: "hidden" },
   row: {
