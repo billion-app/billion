@@ -39,11 +39,12 @@ async function call<T>(
   path: string,
   init: { method: "GET"; query?: Record<string, string> } | { body: object },
 ): Promise<Step<T>> {
-  const { data, error } = await authClient.$fetch<T>(path, {
-    ...("body" in init
+  const { data, error } = await authClient.$fetch<T>(
+    path,
+    "body" in init
       ? { method: "POST", body: init.body }
-      : { method: "GET", query: init.query }),
-  });
+      : { method: "GET", query: init.query },
+  );
   if (error) {
     return { ok: false, outcome: fromServerError(error as ServerError) };
   }
@@ -97,7 +98,7 @@ export async function signInWithPasskey(
     body: { response: credential(answer.value) },
   });
   if (!verified.ok) return verified.outcome;
-  return { kind: "done", value: undefined };
+  return { kind: "done" };
 }
 
 /** Makes an account whose only way in is a new passkey on this device. */
@@ -117,7 +118,7 @@ export async function signUpWithPasskey(name: string): Promise<PasskeyOutcome> {
     },
   });
   if (!verified.ok) return verified.outcome;
-  return { kind: "done", value: undefined };
+  return { kind: "done" };
 }
 
 /** Adds a passkey on this device to the signed-in account. */
@@ -133,7 +134,7 @@ export async function addPasskey(accountName: string): Promise<PasskeyOutcome> {
     body: { response: credential(answer.value), name: deviceName() },
   });
   if (!verified.ok) return verified.outcome;
-  return { kind: "done", value: undefined };
+  return { kind: "done" };
 }
 
 export async function listPasskeys(): Promise<PasskeySummary[]> {
@@ -155,5 +156,5 @@ export async function listPasskeys(): Promise<PasskeySummary[]> {
 export async function removePasskey(id: string): Promise<PasskeyOutcome> {
   const removed = await call("/passkey/remove", { body: { id } });
   if (!removed.ok) return removed.outcome;
-  return { kind: "done", value: undefined };
+  return { kind: "done" };
 }

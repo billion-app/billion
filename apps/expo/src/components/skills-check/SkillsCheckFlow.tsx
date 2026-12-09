@@ -408,8 +408,7 @@ export function SkillsCheckFlow({
     requireSignIn(t("skillsCheck.lock.signIn"), () => send(event));
 
   const lessonById = (id: string) => lessons?.find((l) => l.id === id);
-  const skillTitle = (skill: string) =>
-    lessons?.find((l) => l.id === skill)?.title ?? "";
+  const skillTitle = (skill: string) => lessonById(skill)?.title ?? "";
 
   const total = sitting?.questions.length ?? 0;
   const answered = answeredCount(state);

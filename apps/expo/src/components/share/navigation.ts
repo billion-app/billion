@@ -2,21 +2,10 @@ import type { useRouter } from "expo-router";
 
 import type { PuzzleOutcome } from "@acme/validators";
 
-import type { ShareRequest } from "./share-request";
 import { D } from "../debate/kit";
 import { shareParams } from "./share-request";
 
 type Router = Pick<ReturnType<typeof useRouter>, "push">;
-
-const SHARE_ROUTE = "/debate/share";
-
-function open(router: Router, request: ShareRequest) {
-  router.push({ pathname: SHARE_ROUTE, params: shareParams(request) });
-}
-
-export function openShareDebate(router: Router, debateId: string) {
-  open(router, { kind: "debate", debateId });
-}
 
 /**
  * Shares the signed-in person's own mind change on `postId`. Call
@@ -24,7 +13,10 @@ export function openShareDebate(router: Router, debateId: string) {
  * change; the sheet shows nothing if the mind change isn't theirs.
  */
 export function openShareMindChange(router: Router, postId: string) {
-  open(router, { kind: "mind", postId });
+  router.push({
+    pathname: "/debate/share",
+    params: shareParams({ kind: "mind", postId }),
+  });
 }
 
 export function openSharePuzzle(

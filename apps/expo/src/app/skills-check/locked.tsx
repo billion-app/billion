@@ -9,9 +9,6 @@ export default function SkillsCheckLockRoute() {
     author?: string;
   }>();
   return (
-    <LockSheet
-      verb={isLockedVerb(verb) ? verb : "challenge"}
-      {...(author ? { author } : {})}
-    />
+    <LockSheet verb={isLockedVerb(verb) ? verb : "challenge"} author={author} />
   );
 }

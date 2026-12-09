@@ -155,7 +155,7 @@ async function downloadStoryImage(target: ShareTarget): Promise<File> {
 }
 
 /** The system share sheet on an image file, such as a captured story card. */
-export async function shareImageFile(
+async function shareImageFile(
   uri: string,
   dialogTitle: string,
   event: ShareEvent,

@@ -187,13 +187,11 @@ function PuzzleBoard({
               ? t("puzzle.solved", { n: outcome.tries })
               : t("puzzle.missed")}
           </Text>
-          {play.phase === "solved" || play.phase === "missed" ? (
-            play.why ? (
-              <View style={s.why}>
-                <Text style={s.whyLabel}>{t("puzzle.why")}</Text>
-                <Text style={s.whyText}>{play.why}</Text>
-              </View>
-            ) : null
+          {(play.phase === "solved" || play.phase === "missed") && play.why ? (
+            <View style={s.why}>
+              <Text style={s.whyLabel}>{t("puzzle.why")}</Text>
+              <Text style={s.whyText}>{play.why}</Text>
+            </View>
           ) : null}
           <PressScale
             style={s.primary}

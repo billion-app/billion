@@ -53,7 +53,7 @@ export function ShareTargets({
     [],
   );
 
-  const run = async (target: Target, action: () => Promise<boolean>) => {
+  const run = async (target: Target, action: () => Promise<unknown>) => {
     if (busy) return;
     setBusy(target);
     setFailed(false);
@@ -86,9 +86,8 @@ export function ShareTargets({
         Platform.OS === "ios" ? `sms:&body=${body}` : `sms:?body=${body}`;
       try {
         await Linking.openURL(sms);
-        return true;
       } catch {
-        return shareLink(url, message, event);
+        await shareLink(url, message, event);
       }
     });
 
@@ -102,7 +101,6 @@ export function ShareTargets({
       );
       if (copiedTimer.current) clearTimeout(copiedTimer.current);
       copiedTimer.current = setTimeout(() => setCopied(false), COPIED_MS);
-      return true;
     });
 
   const more = () => run("more", () => shareLink(url, message, event));

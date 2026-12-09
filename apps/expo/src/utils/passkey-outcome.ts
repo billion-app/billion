@@ -17,8 +17,8 @@ export type PasskeyFailure =
   | "lastMethod"
   | "unknown";
 
-export type PasskeyOutcome<T = undefined> =
-  | { kind: "done"; value: T }
+export type PasskeyOutcome =
+  | { kind: "done" }
   | { kind: "cancelled" }
   | { kind: "failed"; reason: PasskeyFailure };
 
