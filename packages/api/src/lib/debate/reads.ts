@@ -188,8 +188,8 @@ async function claimSplit(postId: string, userId: string): Promise<boolean> {
 
 /**
  * An argument's steps. An official argument is split by the model once and
- * cached. Only a signed-in reader can start the split (P4: anonymous reads
- * cost nothing); anyone else reads the cached steps or none.
+ * cached. Only a signed-in reader can start the paid split, so anonymous
+ * reads cost nothing; anyone else reads the cached steps or none.
  */
 export async function steps(
   postId: string,
