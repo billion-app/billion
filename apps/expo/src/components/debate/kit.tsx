@@ -304,11 +304,14 @@ export function PressScale({
   );
 }
 
-/** How long a count's digits take to roll over. */
-export const ROLL_MS = 280;
-/* Ease-in-out, so the travel is visible for the whole roll; an ease-out
- * would finish most of it in the first frames and read as a swap. */
-const ROLL_EASING = Easing.bezier(0.65, 0, 0.35, 1);
+/**
+ * How long a count's digits take to roll over. A sine ease-in-out leaves the
+ * digits visibly still for the first and last sixth of it, so the travel
+ * the eye sees is about 270 ms. A steeper curve (cubic, or an ease-out)
+ * moves them in about half the time and reads as a swap.
+ */
+export const ROLL_MS = 400;
+const ROLL_EASING = Easing.bezier(0.37, 0, 0.63, 1);
 
 /**
  * A count that rolls when it changes: the old number leaves upward and the
