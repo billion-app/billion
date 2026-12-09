@@ -179,5 +179,5 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     textAlignVertical: "top",
   },
-  caption: { color: D.muted, fontSize: 13, lineHeight: 18, marginTop: 12 },
+  caption: { color: D.secondary, fontSize: 13, lineHeight: 18, marginTop: 12 },
 });
