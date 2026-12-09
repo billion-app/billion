@@ -416,7 +416,11 @@ export const contentRouter = {
                     ),
                   ),
                 )
+                // Home shows these as "Today's local news", so a bill acting
+                // now outranks a stronger one that went quiet months ago. The
+                // high-score exception only fills slots recent bills leave.
                 .orderBy(
+                  desc(sql`${BILL_ACTIVITY_AT} >= ${recentCutoff}`),
                   desc(score),
                   desc(BillInterest.attentionScore),
                   desc(BILL_ACTIVITY_AT),
