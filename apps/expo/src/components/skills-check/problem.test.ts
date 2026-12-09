@@ -22,11 +22,12 @@ void test("server codes become problems; anything else from the server is unknow
   assert.equal(problemOf(serverError("UNAUTHORIZED"), false), "unknown");
 });
 
-void test("a request that got no server answer reads as offline", () => {
+void test("no server answer reads as unreachable online and offline otherwise", () => {
   assert.equal(
     problemOf(new Error("Network request failed"), false),
-    "offline",
+    "unreachable",
   );
+  assert.equal(problemOf(new Error("Network request failed"), true), "offline");
   assert.equal(problemOf(serverError("grading_limit"), true), "offline");
 });
 

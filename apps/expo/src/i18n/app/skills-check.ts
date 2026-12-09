@@ -77,6 +77,11 @@ export const skillsCheckStrings = {
     es: "Volver más tarde",
     zh: "稍后再来",
   },
+  "skillsCheck.problem.unreachable": {
+    en: "Billion can’t be reached right now. Try again in a moment.",
+    es: "No se puede conectar con Billion ahora. Inténtalo de nuevo en un momento.",
+    zh: "现在无法连接 Billion。请稍后再试。",
+  },
   "skillsCheck.problem.offline": {
     en: "You’re offline. Billion will try again when you’re back.",
     es: "No tienes conexión. Billion lo intentará de nuevo cuando vuelvas.",

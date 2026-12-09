@@ -35,6 +35,7 @@ import { useNetworkState } from "expo-network";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { Direction, FlowEvent, FlowState, Lesson, Step } from "./flow";
+import type { Problem, ShownProblem } from "./problem";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
 import { D, DURATION } from "~/components/debate/kit";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
@@ -196,6 +197,13 @@ export type CheckOrigin =
   | { kind: "elsewhere" }
   | { kind: "debate" }
   | { kind: "post"; author: string };
+
+/** Lessons are read-only, so only a missing connection is worth naming. */
+function lessonsProblem(problem: Problem): ShownProblem {
+  return problem === "offline" || problem === "unreachable"
+    ? problem
+    : "unknown";
+}
 
 export function SkillsCheckFlow({
   origin,
@@ -410,11 +418,7 @@ export function SkillsCheckFlow({
             close: true,
             body: (
               <ProblemBody
-                problem={
-                  problemOf(lessonsQuery.error, offline) === "offline"
-                    ? "offline"
-                    : "unknown"
-                }
+                problem={lessonsProblem(problemOf(lessonsQuery.error, offline))}
               />
             ),
             footer: (
@@ -644,7 +648,10 @@ export function SkillsCheckFlow({
                   onPress={() => send({ type: "showNotes" })}
                 />
               ) : null}
-              {needsGrading || (problem && problem !== "offline") ? (
+              {needsGrading ||
+              (problem &&
+                problem !== "offline" &&
+                problem !== "unreachable") ? (
                 <Button
                   tone="secondary"
                   label={t("skillsCheck.comeBack")}

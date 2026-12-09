@@ -15,7 +15,7 @@ export const CHECK_ERROR_CODES = [
 ] as const;
 export type CheckErrorCode = (typeof CHECK_ERROR_CODES)[number];
 
-export type Problem = CheckErrorCode | "offline" | "unknown";
+export type Problem = CheckErrorCode | "offline" | "unreachable" | "unknown";
 
 /** Problems the flow recovers from by moving on, so the person never sees them. */
 export type HandledProblem =
@@ -31,8 +31,8 @@ export function problemOf(error: unknown, offline: boolean): Problem {
   if (typeof error !== "object" || error === null) return "unknown";
   const { message, data } = error as { message?: unknown; data?: unknown };
   // tRPC fills `data` only from a server response; without it the request
-  // never got an answer.
-  if (data === undefined || data === null) return "offline";
+  // never got an answer, though the phone is online.
+  if (data === undefined || data === null) return "unreachable";
   return (CHECK_ERROR_CODES as readonly unknown[]).includes(message)
     ? (message as CheckErrorCode)
     : "unknown";
@@ -48,6 +48,7 @@ export function isShown(problem: Problem): problem is ShownProblem {
 
 export const PROBLEM_COPY: Record<ShownProblem, AppStringKey> = {
   offline: "skillsCheck.problem.offline",
+  unreachable: "skillsCheck.problem.unreachable",
   grading_unavailable: "skillsCheck.problem.gradingUnavailable",
   grading_limit: "skillsCheck.problem.gradingLimit",
   retry_limit: "skillsCheck.problem.retryLimit",
@@ -57,6 +58,7 @@ export const PROBLEM_COPY: Record<ShownProblem, AppStringKey> = {
 /** Whether trying again now could work. Grading limits reset only with time. */
 export const PROBLEM_RETRYABLE: Record<ShownProblem, boolean> = {
   offline: true,
+  unreachable: true,
   grading_unavailable: true,
   grading_limit: false,
   retry_limit: false,
