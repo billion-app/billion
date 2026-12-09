@@ -327,12 +327,15 @@ export const FRAMEWORK_NAME: Record<Framework, AppStringKey> = {
 export function Chip({
   label,
   symbol,
+  trailingSymbol = SYMBOL.chevron,
   onPress,
   accessibilityLabel,
   style,
 }: {
   label: string;
   symbol?: Parameters<typeof DebateSymbol>[0]["name"];
+  /** › opens something; ⌄ and ⌃ unfold and fold in place. */
+  trailingSymbol?: Parameters<typeof DebateSymbol>[0]["name"];
   onPress: () => void;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
@@ -352,7 +355,7 @@ export function Chip({
         {label}
       </Text>
       <DebateSymbol
-        name={SYMBOL.chevron}
+        name={trailingSymbol}
         size={10}
         weight="semibold"
         color={D.secondary}

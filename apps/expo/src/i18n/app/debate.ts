@@ -499,6 +499,11 @@ export const debateStrings = {
       other: "显示官方选民指南中的另外 {count} 条",
     },
   },
+  "debate.question.showLess": {
+    en: "Show less",
+    es: "Mostrar menos",
+    zh: "收起",
+  },
   "debate.puzzleLink": {
     en: "Today’s puzzle: find the missing step",
     es: "El acertijo de hoy: encuentra el paso que falta",

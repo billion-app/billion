@@ -3,7 +3,7 @@ import test from "node:test";
 
 import type { Side } from "@acme/validators";
 
-import { firstScreen } from "./first-screen";
+import { firstScreen, firstScreenRows } from "./first-screen";
 
 const official = (id: string, side: Side) => ({
   id,
@@ -57,4 +57,27 @@ void test("people's arguments never fold", () => {
   const shown = firstScreen([person("p1", "no"), person("p2", "no")]);
   assert.deepEqual(ids(shown.people), ["p1", "p2"]);
   assert.deepEqual(shown.folded, []);
+});
+
+void test("the fold row stands in for the folded arguments, then follows them once open", () => {
+  const args = [
+    official("y1", "yes"),
+    official("n1", "no"),
+    official("n2", "no"),
+    person("p1", "no"),
+  ];
+  const shape = (open: boolean) =>
+    firstScreenRows(args, open).map((row) =>
+      row.kind === "card" ? row.card.id : `fold ${row.count} ${row.open}`,
+    );
+  assert.deepEqual(shape(false), ["y1", "n1", "fold 1 false", "p1"]);
+  assert.deepEqual(shape(true), ["y1", "n1", "n2", "fold 1 true", "p1"]);
+});
+
+void test("even official arguments have no fold row", () => {
+  const rows = firstScreenRows(
+    [official("y1", "yes"), official("n1", "no")],
+    false,
+  );
+  assert.ok(rows.every((row) => row.kind === "card"));
 });
