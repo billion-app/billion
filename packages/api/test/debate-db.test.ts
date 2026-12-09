@@ -451,6 +451,22 @@ void test(
         );
         assert.equal(view.signals.mindChanges, 1);
         assert.equal(view.viewer.mindChanged, true);
+        const reply = (
+          await reads.thread(priyaPost, await as(newcomer))
+        ).replies.find(
+          (r) => !r.removed && r.author.kind === "person" && !r.author.isYou,
+        );
+        assert.ok(reply);
+        await writes.changeMind(
+          { postId: reply.id, parts: [{ type: "sentence", index: 0 }] },
+          await as(newcomer),
+        );
+        const seen = async (viewer: Parameters<typeof reads.thread>[1]) =>
+          (await reads.thread(priyaPost, viewer)).replies.find(
+            (r) => r.id === reply.id,
+          )?.viewer.mindChanged;
+        assert.equal(await seen(await as(newcomer)), true);
+        assert.equal(await seen(await loadViewer(null)), false);
         const why = await reads.why(priyaPost, await loadViewer(null));
         assert.equal(
           why.mindChanges[0]?.parts[0]?.text,

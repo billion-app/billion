@@ -146,6 +146,7 @@ export interface ReplyView {
   resolution: Resolution | null;
   owedByYou: boolean;
   signals: Signals;
+  viewer: { mindChanged: boolean };
   removed: boolean;
   createdAt: Date;
 }
@@ -263,6 +264,11 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
     };
   };
 
+  const youChangedMind = (post: PostRow) =>
+    snapshot.mindChanges.some(
+      (m) => m.postId === post.id && m.userId === viewer.userId,
+    );
+
   const card = (post: PostRow): ArgumentCard => {
     const under = descendants(post.id);
     const gone = removed(post);
@@ -302,6 +308,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       resolution: post.resolution,
       owedByYou: owedByYou(post),
       signals: signals(post),
+      viewer: { mindChanged: youChangedMind(post) },
       removed: gone,
       createdAt: post.createdAt,
     };
@@ -316,9 +323,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       quote: removed(post) ? null : post.quote,
       signals: signals(post),
       viewer: {
-        mindChanged: snapshot.mindChanges.some(
-          (m) => m.postId === post.id && m.userId === viewer.userId,
-        ),
+        mindChanged: youChangedMind(post),
         reviewed: snapshot.reviews.some(
           (r) => r.postId === post.id && r.reviewerId === viewer.userId,
         ),
