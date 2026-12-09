@@ -17,6 +17,7 @@ import {
 
 import { contextMoneyPresentation } from "@acme/validators/budget-context-presentation";
 
+import { DISPUTE_STATE_LABEL, disputeState } from "../dispute-state";
 import { readerLabel } from "./reader-labels";
 import { afterReaderPaint } from "./reader-ready";
 
@@ -555,12 +556,11 @@ export function mountTrillionReader(root, graph, options = {}) {
   function cruxState(id) {
     const args = incoming(id).filter((e) => e.type === "weighs");
     const open = args.filter((e) => rank(e.from) === 0).length;
-    const sides = new Set(args.map((e) => e.stance));
-    const state = open
-      ? tr("{count} unanswered", { count: open })
-      : sides.has("for") && sides.has("against")
-        ? tr("Contested")
-        : tr("Few arguments yet");
+    const st = disputeState(args.map((e) => e.stance).filter(Boolean), open);
+    const state =
+      st.kind === "unanswered"
+        ? tr("{count} unanswered", { count: st.count })
+        : tr(DISPUTE_STATE_LABEL[st.kind]);
     return { open, state, text: `${DISPUTE[N[id].dispute]} · ${state}` };
   }
   // Everything in the record that nobody has responded to yet.
