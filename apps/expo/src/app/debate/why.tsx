@@ -78,9 +78,10 @@ export default function WhySheet() {
 }
 
 function titleOf(post: Post, t: ReturnType<typeof useAppTranslation>["t"]) {
-  return post.author.kind === "person"
-    ? t(`karma.why.title.${post.kind}`, { name: firstName(post.author.name) })
-    : t("karma.why.titleOther");
+  if (post.author.kind !== "person") return t("karma.why.titleOther");
+  return post.author.isYou
+    ? t(`karma.why.titleYours.${post.kind}`)
+    : t(`karma.why.title.${post.kind}`, { name: firstName(post.author.name) });
 }
 
 function WhyBody({
@@ -112,14 +113,21 @@ function WhyBody({
 
       <View style={styles.rule} />
 
-      <Text style={styles.heading} accessibilityRole="header">
-        {yes > 0
-          ? t("karma.why.wellArgued", { count: yes })
-          : of > 0
-            ? t("karma.why.wellArguedNoneYet")
-            : t("karma.why.noChallengers")}
-      </Text>
-      <Text style={styles.caption}>{t("karma.why.onlyChallengers")}</Text>
+      {yes > 0 ? (
+        <>
+          <Text style={styles.heading} accessibilityRole="header">
+            {t("karma.why.wellArgued", { count: yes })}
+          </Text>
+          <Text style={styles.caption}>{t("karma.why.onlyChallengers")}</Text>
+        </>
+      ) : (
+        // Nothing to count yet: a quiet line, like an empty list.
+        <Text style={styles.empty}>
+          {t(
+            of > 0 ? "karma.why.wellArguedNoneYet" : "karma.why.noChallengers",
+          )}
+        </Text>
+      )}
       {ticks.length > 0 ? (
         <View style={styles.card}>
           {ticks.map(({ check, ticks: count }, i) => {

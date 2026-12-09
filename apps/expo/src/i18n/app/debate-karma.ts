@@ -128,6 +128,36 @@ export const debateKarmaStrings = {
     es: "Las pruebas de {name}",
     zh: "{name}的证据",
   },
+  "karma.why.titleYours.argument": {
+    en: "Your argument",
+    es: "Tu argumento",
+    zh: "你的论证",
+  },
+  "karma.why.titleYours.challenge": {
+    en: "Your challenge",
+    es: "Tu objeción",
+    zh: "你的反驳",
+  },
+  "karma.why.titleYours.back_up": {
+    en: "Your back-up",
+    es: "Tu respaldo",
+    zh: "你的支持",
+  },
+  "karma.why.titleYours.ask_proof": {
+    en: "Your request for proof",
+    es: "Tu petición de pruebas",
+    zh: "你的证据请求",
+  },
+  "karma.why.titleYours.condition": {
+    en: "Your condition",
+    es: "Tu condición",
+    zh: "你的条件",
+  },
+  "karma.why.titleYours.proof": {
+    en: "Your proof",
+    es: "Tus pruebas",
+    zh: "你的证据",
+  },
   "karma.why.titleOther": {
     en: "About this post",
     es: "Sobre esta publicación",
@@ -181,14 +211,14 @@ export const debateKarmaStrings = {
     },
   },
   "karma.why.wellArguedNoneYet": {
-    en: "No one who challenged this has called it well argued yet",
-    es: "Nadie que lo cuestionó ha dicho todavía que está bien argumentado",
-    zh: "反驳过它的人中，还没有人认为它论证得好",
+    en: "No one who challenged this has called it well argued yet.",
+    es: "Nadie que lo cuestionó ha dicho todavía que está bien argumentado.",
+    zh: "反驳过它的人中，还没有人认为它论证得好。",
   },
   "karma.why.noChallengers": {
-    en: "No one has challenged this yet, so no one can call it well argued",
-    es: "Nadie lo ha cuestionado todavía, así que nadie puede decir que está bien argumentado",
-    zh: "还没有人反驳它，所以还没有人能评价它论证得好不好",
+    en: "No one has challenged this yet, so no one can call it well argued.",
+    es: "Nadie lo ha cuestionado todavía, así que nadie puede decir que está bien argumentado.",
+    zh: "还没有人反驳它，所以还没有人能评价它论证得好不好。",
   },
   "karma.why.onlyChallengers": {
     en: "Only people who posted a challenge to it count. Names aren’t shown.",
