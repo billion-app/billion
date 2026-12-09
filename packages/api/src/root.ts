@@ -9,6 +9,7 @@ import { legistarRouter } from "./router/legistar";
 import { notificationsRouter } from "./router/notifications";
 import { openStatesRouter } from "./router/open-states";
 import { postRouter } from "./router/post";
+import { puzzleRouter, skillsCheckRouter } from "./router/skills-check";
 import { userRouter } from "./router/user";
 import { videoRouter } from "./router/video";
 import { createCallerFactory, createTRPCRouter } from "./trpc";
@@ -22,6 +23,8 @@ export const appRouter = createTRPCRouter({
   legistar: legistarRouter,
   openStates: openStatesRouter,
   post: postRouter,
+  puzzle: puzzleRouter,
+  skillsCheck: skillsCheckRouter,
   content: contentRouter,
   feedback: feedbackRouter,
   notifications: notificationsRouter,
