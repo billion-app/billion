@@ -1,0 +1,364 @@
+import type { z } from "zod/v4";
+
+import type {
+  ArgumentInput,
+  changeMindInputSchema,
+  MindPart,
+  PostKind,
+  QuotedWords,
+  RespondInput,
+  reviewInputSchema,
+} from "@acme/validators";
+import { and, count, eq, gt, inArray, isNull, lte, sql } from "@acme/db";
+import { db } from "@acme/db/client";
+import {
+  Debate,
+  DebateAiUsage,
+  DebateMindChange,
+  DebatePost,
+  DebateReport,
+  DebateReview,
+  DebateStep,
+} from "@acme/db/schema";
+import {
+  OBLIGATING_KINDS,
+  ONE_TAP_ANSWER,
+  quoteMatches,
+  splitSentences,
+} from "@acme/validators";
+
+import type { AdvisoryModel } from "./ai";
+import type { Viewer } from "./views";
+import { resolveSourceQuote } from "./evidence";
+import { viewsOfDebate, viewsOfPost } from "./reads";
+import {
+  askProofLeft,
+  debateError,
+  hasPrivateInfo,
+  responseProblem,
+} from "./rules";
+import { lock, recentAsks } from "./store";
+
+type Writer = Viewer & { userId: string };
+
+async function findDebate(id: string) {
+  const [debate] = await db.select().from(Debate).where(eq(Debate.id, id));
+  if (!debate) throw debateError("NOT_FOUND");
+  return debate;
+}
+
+export async function postArgument(input: ArgumentInput, writer: Writer) {
+  if (!writer.checkPassed) throw debateError("CHECK_REQUIRED");
+  const debate = await findDebate(input.debateId);
+  const texts = [
+    input.body,
+    ...input.steps.map((s) => (s.type === "text" ? s.text : s.reason)),
+  ];
+  if (texts.some(hasPrivateInfo)) throw debateError("PRIVATE_INFO");
+  const linkedIds = input.steps.flatMap((s) =>
+    s.type === "debate" ? [s.debateId] : [],
+  );
+  const linked = linkedIds.length
+    ? await db
+        .select({ id: Debate.id, question: Debate.question })
+        .from(Debate)
+        .where(inArray(Debate.id, linkedIds))
+    : [];
+  const questions = new Map(linked.map((d) => [d.id, d.question]));
+  if (linkedIds.some((id) => id === debate.id || !questions.has(id)))
+    throw debateError("NOT_FOUND");
+  const source = input.source
+    ? await resolveSourceQuote(input.source, debate)
+    : null;
+
+  const id = await db.transaction(async (tx) => {
+    const [post] = await tx
+      .insert(DebatePost)
+      .values({
+        debateId: debate.id,
+        kind: "argument",
+        authorId: writer.userId,
+        body: input.body,
+        side: input.side,
+        source,
+        framework: input.framework ?? null,
+      })
+      .returning({ id: DebatePost.id });
+    if (!post) throw new Error("insert returned nothing");
+    if (input.steps.length)
+      await tx.insert(DebateStep).values(
+        input.steps.map((step, position) =>
+          step.type === "text"
+            ? {
+                postId: post.id,
+                position,
+                text: step.text,
+                wordedBy: "author" as const,
+              }
+            : {
+                postId: post.id,
+                position,
+                text: questions.get(step.debateId) ?? "",
+                linkedDebateId: step.debateId,
+                reason: step.reason,
+                wordedBy: "author" as const,
+              },
+        ),
+      );
+    return post.id;
+  });
+  const views = await viewsOfDebate(debate.id, writer);
+  const post = views.post(id);
+  if (!post) throw debateError("NOT_FOUND");
+  return views.card(post);
+}
+
+export async function respond(input: RespondInput, writer: Writer) {
+  const { views, post: target } = await viewsOfPost(input.targetPostId, writer);
+  const parent = target.parentId ? views.post(target.parentId) : undefined;
+  const step = input.targetStepId ? views.step(input.targetStepId) : undefined;
+  if (input.targetStepId && step?.postId !== target.id)
+    throw debateError("STEP_MISMATCH");
+  const problem = responseProblem({
+    verb: input.verb,
+    responderId: writer.userId,
+    checkPassed: writer.checkPassed,
+    // The cap is counted again under a lock when the ask is written.
+    recentAsks: 0,
+    target: {
+      kind: target.kind,
+      authorId: target.authorId,
+      removed: target.removedAt !== null,
+      parentAuthorId: parent?.authorId ?? null,
+    },
+  });
+  if (problem) throw debateError(problem);
+  if (!quoteMatches(step ? step.text : target.body, input.quote))
+    throw debateError("QUOTE_MISMATCH");
+  if (hasPrivateInfo(input.body)) throw debateError("PRIVATE_INFO");
+  const source = input.source
+    ? await resolveSourceQuote(input.source, views.debateRow)
+    : null;
+  // Replying to a request made of your own post answers it.
+  const answers =
+    OBLIGATING_KINDS.has(target.kind) &&
+    target.resolution === null &&
+    parent?.authorId === writer.userId;
+
+  const id = await db.transaction(async (tx) => {
+    if (input.verb === "ask_proof" && !writer.checkPassed) {
+      await lock(tx, `debate-ask:${writer.userId}`);
+      if (askProofLeft(false, await recentAsks(writer.userId, tx)) === 0)
+        throw debateError("ASK_PROOF_CAP");
+    }
+    const [post] = await tx
+      .insert(DebatePost)
+      .values({
+        debateId: target.debateId,
+        kind: input.verb,
+        authorId: writer.userId,
+        parentId: target.id,
+        stepId: step?.id ?? null,
+        quote: input.quote,
+        body: input.body,
+        source,
+        framework: input.framework ?? null,
+      })
+      .returning({ id: DebatePost.id });
+    if (!post) throw new Error("insert returned nothing");
+    if (answers)
+      await tx
+        .update(DebatePost)
+        .set({ resolution: "answered", resolvedAt: new Date() })
+        .where(
+          and(eq(DebatePost.id, target.id), isNull(DebatePost.resolution)),
+        );
+    return post.id;
+  });
+  const after = await viewsOfPost(id, writer);
+  return after.views.reply(after.post, after.views.rootOf(id));
+}
+
+export async function resolve(
+  input: { requestId: string; resolution: "accepted" | "no_proof" },
+  writer: Writer,
+) {
+  const { views, post: request } = await viewsOfPost(input.requestId, writer);
+  const kind = request.kind;
+  if (!(kind === "challenge" || kind === "condition" || kind === "ask_proof"))
+    throw debateError("NOT_A_REQUEST");
+  const target = request.parentId ? views.post(request.parentId) : undefined;
+  if (target?.authorId !== writer.userId) throw debateError("NOT_YOURS");
+  if (request.removedAt) throw debateError("TARGET_REMOVED");
+  if (ONE_TAP_ANSWER[kind] !== input.resolution)
+    throw debateError("WRONG_ANSWER");
+  await db
+    .update(DebatePost)
+    .set({ resolution: input.resolution, resolvedAt: new Date() })
+    .where(and(eq(DebatePost.id, request.id), isNull(DebatePost.resolution)));
+  const after = await viewsOfPost(request.id, writer);
+  return after.views.reply(after.post, after.views.rootOf(request.id));
+}
+
+function partsExist(
+  parts: readonly MindPart[],
+  post: { body: string; source: unknown },
+) {
+  const sentences = splitSentences(post.body).length;
+  return parts.every((p) =>
+    p.type === "source" ? post.source !== null : p.index < sentences,
+  );
+}
+
+export async function changeMind(
+  input: z.infer<typeof changeMindInputSchema>,
+  writer: Writer,
+) {
+  const { post } = await viewsOfPost(input.postId, writer);
+  if (post.removedAt) throw debateError("TARGET_REMOVED");
+  if (post.authorId === writer.userId) throw debateError("OWN_POST");
+  if (!partsExist(input.parts, post)) throw debateError("PART_MISSING");
+  const values = {
+    parts: input.parts,
+    note: input.note?.length ? input.note : null,
+    changerChecked: writer.checkPassed,
+  };
+  await db
+    .insert(DebateMindChange)
+    .values({ userId: writer.userId, postId: post.id, ...values })
+    .onConflictDoUpdate({
+      target: [DebateMindChange.userId, DebateMindChange.postId],
+      set: values,
+    });
+  const after = await viewsOfPost(post.id, writer);
+  return after.views.postView(after.post);
+}
+
+export async function review(
+  input: z.infer<typeof reviewInputSchema>,
+  writer: Writer,
+) {
+  if (!writer.checkPassed) throw debateError("CHECK_REQUIRED");
+  const { post } = await viewsOfPost(input.postId, writer);
+  if (post.removedAt) throw debateError("TARGET_REMOVED");
+  if (post.authorId === writer.userId) throw debateError("OWN_POST");
+  const now = new Date();
+  const [challenged] = await db
+    .select({ n: count() })
+    .from(DebatePost)
+    .where(
+      and(
+        eq(DebatePost.parentId, post.id),
+        eq(DebatePost.authorId, writer.userId),
+        eq(DebatePost.kind, "challenge"),
+        isNull(DebatePost.removedAt),
+        lte(DebatePost.createdAt, now),
+      ),
+    );
+  const values = {
+    checks: input.checks,
+    wasChallenger: (challenged?.n ?? 0) > 0,
+    createdAt: now,
+  };
+  await db
+    .insert(DebateReview)
+    .values({ reviewerId: writer.userId, postId: post.id, ...values })
+    .onConflictDoUpdate({
+      target: [DebateReview.reviewerId, DebateReview.postId],
+      set: values,
+    });
+  const after = await viewsOfPost(post.id, writer);
+  return after.views.postView(after.post);
+}
+
+export async function report(
+  input: { postId: string; reason: "abuse" | "private_info" | "spam" },
+  writer: Writer,
+) {
+  await viewsOfPost(input.postId, writer);
+  await db
+    .insert(DebateReport)
+    .values({ reporterId: writer.userId, ...input })
+    .onConflictDoNothing();
+  return { reported: true as const };
+}
+
+export async function remove(postId: string, writer: Writer) {
+  const { post } = await viewsOfPost(postId, writer);
+  if (post.authorId !== writer.userId) throw debateError("NOT_YOURS");
+  await db
+    .update(DebatePost)
+    .set({ removedAt: new Date() })
+    .where(and(eq(DebatePost.id, postId), isNull(DebatePost.removedAt)));
+  return { removed: true as const };
+}
+
+/** Suggestions per person per hour; past it, the composer just gets none. */
+export const SUGGEST_HOURLY_CAP = 60;
+
+export async function suggest(
+  input: {
+    debateId: string;
+    targetPostId?: string;
+    targetStepId?: string;
+    verb: PostKind;
+    body: string;
+    quote?: QuotedWords;
+  },
+  writer: Writer,
+  advisory: AdvisoryModel | null,
+) {
+  const none = { suggestion: null };
+  if (!advisory) return none;
+  const views = await viewsOfDebate(input.debateId, writer);
+  const target = input.targetPostId
+    ? views.post(input.targetPostId)
+    : undefined;
+  if (input.targetPostId && !target) throw debateError("NOT_FOUND");
+  const allowed = await db.transaction(async (tx) => {
+    await lock(tx, `debate-suggest:${writer.userId}`);
+    const [used] = await tx
+      .select({ n: count() })
+      .from(DebateAiUsage)
+      .where(
+        and(
+          eq(DebateAiUsage.userId, writer.userId),
+          eq(DebateAiUsage.purpose, "suggest"),
+          gt(DebateAiUsage.createdAt, sql`now() - interval '1 hour'`),
+        ),
+      );
+    if ((used?.n ?? 0) >= SUGGEST_HOURLY_CAP) return false;
+    await tx
+      .insert(DebateAiUsage)
+      .values({ userId: writer.userId, purpose: "suggest" });
+    return true;
+  });
+  if (!allowed) return none;
+  const steps = target ? views.steps(target) : [];
+  const stepIndex = steps.findIndex((s) => s.id === input.targetStepId);
+  try {
+    const suggestion = await advisory.suggest({
+      question: views.summary.question,
+      verb: input.verb,
+      body: input.body,
+      quote: input.quote?.text,
+      targetText: stepIndex >= 0 ? steps[stepIndex]?.text : target?.body,
+      steps: steps.map((s) => s.text),
+      ...(stepIndex >= 0 ? { stepNumber: stepIndex + 1 } : {}),
+    });
+    if (!suggestion) return none;
+    const move =
+      suggestion.moveToStep !== undefined
+        ? steps[suggestion.moveToStep - 1]?.id
+        : undefined;
+    return {
+      suggestion: {
+        message: suggestion.message,
+        ...(move ? { moveToStepId: move } : {}),
+      },
+    };
+  } catch (error) {
+    console.warn("[debate] suggestion failed", error);
+    return none;
+  }
+}

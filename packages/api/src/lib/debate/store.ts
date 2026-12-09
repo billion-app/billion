@@ -1,0 +1,293 @@
+import type { Framework, TrillionGraph } from "@acme/validators";
+import { and, asc, count, eq, gt, inArray, isNull, sql } from "@acme/db";
+import { db } from "@acme/db/client";
+import {
+  Debate,
+  DebateMindChange,
+  DebatePost,
+  DebateProfile,
+  DebateReview,
+  DebateStep,
+  user,
+} from "@acme/db/schema";
+import { FRAMEWORK_DEBATES, FRAMEWORKS } from "@acme/validators";
+
+import type { OfficialArgument } from "./official";
+import type { DebateSnapshot, MeasureRef, Person, Viewer } from "./views";
+import { getCachedTrillionGraph, getCaliforniaGuide } from "../civic";
+import { gatedTrillionGraph } from "../trillion";
+import { askProofLeft } from "./rules";
+
+type Db = typeof db;
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+/** Serializes writers on one key until the transaction ends. */
+export async function lock(tx: Tx, key: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${key}))`);
+}
+
+/** The measure's published graph and guide entry; null unless it passes the gate. */
+export async function loadMeasureGraph(
+  electionDate: string | null | undefined,
+  number: string,
+): Promise<{ graph: TrillionGraph; measure: MeasureRef } | null> {
+  const guide = await getCaliforniaGuide();
+  if (!guide || (electionDate && electionDate !== guide.electionDate))
+    return null;
+  const entry = guide.measures.find((m) => m.number === number);
+  const graph = gatedTrillionGraph(
+    guide,
+    number,
+    await getCachedTrillionGraph(guide.electionDate, number),
+    guide.relationshipSources ?? [],
+  );
+  return entry && graph
+    ? {
+        graph,
+        measure: {
+          number,
+          title: entry.title,
+          electionDate: guide.electionDate,
+        },
+      }
+    : null;
+}
+
+async function measureRef(
+  debate: typeof Debate.$inferSelect,
+): Promise<MeasureRef | null> {
+  if (debate.kind !== "measure" || !debate.measureNumber) return null;
+  const guide = await getCaliforniaGuide();
+  const entry =
+    guide?.electionDate === debate.electionDate
+      ? guide.measures.find((m) => m.number === debate.measureNumber)
+      : undefined;
+  return {
+    number: debate.measureNumber,
+    title: entry?.title ?? `Proposition ${debate.measureNumber}`,
+    electionDate: debate.electionDate ?? "",
+  };
+}
+
+export async function loadPeople(ids: Iterable<string>) {
+  const wanted = [...new Set(ids)];
+  if (!wanted.length) return new Map<string, Person>();
+  const rows = await db
+    .select({
+      id: user.id,
+      name: user.name,
+      checkPassedAt: DebateProfile.checkPassedAt,
+    })
+    .from(user)
+    .leftJoin(DebateProfile, eq(DebateProfile.userId, user.id))
+    .where(inArray(user.id, wanted));
+  return new Map(rows.map((r) => [r.id, r]));
+}
+
+/** Arguments per debate, for debates shown as steps or search results. */
+export async function argumentCounts(debateIds: string[]) {
+  if (!debateIds.length) return new Map<string, number>();
+  const rows = await db
+    .select({ debateId: DebatePost.debateId, n: count() })
+    .from(DebatePost)
+    .where(
+      and(
+        inArray(DebatePost.debateId, debateIds),
+        eq(DebatePost.kind, "argument"),
+        isNull(DebatePost.removedAt),
+      ),
+    )
+    .groupBy(DebatePost.debateId);
+  return new Map(rows.map((r) => [r.debateId, r.n]));
+}
+
+export async function loadSnapshot(
+  debateId: string,
+): Promise<DebateSnapshot | null> {
+  const [debate] = await db
+    .select()
+    .from(Debate)
+    .where(eq(Debate.id, debateId));
+  if (!debate) return null;
+  const posts = await db
+    .select()
+    .from(DebatePost)
+    .where(eq(DebatePost.debateId, debateId))
+    .orderBy(asc(DebatePost.createdAt), asc(DebatePost.id));
+  const postIds = posts.map((p) => p.id);
+  const any = postIds.length > 0;
+  const [steps, mindChanges, reviews, measure] = await Promise.all([
+    any
+      ? db.select().from(DebateStep).where(inArray(DebateStep.postId, postIds))
+      : [],
+    any
+      ? db
+          .select()
+          .from(DebateMindChange)
+          .where(inArray(DebateMindChange.postId, postIds))
+      : [],
+    any
+      ? db
+          .select()
+          .from(DebateReview)
+          .where(inArray(DebateReview.postId, postIds))
+      : [],
+    measureRef(debate),
+  ]);
+  const linkedIds = [
+    ...new Set(
+      steps.flatMap((s) => (s.linkedDebateId ? [s.linkedDebateId] : [])),
+    ),
+  ];
+  const [people, linkedRows, counts] = await Promise.all([
+    loadPeople([
+      ...posts.flatMap((p) => (p.authorId ? [p.authorId] : [])),
+      ...mindChanges.map((m) => m.userId),
+    ]),
+    linkedIds.length
+      ? db
+          .select({ id: Debate.id, question: Debate.question })
+          .from(Debate)
+          .where(inArray(Debate.id, linkedIds))
+      : [],
+    argumentCounts(linkedIds),
+  ]);
+  return {
+    debate,
+    measure,
+    posts,
+    steps,
+    people,
+    mindChanges,
+    reviews,
+    linked: new Map(
+      linkedRows.map((d) => [
+        d.id,
+        { ...d, argumentCount: counts.get(d.id) ?? 0 },
+      ]),
+    ),
+  };
+}
+
+export async function debateIdOfPost(postId: string) {
+  const [row] = await db
+    .select({ debateId: DebatePost.debateId })
+    .from(DebatePost)
+    .where(eq(DebatePost.id, postId));
+  return row?.debateId ?? null;
+}
+
+export async function checkPassedAt(userId: string): Promise<Date | null> {
+  const [row] = await db
+    .select({ at: DebateProfile.checkPassedAt })
+    .from(DebateProfile)
+    .where(eq(DebateProfile.userId, userId));
+  return row?.at ?? null;
+}
+
+/** Asks for proof posted in the last day, the window the cap counts. */
+export async function recentAsks(userId: string, q: Db | Tx = db) {
+  const [row] = await q
+    .select({ n: count() })
+    .from(DebatePost)
+    .where(
+      and(
+        eq(DebatePost.authorId, userId),
+        eq(DebatePost.kind, "ask_proof"),
+        gt(DebatePost.createdAt, sql`now() - interval '24 hours'`),
+      ),
+    );
+  return row?.n ?? 0;
+}
+
+export async function loadViewer(userId: string | null): Promise<Viewer> {
+  if (!userId) return { userId: null, checkPassed: false, askProofLeft: null };
+  const [passedAt, asks] = await Promise.all([
+    checkPassedAt(userId),
+    recentAsks(userId),
+  ]);
+  return {
+    userId,
+    checkPassed: passedAt !== null,
+    askProofLeft: askProofLeft(passedAt !== null, asks),
+  };
+}
+
+/**
+ * The debate on one disputed question, created on first open. Official
+ * arguments are seeded on every open, so a regenerated graph adds its new
+ * ballot arguments and a repeat or a race adds nothing.
+ */
+export async function ensureMeasureDebate(
+  anchor: {
+    electionDate: string;
+    measureNumber: string;
+    cruxId: string;
+    question: string;
+  },
+  officials: readonly OfficialArgument[],
+): Promise<string> {
+  await db
+    .insert(Debate)
+    .values({ kind: "measure", ...anchor })
+    .onConflictDoNothing({
+      target: [Debate.electionDate, Debate.measureNumber, Debate.cruxId],
+    });
+  const [debate] = await db
+    .select({ id: Debate.id })
+    .from(Debate)
+    .where(
+      and(
+        eq(Debate.electionDate, anchor.electionDate),
+        eq(Debate.measureNumber, anchor.measureNumber),
+        eq(Debate.cruxId, anchor.cruxId),
+      ),
+    );
+  if (!debate) throw new Error("debate vanished after insert");
+  if (officials.length) {
+    // Spaced a millisecond apart so they read in the graph's order.
+    const base = Date.now();
+    await db
+      .insert(DebatePost)
+      .values(
+        officials.map((o, i) => ({
+          debateId: debate.id,
+          kind: "argument" as const,
+          official: o.official,
+          officialNodeId: o.nodeId,
+          body: o.body,
+          side: o.side,
+          createdAt: new Date(base + i),
+        })),
+      )
+      .onConflictDoNothing({
+        target: [DebatePost.debateId, DebatePost.officialNodeId],
+      });
+  }
+  return debate.id;
+}
+
+/** Every framework's own debate, created on first need. */
+export async function ensureFrameworkDebates(): Promise<
+  Map<Framework, string>
+> {
+  await db
+    .insert(Debate)
+    .values(
+      FRAMEWORKS.map((framework) => ({
+        kind: "framework" as const,
+        framework,
+        question: FRAMEWORK_DEBATES[framework].question,
+      })),
+    )
+    .onConflictDoNothing({ target: Debate.framework });
+  const rows = await db
+    .select({ id: Debate.id, framework: Debate.framework })
+    .from(Debate)
+    .where(eq(Debate.kind, "framework"));
+  return new Map(
+    rows.flatMap((r) => (r.framework ? [[r.framework, r.id] as const] : [])),
+  );
+}
+
+export type { Db, Tx };

@@ -1,0 +1,555 @@
+import type {
+  Framework,
+  KarmaFact,
+  ProfileStat,
+  ReviewCheck,
+  Skill,
+} from "@acme/validators";
+import {
+  alias,
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNull,
+  sql,
+} from "@acme/db";
+import { db } from "@acme/db/client";
+import {
+  Debate,
+  DebateAiUsage,
+  DebateMindChange,
+  DebatePost,
+  DebateProfile,
+  DebateReview,
+  DebateStep,
+  SkillsCheckSkill,
+  user,
+} from "@acme/db/schema";
+import {
+  computeKarma,
+  OBLIGATING_KINDS,
+  PROFILE_STATS,
+  publicName,
+} from "@acme/validators";
+
+import type { StepSplitter } from "./ai";
+import type { DebateViews, ReplyView, StepView, Viewer } from "./views";
+import { faithfulSplit } from "./ai";
+import {
+  cruxQuestion,
+  officialArgumentsUnder,
+  sourcePassages,
+} from "./official";
+import { debateError } from "./rules";
+import {
+  argumentCounts,
+  checkPassedAt,
+  debateIdOfPost,
+  ensureFrameworkDebates,
+  ensureMeasureDebate,
+  loadMeasureGraph,
+  loadSnapshot,
+  loadViewer,
+  lock,
+} from "./store";
+import { debateViews, hasCross } from "./views";
+
+const OBLIGATING = [...OBLIGATING_KINDS];
+const excerpt = (text: string) =>
+  text.length > 140 ? `${text.slice(0, 139).trimEnd()}…` : text;
+
+export async function viewsOfDebate(debateId: string, viewer: Viewer) {
+  const snapshot = await loadSnapshot(debateId);
+  if (!snapshot) throw debateError("NOT_FOUND");
+  return debateViews(snapshot, viewer);
+}
+
+/** Views of the debate holding `postId`, and that post. */
+export async function viewsOfPost(postId: string, viewer: Viewer) {
+  const debateId = await debateIdOfPost(postId);
+  if (!debateId) throw debateError("NOT_FOUND");
+  const views = await viewsOfDebate(debateId, viewer);
+  const post = views.post(postId);
+  if (!post) throw debateError("NOT_FOUND");
+  return { views, post };
+}
+
+export async function getDebate(id: string, viewer: Viewer) {
+  return (await viewsOfDebate(id, viewer)).debate();
+}
+
+export async function forCrux(
+  input: { number: string; cruxId: string; electionDate?: string },
+  viewer: Viewer,
+) {
+  const loaded = await loadMeasureGraph(input.electionDate, input.number);
+  const question = loaded && cruxQuestion(loaded.graph, input.cruxId);
+  if (loaded && question) {
+    const id = await ensureMeasureDebate(
+      {
+        electionDate: loaded.measure.electionDate,
+        measureNumber: input.number,
+        cruxId: input.cruxId,
+        question,
+      },
+      officialArgumentsUnder(loaded.graph, input.cruxId),
+    );
+    return getDebate(id, viewer);
+  }
+  // Without a published graph, an existing debate stays readable.
+  const [existing] = await db
+    .select({ id: Debate.id })
+    .from(Debate)
+    .where(
+      and(
+        eq(Debate.measureNumber, input.number),
+        eq(Debate.cruxId, input.cruxId),
+        input.electionDate
+          ? eq(Debate.electionDate, input.electionDate)
+          : undefined,
+      ),
+    )
+    .orderBy(desc(Debate.electionDate))
+    .limit(1);
+  if (!existing) throw debateError("NOT_FOUND");
+  return getDebate(existing.id, viewer);
+}
+
+export async function forFramework(framework: Framework, viewer: Viewer) {
+  const ids = await ensureFrameworkDebates();
+  const id = ids.get(framework);
+  if (!id) throw debateError("NOT_FOUND");
+  return getDebate(id, viewer);
+}
+
+export async function thread(postId: string, viewer: Viewer) {
+  const { views, post } = await viewsOfPost(postId, viewer);
+  return views.thread(post);
+}
+
+export interface StepsResult {
+  available: boolean;
+  steps: StepView[];
+}
+
+/**
+ * An argument's steps. An official argument is split by the model once and
+ * cached; concurrent first readers serialize on the post, so one split wins.
+ */
+export async function steps(
+  postId: string,
+  viewer: Viewer,
+  splitter: StepSplitter | null,
+): Promise<StepsResult> {
+  const { views, post } = await viewsOfPost(postId, viewer);
+  const existing = views.steps(post);
+  if (existing.length || !post.official || post.removedAt)
+    return { available: true, steps: existing };
+  if (!splitter) return { available: false, steps: [] };
+  if (viewer.userId)
+    await db
+      .insert(DebateAiUsage)
+      .values({ userId: viewer.userId, purpose: "split" });
+  let split: string[] | null = null;
+  for (let attempt = 0; attempt < 2 && !split; attempt++) {
+    const candidate = await splitter.splitSteps(post.body);
+    if (faithfulSplit(post.body, candidate)) split = candidate;
+  }
+  if (!split) return { available: false, steps: [] };
+  const texts = split;
+  await db.transaction(async (tx) => {
+    await lock(tx, `debate-steps:${postId}`);
+    const [row] = await tx
+      .select({ n: count() })
+      .from(DebateStep)
+      .where(eq(DebateStep.postId, postId));
+    if (row?.n) return;
+    await tx.insert(DebateStep).values(
+      texts.map((text, position) => ({
+        postId,
+        position,
+        text,
+        wordedBy: "billion" as const,
+      })),
+    );
+  });
+  const reloaded = await viewsOfPost(postId, viewer);
+  return { available: true, steps: reloaded.views.steps(reloaded.post) };
+}
+
+export async function stepThread(stepId: string, viewer: Viewer) {
+  const [row] = await db
+    .select({ debateId: DebatePost.debateId })
+    .from(DebateStep)
+    .innerJoin(DebatePost, eq(DebatePost.id, DebateStep.postId))
+    .where(eq(DebateStep.id, stepId));
+  if (!row) throw debateError("NOT_FOUND");
+  const views = await viewsOfDebate(row.debateId, viewer);
+  const step = views.step(stepId);
+  const result = step && views.stepThread(step);
+  if (!result) throw debateError("NOT_FOUND");
+  return result;
+}
+
+export async function why(postId: string, viewer: Viewer) {
+  const { views, post } = await viewsOfPost(postId, viewer);
+  return views.why(post);
+}
+
+/** Unresolved requests on the person's posts, oldest first. */
+async function owedRequests(userId: string) {
+  const parent = alias(DebatePost, "parent");
+  return db
+    .select({ id: DebatePost.id, debateId: DebatePost.debateId })
+    .from(DebatePost)
+    .innerJoin(parent, eq(parent.id, DebatePost.parentId))
+    .where(
+      and(
+        eq(parent.authorId, userId),
+        isNull(parent.removedAt),
+        inArray(DebatePost.kind, OBLIGATING),
+        isNull(DebatePost.resolution),
+        isNull(DebatePost.removedAt),
+        sql`${DebatePost.authorId} <> ${userId}`,
+      ),
+    )
+    .orderBy(asc(DebatePost.createdAt));
+}
+
+export async function viewerSummary(
+  session: { id: string; name: string } | null,
+) {
+  if (!session)
+    return {
+      signedIn: false as const,
+      checkPassedAt: null,
+      skillsPassed: [] as Skill[],
+      askProofLeft: null,
+      owedCount: 0,
+    };
+  const [viewer, passedAt, skills, owed] = await Promise.all([
+    loadViewer(session.id),
+    checkPassedAt(session.id),
+    db
+      .select({ skill: SkillsCheckSkill.skill })
+      .from(SkillsCheckSkill)
+      .where(eq(SkillsCheckSkill.userId, session.id)),
+    owedRequests(session.id),
+  ]);
+  return {
+    signedIn: true as const,
+    userId: session.id,
+    name: publicName(session.name),
+    checkPassedAt: passedAt,
+    skillsPassed: skills.map((s) => s.skill),
+    askProofLeft: viewer.askProofLeft,
+    owedCount: owed.length,
+  };
+}
+
+export async function inbox(viewer: Viewer & { userId: string }) {
+  const userId = viewer.userId;
+  const owed = await owedRequests(userId);
+  const byDebate = new Map<string, DebateViews>();
+  for (const debateId of new Set(owed.map((o) => o.debateId)))
+    byDebate.set(debateId, await viewsOfDebate(debateId, viewer));
+  const items = owed.flatMap(({ id, debateId }) => {
+    const views = byDebate.get(debateId);
+    const request = views?.post(id);
+    const yours = request?.parentId ? views?.post(request.parentId) : undefined;
+    if (!views || !request || !yours) return [];
+    const measure = views.summary.measure;
+    return [
+      {
+        request: views.reply(request, views.rootOf(id)) satisfies ReplyView,
+        yourPost: {
+          id: yours.id,
+          excerpt: excerpt(yours.body),
+          debateQuestion: views.summary.question,
+          measureLabel: measure ? `Prop ${measure.number}` : null,
+        },
+      },
+    ];
+  });
+
+  const reviews = await db
+    .select({
+      postId: DebateReview.postId,
+      body: DebatePost.body,
+      checks: DebateReview.checks,
+      createdAt: DebateReview.createdAt,
+    })
+    .from(DebateReview)
+    .innerJoin(DebatePost, eq(DebatePost.id, DebateReview.postId))
+    .where(and(eq(DebatePost.authorId, userId), isNull(DebatePost.removedAt)))
+    .orderBy(desc(DebateReview.createdAt));
+  const crosses = reviews
+    .filter((r) => hasCross(r.checks))
+    .map((r) => ({
+      postId: r.postId,
+      excerpt: excerpt(r.body),
+      failedChecks: (Object.keys(r.checks) as ReviewCheck[]).filter(
+        (c) => r.checks[c] === false,
+      ),
+      createdAt: r.createdAt,
+    }));
+
+  const parent = alias(DebatePost, "parent");
+  const [record] = await db
+    .select({
+      of: count(),
+      answered: sql<number>`count(${DebatePost.resolution})::int`,
+    })
+    .from(DebatePost)
+    .innerJoin(parent, eq(parent.id, DebatePost.parentId))
+    .where(
+      and(
+        eq(parent.authorId, userId),
+        inArray(DebatePost.kind, OBLIGATING),
+        isNull(DebatePost.removedAt),
+        sql`${DebatePost.authorId} <> ${userId}`,
+      ),
+    );
+  return {
+    owed: items,
+    crosses,
+    record: { answered: record?.answered ?? 0, of: record?.of ?? 0 },
+  };
+}
+
+const HIDDEN_STATS = Object.fromEntries(
+  PROFILE_STATS.map((s) => [s, false]),
+) as Record<ProfileStat, boolean>;
+
+export async function profileSettings(userId: string) {
+  const [row] = await db
+    .select({ stats: DebateProfile.stats })
+    .from(DebateProfile)
+    .where(eq(DebateProfile.userId, userId));
+  return { ...HIDDEN_STATS, ...row?.stats };
+}
+
+export async function setProfileSettings(
+  userId: string,
+  stats: Record<ProfileStat, boolean>,
+) {
+  await db
+    .insert(DebateProfile)
+    .values({ userId, stats })
+    .onConflictDoUpdate({
+      target: DebateProfile.userId,
+      set: { stats, updatedAt: new Date() },
+    });
+  return stats;
+}
+
+/** Facts about one person that karma is computed from (never stored). */
+export async function karmaFacts(userId: string): Promise<KarmaFact[]> {
+  const parent = alias(DebatePost, "parent");
+  const [onTheirPosts, theirChanges, reviews, answered] = await Promise.all([
+    db
+      .select({
+        changerId: DebateMindChange.userId,
+        debateId: DebatePost.debateId,
+        changerChecked: DebateMindChange.changerChecked,
+      })
+      .from(DebateMindChange)
+      .innerJoin(DebatePost, eq(DebatePost.id, DebateMindChange.postId))
+      .where(eq(DebatePost.authorId, userId)),
+    db
+      .select({ debateId: DebatePost.debateId })
+      .from(DebateMindChange)
+      .innerJoin(DebatePost, eq(DebatePost.id, DebateMindChange.postId))
+      .where(eq(DebateMindChange.userId, userId)),
+    db
+      .select({
+        reviewerId: DebateReview.reviewerId,
+        debateId: DebatePost.debateId,
+        checks: DebateReview.checks,
+      })
+      .from(DebateReview)
+      .innerJoin(DebatePost, eq(DebatePost.id, DebateReview.postId))
+      .where(
+        and(
+          eq(DebatePost.authorId, userId),
+          eq(DebateReview.wasChallenger, true),
+        ),
+      ),
+    db
+      .select({ askerId: DebatePost.authorId, debateId: DebatePost.debateId })
+      .from(DebatePost)
+      .innerJoin(parent, eq(parent.id, DebatePost.parentId))
+      .where(
+        and(
+          eq(parent.authorId, userId),
+          inArray(DebatePost.kind, OBLIGATING),
+          sql`${DebatePost.resolution} is not null`,
+        ),
+      ),
+  ]);
+  return [
+    ...onTheirPosts.map((m) => ({
+      type: "mind_changed" as const,
+      authorId: userId,
+      ...m,
+    })),
+    ...theirChanges.map((m) => ({
+      type: "own_mind_changed" as const,
+      userId,
+      debateId: m.debateId,
+    })),
+    ...reviews
+      .filter((r) => !hasCross(r.checks))
+      .map((r) => ({
+        type: "well_argued" as const,
+        reviewerId: r.reviewerId,
+        authorId: userId,
+        debateId: r.debateId,
+      })),
+    ...answered.flatMap((a) =>
+      a.askerId
+        ? [
+            {
+              type: "answered" as const,
+              askerId: a.askerId,
+              authorId: userId,
+              debateId: a.debateId,
+            },
+          ]
+        : [],
+    ),
+  ];
+}
+
+export async function profile(userId: string, viewer: Viewer) {
+  const [person] = await db
+    .select({ name: user.name, checkPassedAt: DebateProfile.checkPassedAt })
+    .from(user)
+    .leftJoin(DebateProfile, eq(DebateProfile.userId, user.id))
+    .where(eq(user.id, userId));
+  if (!person) throw debateError("NOT_FOUND");
+  const isYou = viewer.userId === userId;
+  const settings = await profileSettings(userId);
+  const shows = (stat: ProfileStat) => isYou || settings[stat];
+  const karma = computeKarma(userId, await karmaFacts(userId));
+  const stats: Partial<Record<Exclude<ProfileStat, "frameworks">, number>> = {};
+  if (shows("karma")) stats.karma = karma.total;
+  if (shows("mindsChanged")) stats.mindsChanged = karma.mindsChanged;
+  if (shows("ownMindChanges")) stats.ownMindChanges = karma.ownMindChanges;
+  if (shows("wellArgued")) stats.wellArgued = karma.wellArgued;
+
+  let frameworks: Partial<Record<Framework, number>> | null = null;
+  if (shows("frameworks")) {
+    const rows = await db
+      .select({ framework: DebatePost.framework, n: count() })
+      .from(DebatePost)
+      .where(
+        and(
+          eq(DebatePost.authorId, userId),
+          isNull(DebatePost.removedAt),
+          sql`${DebatePost.framework} is not null`,
+        ),
+      )
+      .groupBy(DebatePost.framework);
+    frameworks = {};
+    for (const row of rows)
+      if (row.framework) frameworks[row.framework] = row.n;
+  }
+
+  const [posts, mindChanges] = await Promise.all([
+    db
+      .select({
+        id: DebatePost.id,
+        kind: DebatePost.kind,
+        body: DebatePost.body,
+        debateId: Debate.id,
+        debateQuestion: Debate.question,
+        createdAt: DebatePost.createdAt,
+      })
+      .from(DebatePost)
+      .innerJoin(Debate, eq(Debate.id, DebatePost.debateId))
+      .where(and(eq(DebatePost.authorId, userId), isNull(DebatePost.removedAt)))
+      .orderBy(desc(DebatePost.createdAt))
+      .limit(20),
+    db
+      .select({
+        postId: DebateMindChange.postId,
+        body: DebatePost.body,
+        debateId: Debate.id,
+        debateQuestion: Debate.question,
+        createdAt: DebateMindChange.createdAt,
+      })
+      .from(DebateMindChange)
+      .innerJoin(DebatePost, eq(DebatePost.id, DebateMindChange.postId))
+      .innerJoin(Debate, eq(Debate.id, DebatePost.debateId))
+      .where(eq(DebateMindChange.userId, userId))
+      .orderBy(desc(DebateMindChange.createdAt))
+      .limit(20),
+  ]);
+  return {
+    name: publicName(person.name),
+    isYou,
+    checkPassedAt: person.checkPassedAt,
+    stats,
+    frameworks,
+    ...(isYou ? { settings } : {}),
+    recent: {
+      posts: posts.map(({ body, ...p }) => ({ ...p, excerpt: excerpt(body) })),
+      mindChanges: mindChanges.map(({ body, ...m }) => ({
+        ...m,
+        excerpt: excerpt(body),
+      })),
+    },
+  };
+}
+
+/** Debates a writer can use as a step; framework debates always exist. */
+export async function searchDebates(q: string) {
+  await ensureFrameworkDebates();
+  const pattern = `%${q.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const rows = await db
+    .select({ id: Debate.id, question: Debate.question, kind: Debate.kind })
+    .from(Debate)
+    .where(ilike(Debate.question, pattern))
+    .orderBy(desc(sql`${Debate.kind} = 'framework'`), asc(Debate.question))
+    .limit(20);
+  const ids = rows.map((r) => r.id);
+  const [counts, uses] = await Promise.all([
+    argumentCounts(ids),
+    ids.length
+      ? db
+          .select({
+            debateId: DebateStep.linkedDebateId,
+            n: sql<number>`count(distinct ${DebateStep.postId})::int`,
+          })
+          .from(DebateStep)
+          .where(inArray(DebateStep.linkedDebateId, ids))
+          .groupBy(DebateStep.linkedDebateId)
+      : [],
+  ]);
+  const used = new Map(uses.map((u) => [u.debateId, u.n]));
+  return rows.map((r) => ({
+    id: r.id,
+    question: r.question,
+    argumentCount: counts.get(r.id) ?? 0,
+    usedIn: used.get(r.id) ?? 0,
+  }));
+}
+
+export async function debatePassages(debateId: string, q: string | undefined) {
+  const [debate] = await db
+    .select()
+    .from(Debate)
+    .where(eq(Debate.id, debateId));
+  if (!debate) throw debateError("NOT_FOUND");
+  if (!debate.measureNumber) return [];
+  const loaded = await loadMeasureGraph(
+    debate.electionDate,
+    debate.measureNumber,
+  );
+  return loaded ? sourcePassages(loaded.graph, q) : [];
+}

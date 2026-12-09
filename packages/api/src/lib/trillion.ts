@@ -103,14 +103,25 @@ export function trillionGateProblem(
   return null;
 }
 
+/** The full graph, source snapshots included, when it passes the gate. Server only. */
+export function gatedTrillionGraph(
+  guide: OfficialGuidePayload,
+  number: string,
+  value: unknown,
+  currentSources: readonly TrillionSourceHash[],
+): TrillionGraph | null {
+  if (trillionGateProblem(guide, number, value, currentSources)) return null;
+  return trillionGraphSchema.parse(value);
+}
+
 export function publishedTrillionGraph(
   guide: OfficialGuidePayload,
   number: string,
   value: unknown,
   currentSources: readonly TrillionSourceHash[],
 ): PublicTrillionGraph | null {
-  if (trillionGateProblem(guide, number, value, currentSources)) return null;
-  return publicTrillionGraph(trillionGraphSchema.parse(value));
+  const graph = gatedTrillionGraph(guide, number, value, currentSources);
+  return graph && publicTrillionGraph(graph);
 }
 
 /** Source documents whose bytes the guide job must re-hash for freshness. */

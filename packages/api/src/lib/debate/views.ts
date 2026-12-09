@@ -1,0 +1,469 @@
+import type {
+  Debate,
+  DebateMindChange,
+  DebatePost,
+  DebateReview,
+  DebateStep,
+} from "@acme/db/schema";
+import type {
+  Framework,
+  MindPart,
+  PostKind,
+  QuotedWords,
+  Resolution,
+  ReviewCheck,
+  Side,
+  SourceQuote,
+} from "@acme/validators";
+import { publicName, REVIEW_CHECKS, splitSentences } from "@acme/validators";
+
+import { isOwed } from "./rules";
+
+/**
+ * Everything one debate shows, loaded once, so every screen's view is a pure
+ * function of it and the viewer. Debates are small: one question's posts.
+ */
+export interface DebateSnapshot {
+  debate: typeof Debate.$inferSelect;
+  measure: MeasureRef | null;
+  /** Oldest first. */
+  posts: PostRow[];
+  steps: StepRow[];
+  people: ReadonlyMap<string, Person>;
+  mindChanges: (typeof DebateMindChange.$inferSelect)[];
+  reviews: (typeof DebateReview.$inferSelect)[];
+  /** Debates used as steps here. */
+  linked: ReadonlyMap<string, LinkedDebate>;
+}
+export type PostRow = typeof DebatePost.$inferSelect;
+export type StepRow = typeof DebateStep.$inferSelect;
+
+export interface Person {
+  id: string;
+  name: string;
+  checkPassedAt: Date | null;
+}
+export interface MeasureRef {
+  number: string;
+  title: string;
+  electionDate: string;
+}
+export interface LinkedDebate {
+  id: string;
+  question: string;
+  argumentCount: number;
+}
+
+export interface Viewer {
+  userId: string | null;
+  checkPassed: boolean;
+  /** Null once the check is passed. */
+  askProofLeft: number | null;
+}
+export const ANONYMOUS: Viewer = {
+  userId: null,
+  checkPassed: false,
+  askProofLeft: null,
+};
+
+export type AuthorView =
+  | { kind: "official"; name: string; via: string; url: string }
+  | {
+      kind: "person";
+      id: string;
+      name: string;
+      isYou: boolean;
+      checkPassedAt: Date | null;
+    };
+
+export interface ArgumentCard {
+  id: string;
+  author: AuthorView;
+  side: Side | null;
+  body: string;
+  source: SourceQuote | null;
+  framework: Framework | null;
+  /** Every reply under it, at any depth. */
+  responseCount: number;
+  /** Requests under it the viewer still owes an answer to. */
+  waitingOnYou: number;
+  stepCount: number;
+  removed: boolean;
+  createdAt: Date;
+}
+
+export interface DebateSummary {
+  id: string;
+  question: string;
+  measure: MeasureRef | null;
+}
+
+export interface DebateView extends DebateSummary {
+  kind: "measure" | "framework";
+  framework: Framework | null;
+  arguments: ArgumentCard[];
+  viewer: {
+    signedIn: boolean;
+    checkPassed: boolean;
+    askProofLeft: number | null;
+  };
+}
+
+export interface Signals {
+  mindChanges: number;
+  /** `of`: people who challenged this post; `yes`: those whose review has no ✗. */
+  wellArgued: { yes: number; of: number };
+}
+
+export interface PostView extends ArgumentCard {
+  kind: PostKind;
+  quote: QuotedWords | null;
+  signals: Signals;
+  viewer: {
+    mindChanged: boolean;
+    canReview: boolean;
+    reviewed: boolean;
+    canChangeMind: boolean;
+  };
+}
+
+export interface ReplyView {
+  id: string;
+  kind: PostKind;
+  author: AuthorView;
+  body: string;
+  quote: QuotedWords | null;
+  source: SourceQuote | null;
+  framework: Framework | null;
+  target: {
+    postId: string;
+    name: string;
+    isRoot: boolean;
+    stepNumber?: number;
+  };
+  resolution: Resolution | null;
+  owedByYou: boolean;
+  signals: Signals;
+  removed: boolean;
+  createdAt: Date;
+}
+
+export interface StepView {
+  id: string;
+  position: number;
+  text: string;
+  wordedBy: "author" | "billion";
+  linkedDebate?: LinkedDebate;
+  reason: string | null;
+  responseCount: number;
+  waitingOnYou: number;
+}
+
+export interface WhyView {
+  mindChanges: {
+    author: AuthorView;
+    parts: (MindPart & { text: string })[];
+    note: string | null;
+    createdAt: Date;
+  }[];
+  /** Tallies from challengers' reviews only; reviewers are never named. */
+  reviews: Record<ReviewCheck, { yes: number; no: number }>;
+  challengerCount: number;
+}
+
+const oldestFirst = (a: PostRow, b: PostRow) =>
+  a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id);
+
+export function hasCross(checks: Partial<Record<ReviewCheck, boolean | null>>) {
+  return Object.values(checks).some((v) => v === false);
+}
+
+/** Views of one debate for one viewer. */
+export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
+  const posts = new Map(snapshot.posts.map((p) => [p.id, p]));
+  const steps = new Map(snapshot.steps.map((s) => [s.id, s]));
+  const children = new Map<string, PostRow[]>();
+  for (const post of snapshot.posts)
+    if (post.parentId)
+      children.set(post.parentId, [
+        ...(children.get(post.parentId) ?? []),
+        post,
+      ]);
+
+  const descendants = (id: string): PostRow[] => {
+    const out: PostRow[] = [];
+    const walk = (at: string) => {
+      for (const child of children.get(at) ?? []) {
+        out.push(child);
+        walk(child.id);
+      }
+    };
+    walk(id);
+    return out.sort(oldestFirst);
+  };
+  const removed = (post: PostRow) => post.removedAt !== null;
+  const owedByYou = (post: PostRow) => {
+    const target = post.parentId ? posts.get(post.parentId) : undefined;
+    const owed = isOwed(
+      { ...post, removed: removed(post) },
+      target && {
+        authorId: target.authorId,
+        removed: removed(target),
+      },
+    );
+    return owed && !!viewer.userId && target?.authorId === viewer.userId;
+  };
+  const waiting = (list: PostRow[]) => list.filter(owedByYou).length;
+  // A removed post with nothing under it leaves no trace.
+  const visible = (post: PostRow) =>
+    !removed(post) || (children.get(post.id)?.length ?? 0) > 0;
+
+  const author = (post: PostRow): AuthorView => {
+    if (post.official) return { kind: "official", ...post.official };
+    const id = post.authorId ?? "";
+    const person = snapshot.people.get(id);
+    return {
+      kind: "person",
+      id,
+      name: publicName(person?.name ?? ""),
+      isYou: id === viewer.userId,
+      checkPassedAt: person?.checkPassedAt ?? null,
+    };
+  };
+
+  const signals = (post: PostRow): Signals => {
+    const challengers = new Set(
+      (children.get(post.id) ?? [])
+        .filter((c) => c.kind === "challenge" && !removed(c) && c.authorId)
+        .map((c) => c.authorId),
+    );
+    return {
+      mindChanges: snapshot.mindChanges.filter((m) => m.postId === post.id)
+        .length,
+      wellArgued: {
+        yes: snapshot.reviews.filter(
+          (r) =>
+            r.postId === post.id &&
+            r.wasChallenger &&
+            challengers.has(r.reviewerId) &&
+            !hasCross(r.checks),
+        ).length,
+        of: challengers.size,
+      },
+    };
+  };
+
+  const card = (post: PostRow): ArgumentCard => {
+    const under = descendants(post.id);
+    const gone = removed(post);
+    return {
+      id: post.id,
+      author: author(post),
+      side: post.side,
+      body: gone ? "" : post.body,
+      source: gone ? null : post.source,
+      framework: post.framework,
+      responseCount: under.filter((p) => !removed(p)).length,
+      waitingOnYou: waiting(under),
+      stepCount: snapshot.steps.filter((s) => s.postId === post.id).length,
+      removed: gone,
+      createdAt: post.createdAt,
+    };
+  };
+
+  const reply = (post: PostRow, rootId: string): ReplyView => {
+    const target = post.parentId ? posts.get(post.parentId) : undefined;
+    const step = post.stepId ? steps.get(post.stepId) : undefined;
+    const gone = removed(post);
+    return {
+      id: post.id,
+      kind: post.kind,
+      author: author(post),
+      body: gone ? "" : post.body,
+      quote: gone ? null : post.quote,
+      source: gone ? null : post.source,
+      framework: post.framework,
+      target: {
+        postId: target?.id ?? "",
+        name: target ? author(target).name : "",
+        isRoot: target?.id === rootId,
+        ...(step ? { stepNumber: step.position + 1 } : {}),
+      },
+      resolution: post.resolution,
+      owedByYou: owedByYou(post),
+      signals: signals(post),
+      removed: gone,
+      createdAt: post.createdAt,
+    };
+  };
+
+  const postView = (post: PostRow): PostView => {
+    const mine = !!viewer.userId && post.authorId === viewer.userId;
+    const open = !!viewer.userId && !mine && !removed(post);
+    return {
+      ...card(post),
+      kind: post.kind,
+      quote: removed(post) ? null : post.quote,
+      signals: signals(post),
+      viewer: {
+        mindChanged: snapshot.mindChanges.some(
+          (m) => m.postId === post.id && m.userId === viewer.userId,
+        ),
+        reviewed: snapshot.reviews.some(
+          (r) => r.postId === post.id && r.reviewerId === viewer.userId,
+        ),
+        canReview: open && viewer.checkPassed,
+        canChangeMind: open,
+      },
+    };
+  };
+
+  const stepReplies = (step: StepRow): PostRow[] =>
+    (children.get(step.postId) ?? [])
+      .filter((p) => p.stepId === step.id)
+      .flatMap((p) => [p, ...descendants(p.id)])
+      .sort(oldestFirst);
+
+  const stepView = (step: StepRow): StepView => {
+    const under = stepReplies(step);
+    const linked = step.linkedDebateId
+      ? snapshot.linked.get(step.linkedDebateId)
+      : undefined;
+    return {
+      id: step.id,
+      position: step.position,
+      text: step.text,
+      wordedBy: step.wordedBy,
+      ...(linked ? { linkedDebate: linked } : {}),
+      reason: step.reason,
+      responseCount: under.filter((p) => !removed(p)).length,
+      waitingOnYou: waiting(under),
+    };
+  };
+
+  const summary: DebateSummary = {
+    id: snapshot.debate.id,
+    question: snapshot.debate.question,
+    measure: snapshot.measure,
+  };
+
+  return {
+    summary,
+    debateRow: snapshot.debate,
+    post: (id: string) => posts.get(id),
+    /** The argument a reply ultimately answers. */
+    rootOf(id: string): string {
+      let at = posts.get(id);
+      while (at?.parentId) at = posts.get(at.parentId);
+      return at?.id ?? id;
+    },
+    step: (id: string) => steps.get(id),
+    card,
+    reply,
+    postView,
+    stepView,
+
+    debate(): DebateView {
+      const args = snapshot.posts
+        .filter((p) => p.kind === "argument" && visible(p))
+        .sort(
+          (a, b) =>
+            Number(a.official === null) - Number(b.official === null) ||
+            oldestFirst(a, b),
+        );
+      return {
+        ...summary,
+        kind: snapshot.debate.kind,
+        framework: snapshot.debate.framework,
+        arguments: args.map(card),
+        viewer: {
+          signedIn: viewer.userId !== null,
+          checkPassed: viewer.checkPassed,
+          askProofLeft: viewer.askProofLeft,
+        },
+      };
+    },
+
+    thread(post: PostRow) {
+      return {
+        debate: summary,
+        post: postView(post),
+        replies: descendants(post.id)
+          .filter(visible)
+          .map((p) => reply(p, post.id)),
+      };
+    },
+
+    steps(post: PostRow): StepView[] {
+      return snapshot.steps
+        .filter((s) => s.postId === post.id)
+        .sort((a, b) => a.position - b.position)
+        .map(stepView);
+    },
+
+    stepThread(step: StepRow) {
+      const argument = posts.get(step.postId);
+      if (!argument) return null;
+      return {
+        debate: summary,
+        argument: card(argument),
+        step: stepView(step),
+        replies: stepReplies(step)
+          .filter(visible)
+          .map((p) => reply(p, argument.id)),
+      };
+    },
+
+    why(post: PostRow): WhyView {
+      const sentences = splitSentences(post.body);
+      const challengers = new Set(
+        (children.get(post.id) ?? [])
+          .filter((c) => c.kind === "challenge" && !removed(c))
+          .map((c) => c.authorId),
+      );
+      const reviews = Object.fromEntries(
+        REVIEW_CHECKS.map((c) => [c, { yes: 0, no: 0 }]),
+      ) as WhyView["reviews"];
+      for (const review of snapshot.reviews)
+        if (
+          review.postId === post.id &&
+          review.wasChallenger &&
+          challengers.has(review.reviewerId)
+        )
+          for (const check of REVIEW_CHECKS) {
+            const value = review.checks[check];
+            if (value === true) reviews[check].yes += 1;
+            if (value === false) reviews[check].no += 1;
+          }
+      return {
+        mindChanges: snapshot.mindChanges
+          .filter((m) => m.postId === post.id)
+          .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+          .map((m) => {
+            const person = snapshot.people.get(m.userId);
+            return {
+              author: {
+                kind: "person" as const,
+                id: m.userId,
+                name: publicName(person?.name ?? ""),
+                isYou: m.userId === viewer.userId,
+                checkPassedAt: person?.checkPassedAt ?? null,
+              },
+              parts: m.parts.map((part) => ({
+                ...part,
+                text:
+                  part.type === "source"
+                    ? (post.source?.text ?? "")
+                    : (sentences[part.index] ?? ""),
+              })),
+              note: m.note,
+              createdAt: m.createdAt,
+            };
+          }),
+        reviews,
+        challengerCount: challengers.size,
+      };
+    },
+  };
+}
+export type DebateViews = ReturnType<typeof debateViews>;

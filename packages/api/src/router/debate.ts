@@ -1,0 +1,189 @@
+import type { TRPCRouterRecord } from "@trpc/server";
+import { z } from "zod/v4";
+
+import {
+  argumentInputSchema,
+  changeMindInputSchema,
+  FRAMEWORKS,
+  POST_KINDS,
+  profileSettingsInputSchema,
+  quotedWordsSchema,
+  respondInputSchema,
+  reviewInputSchema,
+} from "@acme/validators";
+
+import { llm } from "../lib/ai-provider";
+import { llmAdvisoryModel, llmStepSplitter } from "../lib/debate/ai";
+import * as reads from "../lib/debate/reads";
+import { loadViewer } from "../lib/debate/store";
+import * as writes from "../lib/debate/writes";
+import { protectedProcedure, publicProcedure } from "../trpc";
+
+const splitter = llm ? llmStepSplitter(llm) : null;
+const advisory = llm ? llmAdvisoryModel(llm) : null;
+
+interface SessionCtx {
+  session: { user: { id: string; name: string } } | null;
+}
+const viewerOf = (ctx: SessionCtx) => loadViewer(ctx.session?.user.id ?? null);
+const writerOf = async (ctx: { session: { user: { id: string } } }) => ({
+  ...(await loadViewer(ctx.session.user.id)),
+  userId: ctx.session.user.id,
+});
+
+const measureNumber = z.string().regex(/^\d+[A-Z]?$/);
+const postId = z.object({ postId: z.uuid() });
+
+/**
+ * The Trillion debate (#455 §6, §7). Reads are public and viewer-aware; every
+ * write rule is enforced here, never only in the app.
+ */
+export const debateRouter = {
+  forCrux: publicProcedure
+    .input(
+      z.object({
+        number: measureNumber,
+        cruxId: z
+          .string()
+          .regex(/^[a-z0-9-]+$/)
+          .max(80),
+        electionDate: z.iso.date().optional(),
+      }),
+    )
+    .query(async ({ ctx, input }) => reads.forCrux(input, await viewerOf(ctx))),
+
+  forFramework: publicProcedure
+    .input(z.object({ framework: z.enum(FRAMEWORKS) }))
+    .query(async ({ ctx, input }) =>
+      reads.forFramework(input.framework, await viewerOf(ctx)),
+    ),
+
+  get: publicProcedure
+    .input(z.object({ id: z.uuid() }))
+    .query(async ({ ctx, input }) =>
+      reads.getDebate(input.id, await viewerOf(ctx)),
+    ),
+
+  thread: publicProcedure
+    .input(postId)
+    .query(async ({ ctx, input }) =>
+      reads.thread(input.postId, await viewerOf(ctx)),
+    ),
+
+  steps: publicProcedure
+    .input(postId)
+    .query(async ({ ctx, input }) =>
+      reads.steps(input.postId, await viewerOf(ctx), splitter),
+    ),
+
+  stepThread: publicProcedure
+    .input(z.object({ stepId: z.uuid() }))
+    .query(async ({ ctx, input }) =>
+      reads.stepThread(input.stepId, await viewerOf(ctx)),
+    ),
+
+  why: publicProcedure
+    .input(postId)
+    .query(async ({ ctx, input }) =>
+      reads.why(input.postId, await viewerOf(ctx)),
+    ),
+
+  viewer: publicProcedure.query(({ ctx }) =>
+    reads.viewerSummary(ctx.session?.user ?? null),
+  ),
+
+  inbox: protectedProcedure.query(async ({ ctx }) =>
+    reads.inbox(await writerOf(ctx)),
+  ),
+
+  profile: publicProcedure
+    .input(z.object({ userId: z.string().min(1).max(200) }))
+    .query(async ({ ctx, input }) =>
+      reads.profile(input.userId, await viewerOf(ctx)),
+    ),
+
+  profileSettings: protectedProcedure.query(({ ctx }) =>
+    reads.profileSettings(ctx.session.user.id),
+  ),
+
+  setProfileSettings: protectedProcedure
+    .input(profileSettingsInputSchema)
+    .mutation(({ ctx, input }) =>
+      reads.setProfileSettings(ctx.session.user.id, input),
+    ),
+
+  searchDebates: publicProcedure
+    .input(z.object({ q: z.string().max(200) }))
+    .query(({ input }) => reads.searchDebates(input.q)),
+
+  sourcePassages: publicProcedure
+    .input(z.object({ debateId: z.uuid(), q: z.string().max(200).optional() }))
+    .query(({ input }) => reads.debatePassages(input.debateId, input.q)),
+
+  postArgument: protectedProcedure
+    .input(argumentInputSchema)
+    .mutation(async ({ ctx, input }) =>
+      writes.postArgument(input, await writerOf(ctx)),
+    ),
+
+  respond: protectedProcedure
+    .input(respondInputSchema)
+    .mutation(async ({ ctx, input }) =>
+      writes.respond(input, await writerOf(ctx)),
+    ),
+
+  resolve: protectedProcedure
+    .input(
+      z.object({
+        requestId: z.uuid(),
+        resolution: z.enum(["accepted", "no_proof"]),
+      }),
+    )
+    .mutation(async ({ ctx, input }) =>
+      writes.resolve(input, await writerOf(ctx)),
+    ),
+
+  changeMind: protectedProcedure
+    .input(changeMindInputSchema)
+    .mutation(async ({ ctx, input }) =>
+      writes.changeMind(input, await writerOf(ctx)),
+    ),
+
+  review: protectedProcedure
+    .input(reviewInputSchema)
+    .mutation(async ({ ctx, input }) =>
+      writes.review(input, await writerOf(ctx)),
+    ),
+
+  report: protectedProcedure
+    .input(
+      z.object({
+        postId: z.uuid(),
+        reason: z.enum(["abuse", "private_info", "spam"]),
+      }),
+    )
+    .mutation(async ({ ctx, input }) =>
+      writes.report(input, await writerOf(ctx)),
+    ),
+
+  remove: protectedProcedure
+    .input(postId)
+    .mutation(async ({ ctx, input }) =>
+      writes.remove(input.postId, await writerOf(ctx)),
+    ),
+
+  suggest: protectedProcedure
+    .input(
+      z.object({
+        debateId: z.uuid(),
+        targetPostId: z.uuid().optional(),
+        targetStepId: z.uuid().optional(),
+        verb: z.enum(POST_KINDS),
+        body: z.string().trim().min(2).max(1200),
+        quote: quotedWordsSchema.optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) =>
+      writes.suggest(input, await writerOf(ctx), advisory),
+    ),
+} satisfies TRPCRouterRecord;
