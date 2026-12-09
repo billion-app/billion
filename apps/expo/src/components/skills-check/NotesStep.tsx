@@ -13,12 +13,18 @@ import { D, DebateSymbol, enterRow, SYMBOL } from "~/components/debate/kit";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { Card, Kicker, s } from "./parts";
 
+/** Each row's name when it passes, and when it doesn't yet. */
 const ROWS = [
-  ["holdsTogether", "skillsCheck.notes.holdsTogether"],
-  ["clear", "skillsCheck.notes.clear"],
-  ["short", "skillsCheck.notes.short"],
+  [
+    "holdsTogether",
+    "skillsCheck.notes.holdsTogether",
+    "skillsCheck.notes.holdsTogetherNot",
+  ],
+  ["clear", "skillsCheck.notes.clear", "skillsCheck.notes.clearNot"],
+  ["short", "skillsCheck.notes.short", "skillsCheck.notes.shortNot"],
 ] as const satisfies readonly (readonly [
   "holdsTogether" | "clear" | "short",
+  AppStringKey,
   AppStringKey,
 ])[];
 
@@ -81,9 +87,9 @@ export function NotesBody({
         </Card>
       ) : null}
       <View style={s.list}>
-        {ROWS.map(([field, key], i) => {
+        {ROWS.map(([field, okKey, notKey], i) => {
           const { ok, note } = notes[field];
-          const name = t(key);
+          const name = t(ok ? okKey : notKey);
           const counts = field === "holdsTogether";
           const detail =
             counts && ok ? `${t("skillsCheck.notes.counts")} ${note}` : note;

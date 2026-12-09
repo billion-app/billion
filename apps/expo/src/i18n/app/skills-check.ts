@@ -152,6 +152,16 @@ export const skillsCheckStrings = {
     es: "Comprobar",
     zh: "核对",
   },
+  "skillsCheck.lesson.pick": {
+    en: "Pick an answer",
+    es: "Elige una respuesta",
+    zh: "选一个答案",
+  },
+  "skillsCheck.lesson.pickHint": {
+    en: "Scrolls to the question",
+    es: "Lleva a la pregunta",
+    zh: "跳到题目",
+  },
   "skillsCheck.lesson.nextSkill": {
     en: "Next skill",
     es: "Siguiente habilidad",
@@ -272,6 +282,21 @@ export const skillsCheckStrings = {
     es: "Se sostiene",
     zh: "站得住",
   },
+  "skillsCheck.notes.holdsTogetherNot": {
+    en: "Doesn’t hold together yet",
+    es: "Todavía no se sostiene",
+    zh: "还站不住",
+  },
+  "skillsCheck.notes.clearNot": {
+    en: "Not clear yet",
+    es: "Todavía no es clara",
+    zh: "还不够清楚",
+  },
+  "skillsCheck.notes.shortNot": {
+    en: "Could be shorter",
+    es: "Podría ser más breve",
+    zh: "可以更简洁",
+  },
   "skillsCheck.notes.clear": {
     en: "Clear",
     es: "Clara",
@@ -293,9 +318,9 @@ export const skillsCheckStrings = {
     zh: "{name}：是。{note}",
   },
   "skillsCheck.notes.notYet": {
-    en: "{name}: not yet. {note}",
-    es: "{name}: todavía no. {note}",
-    zh: "{name}：还不够。{note}",
+    en: "{name}. {note}",
+    es: "{name}. {note}",
+    zh: "{name}。{note}",
   },
   "skillsCheck.notes.reasoned": {
     en: "The way you reasoned",

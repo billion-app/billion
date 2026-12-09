@@ -48,11 +48,14 @@ export function LessonBody({
   pick,
   checked,
   onPick,
+  onQuestionLayout,
 }: {
   lesson: Lesson;
   pick: string | null;
   checked: boolean;
   onPick: (optionId: string) => void;
+  /** Where the practice question starts, so the screen can scroll to it. */
+  onQuestionLayout?: (y: number) => void;
 }) {
   const { t } = useAppTranslation();
   const { practice } = lesson;
@@ -98,7 +101,10 @@ export function LessonBody({
           <Text style={s.body}>{practice.post.text}</Text>
         </View>
       </Card>
-      <View accessibilityRole="radiogroup">
+      <View
+        accessibilityRole="radiogroup"
+        onLayout={(event) => onQuestionLayout?.(event.nativeEvent.layout.y)}
+      >
         <Text
           style={[s.prompt, { fontSize: 17, marginBottom: 10 }]}
           accessibilityRole="header"

@@ -27,6 +27,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 import { useNetworkState } from "expo-network";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -55,7 +56,6 @@ import {
   Kicker,
   ProgressBar,
   s,
-  Segments,
   SIDE_MARGIN,
 } from "./parts";
 import { PROBLEM_COPY, PROBLEM_RETRYABLE, problemOf } from "./problem";
@@ -64,6 +64,7 @@ import { ProblemBanner, ProblemBody, WaitingBody } from "./StateViews";
 import { NotYetBody, PassedBody } from "./VerdictStep";
 
 const SLIDE_MS = 240;
+const CONTENT_TOP = 18;
 
 /**
  * The reducer behind a ref, so the slide direction is written to the UI
@@ -216,6 +217,7 @@ export function SkillsCheckFlow({
   const { step, sitting } = state;
   const slide = useSlide(direction, change, reduce);
   const scroll = useRef<ScrollView>(null);
+  const questionY = useRef(0);
 
   const refreshStatus = useCallback(
     () =>
@@ -335,6 +337,17 @@ export function SkillsCheckFlow({
   const skillTitle = (skill: string) =>
     lessons?.find((l) => l.id === skill)?.title ?? "";
 
+  const total = sitting?.questions.length ?? 0;
+  const answered = answeredCount(state);
+  const checkProgress = (
+    <ProgressBar
+      value={total ? answered / total : 0}
+      now={answered}
+      max={total}
+      label={t("skillsCheck.question.progress", { answered, total })}
+    />
+  );
+
   const viewOf = (step: Step): StepView => {
     switch (step.kind) {
       case "intro": {
@@ -416,20 +429,17 @@ export function SkillsCheckFlow({
       case "lesson": {
         const lesson = lessonById(step.lessonIds[step.index] ?? "");
         if (!lesson) return { close: true, body: null };
-        const runSkills = [
-          ...new Set(step.lessonIds.map((id) => lessonById(id)?.skill ?? id)),
-        ];
-        const here = runSkills.indexOf(lesson.skill) + 1;
         const nextLesson = lessonById(step.lessonIds[step.index + 1] ?? "");
         const last = !nextLesson;
         return {
           title: lesson.title,
           close: true,
           progress:
-            runSkills.length > 1 ? (
-              <Segments
-                total={runSkills.length}
-                done={here}
+            step.lessonIds.length > 1 ? (
+              <ProgressBar
+                value={(step.index + 1) / step.lessonIds.length}
+                now={step.index + 1}
+                max={step.lessonIds.length}
                 label={t("skillsCheck.lesson.progress", {
                   current: step.index + 1,
                   total: step.lessonIds.length,
@@ -442,14 +452,32 @@ export function SkillsCheckFlow({
               pick={step.pick}
               checked={step.checked}
               onPick={(optionId) => send({ type: "pickPractice", optionId })}
+              onQuestionLayout={(y) => {
+                questionY.current = y;
+              }}
             />
           ),
           footer: !step.checked ? (
-            <Button
-              label={t("skillsCheck.lesson.check")}
-              disabled={step.pick === null}
-              onPress={() => send({ type: "checkPractice" })}
-            />
+            step.pick === null ? (
+              // Nothing to check yet: the button points at the question,
+              // which a long lesson can push below the fold.
+              <Button
+                label={t("skillsCheck.lesson.pick")}
+                dimmed
+                accessibilityHint={t("skillsCheck.lesson.pickHint")}
+                onPress={() =>
+                  scroll.current?.scrollTo({
+                    y: Math.max(questionY.current + CONTENT_TOP - 12, 0),
+                    animated: !reduce,
+                  })
+                }
+              />
+            ) : (
+              <Button
+                label={t("skillsCheck.lesson.check")}
+                onPress={() => send({ type: "checkPractice" })}
+              />
+            )
           ) : (
             <Button
               label={t(
@@ -477,8 +505,6 @@ export function SkillsCheckFlow({
       case "question": {
         const question = sitting?.questions[step.index];
         if (!sitting || !question) return { close: true, body: null };
-        const total = sitting.questions.length;
-        const answered = answeredCount(state);
         const others = sitting.questions.every(
           (q, i) => i === step.index || isAnswered(state, q),
         );
@@ -496,14 +522,7 @@ export function SkillsCheckFlow({
             step.index > 0 && !state.sending
               ? () => send({ type: "back" })
               : undefined,
-          progress: (
-            <ProgressBar
-              value={total ? answered / total : 0}
-              now={answered}
-              max={total}
-              label={t("skillsCheck.question.progress", { answered, total })}
-            />
-          ),
+          progress: checkProgress,
           body: (
             <QuestionBody
               question={question}
@@ -573,7 +592,8 @@ export function SkillsCheckFlow({
         const finishing = nextIndex(state, step.index) === null;
         return {
           title: t("skillsCheck.notes.title"),
-          close: false,
+          close: true,
+          progress: checkProgress,
           body: (
             <NotesBody
               notes={step.notes}
@@ -759,6 +779,13 @@ export function SkillsCheckFlow({
               </ScrollView>
             </Animated.View>
           </LayoutAnimationConfig>
+          {view.footer ? (
+            <LinearGradient
+              pointerEvents="none"
+              colors={["rgba(0,0,0,0)", D.bg]}
+              style={styles.fade}
+            />
+          ) : null}
         </View>
         {view.footer ? (
           <View
@@ -797,11 +824,13 @@ const styles = StyleSheet.create({
   stage: { flex: 1, overflow: "hidden" },
   content: {
     paddingHorizontal: SIDE_MARGIN,
-    paddingTop: 18,
-    paddingBottom: 24,
+    paddingTop: CONTENT_TOP,
+    paddingBottom: 32,
   },
   // A little above true centre, where the eye reads the middle.
   centered: { flexGrow: 1, justifyContent: "center", paddingBottom: 72 },
+  // Content scrolling under the buttons fades out instead of being cut.
+  fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 28 },
   footer: {
     paddingHorizontal: SIDE_MARGIN,
     paddingTop: 8,

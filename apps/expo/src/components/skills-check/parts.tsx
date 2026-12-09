@@ -1,6 +1,6 @@
 /**
  * The skills check's building blocks, drawn from the debate kit: the header
- * with Close, both progress indicators, an answer option whose selection
+ * with Close, the progress bar, an answer option whose selection
  * animates, buttons and cards.
  */
 import type { ReactNode } from "react";
@@ -86,45 +86,6 @@ export function Header({
       </View>
     </View>
   );
-}
-
-/** One segment per skill in the run, filled up to the current one. */
-export function Segments({
-  total,
-  done,
-  label,
-}: {
-  total: number;
-  done: number;
-  label: string;
-}) {
-  return (
-    <View
-      style={s.segments}
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={label}
-      accessibilityValue={{ min: 0, max: total, now: done }}
-    >
-      {Array.from({ length: total }, (_, i) => (
-        <Segment key={i} on={i < done} />
-      ))}
-    </View>
-  );
-}
-
-function Segment({ on }: { on: boolean }) {
-  const level = useSharedValue(on ? 1 : 0);
-  useEffect(() => {
-    level.value = withTiming(on ? 1 : 0, {
-      duration: DURATION.enter,
-      easing: EASE_OUT,
-    });
-  }, [on, level]);
-  const fill = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(level.value, [0, 1], [D.button, D.text]),
-  }));
-  return <Animated.View style={[s.segment, fill]} />;
 }
 
 /** A thin bar that advances with a critically damped spring. */
@@ -251,6 +212,7 @@ export function Button({
   disabled,
   busy,
   busyLabel,
+  dimmed,
   accessibilityHint,
 }: {
   label: string;
@@ -259,6 +221,8 @@ export function Button({
   disabled?: boolean;
   busy?: boolean;
   busyLabel?: string;
+  /** Looks disabled but still answers a tap, to point at what's missing. */
+  dimmed?: boolean;
   accessibilityHint?: string;
 }) {
   const filled = tone !== "plain";
@@ -277,7 +241,9 @@ export function Button({
         s.button,
         tone === "accent" && { backgroundColor: D.accent },
         tone === "white" && { backgroundColor: D.text },
-        (disabled ?? false) && !busy && s.buttonDisabled,
+        ((disabled ?? false) || (dimmed ?? false)) &&
+          !busy &&
+          s.buttonDisabled,
       ]}
     >
       {busy ? <ActivityIndicator color={ink} style={s.spinner} /> : null}
@@ -349,13 +315,6 @@ export const s = StyleSheet.create({
     fontWeight: "600",
   },
   close: { color: D.muted, fontSize: 16 },
-  segments: {
-    flexDirection: "row",
-    gap: 4,
-    paddingHorizontal: SIDE_MARGIN,
-    paddingTop: 4,
-  },
-  segment: { flex: 1, height: 4, borderRadius: 2 },
   barTrack: {
     marginHorizontal: SIDE_MARGIN,
     marginTop: 4,

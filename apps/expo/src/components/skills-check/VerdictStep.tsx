@@ -172,7 +172,7 @@ export function PassedBody() {
       haptic.success();
       return;
     }
-    const timer = setTimeout(haptic.success, DONE_AT);
+    const timer = setTimeout(() => haptic.success(), DONE_AT);
     return () => clearTimeout(timer);
   }, [t, reduce]);
   return (
