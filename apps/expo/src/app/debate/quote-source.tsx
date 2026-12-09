@@ -212,7 +212,14 @@ export default function QuoteSourceSheet() {
   };
 
   return (
-    <>
+    // The ScrollView is the sheet's root: a native form sheet lays a nested
+    // scroll view over the header above it.
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={styles.scrollContent}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+    >
       <View style={styles.header}>
         <HeaderButton
           label={t("quoteSource.cancel")}
@@ -228,12 +235,7 @@ export default function QuoteSourceSheet() {
           disabled={!ready}
         />
       </View>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-      >
+      <View style={styles.content}>
         <Text style={styles.intro}>{t("quoteSource.intro")}</Text>
 
         <Field label={t("quoteSource.link")}>
@@ -403,13 +405,13 @@ export default function QuoteSourceSheet() {
               haptic.tap();
               setMode("paste");
               setUrl(passage.url);
-              setText(passage.text);
+              setText(passage.text.replace(/\s+/g, " ").trim());
               setPassageLabel(passage.label);
             }}
           />
         ) : null}
-      </ScrollView>
-    </>
+      </View>
+    </ScrollView>
   );
 }
 
@@ -488,7 +490,7 @@ function MeasurePassages({
             style={styles.passage}
           >
             <Text style={styles.passageText} numberOfLines={4}>
-              “{passage.text}”
+              “{passage.text.replace(/\s+/g, " ").trim()}”
             </Text>
             <Text style={styles.passageLabel}>{passage.label}</Text>
           </PressScale>
@@ -619,6 +621,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: Platform.OS === "ios" ? 18 : 14,
     paddingBottom: 10,
+    marginBottom: 8,
     backgroundColor: D.sheet,
   },
   title: {
@@ -632,7 +635,8 @@ const styles = StyleSheet.create({
   headerButtonStrong: { color: D.accent, fontWeight: "600" },
   headerButtonDisabled: { color: D.faint },
   scroll: { flex: 1, backgroundColor: D.sheet },
-  content: { paddingHorizontal: 20, paddingBottom: 48, gap: 18 },
+  scrollContent: { paddingBottom: 48 },
+  content: { paddingHorizontal: 20, gap: 18 },
   intro: { color: D.muted, fontSize: 15, lineHeight: 21 },
   field: { gap: 8 },
   label: { color: D.text, fontSize: 15, fontWeight: "600" },
