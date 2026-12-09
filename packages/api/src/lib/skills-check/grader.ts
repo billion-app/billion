@@ -1,7 +1,7 @@
 /**
- * AI grading of written answers (#455 §7.1). The grader judges whether each
- * step leads to the next, never whether a premise is true or which side is
- * right (P6). Its notes are private to the person who wrote the answer.
+ * AI grading of written answers. The grader judges whether each step leads
+ * to the next, never whether a premise is true or which side is right. Its
+ * notes are private to the person who wrote the answer.
  */
 import type { LanguageModel } from "ai";
 import { generateText, Output } from "ai";
@@ -149,8 +149,8 @@ export function withFallback(
 }
 
 /**
- * Grading prefers the owner's local model, which costs nothing per answer
- * (owner, Dec 9), and falls back to the API's configured `llm` in its
+ * Grading prefers the owner's local model, which costs nothing per answer,
+ * and falls back to the API's configured `llm` in its
  * existing provider order. Null when neither is configured, which makes
  * written answers ungradable.
  */

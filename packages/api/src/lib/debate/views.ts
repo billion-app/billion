@@ -201,7 +201,6 @@ export function hasCross(checks: Partial<Record<ReviewCheck, boolean | null>>) {
   return Object.values(checks).some((v) => v === false);
 }
 
-/** Views of one debate for one viewer. */
 export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
   const posts = new Map(snapshot.posts.map((p) => [p.id, p]));
   const steps = new Map(snapshot.steps.map((s) => [s.id, s]));
@@ -237,7 +236,6 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
     return owed && !!viewer.userId && target?.authorId === viewer.userId;
   };
   const waiting = (list: PostRow[]) => list.filter(owedByYou).length;
-  // A removed post with nothing under it leaves no trace.
   const visible = (post: PostRow) =>
     !removed(post) || (children.get(post.id)?.length ?? 0) > 0;
   // Quoted words are the target's words, so they go when the target does.

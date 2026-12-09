@@ -202,8 +202,7 @@ export function sourcePassages(
 
 /**
  * The checked source quote for words a person says come from a captured
- * document, or null when the words are not in it (P4: shown checked only
- * when Billion found them there).
+ * document, or null when the words are not in it.
  */
 export function capturedSourceQuote(
   graph: TrillionGraph,

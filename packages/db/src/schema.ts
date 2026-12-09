@@ -1711,8 +1711,8 @@ export const CaliforniaResearchArtifact = pgTable(
   }),
 ).enableRLS();
 
-/* The Trillion debate (#455 §6, §7). A debate is one disputed question; its
- * posts are arguments and responses that quote the exact words they answer.
+/* The Trillion debate. A debate is one disputed question; its posts are
+ * arguments and responses that quote the exact words they answer.
  * Karma is never stored: it is derived from mind changes, reviews and
  * answered obligations, so its rules can change without a backfill. */
 
@@ -1771,7 +1771,6 @@ export const DebatePost = pgTable(
     official: t.jsonb().$type<DebateOfficialAuthor>(),
     /** The graph node an official argument came from; makes seeding idempotent. */
     officialNodeId: t.text(),
-    /** The post this responds to. Null for arguments. */
     parentId: t
       .uuid()
       .references((): AnyPgColumn => DebatePost.id, { onDelete: "cascade" }),
@@ -1821,7 +1820,7 @@ export const DebateStep = pgTable(
     position: t.integer().notNull(),
     text: t.text().notNull(),
     linkedDebateId: t.uuid().references(() => Debate.id),
-    /** Why the linked debate applies here (P9). */
+    /** Why the linked debate applies here. */
     reason: t.text(),
     wordedBy: t.text().$type<"author" | "billion">().notNull(),
     createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
@@ -1871,7 +1870,7 @@ export const DebateReview = pgTable(
       .jsonb()
       .$type<Partial<Record<ReviewCheck, boolean | null>>>()
       .notNull(),
-    /** Ticks show publicly only from people who had challenged the post (K3). */
+    /** Ticks show publicly only from people who had challenged the post. */
     wasChallenger: t.boolean().notNull(),
     createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
   }),
@@ -1921,7 +1920,7 @@ export const SkillsCheckAttempt = pgTable(
       .text()
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    /** Question bank and rubric versions, stored with every result (#455 §7.1). */
+    /** Question bank and rubric versions, stored with every result. */
     bankVersion: t.text().notNull(),
     rubricVersion: t.text().notNull(),
     mode: t.text().$type<"full" | "retry">().notNull(),
@@ -1979,9 +1978,8 @@ export const DebateAiUsage = pgTable(
 
 /**
  * Billion's saved copy of a page someone quoted, so readers can see what the
- * quote was checked against (owner, Dec 9). A page Billion could not read is
- * kept too, with why, and no text. A page read twice with the same words
- * keeps one row.
+ * quote was checked against. A page Billion could not read is kept too, with
+ * why, and no text. A page read twice with the same words keeps one row.
  */
 export const DebateSourceSnapshot = pgTable(
   "debate_source_snapshot",

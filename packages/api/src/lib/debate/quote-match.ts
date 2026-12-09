@@ -1,5 +1,5 @@
 /**
- * Whether a quoted passage appears on a page Billion read (owner, Dec 9).
+ * Whether a quoted passage appears on a page Billion read.
  *
  * Pasted words must appear exactly, after normalising what copying changes
  * without changing meaning: whitespace, letter case, curly or straight quote
@@ -19,7 +19,7 @@ export type MatchMode = "exact" | "ocr";
  * "billions"), is a different word and never matches, nor does a changed
  * number or a word added or dropped. Apple Vision's accurate level gets a
  * few characters in a hundred wrong on a clean screenshot, so one word in
- * five leaves room. `quote-match.test.ts` holds examples of both.
+ * five leaves room.
  */
 export const OCR_MISREAD_WORD_SHARE = 0.2;
 
@@ -102,10 +102,7 @@ export function quoteFoundIn(
 
 const NUMBER = /^\d+$/;
 
-/**
- * A word with the letters OCR confuses read as one: rn and m, vv and w;
- * l, 1, i and |; o and 0; c and e; u and v; s and 5. Numbers stay exact.
- */
+/** A word with the letters OCR confuses read as one. */
 function fold(word: string): string {
   if (NUMBER.test(word)) return word;
   return word
@@ -118,13 +115,12 @@ function fold(word: string): string {
     .replace(/5/g, "s");
 }
 
-/** 0 for the same word, 1 for an OCR misread of it, Infinity for any other word. */
 function wordCost(a: string, b: string): number {
   if (a === b) return 0;
   return fold(a) === fold(b) ? 1 : Infinity;
 }
 
-/** A lone letter OCR picked up or lost, such as a bullet read as "l". Never a digit. */
+/** A lone letter OCR picked up or lost, such as a bullet read as "l". */
 function strayCost(word: string): number {
   return word.length === 1 && !NUMBER.test(word) ? 1 : Infinity;
 }

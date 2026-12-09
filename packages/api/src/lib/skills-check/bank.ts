@@ -1,7 +1,7 @@
 /**
- * The skills check's lessons, question bank and daily puzzles (#455 §7.1).
+ * The skills check's lessons, question bank and daily puzzles.
  *
- * Questions test how someone argues, never what they believe (P6). Real
+ * Questions test how someone argues, never what they believe. Real
  * measures appear with both sides' views described the way their holders
  * would. Bump BANK_VERSION when a question's wording or answer changes, so
  * every stored attempt names the bank it was graded against.
@@ -669,7 +669,6 @@ const steps = (first: Text, so: Text): Text => ({
 });
 
 export const QUESTIONS: readonly BankQuestion[] = [
-  // Answer the point
   {
     id: "atp-bike-lanes",
     skill: "answer_the_point",
@@ -886,7 +885,6 @@ export const QUESTIONS: readonly BankQuestion[] = [
     ),
   },
 
-  // Check the source
   {
     id: "cts-crash-report",
     skill: "check_the_source",
@@ -1115,7 +1113,6 @@ export const QUESTIONS: readonly BankQuestion[] = [
     ),
   },
 
-  // Find the missing step
   {
     id: "fms-bike-parking",
     skill: "find_the_missing_step",
@@ -1363,7 +1360,6 @@ export const QUESTIONS: readonly BankQuestion[] = [
     ),
   },
 
-  // Facts or values
   {
     id: "fov-pool-worth",
     skill: "facts_or_values",
@@ -1588,7 +1584,6 @@ export const QUESTIONS: readonly BankQuestion[] = [
     ),
   },
 
-  // Describe the other side fairly
   {
     id: "df-library",
     skill: "describe_fairly",
@@ -1817,7 +1812,6 @@ export const QUESTIONS: readonly BankQuestion[] = [
     ),
   },
 
-  // Written answers
   {
     id: "w-step-pool",
     skill: "find_the_missing_step",

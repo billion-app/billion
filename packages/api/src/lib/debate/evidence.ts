@@ -29,7 +29,7 @@ export const MAX_SNAPSHOT_CHARS = 1_000_000;
 const REUSE_MINUTES = 10;
 /**
  * Pages one person's posts may make Billion fetch. Past either limit the
- * source is stored unchecked without a fetch; the post still goes up (P4).
+ * source is stored unchecked without a fetch; the post still goes up.
  * A reused recent read and a captured document cost nothing.
  */
 export const SOURCE_FETCH_BUDGET = { perHour: 30, perDay: 100 } as const;
@@ -57,7 +57,7 @@ export interface EvidenceDeps {
 
 /**
  * The one place a post's quoted source becomes what readers see. A source
- * never blocks a post (P4): words Billion can't establish are stored with
+ * never blocks a post: words Billion can't establish are stored with
  * the state it reached. The only refusal is a screenshot that isn't the
  * writer's own.
  *

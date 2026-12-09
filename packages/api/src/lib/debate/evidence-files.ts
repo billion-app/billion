@@ -1,7 +1,7 @@
 /**
  * The files behind a quoted source: screenshots people upload, and the page
  * copies Billion saved. Anyone may open either from the post that cites it,
- * so a reader can see exactly what a quote was checked against (P4).
+ * so a reader can see exactly what a quote was checked against.
  */
 import { z } from "zod/v4";
 

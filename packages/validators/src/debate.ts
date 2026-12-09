@@ -1,6 +1,6 @@
 /**
  * The Trillion debate: people argue a disputed question by posting arguments
- * and answering one another's exact words (#455 §6, §7).
+ * and answering one another's exact words.
  *
  * Shared by the database, the API and the app. Names here are the domain's
  * names: a *debate* is one question, a *post* is an argument or a response,
@@ -25,8 +25,8 @@ export const POST_KINDS = ["argument", ...RESPONSE_VERBS, "proof"] as const;
 export type PostKind = (typeof POST_KINDS)[number];
 
 /**
- * Verbs that need a passed skills check (#455 §7.1, owner Dec 8). Asking for
- * proof and changing your mind stay open, with asking capped before the check.
+ * Verbs that need a passed skills check. Asking for proof and changing your
+ * mind stay open, with asking capped before the check.
  */
 export const GATED_KINDS = new Set<PostKind>([
   "argument",
@@ -52,20 +52,18 @@ export const OBLIGATING_KINDS = new Set<PostKind>([
 export const RESOLUTIONS = ["answered", "accepted", "no_proof"] as const;
 export type Resolution = (typeof RESOLUTIONS)[number];
 
-/** Which one-tap answers each obligation offers beside its reply verb. */
 export const ONE_TAP_ANSWER: Record<
   "challenge" | "ask_proof" | "condition",
   Exclude<Resolution, "answered">
 > = { challenge: "accepted", condition: "accepted", ask_proof: "no_proof" };
 
-/** The side an argument argues. `null` is a mixed argument: no label (#455 §3). */
+/** The side an argument argues. `null` is a mixed argument: no label. */
 export const SIDES = ["yes", "no"] as const;
 export type Side = (typeof SIDES)[number];
 
 /**
  * Ways of reasoning about right and wrong, each with its own debate where
- * disagreement with the framework itself happens once (#455 comment
- * 7540940363). Described the way their holders would (P6).
+ * disagreement with the framework itself happens once.
  */
 export const FRAMEWORKS = [
   "consequences",
@@ -125,7 +123,6 @@ export const quotedWordsSchema = z.object({
 });
 export type QuotedWords = z.infer<typeof quotedWordsSchema>;
 
-/** True when the quote names exactly those characters of `text`. */
 export function quoteMatches(text: string, quote: QuotedWords): boolean {
   return (
     quote.end > quote.start &&
@@ -135,10 +132,10 @@ export function quoteMatches(text: string, quote: QuotedWords): boolean {
 }
 
 /**
- * A source quoted inside a post (owner, Dec 9): a link plus the exact words,
- * either pasted or read from a screenshot on the device and confirmed by the
- * person. Billion fetches the link, keeps a copy, and looks for the words.
- * A source never blocks a post (P4: missing evidence is shown as missing).
+ * A source quoted inside a post: a link plus the exact words, either pasted
+ * or read from a screenshot on the device and confirmed by the person.
+ * Billion fetches the link, keeps a copy, and looks for the words.
+ * A source never blocks a post: missing evidence is shown as missing.
  */
 export const sourceQuoteInputSchema = z
   .object({
@@ -146,7 +143,6 @@ export const sourceQuoteInputSchema = z
     url: z.url({ protocol: /^https?$/ }).optional(),
     text: z.string().trim().min(8).max(600),
     via: z.enum(["pasted", "screenshot"]),
-    /** The uploaded screenshot, when the words were read from one. */
     screenshotId: z.uuid().optional(),
   })
   .refine((s) => (s.via === "pasted" ? !!s.url : !!s.screenshotId), {
@@ -195,7 +191,7 @@ export const stepInputSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("debate"),
     debateId: z.uuid(),
-    /** Why the other debate applies here (P9). */
+    /** Why the other debate applies here. */
     reason: body,
   }),
 ]);
@@ -211,7 +207,6 @@ export const argumentInputSchema = z.object({
 });
 export type ArgumentInput = z.infer<typeof argumentInputSchema>;
 
-/** A sentence index into the post body, or the quoted source. */
 export const mindPartSchema = z.union([
   z.object({ type: z.literal("sentence"), index: z.number().int().min(0) }),
   z.object({ type: z.literal("source") }),
@@ -259,20 +254,20 @@ export function splitSentences(text: string): string[] {
   return sentences.filter(Boolean);
 }
 
-/* Karma (owner Dec 8): internet points to show off. It never weights a vote
- * and never orders anything (K6). Every rule counts a person once per author
- * per debate, so friends and throwaway accounts can't farm it (K8). */
+/* Karma: internet points to show off. It never weights a vote and never
+ * orders anything. Every rule counts a person once per author per debate, so
+ * friends and throwaway accounts can't farm it. */
 
 export const KARMA_POINTS = {
   /** Someone who passed the check changed their mind because of your post. */
   mindChangedByChecked: 10,
   /** Someone who hasn't passed yet: counts, for fewer points. */
   mindChangedByUnchecked: 3,
-  /** You changed your own mind (K5). */
+  /** You changed your own mind. */
   ownMindChanged: 5,
-  /** Someone who had challenged your post says it's well argued (K3). */
+  /** Someone who had challenged your post says it's well argued. */
   wellArgued: 5,
-  /** You answered what you owed, including conceding (K1). */
+  /** You answered what you owed, including conceding. */
   answeredObligation: 1,
 } as const;
 
@@ -306,7 +301,6 @@ export interface KarmaTotals {
   answered: number;
 }
 
-/** Karma for `userId` from facts about them. Pure, so the rules are testable. */
 export function computeKarma(
   userId: string,
   facts: readonly KarmaFact[],
@@ -358,7 +352,7 @@ export function computeKarma(
   return totals;
 }
 
-/** Public profile choices (P10): everything starts hidden. */
+/** Public profile choices: everything starts hidden. */
 export const PROFILE_STATS = [
   "karma",
   "mindsChanged",

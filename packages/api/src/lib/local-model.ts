@@ -1,7 +1,6 @@
 /**
  * The owner's local model (Ollama on big-mac, the one the scraper uses), for
- * the debate's advisory calls and skills-check grading (owner, Dec 9): a post
- * costs nothing extra in model fees.
+ * the debate's advisory calls and skills-check grading.
  *
  * The production API runs on Vercel and reaches big-mac only through a
  * protected tunnel, so the base URL and any headers the tunnel needs come
@@ -71,5 +70,4 @@ function resolveLocalModel(): LanguageModel | null {
   });
 }
 
-/** The local model, or null when `DEBATE_LOCAL_LLM_BASE_URL` is unset. */
 export const localModel: LanguageModel | null = resolveLocalModel();

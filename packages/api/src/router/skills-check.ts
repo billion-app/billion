@@ -29,7 +29,7 @@ const deps = (ctx: { db: SkillsCheckDeps["db"] }): SkillsCheckDeps => ({
   grader: defaultGrader,
 });
 
-/** The skills check that unlocks challenging, backing up and arguing (#455 §7.1). */
+/** The skills check that unlocks challenging, backing up and arguing. */
 export const skillsCheckRouter = {
   lessons: publicProcedure
     .input(z.object({ language }))

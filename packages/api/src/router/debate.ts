@@ -41,8 +41,8 @@ const measureNumber = z.string().regex(/^\d+[A-Z]?$/);
 const postId = z.object({ postId: z.uuid() });
 
 /**
- * The Trillion debate (#455 §6, §7). Reads are public and viewer-aware; every
- * write rule is enforced here, never only in the app.
+ * The Trillion debate. Reads are public and viewer-aware; every write rule is
+ * enforced here, never only in the app.
  */
 export const debateRouter = {
   forCrux: publicProcedure

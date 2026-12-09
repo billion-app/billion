@@ -14,7 +14,7 @@ export interface StepSplitter {
   splitSteps(body: string): Promise<string[]>;
 }
 
-/** Suggestions about a draft's form, never its side or truth (P6). */
+/** Suggestions about a draft's form, never its side or truth. */
 export interface AdvisoryModel {
   /** One suggestion, or null when the draft has none. */
   suggest(draft: SuggestDraft): Promise<FormSuggestion | null>;

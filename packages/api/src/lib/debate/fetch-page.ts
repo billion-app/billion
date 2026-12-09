@@ -1,5 +1,5 @@
 /**
- * Reads the page a person quoted, for the quote check (owner, Dec 9).
+ * Reads the page a person quoted, for the quote check.
  *
  * The link comes from a stranger, so the fetch refuses anything that is not a
  * public web address: only http and https, every resolved address checked

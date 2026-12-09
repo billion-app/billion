@@ -90,7 +90,7 @@ export function askProofLeft(
   return checkPassed ? null : Math.max(0, ASK_PROOF_DAILY_CAP - recentAsks);
 }
 
-/** A response its target's author still has to answer (#455 §6, obligations). */
+/** A response its target's author still has to answer. */
 export function isOwed(
   request: {
     kind: PostKind;
