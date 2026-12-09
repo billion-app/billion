@@ -11,8 +11,9 @@
  * CourtListener scraper is shelved. Twenty fully-hydrated bills per request
  * keeps a whole session inside a day's budget.
  *
- * Bill *text* is fetched from the state's own site (leginfo for California),
- * not from Open States, so it does not draw on the API budget at all.
+ * Bill *text* is fetched from the state's own site, not from Open States, so it
+ * does not draw on the API budget at all. California's comes from the
+ * Legislature's bulk data dumps; see `california-pubinfo.ts`.
  */
 
 import { getDocumentProxy } from "unpdf";
@@ -42,10 +43,12 @@ import { fetchWithRetry } from "../utils/fetch.js";
 import { latestActionDate } from "../utils/last-action.js";
 import { createLogger } from "../utils/log.js";
 import { createNewItemLimiter } from "../utils/new-item-limit.js";
+import { californiaBillId, californiaPubinfo } from "./california-pubinfo.js";
 import { readBulkBills } from "./open-states-bulk.js";
 import {
   normalizeBill,
   normalizeIdentifier,
+  parseBillNumber,
   UnnormalizableBillError,
 } from "./open-states-normalize.js";
 import { openStatesConfig } from "./open-states.config.js";
@@ -190,26 +193,6 @@ async function extractPdfText(bytes: Uint8Array): Promise<string> {
 }
 
 /**
- * California's `billPdf.xhtml` is a JavaServer Faces download trampoline. A
- * plain HTTP client receives a tiny HTML form instead of the PDF that a browser
- * obtains by executing the form submission. The official text page is stable,
- * public HTML and carries the same `bill_id`, so it is the safe non-browser
- * fallback for ingestion.
- */
-export function leginfoTextFallbackUrl(sourceUrl: string): string | undefined {
-  const url = new URL(sourceUrl);
-  if (
-    url.hostname !== "leginfo.legislature.ca.gov" ||
-    !url.pathname.endsWith("/billPdf.xhtml")
-  ) {
-    return undefined;
-  }
-  const billId = url.searchParams.get("bill_id");
-  if (!billId) return undefined;
-  return `https://leginfo.legislature.ca.gov/faces/billTextClient.xhtml?bill_id=${encodeURIComponent(billId)}`;
-}
-
-/**
  * Fetch the operative bill text from the state's own site, as one flat unit:
  * states publish HTML and PDF with no section markup we can trust.
  *
@@ -219,19 +202,10 @@ export function leginfoTextFallbackUrl(sourceUrl: string): string | undefined {
 async function fetchSource(
   bill: NormalizedStateBill,
 ): Promise<BillSource | undefined> {
+  if (bill.stateCode === "CA") return fetchCaliforniaSource(bill);
   if (!bill.textLink) return undefined;
   try {
-    let res = await fetchWithRetry(bill.textLink.url);
-    const fallbackUrl = leginfoTextFallbackUrl(bill.textLink.url);
-    if (
-      fallbackUrl &&
-      res.headers.get("content-type")?.toLowerCase().includes("text/html")
-    ) {
-      logger.info(
-        `${bill.billNumber}: following California HTML text fallback`,
-      );
-      res = await fetchWithRetry(fallbackUrl);
-    }
+    const res = await fetchWithRetry(bill.textLink.url);
     const responseType = res.headers.get("content-type")?.toLowerCase();
     const isPdf =
       responseType?.includes("application/pdf") ??
@@ -256,6 +230,85 @@ async function fetchSource(
     );
     return undefined;
   }
+}
+
+/**
+ * California text comes from the Legislature's bulk data, keyed by leginfo's
+ * bill id, while the stored version still cites the leginfo bill page that a
+ * reader can open.
+ */
+async function fetchCaliforniaSource(
+  bill: NormalizedStateBill,
+): Promise<BillSource | undefined> {
+  const billId = californiaBillId({
+    textUrl: bill.textLink?.url,
+    session: bill.session,
+    identifier: parseBillNumber(bill.billNumber)?.identifier ?? "",
+  });
+  if (!billId) {
+    logger.warn(
+      `${bill.billNumber}: no leginfo bill id to look its text up by`,
+    );
+    return undefined;
+  }
+  try {
+    const found = await californiaPubinfo().billText(billId);
+    if (!found?.text.trim()) {
+      logger.info(`${bill.billNumber}: no text for ${billId} in the bulk data`);
+      return undefined;
+    }
+    return parseFlatText(found.text, {
+      bill: billIdentity(bill.billNumber, null),
+      version: {
+        code: "stored",
+        label: found.action || "Bill text",
+        date: found.date || null,
+        url: found.citationUrl,
+      },
+    });
+  } catch (error) {
+    logger.warn(
+      `${bill.billNumber}: could not read text for ${billId} from the bulk data`,
+      error,
+    );
+    return undefined;
+  }
+}
+
+/** Fewer deferrals than this for one reason is ordinary per-bill noise. */
+const SILENT_RUN_DEFERRALS = 10;
+
+/**
+ * A run that stored no new bill while many bills were held back for the same
+ * reason is a source failure, not a quiet day. California spent three months
+ * that way, exiting 0, after its text source began refusing the scraper. The
+ * new-item budget is excluded because hitting it is the run working as
+ * configured; skips are excluded because they are per-bill verdicts.
+ */
+export function silentRunFailure(
+  outcomes: readonly UpsertOutcome[],
+): { reason: string; count: number } | undefined {
+  if (outcomes.some((o) => o.status === "written" && o.created)) {
+    return undefined;
+  }
+  const deferrals = new Map<string, number>();
+  for (const outcome of outcomes) {
+    if (outcome.status !== "deferred") continue;
+    if (outcome.reason === "run budget reached") continue;
+    deferrals.set(outcome.reason, (deferrals.get(outcome.reason) ?? 0) + 1);
+  }
+  const [reason, count] = [...deferrals].reduce<[string, number]>(
+    (most, entry) => (entry[1] > most[1] ? entry : most),
+    ["", 0],
+  );
+  return count >= SILENT_RUN_DEFERRALS ? { reason, count } : undefined;
+}
+
+function silentRunMessage(
+  stateCode: string,
+  failure: { reason: string; count: number },
+): string {
+  return `${stateCode.toUpperCase()}: stored no new bills; ${failure.count} deferred for "${failure.reason}"`;
 }
 
 async function processBill(
@@ -421,6 +474,7 @@ async function scrapeTargeted(
 
   const newItemLimiter = createNewItemLimiter(wanted.length);
   const failures: { identifier: string; reason: unknown }[] = [];
+  const outcomes: UpsertOutcome[] = [];
 
   for (const identifier of wanted) {
     try {
@@ -443,6 +497,7 @@ async function scrapeTargeted(
       }
 
       const { outcome } = await processBill(match, stateCode, newItemLimiter);
+      outcomes.push(outcome);
       if (outcome.status !== "written") {
         failures.push({
           identifier,
@@ -460,6 +515,8 @@ async function scrapeTargeted(
   for (const { identifier, reason } of failures) {
     logger.error(`Error processing ${identifier}`, reason);
   }
+  const silent = silentRunFailure(outcomes);
+  if (silent) throw new Error(silentRunMessage(stateCode, silent));
   if (failures.length > 0) {
     throw new Error(
       `Failed to process ${failures.length} of ${wanted.length} requested bill(s)`,
@@ -479,10 +536,11 @@ async function scrapeTargeted(
  * be incorrect: it would strand every older bill that a later backfill still
  * needs to visit.
  */
+/** Resolves to the silent-run error line when the state's run stored nothing new. */
 async function scrapeRecentState(
   stateCode: string,
   count: number,
-): Promise<void> {
+): Promise<string | undefined> {
   logger.info(
     `${stateCode.toUpperCase()}: refreshing the ${count} most recently updated bills`,
   );
@@ -510,18 +568,24 @@ async function scrapeRecentState(
   logger.info(
     `${stateCode.toUpperCase()}: fetched ${window.length} recently updated bill(s)`,
   );
-  if (window.length === 0) return;
+  if (window.length === 0) return undefined;
 
   setExpectedTotal(window.length);
   const limit = getItemLimit();
   const newItemLimiter = createNewItemLimiter();
+  const outcomes: UpsertOutcome[] = [];
   let failures = 0;
 
   await Promise.all(
     window.map((bill) =>
       limit(async () => {
         try {
-          await processBill(bill, stateCode, newItemLimiter);
+          const { outcome } = await processBill(
+            bill,
+            stateCode,
+            newItemLimiter,
+          );
+          outcomes.push(outcome);
         } catch (error) {
           if (error instanceof UnnormalizableBillError) {
             logger.warn(`Skipping ${error.message}`);
@@ -539,7 +603,10 @@ async function scrapeRecentState(
       `${failures} bill(s) failed; they will be re-offered while they remain in the daily window`,
     );
   }
+  const silent = silentRunFailure(outcomes);
+  if (silent) return silentRunMessage(stateCode, silent);
   logger.success(`${stateCode.toUpperCase()}: completed`);
+  return undefined;
 }
 
 /** The incremental walk for one state. */
@@ -757,9 +824,12 @@ async function scrape(config: OpenStatesScraperConfig = {}): Promise<void> {
 
   if (config.recent) {
     logger.info(`Starting recent refresh (states=${states.join(", ")})...`);
+    const silentStates: string[] = [];
     for (const stateCode of states) {
-      await scrapeRecentState(stateCode, config.recent);
+      const silent = await scrapeRecentState(stateCode, config.recent);
+      if (silent) silentStates.push(silent);
     }
+    if (silentStates.length > 0) throw new Error(silentStates.join("; "));
     return;
   }
 

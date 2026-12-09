@@ -57,7 +57,7 @@ void test("a broken PDF does not block healthy cases, and deferred cases drain o
       if (input.type !== "court_case") throw new Error("Unexpected type");
       if (defer) return { status: "deferred", reason: "run budget reached" };
       written.push(input.data.caseNumber);
-      return { status: "written", id: input.data.caseNumber };
+      return { status: "written", id: input.data.caseNumber, created: true };
     },
   };
   await runScotus(2, dependencies);
@@ -111,7 +111,7 @@ void test("official emergency ruling reaches court-case input once, with decisio
     assert.deepEqual(input.data, cases[0]);
     assert.ok(options?.newItemLimiter);
     writes++;
-    return { status: "written", id: "test-case" };
+    return { status: "written", id: "test-case", created: true };
   });
   assert.equal(writes, 1);
 });

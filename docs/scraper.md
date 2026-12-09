@@ -77,7 +77,30 @@ abstracts, actions and versions inline rather than fetching each bill's detail
 separately. This is a quota decision, not a style one — the free Open States
 tier allows a few hundred requests a day, and at one request per bill a
 California session would take weeks to drain. Bill _text_ is fetched from the state's own
-site (leginfo for CA), so it does not draw on the API budget at all.
+site, so it does not draw on the API budget at all.
+
+**California text comes from the Legislature's bulk data.** Since September
+2026, `leginfo.legislature.ca.gov` answers the scraper with a Cloudflare
+challenge, so the bill pages Open States links to cannot be read. The
+Legislature publishes the same texts on
+`downloads.leginfo.legislature.ca.gov`: seven rotating daily dumps
+(`pubinfo_daily_Mon.zip` … `Sun`, one day's changes each) and one archive per
+session (`pubinfo_2027.zip`). [`california-pubinfo.ts`](../apps/scraper/src/scrapers/california-pubinfo.ts)
+looks a bill up by leginfo's `bill_id` (`202720280AB1`) in `BILL_VERSION_TBL.dat`,
+newest daily dump first, then the session archive, and takes the active version
+with the lowest `version_num` (99 is the introduced text; each amendment counts
+down). The archives run past a gigabyte, so they are read with HTTP Range
+requests: a run downloads each version table once (about 20 MB for the
+2025–26 archive) and one CAML document per bill. CAML is flattened to the
+author line, title, Legislative Counsel's Digest and bill body. The stored
+version still cites the leginfo bill page, which readers can open in a browser.
+
+**A run that stores nothing fails.** California deferred every new bill for
+missing text for three months while its job exited 0. A `--recent` or targeted
+Open States run now exits non-zero when it stored no new bill and at least ten
+bills were deferred for the same reason (the new-item budget does not count).
+The error line names the state, the reason and the count, and it is what the
+supervisor's failure email shows.
 
 Everything else matches the federal walk: ascending `updated_since` from a
 durable cursor, retry queue, and the same three-way `upsertContent` outcome
