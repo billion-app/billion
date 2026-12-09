@@ -4,7 +4,12 @@ import test from "node:test";
 import type { SourceQuote } from "@acme/validators";
 
 import { translateApp } from "~/i18n/app-strings";
-import { evidenceView, joinReadLines } from "./evidence-view";
+import {
+  evidenceView,
+  joinReadLines,
+  keptWords,
+  readSentences,
+} from "./evidence-view";
 
 const base: SourceQuote = {
   text: "would raise tens of billions of dollars",
@@ -84,4 +89,21 @@ void test("lines read from a screenshot join into one passage", () => {
     ]),
     "The measure would raise tens of billions of dollars.",
   );
+});
+
+void test("a screenshot's read text splits into sentences that can be dropped one by one", () => {
+  const read =
+    "Official Voter Information Guide. Without adequate funding, 911 response times are slower. Prop. 43 makes it harder for you to fund critical services.";
+  const sentences = readSentences(read);
+  assert.deepEqual(sentences, [
+    "Official Voter Information Guide.",
+    "Without adequate funding, 911 response times are slower.",
+    "Prop. 43 makes it harder for you to fund critical services.",
+  ]);
+  assert.equal(keptWords(sentences, new Set()), read);
+  assert.equal(
+    keptWords(sentences, new Set([0])),
+    "Without adequate funding, 911 response times are slower. Prop. 43 makes it harder for you to fund critical services.",
+  );
+  assert.equal(keptWords(sentences, new Set([0, 1, 2])), "");
 });

@@ -7,29 +7,19 @@ import {
   TextInput,
   View,
 } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  withTiming,
-} from "react-native-reanimated";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
 import { MAX_NOTE_CHARS } from "@acme/validators";
 
 import { recordMindChange } from "~/components/debate/actions";
-import {
-  D,
-  DebateSymbol,
-  DURATION,
-  haptic,
-  PressScale,
-  SYMBOL,
-} from "~/components/debate/kit";
+import { D, haptic, PressScale } from "~/components/debate/kit";
 import {
   chosenParts,
   mindChoices,
   toggleChoice,
 } from "~/components/debate/model/mind-parts";
+import { PartToggle } from "~/components/debate/PartToggle";
 import { ErrorState, M, Skeleton, useAuthorName } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
@@ -103,7 +93,7 @@ export default function MindRoute() {
           <Text style={styles.hint}>{t("debate.mind.hint")}</Text>
           <View accessibilityRole="list" style={{ marginTop: 4 }}>
             {choices.map((choice) => (
-              <Part
+              <PartToggle
                 key={choice.key}
                 text={choice.text}
                 label={choice.label}
@@ -146,52 +136,6 @@ export default function MindRoute() {
   );
 }
 
-function Part({
-  text,
-  label,
-  on,
-  onPress,
-}: {
-  text: string;
-  label: string | null;
-  on: boolean;
-  onPress: () => void;
-}) {
-  const ring = useAnimatedStyle(() => ({
-    backgroundColor: withTiming(on ? D.accent : "transparent", {
-      duration: DURATION.press,
-    }),
-    borderColor: withTiming(on ? D.accent : "#636366", {
-      duration: DURATION.press,
-    }),
-  }));
-  return (
-    <PressScale
-      onPress={onPress}
-      scaleTo={0.98}
-      style={styles.part}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: on }}
-      accessibilityLabel={label ? `${text}. ${label}` : text}
-    >
-      <Animated.View style={[styles.check, ring]}>
-        {on ? (
-          <DebateSymbol
-            name={SYMBOL.check}
-            size={12}
-            color="#000"
-            weight="bold"
-          />
-        ) : null}
-      </Animated.View>
-      <Text style={styles.partText}>
-        {label ? `“${text}” ` : text}
-        {label ? <Text style={styles.partLabel}>{label}</Text> : null}
-      </Text>
-    </PressScale>
-  );
-}
-
 const styles = StyleSheet.create({
   sheet: { flex: 1, backgroundColor: D.sheet },
   top: {
@@ -223,26 +167,6 @@ const styles = StyleSheet.create({
   hair: { height: StyleSheet.hairlineWidth, backgroundColor: D.hair },
   whose: { color: D.muted, fontSize: 13 },
   hint: { color: D.muted, fontSize: 13, marginTop: 2 },
-  part: {
-    flexDirection: "row",
-    gap: 12,
-    alignItems: "flex-start",
-    padding: 12,
-    marginTop: 8,
-    borderRadius: 12,
-    backgroundColor: D.card,
-  },
-  check: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 1,
-  },
-  partText: { flex: 1, color: D.text, fontSize: 15, lineHeight: 21 },
-  partLabel: { color: D.muted, fontSize: 13 },
   note: {
     marginTop: 16,
     minHeight: 64,

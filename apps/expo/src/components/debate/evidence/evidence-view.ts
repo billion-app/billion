@@ -5,6 +5,7 @@
  * (#455 §9), so no state reads as a verdict.
  */
 import type { SourceCheck, SourceQuote } from "@acme/validators";
+import { splitSentences } from "@acme/validators";
 
 import type { AppStringKey } from "~/i18n/app-strings";
 import type { AppLanguage } from "~/i18n/language";
@@ -58,6 +59,22 @@ export function textReaderLanguages(language: AppLanguage): string[] {
 
 export const MIN_QUOTE_CHARS = 8;
 export const MAX_QUOTE_CHARS = 600;
+
+/**
+ * The sentences of a screenshot's read text, offered as rows to keep or drop
+ * so trimming a long read doesn't mean deleting it by hand.
+ */
+export function readSentences(text: string): string[] {
+  return splitSentences(text);
+}
+
+/** The quote left after dropping the sentences at `dropped`, in reading order. */
+export function keptWords(
+  sentences: readonly string[],
+  dropped: ReadonlySet<number>,
+): string {
+  return sentences.filter((_, i) => !dropped.has(i)).join(" ");
+}
 
 /** Joins the lines Vision read into one passage, rejoining words split at a line end. */
 export function joinReadLines(lines: readonly string[]): string {

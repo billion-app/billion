@@ -139,6 +139,11 @@ export const evidenceStrings = {
     es: "Billion leyó esto de tu captura. Corrige lo que haya leído mal.",
     zh: "这是 Billion 从你的截图中读出的文字。请改正读错的地方。",
   },
+  "quoteSource.ocrPick": {
+    en: "Billion read this from your screenshot. Untick what you aren’t quoting, then fix anything it got wrong.",
+    es: "Billion leyó esto de tu captura. Desmarca lo que no citas y corrige lo que haya leído mal.",
+    zh: "这是 Billion 从你的截图中读出的文字。取消勾选你不引用的句子，再改正读错的地方。",
+  },
   "quoteSource.ocrTrim": {
     en: "Keep only the words you are quoting.",
     es: "Deja solo las palabras que citas.",

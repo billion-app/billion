@@ -26,8 +26,10 @@ import {
 } from "~/components/debate/evidence/draft-store";
 import {
   joinReadLines,
+  keptWords,
   MAX_QUOTE_CHARS,
   MIN_QUOTE_CHARS,
+  readSentences,
   textReaderLanguages,
 } from "~/components/debate/evidence/evidence-view";
 import {
@@ -39,6 +41,7 @@ import {
   SkeletonBlock,
   SYMBOL,
 } from "~/components/debate/kit";
+import { PartToggle } from "~/components/debate/PartToggle";
 import { RetryButton } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
@@ -101,8 +104,13 @@ export default function QuoteSourceSheet() {
   );
   const [reading, setReading] = useState(false);
   const [readNothing, setReadNothing] = useState(false);
+  // What the screenshot read, sentence by sentence, and which were dropped.
+  const [read, setRead] = useState<string[] | null>(null);
+  const [dropped, setDropped] = useState<ReadonlySet<number>>(new Set());
 
   const upload = useMutation(trpc.debate.uploadScreenshot.mutationOptions());
+  const sentences =
+    mode === "screenshot" && read && read.length > 1 ? read : null;
 
   const trimmedUrl = url.trim();
   const linkValid = LINK.test(trimmedUrl);
@@ -162,9 +170,11 @@ export default function QuoteSourceSheet() {
         prepared.uri,
         textReaderLanguages(language),
       );
-      const read = joinReadLines(lines);
-      setText(read);
-      setReadNothing(!read);
+      const joined = joinReadLines(lines);
+      setText(joined);
+      setRead(joined ? readSentences(joined) : null);
+      setDropped(new Set());
+      setReadNothing(!joined);
     } catch {
       setReadNothing(true);
     } finally {
@@ -220,6 +230,7 @@ export default function QuoteSourceSheet() {
       contentContainerStyle={styles.scrollContent}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
+      stickyHeaderIndices={[0]}
     >
       <View style={styles.header}>
         <HeaderButton
@@ -229,12 +240,15 @@ export default function QuoteSourceSheet() {
         <Text style={styles.title} accessibilityRole="header">
           {t("quoteSource.title")}
         </Text>
-        <HeaderButton
-          label={t("quoteSource.done")}
+        <PressScale
           onPress={done}
-          strong
-          disabled={!ready}
-        />
+          style={[styles.donePill, !ready && styles.donePillOff]}
+          accessibilityRole="button"
+          accessibilityLabel={t("quoteSource.done")}
+          accessibilityState={{ disabled: !ready }}
+        >
+          <Text style={styles.doneText}>{t("quoteSource.done")}</Text>
+        </PressScale>
       </View>
       <View style={styles.content}>
         <Text style={styles.intro}>{t("quoteSource.intro")}</Text>
@@ -275,8 +289,8 @@ export default function QuoteSourceSheet() {
           ) : null}
         </Field>
 
-        <View style={styles.choices}>
-          <Choice
+        <View style={styles.segment} accessibilityRole="tablist">
+          <Segment
             label={t("quoteSource.pasteText")}
             symbol="doc.on.clipboard"
             selected={mode === "paste"}
@@ -286,11 +300,16 @@ export default function QuoteSourceSheet() {
             }}
           />
           {canRead ? (
-            <Choice
+            <Segment
               label={t("quoteSource.addScreenshot")}
               symbol="photo.on.rectangle"
               selected={mode === "screenshot"}
-              onPress={() => void pickScreenshot()}
+              onPress={() => {
+                if (screenshot) {
+                  haptic.tap();
+                  setMode("screenshot");
+                } else void pickScreenshot();
+              }}
             />
           ) : null}
         </View>
@@ -349,8 +368,29 @@ export default function QuoteSourceSheet() {
                   <Text style={styles.hint}>
                     {reading
                       ? t("quoteSource.reading")
-                      : `${t("quoteSource.ocrNote")} ${t("quoteSource.ocrTrim")}`}
+                      : sentences
+                        ? t("quoteSource.ocrPick")
+                        : `${t("quoteSource.ocrNote")} ${t("quoteSource.ocrTrim")}`}
                   </Text>
+                </View>
+              ) : null}
+              {sentences && !reading ? (
+                <View>
+                  {sentences.map((sentence, i) => (
+                    <PartToggle
+                      key={`${i}:${sentence}`}
+                      text={sentence}
+                      on={!dropped.has(i)}
+                      compact
+                      onPress={() => {
+                        haptic.tap();
+                        const next = new Set(dropped);
+                        if (!next.delete(i)) next.add(i);
+                        setDropped(next);
+                        setText(keptWords(sentences, next));
+                      }}
+                    />
+                  ))}
                 </View>
               ) : null}
               {reading ? (
@@ -554,7 +594,8 @@ function SmallButton({
   );
 }
 
-function Choice({
+/** One side of the Paste text / Add screenshot switch. */
+function Segment({
   label,
   symbol,
   selected,
@@ -566,51 +607,39 @@ function Choice({
   onPress: () => void;
 }) {
   return (
-    <PressScale
-      accessibilityRole="button"
+    <Pressable
+      accessibilityRole="tab"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.choice, selected && styles.choiceSelected]}
+      style={[styles.segmentItem, selected && styles.segmentOn]}
     >
       <DebateSymbol
         name={symbol}
-        color={selected ? D.onAccent : D.text}
-        size={17}
+        color={selected ? D.text : D.muted}
+        size={15}
       />
-      <Text style={[styles.choiceText, selected && styles.choiceTextSelected]}>
+      <Text
+        style={[styles.segmentText, selected && styles.segmentTextOn]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.85}
+      >
         {label}
       </Text>
-    </PressScale>
+    </Pressable>
   );
 }
 
 function HeaderButton({
   label,
   onPress,
-  strong,
-  disabled,
 }: {
   label: string;
   onPress: () => void;
-  strong?: boolean;
-  disabled?: boolean;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled }}
-      onPress={onPress}
-      hitSlop={10}
-    >
-      <Text
-        style={[
-          styles.headerButton,
-          strong && styles.headerButtonStrong,
-          disabled && styles.headerButtonDisabled,
-        ]}
-      >
-        {label}
-      </Text>
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={10}>
+      <Text style={styles.headerButton}>{label}</Text>
     </Pressable>
   );
 }
@@ -635,8 +664,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   headerButton: { color: D.text, fontSize: 17 },
-  headerButtonStrong: { color: D.accent, fontWeight: "600" },
-  headerButtonDisabled: { color: D.faint },
   scroll: { flex: 1, backgroundColor: D.sheet },
   scrollContent: { paddingBottom: 48 },
   content: { paddingHorizontal: 20, gap: 18 },
@@ -664,21 +691,36 @@ const styles = StyleSheet.create({
   countOver: { color: D.text },
   hint: { flexShrink: 1, color: D.muted, fontSize: 13, lineHeight: 18 },
   checkNote: { color: D.faint, fontSize: 13, lineHeight: 18, marginTop: 10 },
-  choices: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  choice: {
-    flexGrow: 1,
+  segment: {
+    flexDirection: "row",
+    padding: 3,
+    borderRadius: 12,
+    backgroundColor: D.card,
+  },
+  segmentItem: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    minHeight: 48,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    backgroundColor: D.button,
+    gap: 7,
+    minHeight: 40,
+    paddingHorizontal: 8,
+    borderRadius: 9,
   },
-  choiceSelected: { backgroundColor: D.text },
-  choiceText: { color: D.text, fontSize: 16, fontWeight: "600" },
-  choiceTextSelected: { color: D.onAccent },
+  segmentOn: { backgroundColor: "#48484A" },
+  segmentText: { color: D.muted, fontSize: 15, fontWeight: "500" },
+  segmentTextOn: { color: D.text, fontWeight: "600" },
+  donePill: {
+    minWidth: 64,
+    height: 34,
+    paddingHorizontal: 16,
+    borderRadius: 17,
+    backgroundColor: D.text,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  donePillOff: { opacity: 0.35 },
+  doneText: { color: "#000", fontSize: 15, fontWeight: "700" },
   small: {
     paddingHorizontal: 12,
     paddingVertical: 8,
