@@ -32,6 +32,11 @@ export const evidenceStrings = {
     es: "Abrir la fuente, {label}",
     zh: "打开来源：{label}",
   },
+  "evidence.openPage": {
+    en: "Open the page",
+    es: "Abrir la página",
+    zh: "打开网页",
+  },
   "evidence.savedCopy": {
     en: "What Billion saw",
     es: "Lo que vio Billion",

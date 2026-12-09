@@ -234,7 +234,7 @@ export function Pill({
   );
 }
 
-/** A quiet grey line that opens something: "3 changed their mind ›". */
+/** A line that opens something: "3 changed their mind ›". */
 export function LinkLine({
   children,
   onPress,
@@ -249,14 +249,22 @@ export function LinkLine({
   const content = (
     <View style={[styles.linkLine, style]}>
       {children}
-      {onPress ? <Text style={styles.meta}> ›</Text> : null}
+      {onPress ? (
+        <DebateSymbol
+          name={SYMBOL.chevron}
+          size={11}
+          weight="semibold"
+          color={D.secondary}
+          style={styles.lineChevron}
+        />
+      ) : null}
     </View>
   );
   if (!onPress) return content;
   return (
     <Pressable
       onPress={onPress}
-      hitSlop={{ top: 6, bottom: 6 }}
+      hitSlop={{ top: 8, bottom: 8 }}
       accessibilityRole="link"
       accessibilityLabel={accessibilityLabel}
     >
@@ -308,30 +316,65 @@ export const FRAMEWORK_NAME: Record<Framework, AppStringKey> = {
   faith: "debate.framework.faith",
 };
 
+/**
+ * A small outlined capsule for a secondary action that goes somewhere:
+ * "Reasoning from: Consequences ›", "See its 4 steps ›", "Open the page ›".
+ */
+export function Chip({
+  label,
+  symbol,
+  onPress,
+  accessibilityLabel,
+  style,
+}: {
+  label: string;
+  symbol?: Parameters<typeof DebateSymbol>[0]["name"];
+  onPress: () => void;
+  accessibilityLabel?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <PressScale
+      onPress={onPress}
+      style={[styles.chip, style]}
+      hitSlop={{ top: 6, bottom: 6 }}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+    >
+      {symbol ? (
+        <DebateSymbol name={symbol} size={13} color={D.secondary} />
+      ) : null}
+      <Text style={styles.chipText} maxFontSizeMultiplier={1.6}>
+        {label}
+      </Text>
+      <DebateSymbol
+        name={SYMBOL.chevron}
+        size={10}
+        weight="semibold"
+        color={D.secondary}
+      />
+    </PressScale>
+  );
+}
+
 /** "Reasoning from: Consequences ›", opening that framework's own debate. */
 export function FrameworkTag({ framework }: { framework: Framework }) {
   const router = useRouter();
   const { t } = useAppTranslation();
-  const label = t("debate.framework.reasoningFrom", {
-    name: t(FRAMEWORK_NAME[framework]),
-  });
   return (
-    <PressScale
+    <Chip
+      symbol={SYMBOL.framework}
+      label={t("debate.framework.reasoningFrom", {
+        name: t(FRAMEWORK_NAME[framework]),
+      })}
+      style={styles.chipGap}
       onPress={() =>
         router.push({
           pathname: "/debate/framework/[framework]",
           params: { framework },
         })
       }
-      style={styles.frameworkTag}
-      accessibilityRole="link"
-      accessibilityLabel={label}
-    >
-      <DebateSymbol name={SYMBOL.framework} size={13} color={D.muted} />
-      <Text style={styles.frameworkText} maxFontSizeMultiplier={1.6}>
-        {label} ›
-      </Text>
-    </PressScale>
+    />
   );
 }
 
@@ -523,19 +566,21 @@ export const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   meta: { color: D.muted, fontSize: 13 },
-  frameworkTag: {
-    marginTop: 10,
+  lineChevron: { marginLeft: 4 },
+  chip: {
     alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
+    minHeight: 32,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: "#3A3A3C",
   },
-  frameworkText: { color: D.text, fontSize: 14 },
+  chipText: { color: D.text, fontSize: 14, flexShrink: 1 },
+  chipGap: { marginTop: 10 },
   skeletonRow: {
     flexDirection: "row",
     gap: 12,

@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 import type { StyleProp, TextStyle } from "react-native";
 import { useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -561,7 +561,7 @@ export function MoreButton({
   const router = useRouter();
   const { t } = useAppTranslation();
   return (
-    <Text
+    <Pressable
       onPress={() =>
         router.push({
           pathname: "/debate/menu",
@@ -569,12 +569,12 @@ export function MoreButton({
         })
       }
       style={styles.moreDots}
+      hitSlop={{ top: 12, bottom: 12, left: 6, right: 6 }}
       accessibilityRole="button"
       accessibilityLabel={t("debate.a11y.more", { name })}
-      suppressHighlighting
     >
-      ···
-    </Text>
+      <DebateSymbol name={SYMBOL.more} size={17} color={D.secondary} />
+    </Pressable>
   );
 }
 
@@ -780,7 +780,7 @@ const styles = StyleSheet.create({
   quoteStep: { color: D.faint },
   flash: { borderRadius: 4 },
   countedLine: { flexDirection: "row", alignItems: "center" },
-  signal: { color: D.muted, fontSize: 13 },
+  signal: { color: D.secondary, fontSize: 13 },
   signals: { marginTop: 8, gap: 2 },
   quiet: { color: D.muted, fontSize: 13, paddingVertical: 2 },
   morph: { width: 15, height: 15 },
@@ -804,10 +804,10 @@ const styles = StyleSheet.create({
   },
   owed: { color: D.owed, fontSize: 13 },
   moreDots: {
-    color: D.muted,
-    fontSize: 15,
-    letterSpacing: 1,
-    paddingHorizontal: 4,
+    width: 32,
+    height: 20,
+    alignItems: "center",
+    justifyContent: "center",
   },
   foot: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
   head: {

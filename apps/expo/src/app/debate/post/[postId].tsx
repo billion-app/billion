@@ -19,8 +19,8 @@ import { usePendingResolutions } from "~/components/debate/store";
 import { ThreadScreen } from "~/components/debate/ThreadScreen";
 import {
   Avatar,
+  Chip,
   FrameworkTag,
-  LinkLine,
   useAuthorName,
 } from "~/components/debate/ui";
 import { miniStyles } from "~/components/debate/VerbBar";
@@ -191,21 +191,21 @@ function PostHeader({
       {canStep &&
       (post.stepCount > 0 ||
         (post.author.kind === "official" && thread.stepsOffered)) ? (
-        <LinkLine
-          style={{ marginTop: 10 }}
+        <Chip
+          symbol={SYMBOL.steps}
+          style={styles.chip}
+          label={
+            post.stepCount
+              ? t("debate.post.seeSteps", { count: post.stepCount })
+              : t("debate.post.seeInSteps")
+          }
           onPress={() =>
             router.push({
               pathname: "/debate/steps/[postId]",
               params: { postId: post.id },
             })
           }
-        >
-          <Text style={styles.meta}>
-            {post.stepCount
-              ? t("debate.post.seeSteps", { count: post.stepCount })
-              : t("debate.post.seeInSteps")}
-          </Text>
-        </LinkLine>
+        />
       ) : null}
       <SignalLines postId={post.id} signals={post.signals} />
       <QuietLines lines={lines} />
@@ -224,6 +224,6 @@ function PostHeader({
 
 const styles = StyleSheet.create({
   verb: { fontSize: 13, fontWeight: "500" },
-  meta: { color: D.muted, fontSize: 13 },
+  chip: { marginTop: 10 },
   foot: { flexDirection: "row", gap: 8, marginTop: 12 },
 });

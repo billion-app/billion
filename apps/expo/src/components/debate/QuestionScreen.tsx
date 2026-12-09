@@ -38,6 +38,7 @@ import { firstScreen } from "./model/first-screen";
 import { initials } from "./model/format";
 import { ArgumentHead, postStyles } from "./Post";
 import {
+  Chip,
   EmptyState,
   ErrorState,
   FRAMEWORK_NAME,
@@ -133,6 +134,7 @@ export function QuestionScreen({
             </View>
           }
           ItemSeparatorComponent={() => <View style={ui.hair} />}
+          ListFooterComponent={<PuzzleLink />}
           ListEmptyComponent={
             <EmptyState
               title={t("debate.question.empty")}
@@ -163,7 +165,6 @@ export function QuestionScreen({
       ) : (
         <Skeleton shape="question" />
       )}
-      {debate ? <PuzzleLink /> : null}
       {debate ? <AddArgumentPrompt debateId={debate.id} /> : null}
     </View>
   );
@@ -327,21 +328,18 @@ export function ResponseMeta({
   );
 }
 
-/** One quiet line into the daily puzzle, above the pinned prompt. */
+/** The daily puzzle, at the end of the list. */
 function PuzzleLink() {
   const { t } = useAppTranslation();
   const router = useRouter();
   return (
-    <PressScale
-      style={styles.puzzle}
-      scaleTo={0.99}
-      onPress={() => router.push("/puzzle")}
-      accessibilityRole="link"
-    >
-      <Text style={styles.puzzleText} numberOfLines={1}>
-        {t("debate.puzzleLink")} ›
-      </Text>
-    </PressScale>
+    <View style={styles.puzzle}>
+      <Chip
+        symbol="puzzlepiece"
+        label={t("debate.puzzleLink")}
+        onPress={() => router.push("/puzzle")}
+      />
+    </View>
   );
 }
 
@@ -413,13 +411,11 @@ const styles = StyleSheet.create({
   },
   moreText: { flex: 1, color: D.secondary, fontSize: 15 },
   puzzle: {
-    minHeight: 44,
-    justifyContent: "center",
     paddingHorizontal: M,
+    paddingVertical: 16,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: D.hair,
   },
-  puzzleText: { color: D.muted, fontSize: 14 },
   dock: {
     flexDirection: "row",
     alignItems: "center",

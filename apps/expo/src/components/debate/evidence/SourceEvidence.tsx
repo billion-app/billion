@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
 
@@ -7,6 +7,7 @@ import type { SourceQuote } from "@acme/validators";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { getBaseUrl } from "~/utils/base-url";
 import { D, DebateSymbol, haptic, PressScale, SYMBOL } from "../kit";
+import { Chip } from "../ui";
 import { evidenceView } from "./evidence-view";
 
 /**
@@ -26,6 +27,8 @@ export function SourceEvidence({ source }: { source: SourceQuote }) {
   const hosted = (path: string) => `${getBaseUrl()}${path}?lang=${language}`;
   const screenshotUrl = view.screenshotPath && hosted(view.screenshotPath);
   const showScreenshot = source.check === "unchecked" && screenshotUrl;
+  const label =
+    source.label || (source.url ? new URL(source.url).hostname : "");
 
   return (
     <View style={styles.card}>
@@ -56,29 +59,29 @@ export function SourceEvidence({ source }: { source: SourceQuote }) {
         </PressScale>
       ) : null}
 
+      {label ? <Text style={styles.label}>{label}</Text> : null}
+
       <View style={styles.links}>
         {source.url ? (
-          <Link
-            label={`${source.label || new URL(source.url).hostname} ›`}
-            a11y={t("evidence.openSource", { label: source.label })}
+          <Chip
+            label={t("evidence.openPage")}
+            accessibilityLabel={t("evidence.openSource", { label })}
             onPress={() => source.url && open(source.url)}
           />
-        ) : source.label ? (
-          <Text style={styles.link}>{source.label}</Text>
         ) : null}
         {view.savedCopyPath ? (
-          <Link
-            label={`${t("evidence.savedCopy")} ›`}
-            a11y={t("evidence.savedCopyA11y")}
+          <Chip
+            label={t("evidence.savedCopy")}
+            accessibilityLabel={t("evidence.savedCopyA11y")}
             onPress={() =>
               view.savedCopyPath && open(hosted(view.savedCopyPath))
             }
           />
         ) : null}
         {screenshotUrl && !showScreenshot ? (
-          <Link
-            label={`${t("evidence.screenshot")} ›`}
-            a11y={t("evidence.screenshotA11y")}
+          <Chip
+            label={t("evidence.screenshot")}
+            accessibilityLabel={t("evidence.screenshotA11y")}
             onPress={() => open(screenshotUrl)}
           />
         ) : null}
@@ -91,27 +94,6 @@ export function SourceEvidence({ source }: { source: SourceQuote }) {
         </View>
       ) : null}
     </View>
-  );
-}
-
-function Link({
-  label,
-  a11y,
-  onPress,
-}: {
-  label: string;
-  a11y: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel={a11y}
-      onPress={onPress}
-      hitSlop={8}
-    >
-      <Text style={styles.link}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -132,13 +114,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: D.button,
   },
-  links: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    columnGap: 14,
-    rowGap: 6,
-  },
-  link: { color: D.muted, fontSize: 13, fontWeight: "500" },
+  label: { color: D.secondary, fontSize: 13, lineHeight: 18 },
+  links: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   via: { flexDirection: "row", alignItems: "center", gap: 4 },
   viaText: { color: D.faint, fontSize: 12 },
 });
