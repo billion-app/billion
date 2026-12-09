@@ -77,12 +77,12 @@ export function baseLabel(source: TrillionSource, locator?: string): string {
   switch (source.role) {
     case "legal-text": {
       const section = locator ? /§\s?[\w.()–-]+/.exec(locator)?.[0] : null;
-      return section ? `${prop}'s text, ${section}` : `${prop}'s text`;
+      return section ? `${prop}’s text, ${section}` : `${prop}’s text`;
     }
     case "official-analysis":
-      return `${prop}'s official analysis`;
+      return `${prop}’s official analysis`;
     case "official-arguments":
-      return locator ?? `${prop}'s official arguments`;
+      return locator ?? `${prop}’s official arguments`;
     case "precedent":
       return locator ? `${source.title}, ${locator}` : (source.title ?? prop);
   }
