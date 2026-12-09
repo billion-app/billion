@@ -2,19 +2,23 @@
 (() => {
 const PAGE = location.pathname.split('/').pop() || 'debate.html';
 const passed = () => { try { return sessionStorage.getItem('passed') === '1'; } catch { return false; } };
-const CHALLENGE = () => passed() ? 'debate.html#kChallenge' : 'gate.html#lock';
+const gate = k => () => passed() ? 'debate.html#' + k : 'gate.html#lock';
 const L = {
  'debate.html': {
-  q40: [['Prop 40 opponents', 'arg40', '.row2'], ['Prop 40 supporters', 'arg40', '.row2']],
-  arg40: [['The tax will drive', 'step40', '.row2'], ['When they leave', 'step40', '.row2'], ['So, the tax', 'step40', '.row2']],
-  step40: [['Challenge', CHALLENGE], ['Back up', CHALLENGE], ['Add a condition', CHALLENGE], ['Ask for proof', 'kChallenge'], ['Respond', 'retarget'], ['Add proof', 'kProof'], ['Accept it', 'inbox'], ['3 changed their mind', 'gate.html#why'], ['You', 'gate.html#prof']],
-  retarget: [['This changed my mind', 'kMind'], ['Challenge', CHALLENGE], ['Back up', CHALLENGE], ['Add a condition', CHALLENGE], ['Ask for proof', 'kChallenge'], ['✕', 'step40']],
-  kChallenge: [['Post', 'gate.html#thread'], ['Cancel', 'step40'], ['How much is', 'kNudge']],
-  kNudge: [['Post', 'step40'], ['Cancel', 'step40'], ['✕', 'kChallenge']],
-  kMind: [['Post', 'step40'], ['Cancel', 'retarget']],
+  q40: [['Prop 40 supporters', 'step40', '.row2'], ['Prop 40 opponents', 'step40', '.row2'], ['Ken L.', 'step40', '.row2'], ['Rosa M.', 'step40', '.row2']],
+  step40: [['See its 3 steps', 'arg40'], ['3 changed their mind', 'gate.html#why'], ['You', 'gate.html#prof', null, '.nm'],
+   ['Add proof', 'kProof', null, '@Maya R.'], ['Challenge', gate('kNudge'), null, '@Sam T.'], ['Respond', 'retarget', null, '@Devon K.'], ['Changed my mind', 'kMind', null, '@Devon K.'],
+   ['Challenge', gate('kArg'), null, '.vbar'], ['Back up', gate('kArg'), null, '.vbar'], ['Add a condition', gate('kArg'), null, '.vbar'], ['Ask for proof', 'kArg', null, '.vbar']],
+  retarget: [['✕', 'step40'], ['Challenge', gate('kChallenge'), null, '.vbar'], ['Back up', gate('kChallenge'), null, '.vbar'], ['Add a condition', gate('kChallenge'), null, '.vbar'], ['Ask for proof', 'kChallenge', null, '.vbar'],
+   ['Changed my mind', 'kMind', null, '@Devon K.'], ['Challenge', gate('kNudge'), null, '@Sam T.'], ['Add proof', 'kProof', null, '@Maya R.']],
+  kArg: [['Post', 'gate.html#thread'], ['Cancel', 'step40']],
+  kChallenge: [['Post', 'step40'], ['Cancel', 'step40']],
+  kNudge: [['Post', 'step40'], ['Cancel', 'step40'], ['✕', 'step40']],
+  kMind: [['Post', 'step40'], ['Cancel', 'step40']],
   kProof: [['Post', 'inbox'], ['Cancel', 'inbox']],
-  inbox: [['Add proof', 'kProof'], ['Challenge', CHALLENGE], ['Accept it', 'step40'], ['I can’t back it up', 'step40']],
-  stepAb: [['Challenge', CHALLENGE], ['Respond', 'kAb']],
+  inbox: [['Add proof', 'kProof', null, '@Maya R.'], ['Challenge', gate('kNudge'), null, '@Sam T.']],
+  arg40: [['The tax will drive', 'step40', '.row2'], ['When they leave', 'step40', '.row2'], ['So, the tax', 'step40', '.row2']],
+  stepAb: [['Challenge', gate('kAb'), null, '.vbar'], ['Respond', 'kAb', null, '@Chris L.'], ['Respond', 'kAb', null, '@Sam T.']],
   kAb: [['Post', 'stepAb'], ['Cancel', 'stepAb'], ['Move to step 1', 'stepAb']],
  },
  'gate.html': {
@@ -57,8 +61,9 @@ function wire() {
   const map = L[PAGE] || {};
   for (const [key, rules] of Object.entries(map)) {
     const sec = document.getElementById(key); if (!sec) continue;
-    for (const [match, target, up] of rules) {
-      const all = [...sec.querySelectorAll('*')].filter(e => norm(e.textContent).startsWith(match));
+    for (const [match, target, up, scope] of rules) {
+      const inScope = e => !scope ? true : scope[0] === '@' ? (e.closest('.post,.act')?.querySelector('.nm')?.textContent.trim() === scope.slice(1) && !e.closest('.vbar')) : !!e.closest(scope);
+      const all = [...sec.querySelectorAll('*')].filter(e => norm(e.textContent).startsWith(match) && inScope(e));
       const deep = all.filter(e => !all.some(o => o !== e && e.contains(o)));
       for (let el of deep) {
         if (up) el = el.closest(up) || el;
