@@ -12,7 +12,6 @@ import { useQuery } from "@tanstack/react-query";
 import type { RouterOutputs } from "~/utils/api";
 import { MindChangeRow } from "~/components/debate/karma/MindChangeRow";
 import { LoadFailed, PostSkeleton } from "~/components/debate/karma/parts";
-import { firstName } from "~/components/debate/karma/profile-view";
 import { tickedChecks } from "~/components/debate/karma/review-choices";
 import { D, fadeIn, PressScale, SkeletonBlock } from "~/components/debate/kit";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
@@ -81,7 +80,7 @@ function titleOf(post: Post, t: ReturnType<typeof useAppTranslation>["t"]) {
   if (post.author.kind !== "person") return t("karma.why.titleOther");
   return post.author.isYou
     ? t(`karma.why.titleYours.${post.kind}`)
-    : t(`karma.why.title.${post.kind}`, { name: firstName(post.author.name) });
+    : t(`karma.why.title.${post.kind}`, { name: post.author.name });
 }
 
 function WhyBody({
