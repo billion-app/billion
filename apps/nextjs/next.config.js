@@ -37,6 +37,21 @@ const config = {
 
   /** We already do linting and typechecking as separate tasks in CI */
   typescript: { ignoreBuildErrors: true },
+
+  /**
+   * Passkeys belong to billion-news.app, and iOS reads that host's
+   * apple-app-site-association without following redirects. Every other
+   * apex path still goes to www. This takes effect once the apex domain
+   * serves this project instead of redirecting at Vercel's edge.
+   */
+  redirects: async () => [
+    {
+      source: "/:path((?!\\.well-known/).*)",
+      has: [{ type: "host", value: "billion-news.app" }],
+      destination: "https://www.billion-news.app/:path",
+      permanent: false,
+    },
+  ],
 };
 
 const canUploadPostHogSourceMaps =

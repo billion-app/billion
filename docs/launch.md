@@ -204,7 +204,24 @@ Check that no model is busy first with `ssh big-mac 'curl -s localhost:11434/api
 | `VERCEL_PROJECT_PRODUCTION_URL` | Platform provided               | Stable production auth callback URL                 | Vercel supplies it. Confirm the project has a production domain before enabling OAuth.                                                                                                                                                                                    |
 | `PORT`                          | Optional local/runtime override | Local Next.js/tRPC origin fallback                  | Defaults to `3000`.                                                                                                                                                                                                                                                       |
 
+| `AUTH_PASSKEY_RP_ID` | Feature required | Passkey sign-up and sign-in | The domain passkeys are bound to for life: `billion-news.app` in production. Leaving it absent hides passkeys. See [Passkeys](#passkeys). |
+| `AUTH_PASSKEY_ORIGINS` | Optional | Origins a passkey ceremony may report | Comma-separated. Defaults to `https://<rpID>,https://www.<rpID>`, which covers the iOS app and both web hosts. Set `http://localhost:<port>` with `AUTH_PASSKEY_RP_ID=localhost` to test from a local browser. |
+| `APPLE_TEAM_ID` | Feature required | `/.well-known/apple-app-site-association` | The 10-character Apple Developer Team ID. Without it that file is a 404, and iOS won't let the app use passkeys. |
+
 The app asks `auth.methods` which of these the server offers and shows only those buttons.
+
+#### Passkeys
+
+A person can make an account with only a name and a passkey, and sign in with Face ID or Touch ID. [passkey.ts](../packages/auth/src/passkey.ts) configures Better Auth's passkey plugin. Sign-up uses the plugin's passkey-first registration: the server stores only a five-minute challenge until the passkey verifies, then creates the user, passkey and session in one transaction, so an abandoned sign-up leaves no account. Better Auth's rate limiter counts per client IP in the `rate_limit` table; passkey sign-up allows 20 verified registrations an hour per IP. `/passkey/remove` replaces the plugin's delete and refuses to remove a person's last way in. Deleting an account deletes its passkeys by foreign-key cascade.
+
+iOS lets the app use passkeys for `billion-news.app` only when that host serves `/.well-known/apple-app-site-association` naming the app, with no redirect. Production setup:
+
+1. Set `APPLE_TEAM_ID` and `AUTH_PASSKEY_RP_ID=billion-news.app` in Vercel production, then redeploy.
+2. Make `billion-news.app` serve this project instead of redirecting to `www` at Vercel's edge. [next.config.js](../apps/nextjs/next.config.js) then redirects every apex path except `/.well-known/` to `www`.
+3. Check `curl -i https://billion-news.app/.well-known/apple-app-site-association` returns 200 JSON, and that Apple's CDN has it: `curl https://app-site-association.cdn-apple.com/a/v1/billion-news.app`.
+4. Turn on Associated Domains for the App ID `app.billion-news.billion` (EAS Build syncs it from `ios.associatedDomains`), and ship a new store build: the native module and entitlement change the fingerprint, so an OTA can't deliver passkeys.
+
+Android is not offered passkeys yet: Android reports an `android:apk-key-hash:` origin and needs `/.well-known/assetlinks.json`.
 
 #### Sign in with Apple
 
