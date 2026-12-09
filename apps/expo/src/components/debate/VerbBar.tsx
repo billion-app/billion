@@ -151,8 +151,8 @@ export function VerbBar({
               <View style={{ flex: 1 }}>
                 <Text
                   style={styles.verbText}
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={1.4}
+                  numberOfLines={2}
+                  maxFontSizeMultiplier={1.6}
                 >
                   {label}
                 </Text>
