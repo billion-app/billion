@@ -403,7 +403,19 @@ void test(
         assert.deepEqual(after.signals.wellArgued, { yes: 1, of: 1 });
         const why = await reads.why(priyaPost, await loadViewer(null));
         assert.equal(why.challengerCount, 1);
-        assert.deepEqual(why.reviews.noStepSkipped, { yes: 1, no: 0 });
+        assert.equal(why.reviews.noStepSkipped, 1);
+        // A challenger's cross reaches only the author, never the public tally.
+        await writes.review(
+          { postId: priyaPost, checks: { ...yes, arguesTheClaim: false } },
+          await as(devon),
+        );
+        const crossed = await reads.why(priyaPost, await loadViewer(null));
+        assert.equal(crossed.reviews.arguesTheClaim, 0);
+        assert.equal(crossed.reviews.noStepSkipped, 1);
+        await writes.review(
+          { postId: priyaPost, checks: yes },
+          await as(devon),
+        );
         const crosses = (await reads.inbox(await as(priya))).crosses;
         assert.deepEqual(
           crosses.map((c) => [c.postId, c.failedChecks]),
@@ -450,6 +462,11 @@ void test(
         assert.equal(karma.stats.karma, 3 + 5 + 1 + 1 + 1);
         const seenByOthers = await reads.profile(priya, await loadViewer(null));
         assert.deepEqual(seenByOthers.stats, {});
+        const changer = await reads.profile(newcomer, await loadViewer(null));
+        assert.equal(
+          changer.recent.mindChanges[0]?.note,
+          "I hadn't thought about that.",
+        );
       },
     );
 

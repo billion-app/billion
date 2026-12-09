@@ -478,6 +478,7 @@ export async function profile(userId: string, viewer: Viewer) {
     db
       .select({
         postId: DebateMindChange.postId,
+        note: DebateMindChange.note,
         body: DebatePost.body,
         debateId: Debate.id,
         debateQuestion: Debate.question,

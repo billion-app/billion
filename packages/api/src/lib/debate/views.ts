@@ -168,8 +168,11 @@ export interface WhyView {
     note: string | null;
     createdAt: Date;
   }[];
-  /** Tallies from challengers' reviews only; reviewers are never named. */
-  reviews: Record<ReviewCheck, { yes: number; no: number }>;
+  /**
+   * Ticks from challengers' reviews only; reviewers are never named. Crosses
+   * go privately to the author (inbox), so they are not tallied here.
+   */
+  reviews: Record<ReviewCheck, number>;
   challengerCount: number;
 }
 
@@ -429,7 +432,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
           .map((c) => c.authorId),
       );
       const reviews = Object.fromEntries(
-        REVIEW_CHECKS.map((c) => [c, { yes: 0, no: 0 }]),
+        REVIEW_CHECKS.map((c) => [c, 0]),
       ) as WhyView["reviews"];
       for (const review of snapshot.reviews)
         if (
@@ -437,11 +440,8 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
           review.wasChallenger &&
           challengers.has(review.reviewerId)
         )
-          for (const check of REVIEW_CHECKS) {
-            const value = review.checks[check];
-            if (value === true) reviews[check].yes += 1;
-            if (value === false) reviews[check].no += 1;
-          }
+          for (const check of REVIEW_CHECKS)
+            if (review.checks[check] === true) reviews[check] += 1;
       return {
         mindChanges: snapshot.mindChanges
           .filter((m) => m.postId === post.id)
