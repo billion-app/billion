@@ -2718,7 +2718,6 @@ export function mountTrillionReader(root, graph, options = {}) {
         : tr("Show details about Billion AI authorship"),
     );
     $("#notice .notice-text").hidden = !open;
-    $("#notice .notice-action").textContent = open ? tr("Hide") : tr("Details");
   });
   // Mockup controls: jump straight to the states worth reviewing.
   function jump(j) {
