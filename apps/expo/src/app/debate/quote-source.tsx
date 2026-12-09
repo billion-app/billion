@@ -13,6 +13,7 @@ import Animated from "react-native-reanimated";
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
+import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { TRPCClientError } from "@trpc/client";
@@ -83,12 +84,9 @@ export default function QuoteSourceSheet() {
   const existing = useEvidenceDraft(draftKey);
   const canRead = isTextReaderAvailable();
 
-  const [mode, setMode] = useState<Mode | null>(
-    existing?.input.via === "screenshot"
-      ? "screenshot"
-      : existing
-        ? "paste"
-        : null,
+  // The switch always shows a chosen side; pasting is where most people start.
+  const [mode, setMode] = useState<Mode>(
+    existing?.input.via === "screenshot" ? "screenshot" : "paste",
   );
   const [url, setUrl] = useState(existing?.input.url ?? "");
   const [text, setText] = useState(existing?.input.text ?? "");
@@ -102,6 +100,8 @@ export default function QuoteSourceSheet() {
         }
       : null,
   );
+  // The preview takes the picture's own shape, so no empty bands show beside it.
+  const [shotAspect, setShotAspect] = useState<number | null>(null);
   const [reading, setReading] = useState(false);
   const [readNothing, setReadNothing] = useState(false);
   // What the screenshot read, sentence by sentence, and which were dropped.
@@ -126,7 +126,6 @@ export default function QuoteSourceSheet() {
   const linkProblem: AppStringKey | null =
     trimmedUrl && !linkValid ? "quoteSource.linkInvalid" : null;
   const ready =
-    mode !== null &&
     words.length >= MIN_QUOTE_CHARS &&
     words.length <= MAX_QUOTE_CHARS &&
     !linkProblem &&
@@ -253,6 +252,11 @@ export default function QuoteSourceSheet() {
             <Text style={styles.doneText}>{t("quoteSource.done")}</Text>
           </PressScale>
         </View>
+        <LinearGradient
+          pointerEvents="none"
+          colors={[D.sheet, "rgba(18,18,19,0)"]}
+          style={styles.headerFade}
+        />
       </View>
       <View style={styles.content}>
         <Text style={styles.intro}>{t("quoteSource.intro")}</Text>
@@ -288,7 +292,7 @@ export default function QuoteSourceSheet() {
             <Hint text={t(linkProblem)} />
           ) : mode === "screenshot" ? (
             <Hint text={t("quoteSource.linkOptional")} />
-          ) : mode === "paste" && !trimmedUrl && words ? (
+          ) : !trimmedUrl && words ? (
             <Hint text={t("quoteSource.linkNeeded")} />
           ) : null}
         </Field>
@@ -321,11 +325,19 @@ export default function QuoteSourceSheet() {
 
         {mode === "screenshot" && screenshot ? (
           <Animated.View entering={fadeIn} style={styles.shotBlock}>
-            <View style={styles.shot}>
+            <View
+              style={[
+                styles.shot,
+                shotAspect ? { aspectRatio: shotAspect } : null,
+              ]}
+            >
               <Image
                 source={{ uri: screenshot.uri }}
                 style={StyleSheet.absoluteFill}
                 contentFit="contain"
+                onLoad={(event) =>
+                  setShotAspect(event.source.width / event.source.height)
+                }
                 accessibilityLabel={t("quoteSource.screenshotA11y")}
               />
             </View>
@@ -359,94 +371,92 @@ export default function QuoteSourceSheet() {
           </Animated.View>
         ) : null}
 
-        {mode ? (
-          <Animated.View entering={fadeIn}>
-            <Field label={t("quoteSource.words")}>
-              {mode === "screenshot" && (reading || words) ? (
-                <View style={styles.ocrNote}>
-                  <DebateSymbol
-                    name="text.viewfinder"
-                    color={D.muted}
-                    size={14}
-                  />
-                  <Text style={styles.hint}>
-                    {reading
-                      ? t("quoteSource.reading")
-                      : sentences
-                        ? t("quoteSource.ocrPick")
-                        : `${t("quoteSource.ocrNote")} ${t("quoteSource.ocrTrim")}`}
-                  </Text>
-                </View>
-              ) : null}
-              {sentences && !reading ? (
-                <View>
-                  {sentences.map((sentence, i) => (
-                    <PartToggle
-                      key={`${i}:${sentence}`}
-                      text={sentence}
-                      on={!dropped.has(i)}
-                      compact
-                      onPress={() => {
-                        haptic.tap();
-                        const next = new Set(dropped);
-                        if (!next.delete(i)) next.add(i);
-                        setDropped(next);
-                        setText(keptWords(sentences, next));
-                      }}
-                    />
-                  ))}
-                </View>
-              ) : null}
-              {reading ? (
-                <View style={styles.readingBlock}>
-                  <SkeletonBlock width="100%" />
-                  <SkeletonBlock width="85%" />
-                  <SkeletonBlock width="60%" />
-                </View>
-              ) : (
-                <TextInput
-                  value={text}
-                  onChangeText={setText}
-                  multiline
-                  placeholder={t("quoteSource.wordsPlaceholder")}
-                  placeholderTextColor={D.faint}
-                  style={[styles.input, styles.words]}
-                  textAlignVertical="top"
-                  accessibilityLabel={t("quoteSource.words")}
-                  accessibilityHint={
-                    mode === "screenshot" ? t("quoteSource.ocrNote") : undefined
-                  }
+        <Animated.View entering={fadeIn}>
+          <Field label={t("quoteSource.words")}>
+            {mode === "screenshot" && (reading || words) ? (
+              <View style={styles.ocrNote}>
+                <DebateSymbol
+                  name="text.viewfinder"
+                  color={D.muted}
+                  size={14}
                 />
-              )}
-              {readNothing && !reading ? (
-                <Hint text={t("quoteSource.readNothing")} />
-              ) : null}
-              <View style={styles.wordsFooter}>
-                {mode === "paste" ? (
-                  <SmallButton
-                    label={t("quoteSource.pasteWords")}
-                    onPress={() => void pasteInto(setText)}
-                  />
-                ) : (
-                  <View />
-                )}
-                <Text
-                  style={[
-                    styles.count,
-                    words.length > MAX_QUOTE_CHARS && styles.countOver,
-                  ]}
-                >
-                  {t("quoteSource.wordsCount", {
-                    count: words.length,
-                    max: MAX_QUOTE_CHARS,
-                  })}
+                <Text style={styles.hint}>
+                  {reading
+                    ? t("quoteSource.reading")
+                    : sentences
+                      ? t("quoteSource.ocrPick")
+                      : `${t("quoteSource.ocrNote")} ${t("quoteSource.ocrTrim")}`}
                 </Text>
               </View>
-              {wordsProblem ? <Hint text={t(wordsProblem)} /> : null}
-            </Field>
-            <Text style={styles.checkNote}>{t("quoteSource.checkNote")}</Text>
-          </Animated.View>
-        ) : null}
+            ) : null}
+            {sentences && !reading ? (
+              <View>
+                {sentences.map((sentence, i) => (
+                  <PartToggle
+                    key={`${i}:${sentence}`}
+                    text={sentence}
+                    on={!dropped.has(i)}
+                    compact
+                    onPress={() => {
+                      haptic.tap();
+                      const next = new Set(dropped);
+                      if (!next.delete(i)) next.add(i);
+                      setDropped(next);
+                      setText(keptWords(sentences, next));
+                    }}
+                  />
+                ))}
+              </View>
+            ) : null}
+            {reading ? (
+              <View style={styles.readingBlock}>
+                <SkeletonBlock width="100%" />
+                <SkeletonBlock width="85%" />
+                <SkeletonBlock width="60%" />
+              </View>
+            ) : (
+              <TextInput
+                value={text}
+                onChangeText={setText}
+                multiline
+                placeholder={t("quoteSource.wordsPlaceholder")}
+                placeholderTextColor={D.faint}
+                style={[styles.input, styles.words]}
+                textAlignVertical="top"
+                accessibilityLabel={t("quoteSource.words")}
+                accessibilityHint={
+                  mode === "screenshot" ? t("quoteSource.ocrNote") : undefined
+                }
+              />
+            )}
+            {readNothing && !reading ? (
+              <Hint text={t("quoteSource.readNothing")} />
+            ) : null}
+            <View style={styles.wordsFooter}>
+              {mode === "paste" ? (
+                <SmallButton
+                  label={t("quoteSource.pasteWords")}
+                  onPress={() => void pasteInto(setText)}
+                />
+              ) : (
+                <View />
+              )}
+              <Text
+                style={[
+                  styles.count,
+                  words.length > MAX_QUOTE_CHARS && styles.countOver,
+                ]}
+              >
+                {t("quoteSource.wordsCount", {
+                  count: words.length,
+                  max: MAX_QUOTE_CHARS,
+                })}
+              </Text>
+            </View>
+            {wordsProblem ? <Hint text={t(wordsProblem)} /> : null}
+          </Field>
+          <Text style={styles.checkNote}>{t("quoteSource.checkNote")}</Text>
+        </Animated.View>
 
         {debateId ? (
           <MeasurePassages
@@ -619,7 +629,7 @@ function Segment({
     >
       <DebateSymbol
         name={symbol}
-        color={selected ? D.text : D.muted}
+        color={selected ? "#000000" : D.muted}
         size={15}
       />
       <Text
@@ -669,6 +679,13 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   headerButton: { color: D.text, fontSize: 17 },
+  headerFade: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: "100%",
+    height: 16,
+  },
   scroll: { flex: 1, backgroundColor: D.sheet },
   scrollContent: { paddingBottom: 48 },
   content: { paddingHorizontal: 20, gap: 18 },
@@ -712,9 +729,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 9,
   },
-  segmentOn: { backgroundColor: "#48484A" },
+  segmentOn: { backgroundColor: D.text },
   segmentText: { color: D.muted, fontSize: 15, fontWeight: "500" },
-  segmentTextOn: { color: D.text, fontWeight: "600" },
+  segmentTextOn: { color: "#000000", fontWeight: "600" },
   donePill: {
     minWidth: 64,
     height: 34,
@@ -736,9 +753,13 @@ const styles = StyleSheet.create({
   shotBlock: { gap: 8 },
   shot: {
     height: 220,
+    maxWidth: "100%",
+    alignSelf: "center",
     borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#3A3A3C",
     overflow: "hidden",
-    backgroundColor: D.card,
+    backgroundColor: D.bg,
   },
   shotRow: {
     flexDirection: "row",

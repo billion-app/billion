@@ -40,7 +40,9 @@ export default function DebateLayout() {
           name="quote-source"
           options={{
             presentation: "formSheet",
-            sheetAllowedDetents: [0.75, 1],
+            // Full height, so the composer behind recedes as a card instead
+            // of showing a line of text sliced by the sheet's top edge.
+            sheetAllowedDetents: [1],
             sheetGrabberVisible: true,
             sheetCornerRadius: 28,
             contentStyle: { backgroundColor: D.sheet },
