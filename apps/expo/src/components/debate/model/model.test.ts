@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { CATALOG } from "~/i18n/app-strings";
-import { ageOf, initials } from "./format";
+import { ageOf, clampForMore, initials } from "./format";
 import { chosenParts, mindChoices, toggleChoice } from "./mind-parts";
 import {
   debateProblem,
@@ -49,6 +49,25 @@ void test("server rules read as their own copy; unknown messages don't", () => {
     "unknown",
   );
   assert.equal(debateProblem("not an error").kind, "unknown");
+});
+
+void test("clamped words leave room for an inline more on the last line", () => {
+  const lines = [
+    "I work at a community clinic in the ",
+    "Central Valley, so I want to walk through ",
+    "what this would mean for a place like ",
+    "ours. We already spend most of our money ",
+    "on staff.",
+  ];
+  assert.equal(clampForMore(lines.slice(0, 4), 4), null);
+  const clamped = clampForMore(lines, 4);
+  assert.ok(clamped);
+  assert.ok(clamped.startsWith("I work at a community clinic in the Central"));
+  assert.ok(clamped.endsWith("ours. We already spend most"), clamped);
+  assert.equal(
+    clampForMore(["one, two, three, four, five, ", "six"], 1),
+    "one, two, three",
+  );
 });
 
 void test("a failed load says offline only when the phone has no network", () => {

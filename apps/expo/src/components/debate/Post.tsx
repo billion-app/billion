@@ -41,6 +41,7 @@ import {
   useSeenValue,
   VERB,
 } from "./kit";
+import { clampForMore } from "./model/format";
 import { usePendingResolutions } from "./store";
 import {
   AgeText,
@@ -158,7 +159,8 @@ export function PostBody({
 }) {
   const { t } = useAppTranslation();
   const [open, setOpen] = useState(false);
-  const [overflows, setOverflows] = useState(false);
+  // The words that fit with "… more" on the last line, once laid out.
+  const [clamped, setClamped] = useState<string | null>(null);
   const style = [styles.body, large && styles.bodyLarge];
   if (!lines)
     return (
@@ -172,29 +174,42 @@ export function PostBody({
   const shown = quoted ? `“${text}”` : text;
   return (
     <View>
-      <Text style={style} numberOfLines={open ? undefined : lines}>
-        {shown}
+      <Text
+        style={style}
+        numberOfLines={open ? undefined : lines}
+        accessibilityLabel={clamped && !open ? shown : undefined}
+      >
+        {clamped && !open ? (
+          <>
+            {clamped}…{" "}
+            <Text
+              style={styles.more}
+              onPress={() => setOpen(true)}
+              accessibilityRole="button"
+              suppressHighlighting
+            >
+              {t("debate.more")}
+            </Text>
+          </>
+        ) : (
+          shown
+        )}
       </Text>
       {!open ? (
         <Text
           style={[style, styles.measure]}
           onTextLayout={(event) =>
-            setOverflows(event.nativeEvent.lines.length > lines)
+            setClamped(
+              clampForMore(
+                event.nativeEvent.lines.map((line) => line.text),
+                lines,
+              ),
+            )
           }
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
           {shown}
-        </Text>
-      ) : null}
-      {overflows && !open ? (
-        <Text
-          style={styles.more}
-          onPress={() => setOpen(true)}
-          accessibilityRole="button"
-          suppressHighlighting
-        >
-          {t("debate.more")}
         </Text>
       ) : null}
     </View>
@@ -814,7 +829,7 @@ const styles = StyleSheet.create({
   body: { color: D.text, fontSize: 15, lineHeight: 21 },
   bodyLarge: { fontSize: 17, lineHeight: 24 },
   measure: { position: "absolute", opacity: 0, left: 0, right: 0 },
-  more: { color: D.muted, fontSize: 15, marginTop: 2 },
+  more: { color: D.secondary },
   removed: { color: D.faint, fontSize: 15, fontStyle: "italic" },
   quoteBar: {
     marginTop: 6,

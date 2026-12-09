@@ -11,6 +11,25 @@ export function initials(name: string): string {
     .join("");
 }
 
+/**
+ * Words that fit `maxLines` with room left on the last line for "… more",
+ * from the lines the full text laid out into. Null when it already fits.
+ * `reserve` is how many characters "… more" needs, with a margin.
+ */
+export function clampForMore(
+  laidOut: readonly string[],
+  maxLines: number,
+  reserve = 10,
+): string | null {
+  if (laidOut.length <= maxLines) return null;
+  const head = laidOut.slice(0, maxLines - 1).join("");
+  const last = (laidOut[maxLines - 1] ?? "").trimEnd();
+  let cut = last.slice(0, Math.max(0, last.length - reserve));
+  const space = cut.lastIndexOf(" ");
+  if (space > 0) cut = cut.slice(0, space);
+  return (head + cut).replace(/[\s,;:—–-]+$/u, "");
+}
+
 export type Age =
   | { unit: "now" }
   | { unit: "minutes" | "hours" | "days" | "weeks"; count: number };
