@@ -8,13 +8,15 @@ import * as Network from "expo-network";
 import { useRouter } from "expo-router";
 
 import type { MindPart, PostKind, Resolution } from "@acme/validators";
-import { GATED_KINDS } from "@acme/validators";
 
 import type { MindFields } from "./model/mind-count";
 import type { AppStringKey, appTranslator } from "~/i18n/app-strings";
 import type { RouterOutputs } from "~/utils/api";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
-import { openSkillsCheckLock } from "~/components/skills-check/navigation";
+import {
+  isLockedVerb,
+  openSkillsCheckLock,
+} from "~/components/skills-check/navigation";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { queryClient, trpc, trpcClient } from "~/utils/api";
 import { haptic } from "./kit";
@@ -148,7 +150,6 @@ export function answerWithOneTap(
   });
 }
 
-export type GatedVerb = "challenge" | "back_up" | "condition" | "argument";
 type WriteVerb = PostKind;
 
 const SIGN_IN_REASON: Partial<Record<WriteVerb, AppStringKey>> = {
@@ -173,8 +174,8 @@ export function useWriteGate() {
           .fetchQuery({ ...trpc.debate.viewer.queryOptions(), staleTime: 5000 })
           .then((viewer) => {
             if (!viewer.signedIn) return;
-            if (GATED_KINDS.has(verb) && !viewer.checkPassedAt) {
-              openSkillsCheckLock(router, verb as GatedVerb, author);
+            if (isLockedVerb(verb) && !viewer.checkPassedAt) {
+              openSkillsCheckLock(router, verb, author);
               return;
             }
             if (verb === "ask_proof" && viewer.askProofLeft === 0) {

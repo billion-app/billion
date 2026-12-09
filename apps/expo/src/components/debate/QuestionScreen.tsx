@@ -312,7 +312,7 @@ function FoldRow({
 }
 
 /** "5 responses · 2 waiting on you", or "No responses yet". */
-export function ResponseMeta({
+function ResponseMeta({
   responses,
   waiting,
 }: {

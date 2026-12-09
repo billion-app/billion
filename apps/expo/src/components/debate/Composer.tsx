@@ -36,7 +36,10 @@ import {
 import type { ComposerTarget } from "./model/composer";
 import type { useSideLabel } from "./Post";
 import type { SegmentOption } from "./ui";
-import { openSkillsCheckLock } from "~/components/skills-check/navigation";
+import {
+  isLockedVerb,
+  openSkillsCheckLock,
+} from "~/components/skills-check/navigation";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc, trpcClient } from "~/utils/api";
 import { refreshDebates } from "./actions";
@@ -301,11 +304,8 @@ export function Composer({
   const chooseVerb = (next: ResponseVerb) => {
     haptic.tap();
     setPickingVerb(false);
-    if (viewer?.signedIn && !viewer.checkPassedAt && GATED_KINDS.has(next)) {
-      openSkillsCheckLock(
-        router,
-        next as "challenge" | "back_up" | "condition",
-      );
+    if (viewer?.signedIn && !viewer.checkPassedAt && isLockedVerb(next)) {
+      openSkillsCheckLock(router, next);
       return;
     }
     if (next === "ask_proof" && viewer?.signedIn && viewer.askProofLeft === 0) {

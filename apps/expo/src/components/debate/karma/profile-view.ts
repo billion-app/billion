@@ -6,12 +6,11 @@ import type { Framework, PostKind, ProfileStat } from "@acme/validators";
 import { FRAMEWORKS } from "@acme/validators";
 
 /** The counts under the karma total, in display order. */
-export const COUNT_STATS = [
+const COUNT_STATS = [
   "mindsChanged",
   "ownMindChanges",
   "wellArgued",
 ] as const satisfies readonly ProfileStat[];
-export type CountStat = (typeof COUNT_STATS)[number];
 
 export type ProfileStats = Partial<
   Record<Exclude<ProfileStat, "frameworks">, number>

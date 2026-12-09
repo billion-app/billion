@@ -9,7 +9,6 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { useNetworkState } from "expo-network";
 
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import {
@@ -23,6 +22,7 @@ import {
   SkeletonBlock,
   SYMBOL,
 } from "../kit";
+import { useOffline } from "../ui";
 import { age } from "./profile-view";
 
 /** Initials in a grey circle: "Priya S." → "PS". */
@@ -82,11 +82,6 @@ export function Age({
       {t(`karma.age.${unit}`, { count })}
     </Text>
   );
-}
-
-function useOffline() {
-  const network = useNetworkState();
-  return network.isConnected === false || network.isInternetReachable === false;
 }
 
 /**

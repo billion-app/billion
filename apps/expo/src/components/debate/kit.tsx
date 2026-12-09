@@ -142,12 +142,6 @@ export const SPRING = {
   dampingRatio: 1,
   reduceMotion: ReduceMotion.System,
 } as const;
-/** For celebration and things the finger flicked. */
-export const SPRING_BOUNCE = {
-  duration: 420,
-  dampingRatio: 0.72,
-  reduceMotion: ReduceMotion.System,
-} as const;
 
 export const enterRow = FadeInDown.withInitialValues({
   opacity: 0,
@@ -297,7 +291,7 @@ export function PressScale({
  * the eye sees is about 270 ms. A steeper curve (cubic, or an ease-out)
  * moves them in about half the time and reads as a swap.
  */
-export const ROLL_MS = 400;
+const ROLL_MS = 400;
 const ROLL_EASING = Easing.bezier(0.37, 0, 0.63, 1);
 
 /**

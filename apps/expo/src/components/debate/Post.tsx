@@ -105,13 +105,7 @@ export function useSideLabel() {
 }
 
 /** "Prop 40 opponents · official voter guide", or a person's name. */
-export function AuthorLine({
-  author,
-  after,
-}: {
-  author: Author;
-  after?: ReactNode;
-}) {
+function AuthorLine({ author, after }: { author: Author; after?: ReactNode }) {
   const name = useAuthorName()(author);
   // When "Prop 43 supporters · official voter guide" doesn't fit on one
   // line, the guide moves to its own line rather than leaving a dangling dot.
@@ -142,7 +136,7 @@ export function AuthorLine({
 }
 
 /** Words that run long fold to `lines` with "more" in lists; threads show them whole. */
-export function PostBody({
+function PostBody({
   text,
   lines,
   large,
@@ -280,7 +274,7 @@ export function FlashText({
   );
 }
 
-export function RemovedBody() {
+function RemovedBody() {
   const { t } = useAppTranslation();
   return <Text style={styles.removed}>{t("debate.removed")}</Text>;
 }

@@ -314,28 +314,11 @@ export function LinkLine({
   children,
   onPress,
   accessibilityLabel,
-  style,
 }: {
   children: ReactNode;
-  onPress?: () => void;
+  onPress: () => void;
   accessibilityLabel?: string;
-  style?: StyleProp<ViewStyle>;
 }) {
-  const content = (
-    <View style={[styles.linkLine, style]}>
-      {children}
-      {onPress ? (
-        <DebateSymbol
-          name={SYMBOL.chevron}
-          size={11}
-          weight="semibold"
-          color={D.secondary}
-          style={styles.lineChevron}
-        />
-      ) : null}
-    </View>
-  );
-  if (!onPress) return content;
   return (
     <Pressable
       onPress={onPress}
@@ -343,7 +326,16 @@ export function LinkLine({
       accessibilityRole="link"
       accessibilityLabel={accessibilityLabel}
     >
-      {content}
+      <View style={styles.linkLine}>
+        {children}
+        <DebateSymbol
+          name={SYMBOL.chevron}
+          size={11}
+          weight="semibold"
+          color={D.secondary}
+          style={styles.lineChevron}
+        />
+      </View>
     </Pressable>
   );
 }

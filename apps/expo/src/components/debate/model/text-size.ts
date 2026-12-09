@@ -1,5 +1,5 @@
 /** iOS's largest standard text size is 1.35; anything above is an accessibility size. */
-export const ACCESSIBILITY_SIZE_FROM = 1.35;
+const ACCESSIBILITY_SIZE_FROM = 1.35;
 
 export function isAccessibilitySize(fontScale: number) {
   return fontScale > ACCESSIBILITY_SIZE_FROM;

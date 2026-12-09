@@ -9,18 +9,18 @@ export interface Span {
   bottom: number;
 }
 
+const GAP = 8;
+
 export function scrollToClear({
   targets,
   scrollY,
   viewport,
   cover,
-  gap = 8,
 }: {
   targets: readonly Span[];
   scrollY: number;
   viewport: number;
   cover: number;
-  gap?: number;
 }): number {
   if (cover <= 0) return 0;
   const coverTop = scrollY + viewport - cover;
@@ -28,7 +28,7 @@ export function scrollToClear({
   let delta = 0;
   for (const target of targets) {
     if (target.bottom <= coverTop || target.top >= viewBottom) continue;
-    delta = Math.max(delta, target.bottom + gap - coverTop);
+    delta = Math.max(delta, target.bottom + GAP - coverTop);
   }
   return delta;
 }
