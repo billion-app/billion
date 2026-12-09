@@ -20,6 +20,7 @@ import {
   View,
 } from "react-native";
 import Animated, {
+  Easing,
   LayoutAnimationConfig,
   ReduceMotion,
   useReducedMotion,
@@ -33,7 +34,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { Direction, FlowEvent, FlowState, Lesson, Step } from "./flow";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
-import { D, DURATION, EASE_OUT } from "~/components/debate/kit";
+import { D, DURATION } from "~/components/debate/kit";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc, trpcClient } from "~/utils/api";
 import { authClient } from "~/utils/auth";
@@ -59,7 +60,13 @@ import { QuestionBody } from "./QuestionStep";
 import { ProblemBanner, ProblemBody, WaitingBody } from "./StateViews";
 import { NotYetBody, PassedBody } from "./VerdictStep";
 
-const SLIDE_MS = 240;
+/**
+ * A full-width slide on the kit's EASE_OUT covers 95% of its travel in the
+ * first 110 ms and reads as a snap. A cubic ease-out over 320 ms covers it
+ * in about 200 ms and settles by 240 ms.
+ */
+const SLIDE_MS = 320;
+const SLIDE_EASE = Easing.bezier(0.33, 1, 0.68, 1);
 const CONTENT_TOP = 18;
 
 /**
@@ -107,7 +114,7 @@ function useSlide(
   return useMemo(() => {
     const slide = {
       duration: SLIDE_MS,
-      easing: EASE_OUT,
+      easing: SLIDE_EASE,
       reduceMotion: ReduceMotion.Never,
     };
     const fade = { duration: DURATION.enter, reduceMotion: ReduceMotion.Never };

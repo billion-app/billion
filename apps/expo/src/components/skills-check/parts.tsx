@@ -8,7 +8,10 @@ import type { StyleProp, TextStyle, ViewStyle } from "react-native";
 import { useEffect } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import Animated, {
+  FadeIn,
+  FadeOut,
   interpolateColor,
+  ReduceMotion,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -32,6 +35,13 @@ const IDLE_RING = "#48484A";
 export const SECONDARY = "#AEAEB2";
 const WRONG = "#636366";
 
+const backIn = FadeIn.duration(DURATION.enter).reduceMotion(
+  ReduceMotion.System,
+);
+const backOut = FadeOut.duration(DURATION.small).reduceMotion(
+  ReduceMotion.System,
+);
+
 export function Header({
   title,
   onClose,
@@ -51,15 +61,17 @@ export function Header({
     <View style={s.header}>
       <View style={s.headerSide}>
         {onBack ? (
-          <PressScale
-            onPress={onBack}
-            hitSlop={8}
-            style={s.headerButton}
-            accessibilityRole="button"
-            accessibilityLabel={backLabel}
-          >
-            <DebateSymbol name={SYMBOL.back} color={D.muted} size={19} />
-          </PressScale>
+          <Animated.View entering={backIn} exiting={backOut}>
+            <PressScale
+              onPress={onBack}
+              hitSlop={8}
+              style={s.headerButton}
+              accessibilityRole="button"
+              accessibilityLabel={backLabel}
+            >
+              <DebateSymbol name={SYMBOL.back} color={D.muted} size={19} />
+            </PressScale>
+          </Animated.View>
         ) : null}
       </View>
       <Text
