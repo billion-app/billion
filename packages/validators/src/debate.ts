@@ -246,12 +246,17 @@ export const reviewInputSchema = z.object({
  * changed my mind". Deterministic, so stored indexes stay valid.
  */
 export function splitSentences(text: string): string[] {
-  return (
-    text
-      .match(/[^.!?]+(?:[.!?]+["'”’)]*|$)/g)
-      ?.map((s) => s.trim())
-      .filter(Boolean) ?? []
-  );
+  // A sentence ends at a stop followed by a space and something other than a
+  // digit, so "Prop. 43" and "$1.7 billion" stay whole.
+  const sentences: string[] = [];
+  let start = 0;
+  for (const stop of text.matchAll(/[.!?]+["'”’)]*(?=\s+(?!\d)|$)/g)) {
+    const end = stop.index + stop[0].length;
+    sentences.push(text.slice(start, end).trim());
+    start = end;
+  }
+  sentences.push(text.slice(start).trim());
+  return sentences.filter(Boolean);
 }
 
 /* Karma (owner Dec 8): internet points to show off. It never weights a vote

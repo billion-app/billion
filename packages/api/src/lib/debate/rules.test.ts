@@ -104,6 +104,13 @@ void test("sentences split stably, keeping closing quotes with their sentence", 
   ]);
 });
 
+void test("measure numbers and decimals don't end a sentence", () => {
+  assert.deepEqual(
+    splitSentences("Prop. 43 cuts $1.7 billion. It also sets No. 5 aside."),
+    ["Prop. 43 cuts $1.7 billion.", "It also sets No. 5 aside."],
+  );
+});
+
 void test("a public name never shows a full surname", () => {
   assert.equal(publicName("Priya Sharma"), "Priya S.");
   assert.equal(publicName("  maya   rose  reyes "), "maya R.");
