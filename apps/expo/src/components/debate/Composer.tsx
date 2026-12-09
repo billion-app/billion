@@ -8,7 +8,6 @@ import {
   AccessibilityInfo,
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -22,6 +21,8 @@ import Animated, {
   FadeOut,
   LinearTransition,
   ReduceMotion,
+  useAnimatedKeyboard,
+  useAnimatedStyle,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRouter } from "expo-router";
@@ -106,6 +107,10 @@ export function Composer({
   const router = useRouter();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const keyboard = useAnimatedKeyboard();
+  const avoidKeyboard = useAnimatedStyle(() => ({
+    paddingBottom: keyboard.height.value,
+  }));
   const authorName = useAuthorName();
   const [state, dispatch] = useReducer(
     composerReducer,
@@ -325,9 +330,11 @@ export function Composer({
     : undefined;
 
   return (
-    <KeyboardAvoidingView
-      style={styles.sheet}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    // The sheet reaches the bottom of the screen, so the keyboard covers
+    // exactly its height. KeyboardAvoidingView measures from the window's top
+    // and misses the gap above a modal sheet.
+    <Animated.View
+      style={[styles.sheet, Platform.OS === "ios" ? avoidKeyboard : null]}
     >
       <View style={styles.top}>
         <Pressable
@@ -599,7 +606,7 @@ export function Composer({
           </>
         )}
       </View>
-    </KeyboardAvoidingView>
+    </Animated.View>
   );
 }
 
