@@ -11,16 +11,30 @@ the app does on its own.
 rules that the bill brief and court brief writers receive; card summaries take
 the plain-start and everyday-word rules.
 
-- Everyday words, short sentences, one idea in each. Official words have plain
+- Everyday words, short sentences, one idea in each. A sentence has 20 words or
+  fewer; a longer one holds two ideas and is split. Official words have plain
   replacements in
   [`plain-words.ts`](../apps/scraper/src/utils/ai/plain-words.ts).
 - Start with who or what changes, not "This bill" or the official title.
+- Lead with the biggest change for people, not the largest number. A new power
+  or rule comes before the penalty that enforces it.
+- No sentence about legal status, such as "It is a proposal only." The app
+  already shows whether a record is law, and "would" carries it in the words.
 - Amounts are digits with their unit, in the sentence that explains them.
 - Group names are five ordinary words or fewer.
 
-A bill brief that still uses an official word is regenerated once. The other
-rules are instructions only: nothing rejects a summary for breaking them.
-Quotes, source titles and official documents are never rewritten.
+Each bill brief field has a word limit in `BRIEF_WORDS`
+([`bill-brief.ts`](../packages/validators/src/bill-brief.ts)), well under what
+a reader skims in one look: 25 for the summary and each before or after line, 50
+for the opening paragraph, 15 for a group's takeaway. The writer's field
+descriptions, its prompt and the check all read that one table.
+
+A bill brief is regenerated once when it still uses an official word, when a
+field runs past its limit, when a sentence runs past 25 words, or when a
+sentence only states legal status. The second draft is kept even if it still
+runs long: nothing rejects a summary for breaking these rules. Court briefs and
+card summaries get the rules as instructions only. Quotes, source titles and
+official documents are never rewritten.
 
 ## Pictures
 

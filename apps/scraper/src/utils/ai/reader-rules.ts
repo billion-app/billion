@@ -3,7 +3,7 @@
  * choose. Bill briefs, court briefs and card summaries all take these rules.
  * The reasons are in `docs/reader-rules.md`.
  */
-import { VISUAL_KEYS, VISUAL_LIBRARY } from "@acme/validators";
+import { BRIEF_WORDS, VISUAL_KEYS, VISUAL_LIBRARY } from "@acme/validators";
 
 import { EVERYDAY_WORDS_RULE } from "./plain-words";
 
@@ -12,7 +12,9 @@ export const PLAIN_START_RULE = `Start with the person or thing that changes. Ne
 export const READER_RULES = [
   EVERYDAY_WORDS_RULE,
   PLAIN_START_RULE,
-  "The app shows one idea at a time: write one idea in each sentence, and do not join two requirements with a semicolon.",
+  `The app shows one idea at a time: write one idea in each sentence, in ${BRIEF_WORDS.sentence} words or fewer. A longer sentence is two ideas, so split it. Do not join two requirements with a comma, "and" or a semicolon.`,
+  "Lead with the biggest change for people, not the largest number.",
+  'Never spend a sentence on legal status, such as "It is a proposal only." The app shows whether a record is law.',
   "Write amounts as digits with their unit, such as 35% or $1.5 billion, in the sentence that says what they measure. The app draws them.",
   "Name a group of people in five ordinary words or fewer.",
 ].join("\n- ");

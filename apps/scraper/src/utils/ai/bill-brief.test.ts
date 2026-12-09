@@ -24,7 +24,9 @@ import {
   findLoadedLanguage,
   findOveremphasis,
   findUnexplainedJargon,
+  findWordiness,
   GeneratedBriefQuoteSchema,
+  GeneratedDeepDiveSchema,
   locateBriefQuotes,
   parseBriefWithSectionRecovery,
   truncateOverlongLists,
@@ -301,6 +303,65 @@ void test("plain editorial copy is valid and excess emphasis is bounded", () => 
     "hook",
     "changes[0].before",
   ]);
+});
+
+void test("short, one-idea copy passes the wordiness check", () => {
+  assert.deepEqual(findWordiness(brief()), []);
+});
+
+void test("a crammed hook, a long change and a status-only sentence are each named", () => {
+  const wordy = findWordiness(
+    brief({
+      hook: "Companies developing powerful AI systems in California would need to give safety reports, notify regulators within **24 hours** of serious incidents, and could face fines up to $1 million per violation per day. The proposal also embeds government inspectors inside these companies. It is a proposal only and has not become law.",
+      changes: [
+        {
+          ...brief().changes[0]!,
+          after:
+            "The proposal would expand whistleblower protections, require large AI companies to offer anonymous internal reporting with monthly updates, and let courts award attorney fees to workers who win retaliation lawsuits.",
+        },
+      ],
+    }),
+  );
+  assert.deepEqual(wordy, [
+    "hook has 52 words (limit 50)",
+    "hook has a 33-word sentence (limit 20)",
+    'hook spends a sentence on legal status: "It is a proposal only and has not become law."',
+    "changes[0].after has 30 words (limit 25)",
+    "changes[0].after has a 30-word sentence (limit 20)",
+  ]);
+});
+
+void test("a sentence that mentions status alongside a real change is not filler", () => {
+  assert.deepEqual(
+    findWordiness(
+      brief({
+        hook: "The bill passed the House but has not become law. It would let the Secretary skip some reviews.",
+      }),
+    ),
+    [],
+  );
+  assert.equal(
+    findWordiness(
+      brief({ hook: "It would skip reviews. It has not become law." }),
+    ).length,
+    1,
+  );
+});
+
+void test("a deep dive written as paragraphs is stored with blank lines between them", () => {
+  const parsed = GeneratedDeepDiveSchema.parse({
+    title: "Inspectors inside AI companies",
+    dek: "What the state's evaluators could see, and how often they would report.",
+    paragraphs: [
+      "## What changes",
+      "State evaluators would work inside large AI companies.",
+    ],
+  });
+  assert.equal(
+    parsed.body,
+    "## What changes\n\nState evaluators would work inside large AI companies.",
+  );
+  assert.equal("paragraphs" in parsed, false);
 });
 
 void test("further reading keeps only URLs found by the research loop", () => {

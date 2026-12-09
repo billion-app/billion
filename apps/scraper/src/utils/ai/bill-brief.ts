@@ -15,10 +15,10 @@
  *      wrote, but it never attributes words to a bill that the bill does not
  *      contain.
  *   3. Lint (deterministic). Loaded phrasing, unexplained jargon, excess
- *      emphasis, or a claim that the bill is silent on something its text
- *      addresses triggers one regeneration with the offending phrases named.
- *      Quotes are exempt from the framing lint: a source is allowed to be
- *      partisan, we are not.
+ *      emphasis, a field or sentence past its word limit, or a claim that the
+ *      bill is silent on something its text addresses triggers one
+ *      regeneration with the offending phrases named. Quotes are exempt from
+ *      the framing lint: a source is allowed to be partisan, we are not.
  */
 import {
   APICallError,
@@ -40,6 +40,7 @@ import {
   BILL_ANALYSIS_VERSION,
   BILL_BRIEF_VERSION,
   BillBriefSchema,
+  BRIEF_WORDS,
   BriefAffectedSchema,
   BriefChangeKindSchema,
   BriefChangeSchema,
@@ -156,6 +157,27 @@ const GeneratedUnknownSchema = z
   .union([z.string(), z.object({ text: z.string() })])
   .transform((value) => (typeof value === "string" ? value : value.text));
 
+/**
+ * The deep dive is asked for as a list of paragraphs and stored as one markdown
+ * body. Asked for the body directly, the local model wrote no line breaks at
+ * all: 376 of the 377 deep dives Qwen had written for production by Dec 8,
+ * 2026 were one paragraph, some with "**" where a break belonged. A list needs
+ * no newline characters.
+ */
+export const GeneratedDeepDiveSchema = BriefDeepDiveSchema.omit({ body: true })
+  .extend({
+    paragraphs: z
+      .array(z.string().trim().min(1))
+      .min(2)
+      .describe(
+        'The article, one paragraph per item, in order. A subhead is its own item starting with "## ". Use **bold** only around a short phrase, never as a separator.',
+      ),
+  })
+  .transform(({ paragraphs, ...rest }) => ({
+    ...rest,
+    body: paragraphs.join("\n\n"),
+  }));
+
 // Every list cap is dropped here and re-applied by `truncateOverlongLists`
 // before canonical validation. Enforcing them at generation time rejects the
 // whole brief over one surplus item; enforcing them after lets the surplus item
@@ -207,7 +229,7 @@ const GeneratedBillBriefSchema = BillBriefSchema.extend({
       }),
     ),
   }).nullish(),
-  deepDive: BriefDeepDiveSchema.nullish(),
+  deepDive: GeneratedDeepDiveSchema.nullish(),
 });
 
 /**
@@ -1007,6 +1029,113 @@ export function findOveremphasis(brief: BillBrief): string[] {
     .map(({ label }) => label);
 }
 
+/** Words as a reader counts them; emphasis markers are not words. */
+function countWords(text: string): number {
+  return text.replaceAll("**", "").split(/\s+/u).filter(Boolean).length;
+}
+
+/**
+ * Sentences in a short field. A full stop inside a number, an initial or an
+ * abbreviation such as "U.S." is not followed by a space and a capital, so it
+ * does not split.
+ */
+function splitSentences(text: string): string[] {
+  return text
+    .replaceAll("**", "")
+    .split(/(?<=[.!?])\s+(?=[A-Z0-9"“(])/u)
+    .filter((sentence) => sentence.trim().length > 0);
+}
+
+/**
+ * A sentence whose only content is the record's legal status. The app shows
+ * status on every page, and "would" already carries it, so the sentence is
+ * filler. AB 1's hook ended "It is a proposal only and has not become law."
+ */
+const STATUS_FILLER =
+  /^(?:it|this|the (?:bill|proposal|measure))(?: is| remains)?(?: only)?(?: a proposal(?: only)?)?(?:,| and)?(?: (?:it )?(?:has not|hasn't|is not|isn't) (?:yet )?(?:become |been )?(?:law|passed|signed|enacted))?\.$/iu;
+
+/**
+ * Fields that run past `BRIEF_WORDS`, each named with what to fix. A brief
+ * with any of them is rewritten once, like the other copy checks. A brief
+ * that still runs long after the rewrite is kept: the limits never reject one.
+ */
+export function findWordiness(brief: BillBrief): string[] {
+  const fields: { label: string; value: string; limit: number }[] = [
+    { label: "summary", value: brief.summary, limit: BRIEF_WORDS.summary },
+    { label: "hook", value: brief.hook, limit: BRIEF_WORDS.hook },
+    ...brief.changes.flatMap((change, index) => [
+      {
+        label: `changes[${index}].title`,
+        value: change.title,
+        limit: BRIEF_WORDS.changeTitle,
+      },
+      {
+        label: `changes[${index}].before`,
+        value: change.before,
+        limit: BRIEF_WORDS.before,
+      },
+      {
+        label: `changes[${index}].after`,
+        value: change.after,
+        limit: BRIEF_WORDS.after,
+      },
+      ...(change.reader
+        ? [
+            {
+              label: `changes[${index}].reader.summary`,
+              value: change.reader.summary,
+              limit: BRIEF_WORDS.readerSummary,
+            },
+            {
+              label: `changes[${index}].reader.answer`,
+              value: change.reader.answer,
+              limit: BRIEF_WORDS.readerAnswer,
+            },
+          ]
+        : []),
+    ]),
+    ...brief.affected.flatMap((group, index) => [
+      {
+        label: `affected[${index}].takeaway`,
+        value: group.takeaway,
+        limit: BRIEF_WORDS.takeaway,
+      },
+      {
+        label: `affected[${index}].effect`,
+        value: group.effect,
+        limit: BRIEF_WORDS.effect,
+      },
+    ]),
+    ...brief.unknowns.map((value, index) => ({
+      label: `unknowns[${index}]`,
+      value,
+      limit: BRIEF_WORDS.unknown,
+    })),
+  ];
+
+  return fields.flatMap(({ label, value, limit }) => {
+    const found: string[] = [];
+    const words = countWords(value);
+    if (words > limit)
+      found.push(`${label} has ${words} words (limit ${limit})`);
+    const sentences = splitSentences(value);
+    const longest = Math.max(0, ...sentences.map(countWords));
+    if (longest > BRIEF_WORDS.sentenceMax) {
+      found.push(
+        `${label} has a ${longest}-word sentence (limit ${BRIEF_WORDS.sentence})`,
+      );
+    }
+    for (const sentence of sentences) {
+      if (STATUS_FILLER.test(sentence.trim())) {
+        found.push(
+          `${label} spends a sentence on legal status: "${sentence.trim()}"`,
+        );
+      }
+    }
+    return found;
+  });
+}
+
 /* ------------------------------------------------------------------ *
  * Step 1 — structuring
  * ------------------------------------------------------------------ */
@@ -1048,6 +1177,7 @@ function buildBriefPrompt(args: {
   jargonPhrases?: string[];
   overemphasis?: string[];
   absenceClaims?: string[];
+  wordiness?: string[];
 }): string {
   const {
     title,
@@ -1066,6 +1196,7 @@ function buildBriefPrompt(args: {
     jargonPhrases,
     overemphasis,
     absenceClaims,
+    wordiness,
   } = args;
 
   const tense =
@@ -1109,6 +1240,9 @@ function buildBriefPrompt(args: {
           ", ",
         )}. Find the section that covers it and report what it says, or remove the claim.\n`
     : "";
+  const wordinessRetryNote = wordiness?.length
+    ? `\n\nYour previous attempt ran long: ${wordiness.join("; ")}. Cut each to its limit. Keep the one most important idea in each sentence, move the rest to another sentence or drop it, and split a change that does two things into two changes. Delete any sentence that only says the measure is a proposal.\n`
+    : "";
   const quoteRule =
     mode === "full"
       ? `Every "quote" is an object with "text" and "section". "text" is an exact, unedited span copied character-for-character from one section of the official text below. "section" is that section's key, copied from the square brackets on its FULL TEXT label line (for example "sec-3").`
@@ -1142,7 +1276,7 @@ Rules that decide whether this brief ships:
 - **No manufactured symmetry.** If the text supports one consequence more strongly than another, say so. Use "mixed" or "unclear" for an affected group rather than balancing the list for its own sake.
 - **Use only the allowed change kinds.** Every change "kind" must be exactly one of: "creates", "repeals", "expands", "restricts", "requires", "waives", "funds", or "transfers". Map synonyms such as "sets" or "establishes" to "creates", and "restructures" to the closest allowed mechanism.
 - **Neutral vocabulary.** In your own voice, avoid words that carry a verdict — "common sense", "radical", "landmark", "reckless", "burdensome", "handout", "much-needed". Attribute goals with "aims to" or "supporters say" rather than asserting them.
-- **Zero assumed knowledge.** The reader may know nothing about politics, government, energy markets or the program in the source. Begin with a familiar human action: who joins, pays, receives something, or faces a rule. Naming a program is not explaining it. On first mention, explain what it does in the visible summary. Replace terms such as "subscription", "capacity", "bill credit" and "appropriation" with everyday words, or immediately explain them in the same sentence. A glossary or extra tap must not be required to understand the takeaway. Preserve source meaning: a credit on an electricity bill does not establish net savings after fees, and capacity is not the electricity actually generated. Do not invent personal benefits or assume a program applies to everyone.
+- **Zero assumed knowledge.** The reader may know nothing about politics, government, energy markets or the program in the source. Begin with a familiar human action: who joins, pays, receives something, or faces a rule. Naming a program is not explaining it. On first mention, explain what it does in the visible summary. Replace terms such as "subscription", "capacity", "bill credit" and "appropriation" with everyday words, or explain them in a short sentence of their own. A glossary or extra tap must not be required to understand the takeaway. Preserve source meaning: a credit on an electricity bill does not establish net savings after fees, and capacity is not the electricity actually generated. Do not invent personal benefits or assume a program applies to everyone.
 - **Design for the first encounter.** The headline gives one recognizable idea; the opening summary explains that idea rather than repeating the headline. One leading figure provides its exact value and what it measures. Explain that unit or unfamiliar concept in its short visible fact note. Put legal machinery and remaining figures in the fuller fields. Keep definitions short and preserve material conditions rather than adding a textbook introduction.
 - **Written for first-time readers.**
 - ${READER_RULES}
@@ -1150,25 +1284,26 @@ Rules that decide whether this brief ships:
 - **Plain language.** Aim for a 6th-grade reading level in the headline, summary, affected-group names and takeaways, and 8th grade everywhere else. Prefer familiar verbs and concrete descriptions: "Congress approves the money each year", not "subject to annual appropriations"; "several federal programs", not "discretionary federal grants"; "how long states can plan ahead", not "funding horizon". If a general reader might have to look a term up, either translate it or define it in "terms". Even when defined, explain its practical meaning where it appears.
 - **Let the words carry the story.** Plain text is valid. Do not bold a phrase in every field or every paragraph. Use at most one short bold span in a short field (two in the hook), only when a figure or consequence would otherwise be hard to find. Never bold a whole sentence, heading, verdict, or verbatim quote.
 - **Concise still means coherent.** Every visible field must make sense when read by itself. Never emit a noun phrase, dangling clause, missing subject, or sentence fragment merely to save words. Read each field independently before returning it.
-- **Length limits are hard.** Keep the summary at 180 characters or fewer and the hook at 600; fact labels at 48, values at 60, and notes at 90; the article headline and change titles at 90 and each before/after at 240; affected-group names at 80, takeaways at 240, and effects at 400; unknowns and term definitions at 250; the "whyNotBefore" summary and each of its point texts at 250 and 420; the deep-dive title at 90 and its preview at 250. Count conservatively, including **bold** markers. Prefer a shorter complete sentence over extra detail. Omit an optional field instead of returning an overlong value.
+- **Short beats complete.** Every sentence is ${BRIEF_WORDS.sentence} words or fewer and never more than ${BRIEF_WORDS.sentenceMax}. Word limits: summary ${BRIEF_WORDS.summary}, hook ${BRIEF_WORDS.hook}, change title ${BRIEF_WORDS.changeTitle}, before ${BRIEF_WORDS.before}, after ${BRIEF_WORDS.after}, reader.summary ${BRIEF_WORDS.readerSummary}, reader.answer ${BRIEF_WORDS.readerAnswer}, affected takeaway ${BRIEF_WORDS.takeaway}, affected effect ${BRIEF_WORDS.effect}, each unknown ${BRIEF_WORDS.unknown}. These are ceilings, not targets: most fields need fewer words. A limit is met by choosing the one detail that matters most, never by packing a list into one sentence with commas and "and". The source quote and the deeper fields hold the rest. Character limits: fact labels 48, values 60, notes 90; the article headline 90; affected-group names 80; term definitions 250; the "whyNotBefore" summary 250 and point texts 420; the deep-dive title 90 and preview 250. Omit an optional field instead of returning an overlong value.
+- **Status is shown for you.** The app labels every bill as proposed or law. Use "would" for a proposal, and never spend a sentence saying the measure is a proposal, is only proposed or has not become law.
 
 Field notes:
 - "headline" is the article's standalone headline, separate from provision titles. Name the specific program, service or action before any summary is read. An unfamiliar reader must be able to answer "Which program? What share of what?" from the headline alone. Never write "Half the program reserved for low-income households" without naming the program and the measured share. Prefer a familiar subject and action over a technical label: naming "renewable energy subscriptions" or "51% of capacity" is not enough if the reader does not know what either means. The headline can leave the exact number to the immediately visible takeaway or lead figure, provided it does not distort the claim. Explain the program and any unfamiliar measurement in those visible fields. Do not call a renewable energy program solar-only, call capacity a share of money or households, or replace an exact minimum with "half". No bill number, acronyms or bold markup. Prefer 6–12 familiar words, but retain the subject and material qualifier rather than making the headline short and meaningless.
 - Before returning, read the headline and each provision title alone, without the bill number, image, deck or comparison. Rewrite any that need those other fields to identify their subject. Do not assert outcomes or timing the text does not establish.
-- "summary" is the short opening sentence before the reader explores individual changes. State the single most important practical change or catch in one standalone sentence under 180 characters. Preserve legal status, do not spend words introducing the bill, and use bold only if it helps.
-- "hook" is the optional extended opening for readers who ask for more context. Write one coherent paragraph of 2–3 short sentences. First explain the most consequential practical changes; then state the most important limitation, condition, or uncertainty. Connect the ideas naturally instead of listing figures. Preserve legal status ("would" for proposals), and do not imply every reader is personally affected. Let plain sentences do the work; at most two short bold spans may mark an essential figure or consequence.
+- "summary" is the short opening sentence before the reader explores individual changes. State the single most important practical change in one standalone sentence of at most ${BRIEF_WORDS.summary} words. Name one change, not a list of three. Preserve legal status, do not spend words introducing the bill, and use bold only if it helps.
+- "hook" is the optional extended opening for readers who ask for more context: 2–3 short sentences, at most ${BRIEF_WORDS.hook} words. The first sentence states the single biggest concrete change, the one that most changes who can do what; a penalty or deadline usually comes later. Each following sentence adds one more idea: another major change, or the most important limit or uncertainty the text sets. Legal status is not a limit; "would" carries it. Do not list figures, and do not imply every reader is personally affected. At most two short bold spans may mark an essential figure.
 - **Do not manufacture a twist.** An ordinary, clearly explained consequence is enough. Never force a title-versus-text reveal, unrelated rider, hidden catch, or motive. Identify a genuine mismatch only when the current operative source clearly supports it. Amended documents can contain deleted or superseded text: do not add old and new versions together. When lost formatting makes the status of a provision uncertain, omit that claim and name the uncertainty rather than building a hook around it.
 - **Sound like a person explaining a specific thing.** Prefer a short subject and active verb. Avoid bureaucratic noun stacks such as "fast-pay process implementation", "funding eligibility modification", and "heat-plan requirement" when the actual action fits in ordinary words. Do not open with "This legislation", "The measure seeks to", or "Under the provisions of". Do not repeat the bill number in reader-facing headlines.
 - **Headlines earn interest honestly.** Use a direct, declarative deep-dive headline, usually 5–10 words. State what would change in ordinary language. Do not use rhetorical questions, jokes, or conversational teasers. It must make sense to someone who has never heard of the agency. A question must not smuggle in an unproven claim. Avoid teasing "what you need to know", "what it means for you", "the surprising truth", or generic "would change—and what would stay the same" structures. Do not promise a benefit whose timing or implementation the bill leaves open.
-- "changes" must contrast current law ("before") with the proposal ("after"). If the source does not establish current law, say that in "before" instead of guessing. Evaluate every change independently for a direct supporting quote; when the official text contains one, include it so every supported card has its own route back to the text. Never invent or stretch a quote merely to make the cards look consistent.
+- "changes" must contrast current law ("before") with the proposal ("after"). Read "before" from the source: the existing law the bill amends or strikes, or the official summary. If the source does not establish current law, say that in "before" instead of guessing; never claim today's law lacks a penalty, rule or power unless the source shows it. Order changes by how much they change for people. Evaluate every change independently for a direct supporting quote; when the official text contains one, include it so every supported card has its own route back to the text. Never invent or stretch a quote merely to make the cards look consistent.
 - Every change must also include "reader": a short "summary", a useful "question", and its complete "answer". This is the first encounter for someone with little interest in politics. The title and reader.summary must explain one recognizable human consequence without requiring the before/after comparison, glossary, bill number or agency name. Write the title as a short, direct headline, usually 4–8 familiar words. Prefer a specific action such as "Juries could consider related, less serious crimes" over "Another option for the jury" or "Lesser-related-offense instruction expansion". Name the program or service in each title rather than referring to "the program" or "the rule". Keep the source denominator and exact thresholds when using numbers. Avoid legal noun stacks such as "the court makes findings" in the summary; explain the real action instead.
-- The reader.summary is normally 20–35 words in one or two short sentences. Keep essential scope, conditions and proposed/enacted tense visible. Do not imply the consequence affects everyone or is automatically a benefit. The reader.question is the next useful thing a person would ask; the reader.answer must actually answer it from the source. If you ask about three conditions, explain all three, including their limitations. Preserve the exact notice cut-off and any consent/good-cause exceptions. A judge checking requirements is not the same as having unrestricted discretion to approve. Before/after retain the fuller legal comparison; do not duplicate those paragraphs in reader.summary.
+- The reader.summary is one sentence of at most ${BRIEF_WORDS.readerSummary} words. Keep essential scope and "would" for a proposal. Do not imply the consequence affects everyone or is automatically a benefit. The reader.question is the next useful thing a person would ask; the reader.answer must actually answer it from the source. If you ask about three conditions, explain all three, including their limitations. Preserve the exact notice cut-off and any consent/good-cause exceptions. A judge checking requirements is not the same as having unrestricted discretion to approve. Before/after retain the fuller legal comparison; do not duplicate those paragraphs in reader.summary.
 - Each affected-group "takeaway" is a concise effect summary; "effect" is the fuller explanation opened on demand. Write one complete standalone sentence that names the group or a clear pronoun and states what would happen. For example: "States would get a **longer window to plan multi-year projects**." Do not return fragments such as "a longer funding horizon" or "depends on final rules." Put qualifications and mechanism detail in "effect".
 - "unknowns" is required. Name what the text leaves open — undefined terms, delegated decisions, unfunded pieces, effects the source does not establish. State the exact unresolved choice or consequence. Do not add emphasis as a routine formatting step.
 - "terms" appears near the top of the article. Include only essential vocabulary that changes how the reader understands the mechanism, and define it in one short everyday sentence. Bold the practical meaning, not the term again.
 - "whyNotBefore" is an optional expandable answer to "Why wasn't this implemented before?" Use it only when the research documents a real historical answer. Explain earlier attempts, disagreements, legal or budget constraints, implementation tradeoffs, or changed circumstances without speculating about motives. State the documented barrier or tradeoff directly. Every point needs at least one citation, the section needs at least two different opened sources overall, and every citation URL must exactly match a verified source below.
-- "deepDive" is an optional long-form Billion explainer for readers who deliberately ask for more. It opens as its own article, so write natural markdown with short paragraphs, useful subheads, selective bolding, and bullets only when they clarify a list. Focus on one important question or consequence instead of repeating the entire structured brief. Use only the length the subject needs. Aim for 150–350 words; a short bill may need less. Do not expand a short source into a long article to fill a target.
-- "reading" recommends outside articles. Use ONLY the verified research sources supplied below, copy their URLs exactly, and explain in one sentence what each adds. Bold the specific concept or evidence the source adds. Omit weak or irrelevant links.${retryNote}${jargonRetryNote}${emphasisRetryNote}${absenceRetryNote}
+- "deepDive" is an optional long-form Billion explainer for readers who deliberately ask for more. It opens as its own article. Return it as "paragraphs": one short paragraph per item, with a subhead as its own item starting "## ". Use selective bolding inside a paragraph, never "**" between paragraphs. Focus on one important question or consequence instead of repeating the entire structured brief. Use only the length the subject needs. Aim for 150–350 words; a short bill may need less. Do not expand a short source into a long article to fill a target.
+- "reading" recommends outside articles. Use ONLY the verified research sources supplied below, copy their URLs exactly, and explain in one sentence what each adds. Bold the specific concept or evidence the source adds. Omit weak or irrelevant links.${retryNote}${jargonRetryNote}${emphasisRetryNote}${absenceRetryNote}${wordinessRetryNote}
 
 ---
 Bill: ${billNumber} — ${title}
@@ -1268,6 +1403,7 @@ export async function generateBillBrief(args: {
   let jargonPhrases: string[] | undefined;
   let overemphasis: string[] | undefined;
   let absenceClaims: string[] | undefined;
+  let wordiness: string[] | undefined;
   let verifiedFallback: Omit<BillBriefRecord, "generatedAt"> | undefined;
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
@@ -1296,6 +1432,7 @@ export async function generateBillBrief(args: {
           jargonPhrases,
           overemphasis,
           absenceClaims,
+          wordiness,
         }),
       });
       trackLLMUsage(usage.inputTokens, usage.outputTokens);
@@ -1338,6 +1475,7 @@ export async function generateBillBrief(args: {
       const jargon = findUnexplainedJargon(brief);
       const excessive = findOveremphasis(brief);
       const absent = findAbsenceClaims(brief, source);
+      const wordy = findWordiness(brief);
       // Retry once with the offending phrases named; on the final attempt keep
       // the brief anyway — a slightly colored word is a smaller failure than
       // shipping no brief at all, and the warning surfaces it in the logs.
@@ -1345,17 +1483,19 @@ export async function generateBillBrief(args: {
         (loaded.length > 0 ||
           jargon.length > 0 ||
           excessive.length > 0 ||
-          absent.length > 0) &&
+          absent.length > 0 ||
+          wordy.length > 0) &&
         attempt < MAX_ATTEMPTS
       ) {
         verifiedFallback = record(brief, verified, modelVersion);
         logger.warn(
-          `Brief for ${bill.billNumber}: reader-facing copy needs revision (${[...loaded, ...jargon, ...excessive, ...absent].join(", ")}) — regenerating`,
+          `Brief for ${bill.billNumber}: reader-facing copy needs revision (${[...loaded, ...jargon, ...excessive, ...absent, ...wordy].join(", ")}) — regenerating`,
         );
         loadedPhrases = loaded;
         jargonPhrases = jargon;
         overemphasis = excessive;
         absenceClaims = absent;
+        wordiness = wordy;
         continue;
       }
       if (loaded.length > 0) {
@@ -1371,6 +1511,11 @@ export async function generateBillBrief(args: {
       if (excessive.length > 0) {
         logger.warn(
           `Brief for ${bill.billNumber}: keeping brief with excess emphasis in ${excessive.join(", ")}`,
+        );
+      }
+      if (wordy.length > 0) {
+        logger.warn(
+          `Brief for ${bill.billNumber}: keeping brief that runs long (${wordy.join("; ")})`,
         );
       }
       const stored = record(brief, verified, modelVersion);
