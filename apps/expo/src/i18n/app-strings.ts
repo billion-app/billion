@@ -18,6 +18,7 @@ import { auditStrings } from "./app/audit";
 import { ballotStrings } from "./app/ballot";
 import { commonStrings } from "./app/common";
 import { debateKarmaStrings } from "./app/debate-karma";
+import { debateStrings } from "./app/debate";
 import { electionStrings } from "./app/elections";
 import { feedStrings } from "./app/feed";
 import { homeVisualStrings } from "./app/home-visual";
@@ -54,6 +55,7 @@ export const CATALOG = {
   ...skillsCheckStrings,
   ...debateKarmaStrings,
   ...shareDebateStrings,
+  ...debateStrings,
 } satisfies Catalog;
 
 export type AppStringKey = keyof typeof CATALOG;
