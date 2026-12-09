@@ -48,7 +48,7 @@ export function LockSheet({
       <Text style={[s.muted, { fontSize: 16, lineHeight: 22 }]}>
         {t("skillsCheck.lock.body")}
       </Text>
-      <View style={{ marginTop: 16, gap: 4 }}>
+      <View style={{ marginTop: 16, gap: 8 }}>
         <Button
           label={t("skillsCheck.lock.see")}
           onPress={() =>
@@ -62,7 +62,7 @@ export function LockSheet({
           }
         />
         <Button
-          tone="plain"
+          tone="secondary"
           label={t("skillsCheck.lock.notNow")}
           onPress={() => router.back()}
         />

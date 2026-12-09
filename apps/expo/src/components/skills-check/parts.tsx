@@ -205,7 +205,8 @@ export function Option({
   );
 }
 
-export type ButtonTone = "accent" | "white" | "plain";
+/** `secondary` is the quieter choice beside a white or accent button. */
+export type ButtonTone = "accent" | "white" | "secondary";
 
 export function Button({
   label,
@@ -227,8 +228,7 @@ export function Button({
   dimmed?: boolean;
   accessibilityHint?: string;
 }) {
-  const filled = tone !== "plain";
-  const ink = filled ? D.onAccent : D.muted;
+  const ink = tone === "secondary" ? D.text : D.onAccent;
   const shown = busy && busyLabel ? busyLabel : label;
   const off = (disabled ?? false) || (busy ?? false);
   return (
@@ -243,6 +243,7 @@ export function Button({
         s.button,
         tone === "accent" && { backgroundColor: D.accent },
         tone === "white" && { backgroundColor: D.text },
+        tone === "secondary" && { backgroundColor: D.button },
         ((disabled ?? false) || (dimmed ?? false)) && !busy && s.buttonDisabled,
       ]}
     >

@@ -11,6 +11,7 @@ import { MAX_POST_CHARS } from "@acme/validators";
 
 import type { Draft, Question } from "./flow";
 import { D, haptic, PressScale } from "~/components/debate/kit";
+import { Chip } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { lengthGuide, stepsOf } from "./flow";
 import { Card, Kicker, Option, s } from "./parts";
@@ -91,17 +92,11 @@ export function QuestionBody({
               : skillTitle}
           </Kicker>
           {question.frameworks ? (
-            <PressScale
+            <Chip
+              label={t("skillsCheck.question.refresher")}
+              accessibilityLabel={`${t("skillsCheck.question.refresher")}. ${t("skillsCheck.question.refresherHint")}`}
               onPress={onRefresher}
-              hitSlop={10}
-              accessibilityRole="link"
-              accessibilityLabel={t("skillsCheck.question.refresher")}
-              accessibilityHint={t("skillsCheck.question.refresherHint")}
-            >
-              <Text style={[s.small, { color: D.text }]}>
-                {`${t("skillsCheck.question.refresher")} ›`}
-              </Text>
-            </PressScale>
+            />
           ) : null}
         </View>
         {question.context && written ? (

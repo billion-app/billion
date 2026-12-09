@@ -440,7 +440,7 @@ export function SkillsCheckFlow({
                 onPress={() => guarded({ type: "start", mode: "full" })}
               />
               <Button
-                tone="plain"
+                tone="secondary"
                 label={t("skillsCheck.intro.review")}
                 disabled={!lessons}
                 onPress={learnAll}
@@ -455,7 +455,7 @@ export function SkillsCheckFlow({
                 onPress={learnAll}
               />
               <Button
-                tone="plain"
+                tone="secondary"
                 label={t("skillsCheck.intro.skip")}
                 onPress={() => guarded({ type: "start", mode: "full" })}
               />
@@ -602,14 +602,14 @@ export function SkillsCheckFlow({
               />
               {hasNotes && !needsSending(state, question) ? (
                 <Button
-                  tone="plain"
+                  tone="secondary"
                   label={t("skillsCheck.question.seeNotes")}
                   onPress={() => send({ type: "showNotes" })}
                 />
               ) : null}
               {needsGrading || (problem && problem !== "offline") ? (
                 <Button
-                  tone="plain"
+                  tone="secondary"
                   label={t("skillsCheck.comeBack")}
                   onPress={onClose}
                 />
@@ -650,7 +650,7 @@ export function SkillsCheckFlow({
                 onPress={() => send({ type: "rewrite" })}
               />
               <Button
-                tone="plain"
+                tone="secondary"
                 label={t("skillsCheck.notes.keep")}
                 onPress={() => send({ type: "next" })}
               />
@@ -763,7 +763,7 @@ export function SkillsCheckFlow({
                 />
               ) : null}
               <Button
-                tone={PROBLEM_RETRYABLE[step.problem] ? "plain" : "white"}
+                tone={PROBLEM_RETRYABLE[step.problem] ? "secondary" : "white"}
                 label={t("skillsCheck.comeBack")}
                 onPress={onClose}
               />
@@ -873,6 +873,6 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: SIDE_MARGIN,
     paddingTop: 8,
-    gap: 6,
+    gap: 8,
   },
 });

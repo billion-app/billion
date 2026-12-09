@@ -23,14 +23,12 @@ import { useRequireSignIn } from "~/components/account/SignInRequest";
 import { LoadFailed } from "~/components/debate/karma/parts";
 import {
   D,
-  DebateSymbol,
   fadeIn,
   haptic,
   PressScale,
   SkeletonBlock,
-  SYMBOL,
 } from "~/components/debate/kit";
-import { NavBar } from "~/components/debate/ui";
+import { Chip, NavBar } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 import { authClient } from "~/utils/auth";
@@ -133,7 +131,9 @@ function Toggles({ userId }: { userId: string }) {
         </Animated.Text>
       ) : null}
       <Text style={styles.footer}>{t("karma.settings.never")}</Text>
-      <PressScale
+      <Chip
+        label={t("karma.settings.seeProfile")}
+        symbol="person.crop.circle"
         style={styles.link}
         onPress={() => {
           haptic.tap();
@@ -142,12 +142,7 @@ function Toggles({ userId }: { userId: string }) {
             params: { userId },
           });
         }}
-        accessibilityRole="link"
-        accessibilityLabel={t("karma.settings.seeProfile")}
-      >
-        <Text style={styles.linkText}>{t("karma.settings.seeProfile")}</Text>
-        <DebateSymbol name={SYMBOL.chevron} color={D.muted} size={13} />
-      </PressScale>
+      />
     </Animated.View>
   );
 }
@@ -203,15 +198,7 @@ const styles = StyleSheet.create({
   label: { flex: 1, color: D.text, fontSize: 16, lineHeight: 21 },
   error: { color: D.danger, fontSize: 15, lineHeight: 20, marginTop: 12 },
   footer: { color: D.muted, fontSize: 15, lineHeight: 20, marginTop: 12 },
-  link: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 6,
-    minHeight: 44,
-    marginTop: 16,
-  },
-  linkText: { color: D.text, fontSize: 16, fontWeight: "600" },
+  link: { marginTop: 20 },
   signIn: { alignItems: "flex-start", gap: 12 },
   signInButton: {
     minHeight: 48,
