@@ -311,7 +311,7 @@ const nodeFetchDeps: FetchDeps = {
     const client = url.protocol === "https:" ? https : http;
     return new Promise((resolve, reject) => {
       const request = client.get(
-        url,
+        url.toString(),
         {
           signal,
           headers: {

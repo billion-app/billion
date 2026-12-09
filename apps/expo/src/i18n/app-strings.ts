@@ -20,6 +20,7 @@ import { commonStrings } from "./app/common";
 import { debateKarmaStrings } from "./app/debate-karma";
 import { debateStrings } from "./app/debate";
 import { electionStrings } from "./app/elections";
+import { evidenceStrings } from "./app/evidence";
 import { feedStrings } from "./app/feed";
 import { homeVisualStrings } from "./app/home-visual";
 import { voteGuideStrings } from "./app/how-to-vote-guide";
@@ -56,6 +57,7 @@ export const CATALOG = {
   ...debateKarmaStrings,
   ...shareDebateStrings,
   ...debateStrings,
+  ...evidenceStrings,
 } satisfies Catalog;
 
 export type AppStringKey = keyof typeof CATALOG;

@@ -126,6 +126,25 @@ void test("a different sentence on the same subject is not an OCR match", () => 
     false,
     "a word added",
   );
+  assert.equal(
+    found("raise tens of millions of dollars over five years"),
+    false,
+    "one letter that makes a different word",
+  );
+});
+
+void test("real Apple Vision output from a phone screenshot", () => {
+  const source =
+    "A study by Stanford University economists found the tax will cost California $25 billion as the tax drives companies and wealthy residents out-of-state.";
+  // Lines exactly as VNRecognizeTextRequest (accurate) read them.
+  const read = [
+    '"A study by Stanford University',
+    "economists found the tax will cost",
+    "California $25 billion as the tax drives",
+    "companies and wealthy residents out-",
+  ].join(" ");
+  assert.ok(quoteFoundIn(source, read, "ocr"));
+  assert.equal(quoteFoundIn(source, read.replace("$25", "$35"), "ocr"), false);
 });
 
 void test("OCR matching stays fast on a long page", () => {

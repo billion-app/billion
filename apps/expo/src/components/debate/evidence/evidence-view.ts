@@ -1,0 +1,76 @@
+/**
+ * What a quoted source's card says about it, kept pure so every state's copy
+ * and links are testable. The three states describe the quote, never the
+ * person: each gets a symbol and words, and all share one neutral colour
+ * (#455 §9), so no state reads as a verdict.
+ */
+import type { SourceCheck, SourceQuote } from "@acme/validators";
+
+import type { AppStringKey } from "~/i18n/app-strings";
+import type { AppLanguage } from "~/i18n/language";
+
+export interface EvidenceView {
+  state: AppStringKey;
+  symbol: "checkmark.circle" | "questionmark.circle" | "exclamationmark.circle";
+  /** Billion's saved copy of the page, when it read one. */
+  savedCopyPath: string | null;
+  screenshotPath: string | null;
+}
+
+const SYMBOL: Record<SourceCheck, EvidenceView["symbol"]> = {
+  checked: "checkmark.circle",
+  unchecked: "questionmark.circle",
+  not_found: "exclamationmark.circle",
+};
+
+export function evidenceView(source: SourceQuote): EvidenceView {
+  const state: AppStringKey =
+    source.check === "checked"
+      ? "evidence.state.checked"
+      : source.check === "not_found"
+        ? "evidence.state.notFound"
+        : source.screenshotId
+          ? "evidence.state.uncheckedScreenshot"
+          : "evidence.state.unchecked";
+  return {
+    state,
+    symbol: SYMBOL[source.check],
+    savedCopyPath: source.snapshotId
+      ? `/api/debate/snapshot/${source.snapshotId}`
+      : null,
+    screenshotPath: source.screenshotId
+      ? `/api/debate/screenshot/${source.screenshotId}`
+      : null,
+  };
+}
+
+/** Apple Vision language hints, the reader's language first. */
+export function textReaderLanguages(language: AppLanguage): string[] {
+  switch (language) {
+    case "es":
+      return ["es-ES", "en-US"];
+    case "zh":
+      return ["zh-Hans", "en-US"];
+    case "en":
+      return ["en-US"];
+  }
+}
+
+export const MIN_QUOTE_CHARS = 8;
+export const MAX_QUOTE_CHARS = 600;
+
+/** Joins the lines Vision read into one passage, rejoining words split at a line end. */
+export function joinReadLines(lines: readonly string[]): string {
+  return lines
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .reduce(
+      (text, line) =>
+        !text
+          ? line
+          : /\p{L}-$/u.test(text)
+            ? text.slice(0, -1) + line
+            : `${text} ${line}`,
+      "",
+    );
+}

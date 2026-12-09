@@ -12,13 +12,14 @@
 export type MatchMode = "exact" | "ocr";
 
 /**
- * The share of a screenshot quote's words that may be misread. A word counts
- * as misread when at most a quarter of its letters differ ("hea1th",
- * "firefightcrs"), or when OCR split or joined it. Apple Vision's accurate
- * level gets a few characters in a hundred wrong on a clean screenshot, so
- * one word in five leaves room; a word that is a different word, a changed
- * number, or a word added or dropped never matches. Examples of both are in
- * `quote-match.test.ts`.
+ * The share of a screenshot quote's words that may be misread. A word is
+ * misread when it differs from the page's word only by letters OCR is known
+ * to confuse ("hea1th", "rneasure", "firefightcrs"), or when OCR split or
+ * joined it. Any other difference, even one letter ("millions" for
+ * "billions"), is a different word and never matches, nor does a changed
+ * number or a word added or dropped. Apple Vision's accurate level gets a
+ * few characters in a hundred wrong on a clean screenshot, so one word in
+ * five leaves room. `quote-match.test.ts` holds examples of both.
  */
 export const OCR_MISREAD_WORD_SHARE = 0.2;
 
@@ -59,10 +60,10 @@ export function quoteFoundIn(
     }
     return true;
   }
-  const pageWords = normalizeForMatch(page, mode).split(" ").map(fold);
+  const pageWords = normalizeForMatch(page, mode).split(" ");
   let from = 0;
   for (const part of parts) {
-    const end = approximateEnd(pageWords, part.split(" ").map(fold), from);
+    const end = approximateEnd(pageWords, part.split(" "), from);
     if (end === null) return false;
     from = end;
   }
@@ -71,40 +72,26 @@ export function quoteFoundIn(
 
 const NUMBER = /^\d+$/;
 
-/** Letters OCR commonly confuses, read the same on both sides. Numbers stay exact. */
+/**
+ * A word with the letters OCR confuses read as one: rn and m, vv and w;
+ * l, 1, i and |; o and 0; c and e; u and v; s and 5. Numbers stay exact.
+ */
 function fold(word: string): string {
   if (NUMBER.test(word)) return word;
   return word
     .replace(/rn/g, "m")
     .replace(/vv/g, "w")
-    .replace(/1/g, "l")
-    .replace(/0/g, "o");
+    .replace(/[1i|]/g, "l")
+    .replace(/0/g, "o")
+    .replace(/e/g, "c")
+    .replace(/v/g, "u")
+    .replace(/5/g, "s");
 }
 
-/** 0 for the same word, 1 for a misread of it, Infinity for a different word. */
+/** 0 for the same word, 1 for an OCR misread of it, Infinity for any other word. */
 function wordCost(a: string, b: string): number {
   if (a === b) return 0;
-  if (NUMBER.test(a) || NUMBER.test(b)) return Infinity;
-  if (a.replace(/\D/g, "") !== b.replace(/\D/g, "")) return Infinity;
-  const longest = Math.max(a.length, b.length);
-  return levenshtein(a, b) <= Math.max(1, Math.floor(longest / 4))
-    ? 1
-    : Infinity;
-}
-
-function levenshtein(a: string, b: string): number {
-  let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const current = [i];
-    for (let j = 1; j <= b.length; j++)
-      current[j] = Math.min(
-        (previous[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1),
-        (previous[j] ?? 0) + 1,
-        (current[j - 1] ?? 0) + 1,
-      );
-    previous = current;
-  }
-  return previous[b.length] ?? 0;
+  return fold(a) === fold(b) ? 1 : Infinity;
 }
 
 /** A lone letter OCR picked up or lost, such as a bullet read as "l". Never a digit. */
@@ -131,11 +118,11 @@ function approximateEnd(
   );
   const positions = new Map<string, number[]>();
   quote.forEach((word, i) =>
-    positions.set(word, [...(positions.get(word) ?? []), i]),
+    positions.set(fold(word), [...(positions.get(fold(word)) ?? []), i]),
   );
   const votes = new Map<number, number>();
   for (let k = from; k < page.length; k++) {
-    for (const i of positions.get(page[k] ?? "") ?? [])
+    for (const i of positions.get(fold(page[k] ?? "")) ?? [])
       votes.set(k - i, (votes.get(k - i) ?? 0) + 1);
   }
   const slack = allowed + 2;

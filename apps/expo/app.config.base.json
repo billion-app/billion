@@ -103,6 +103,14 @@
           "NSPrivacyCollectedDataTypePurposes": [
             "NSPrivacyCollectedDataTypePurposeAppFunctionality"
           ]
+        },
+        {
+          "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePhotosorVideos",
+          "NSPrivacyCollectedDataTypeLinked": true,
+          "NSPrivacyCollectedDataTypeTracking": false,
+          "NSPrivacyCollectedDataTypePurposes": [
+            "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+          ]
         }
       ]
     },
@@ -154,6 +162,14 @@
         "locationAlwaysPermission": false,
         "locationAlwaysAndWhenInUsePermission": false,
         "isAndroidBackgroundLocationEnabled": false
+      }
+    ],
+    [
+      "expo-image-picker",
+      {
+        "photosPermission": "Billion opens your photos only when you choose a screenshot of a source to quote.",
+        "cameraPermission": false,
+        "microphonePermission": false
       }
     ]
   ]

@@ -169,6 +169,28 @@ from Civic quotas.
 | `OPENAI_API_KEY`     | Optional fallback    | API-side civic text generation | Used when Groq and OpenRouter are absent; it is not used by the scraper.                                             | [OpenAI API keys](https://platform.openai.com/api-keys).         |
 | `DEEPSEEK_API_KEY`   | Deprecated fallback  | API-side civic text generation | Used only when Groq, OpenRouter, and OpenAI are absent; retained temporarily for credential migration compatibility. | [DeepSeek API platform](https://platform.deepseek.com/api_keys). |
 
+### Local model for debate advice and grading
+
+The Trillion debate's advisory calls run on the owner's local model so that a post costs nothing in model fees. These calls are the composer's suggestions and the "does this quote say what the post claims" check. Skills-check grading also prefers the local model. The model is the Ollama server on big-mac, the same one the scraper uses. It listens on port 11434, and the scraper reaches it on the host. The production model is `billion-scraper:latest`.
+
+The production API runs on Vercel, so it cannot reach big-mac directly. The owner exposes Ollama's `/v1` endpoint through a protected tunnel, such as a Cloudflare Tunnel behind Cloudflare Access. The API then sends the tunnel's credentials as extra headers. Until the tunnel is configured, leave `DEBATE_LOCAL_LLM_BASE_URL` unset. The advice calls are then skipped silently, and posting still works. Grading falls back to the hosted provider above.
+
+| Variable                    | Requirement          | Used for                               | Default / missing behavior                                                                                                                 |
+| --------------------------- | -------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DEBATE_LOCAL_LLM_BASE_URL` | Optional for Next.js | Debate advice and skills-check grading | Unset: no suggestions or source check; grading uses the hosted provider. Example: `https://ollama.example.com/v1`.                         |
+| `DEBATE_LOCAL_LLM_MODEL`    | Optional             | Model name on the local endpoint       | Defaults to `billion-scraper:latest`.                                                                                                      |
+| `DEBATE_LOCAL_LLM_API_KEY`  | Optional secret      | Bearer token for the local endpoint    | Defaults to a placeholder that Ollama ignores.                                                                                             |
+| `DEBATE_LOCAL_LLM_HEADERS`  | Optional secret      | Headers the tunnel requires            | A JSON object of strings, for example `{"CF-Access-Client-Id":"…","CF-Access-Client-Secret":"…"}`. Invalid JSON is ignored with a warning. |
+
+To try the local model from a development machine, forward the port and point the API at it:
+
+```sh
+ssh -f -N -L 11435:localhost:11434 big-mac
+DEBATE_LOCAL_LLM_BASE_URL=http://localhost:11435/v1 pnpm dev
+```
+
+Check that no model is busy first with `ssh big-mac 'curl -s localhost:11434/api/ps'`. A non-interactive shell there does not have `ollama` on its `PATH`.
+
 ### Authentication providers and platform values
 
 | Variable                        | Requirement                     | Used for                                            | Notes                                                                                                                                                                                                                                                                     |
