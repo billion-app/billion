@@ -48,6 +48,8 @@ export default function StepThreadRoute() {
     thread?.argument.author.kind === "person" && thread.argument.author.isYou;
   return (
     <ThreadScreen
+      // A new stepId is a new thread: drop the reply the bar was aimed at.
+      key={stepId}
       title={
         n ? t("debate.step.title", { n: String(n) }) : t("debate.post.loading")
       }
