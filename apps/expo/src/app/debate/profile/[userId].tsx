@@ -36,8 +36,8 @@ import {
   SkeletonBlock,
   SYMBOL,
 } from "~/components/debate/kit";
+import { NavBar } from "~/components/debate/ui";
 import { ShareMindButton } from "~/components/share/ShareMindButton";
-import { NavHeader } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 
@@ -45,7 +45,6 @@ type Profile = RouterOutputs["debate"]["profile"];
 
 export default function ProfileScreen() {
   const { t } = useAppTranslation();
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { userId } = useLocalSearchParams<{ userId: string }>();
   const profile = useQuery(trpc.debate.profile.queryOptions({ userId }));
@@ -60,11 +59,7 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.screen}>
-      <NavHeader
-        title={t("karma.profile.title")}
-        onBack={() => router.back()}
-        languageControl={false}
-      />
+      <NavBar title={t("karma.profile.title")} />
       <ScrollView
         contentContainerStyle={[
           styles.content,
