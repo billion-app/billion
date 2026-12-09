@@ -154,14 +154,15 @@ const SIGN_IN_REASON: Partial<Record<WriteVerb, AppStringKey>> = {
 
 /**
  * Runs `open` once the viewer may write `verb`: signed in, past the skills
- * check for gated verbs, and with an ask for proof left today.
+ * check for gated verbs, and with an ask for proof left today. `author` is
+ * whose post is being answered, so passing the check can return to it.
  */
 export function useWriteGate() {
   const router = useRouter();
   const requireSignIn = useRequireSignIn();
   const { t } = useAppTranslation();
   return useCallback(
-    (verb: WriteVerb, open: () => void) => {
+    (verb: WriteVerb, open: () => void, author?: string) => {
       haptic.tap();
       requireSignIn(t(SIGN_IN_REASON[verb] ?? "debate.signIn.write"), () => {
         void queryClient
@@ -169,7 +170,7 @@ export function useWriteGate() {
           .then((viewer) => {
             if (!viewer.signedIn) return;
             if (GATED_KINDS.has(verb) && !viewer.checkPassedAt) {
-              openSkillsCheckLock(router, verb as GatedVerb);
+              openSkillsCheckLock(router, verb as GatedVerb, author);
               return;
             }
             if (verb === "ask_proof" && viewer.askProofLeft === 0) {

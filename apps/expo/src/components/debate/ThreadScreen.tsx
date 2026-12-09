@@ -14,6 +14,7 @@ import type { ResponseVerb } from "@acme/validators";
 
 import type { Reply, WordsFlash } from "./Post";
 import type { BarTarget } from "./VerbBar";
+import { personName } from "~/components/skills-check/navigation";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 import { useWriteGate } from "./actions";
@@ -40,6 +41,8 @@ export interface ThreadData {
   rootId: string;
   /** Who wrote the thread's own post. */
   rootIsYours: boolean;
+  /** The person who wrote the thread's own post, if a person did. */
+  rootAuthor?: string;
   /** Text responses to the thread's own target quote: the post or the step. */
   rootStepId: string | null;
   replies: Reply[];
@@ -137,11 +140,19 @@ export function ThreadScreen({
           targetPostId: data.rootId,
           ...(data.rootStepId ? { targetStepId: data.rootStepId } : {}),
         };
-    gate(verb, () =>
-      router.push({
-        pathname: "/debate/compose",
-        params: { mode: "response", debateId: data.debateId, verb, ...params },
-      }),
+    gate(
+      verb,
+      () =>
+        router.push({
+          pathname: "/debate/compose",
+          params: {
+            mode: "response",
+            debateId: data.debateId,
+            verb,
+            ...params,
+          },
+        }),
+      aimed ? personName(aimed.author) : data.rootAuthor,
     );
   };
 

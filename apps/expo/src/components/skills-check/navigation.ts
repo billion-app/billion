@@ -59,12 +59,25 @@ export function openSkillsCheck(
   else router.push(href);
 }
 
-/** The route's params, read back as where the person came from. */
+/** A post author's public name when a person wrote it, for `author` above. */
+export function personName(author: {
+  kind: string;
+  name?: unknown;
+}): string | undefined {
+  return author.kind === "person" && typeof author.name === "string"
+    ? author.name
+    : undefined;
+}
+
+/**
+ * The route's params, read back as where the person came from. A public
+ * name ("Priya S.") is shortened to its first name: "Back to Priya's post".
+ */
 export function originOf(params: {
   from?: string;
   author?: string;
 }): CheckOrigin {
   if (params.from !== "debate") return { kind: "elsewhere" };
-  const author = params.author?.trim();
+  const author = params.author?.trim().split(/\s+/)[0];
   return author ? { kind: "post", author } : { kind: "debate" };
 }

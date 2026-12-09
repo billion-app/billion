@@ -96,6 +96,9 @@ export default function PostThreadRoute() {
               debateId: thread.debate.id,
               rootId: post.id,
               rootIsYours: mine,
+              ...(post.author.kind === "person"
+                ? { rootAuthor: post.author.name }
+                : {}),
               rootStepId: null,
               replies: thread.replies,
             }

@@ -22,6 +22,7 @@ import type { Author } from "./ui";
 import type { AppStringKey } from "~/i18n/app-strings";
 import type { RouterOutputs } from "~/utils/api";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
+import { personName } from "~/components/skills-check/navigation";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { answerWithOneTap, useWriteGate } from "./actions";
 import { SourceEvidence } from "./evidence";
@@ -528,16 +529,19 @@ export function RequestPair({
           target: name,
         })}
         onPress={() =>
-          gate("challenge", () =>
-            router.push({
-              pathname: "/debate/compose",
-              params: {
-                mode: "response",
-                debateId,
-                targetPostId: reply.id,
-                verb: "challenge",
-              },
-            }),
+          gate(
+            "challenge",
+            () =>
+              router.push({
+                pathname: "/debate/compose",
+                params: {
+                  mode: "response",
+                  debateId,
+                  targetPostId: reply.id,
+                  verb: "challenge",
+                },
+              }),
+            personName(reply.author),
           )
         }
       />
