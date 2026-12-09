@@ -4,12 +4,12 @@ import type { Catalog } from "./types";
 export const debateKarmaStrings = {
   "karma.retry": { en: "Try again", es: "Intentar de nuevo", zh: "重试" },
   "karma.error": {
-    en: "Billion couldn't load this.",
+    en: "Billion couldn’t load this.",
     es: "Billion no pudo cargar esto.",
     zh: "Billion 无法加载此内容。",
   },
   "karma.offline": {
-    en: "You're offline. Billion will try again when you're back.",
+    en: "You’re offline. Billion will try again when you’re back.",
     es: "No tienes conexión. Billion lo intentará de nuevo cuando vuelvas.",
     zh: "你目前处于离线状态。恢复联网后 Billion 会再试一次。",
   },

@@ -32,7 +32,7 @@ export const debateStrings = {
     zh: "正在加载",
   },
   "debate.loadFailed": {
-    en: "This didn't load.",
+    en: "This didn’t load.",
     es: "Esto no se cargó.",
     zh: "没有加载出来。",
   },
@@ -107,7 +107,7 @@ export const debateStrings = {
     zh: "接受",
   },
   "debate.noProof": {
-    en: "I don't have proof",
+    en: "I don’t have proof",
     es: "No tengo pruebas",
     zh: "我没有证据",
   },
@@ -261,7 +261,7 @@ export const debateStrings = {
     zh: "{text} · 已接受",
   },
   "debate.quiet.challengeAccepted": {
-    en: "{name}'s challenge · accepted",
+    en: "{name}’s challenge · accepted",
     es: "Cuestionamiento de {name} · aceptado",
     zh: "{name} 的质疑 · 已接受",
   },
@@ -281,7 +281,7 @@ export const debateStrings = {
     zh: "你接受了这个质疑",
   },
   "debate.state.youNoProof": {
-    en: "You said you don't have proof yet",
+    en: "You said you don’t have proof yet",
     es: "Dijiste que aún no tienes pruebas",
     zh: "你说你还没有证据",
   },
@@ -301,7 +301,7 @@ export const debateStrings = {
     zh: "{name} 接受了这个质疑",
   },
   "debate.state.noProof": {
-    en: "{name} doesn't have proof yet",
+    en: "{name} doesn’t have proof yet",
     es: "{name} aún no tiene pruebas",
     zh: "{name} 还没有证据",
   },
@@ -321,12 +321,12 @@ export const debateStrings = {
     zh: "你改变了看法",
   },
   "debate.mind.buttonA11y": {
-    en: "Say {name}'s post changed your mind",
+    en: "Say {name}’s post changed your mind",
     es: "Decir que la publicación de {name} te hizo cambiar de opinión",
     zh: "表示 {name} 的发言改变了你的看法",
   },
   "debate.mind.doneA11y": {
-    en: "You changed your mind because of {name}'s post. Change what you picked",
+    en: "You changed your mind because of {name}’s post. Change what you picked",
     es: "Cambiaste de opinión por la publicación de {name}. Cambiar lo que elegiste",
     zh: "你因 {name} 的发言改变了看法。修改你的选择",
   },
@@ -346,7 +346,7 @@ export const debateStrings = {
     zh: "添加备注（可选）",
   },
   "debate.mind.caption": {
-    en: "Posts with your name on {name}'s post. Readers see the parts you tapped.",
+    en: "Posts with your name on {name}’s post. Readers see the parts you tapped.",
     es: "Se publica con tu nombre en la publicación de {name}. Los lectores ven las partes que tocaste.",
     zh: "会以你的名字显示在 {name} 的发言下。读者能看到你选的部分。",
   },
@@ -361,12 +361,12 @@ export const debateStrings = {
     zh: "回应",
   },
   "debate.bar.supporters": {
-    en: "the supporters' argument",
+    en: "the supporters’ argument",
     es: "el argumento a favor",
     zh: "支持方的论点",
   },
   "debate.bar.opponents": {
-    en: "the opponents' argument",
+    en: "the opponents’ argument",
     es: "el argumento en contra",
     zh: "反对方的论点",
   },
@@ -376,12 +376,12 @@ export const debateStrings = {
     zh: "官方论点",
   },
   "debate.bar.person": {
-    en: "{name}'s argument",
+    en: "{name}’s argument",
     es: "el argumento de {name}",
     zh: "{name} 的论点",
   },
   "debate.bar.reply": {
-    en: "{name}'s reply",
+    en: "{name}’s reply",
     es: "la respuesta de {name}",
     zh: "{name} 的回应",
   },
@@ -411,7 +411,7 @@ export const debateStrings = {
     zh: "{verb}：{target}",
   },
   "debate.a11y.respondTo": {
-    en: "Respond to {name}'s reply",
+    en: "Respond to {name}’s reply",
     es: "Responder a {name}",
     zh: "回应 {name}",
   },
@@ -431,17 +431,17 @@ export const debateStrings = {
     zh: "为 {name} 补充证据",
   },
   "debate.a11y.noProof": {
-    en: "Tell {name} you don't have proof",
+    en: "Tell {name} you don’t have proof",
     es: "Decirle a {name} que no tienes pruebas",
     zh: "告诉 {name} 你没有证据",
   },
   "debate.a11y.acceptCondition": {
-    en: "Accept {name}'s condition",
+    en: "Accept {name}’s condition",
     es: "Aceptar la condición de {name}",
     zh: "接受 {name} 的条件",
   },
   "debate.a11y.acceptChallenge": {
-    en: "Accept {name}'s challenge",
+    en: "Accept {name}’s challenge",
     es: "Aceptar el cuestionamiento de {name}",
     zh: "接受 {name} 的质疑",
   },
@@ -536,12 +536,12 @@ export const debateStrings = {
     zh: "正在加载",
   },
   "debate.post.title.supporters": {
-    en: "Supporters' argument",
+    en: "Supporters’ argument",
     es: "Argumento a favor",
     zh: "支持方的论点",
   },
   "debate.post.title.opponents": {
-    en: "Opponents' argument",
+    en: "Opponents’ argument",
     es: "Argumento en contra",
     zh: "反对方的论点",
   },
@@ -551,12 +551,12 @@ export const debateStrings = {
     zh: "官方论点",
   },
   "debate.post.title.person": {
-    en: "{name}'s argument",
+    en: "{name}’s argument",
     es: "Argumento de {name}",
     zh: "{name} 的论点",
   },
   "debate.post.title.reply": {
-    en: "{name}'s reply",
+    en: "{name}’s reply",
     es: "Respuesta de {name}",
     zh: "{name} 的回应",
   },
@@ -612,7 +612,7 @@ export const debateStrings = {
     zh: "由 Billion 措辞",
   },
   "debate.steps.byAuthor": {
-    en: "In {name}'s words",
+    en: "In {name}’s words",
     es: "En palabras de {name}",
     zh: "{name} 的原话",
   },
@@ -641,7 +641,7 @@ export const debateStrings = {
     zh: "为什么适用于这里：“{reason}”",
   },
   "debate.steps.unavailable": {
-    en: "Billion can't split this into steps right now.",
+    en: "Billion can’t split this into steps right now.",
     es: "Billion no puede dividir esto en pasos ahora.",
     zh: "Billion 现在无法把它拆成步骤。",
   },
@@ -666,7 +666,7 @@ export const debateStrings = {
     zh: "第 {n} 步",
   },
   "debate.step.byBillion": {
-    en: "Billion's wording of one step in {whose}",
+    en: "Billion’s wording of one step in {whose}",
     es: "Redacción de Billion de un paso de {whose}",
     zh: "Billion 对{whose}中一步的措辞",
   },
@@ -701,7 +701,7 @@ export const debateStrings = {
     zh: "你的论点",
   },
   "debate.compose.stepOf": {
-    en: "{name}'s argument, step {n}",
+    en: "{name}’s argument, step {n}",
     es: "Argumento de {name}, paso {n}",
     zh: "{name} 的论点，第 {n} 步",
   },
@@ -721,7 +721,7 @@ export const debateStrings = {
     zh: "问问什么能证明这是真的。",
   },
   "debate.compose.placeholder.condition": {
-    en: "Say when this holds and when it doesn't.",
+    en: "Say when this holds and when it doesn’t.",
     es: "Di cuándo se cumple y cuándo no.",
     zh: "说说这在什么情况下成立，什么情况下不成立。",
   },
@@ -796,7 +796,7 @@ export const debateStrings = {
     zh: "继续写",
   },
   "debate.compose.quoteA11y": {
-    en: "Words you're answering: {words}",
+    en: "Words you’re answering: {words}",
     es: "Palabras que respondes: {words}",
     zh: "你回应的文字：{words}",
   },
@@ -926,7 +926,7 @@ export const debateStrings = {
     zh: "为什么适用于这里？",
   },
   "debate.compose.steps.whyPlaceholder": {
-    en: "Say how this debate's question bears on this one.",
+    en: "Say how this debate’s question bears on this one.",
     es: "Explica cómo la pregunta de ese debate afecta a esta.",
     zh: "说说那场辩论的问题和这里有什么关系。",
   },
@@ -936,7 +936,7 @@ export const debateStrings = {
     zh: "推理依据（可选）",
   },
   "debate.compose.framework.hint": {
-    en: "Name the way of reasoning your argument rests on. It links to that way's own debate.",
+    en: "Name the way of reasoning your argument rests on. It links to that way’s own debate.",
     es: "Nombra la forma de razonar en la que se basa tu argumento. Enlaza a su propio debate.",
     zh: "说明你的论点基于哪种推理方式。它会链接到那种方式自己的辩论。",
   },
@@ -1001,7 +1001,7 @@ export const debateStrings = {
     zh: "它针对观点，而不是针对人",
   },
   "debate.menu.review": {
-    en: "Review how it's argued",
+    en: "Review how it’s argued",
     es: "Revisar cómo está argumentado",
     zh: "评估它的论证方式",
   },
@@ -1016,7 +1016,7 @@ export const debateStrings = {
     zh: "举报滥用",
   },
   "debate.menu.reportTitle": {
-    en: "What's wrong with {name}'s post?",
+    en: "What’s wrong with {name}’s post?",
     es: "¿Qué tiene de malo la publicación de {name}?",
     zh: "{name} 的发言有什么问题？",
   },
@@ -1026,7 +1026,7 @@ export const debateStrings = {
     zh: "辱骂或骚扰",
   },
   "debate.menu.reason.private_info": {
-    en: "Someone's private information",
+    en: "Someone’s private information",
     es: "Información privada de alguien",
     zh: "他人的私人信息",
   },
@@ -1071,7 +1071,7 @@ export const debateStrings = {
     zh: "你接受了这个质疑",
   },
   "debate.toast.noProof": {
-    en: "You said you don't have proof yet",
+    en: "You said you don’t have proof yet",
     es: "Dijiste que aún no tienes pruebas",
     zh: "你说你还没有证据",
   },
@@ -1121,7 +1121,7 @@ export const debateStrings = {
     zh: "登录后即可举报发言。",
   },
   "debate.signIn.inbox": {
-    en: "Sign in to see what's waiting on you.",
+    en: "Sign in to see what’s waiting on you.",
     es: "Inicia sesión para ver lo que tienes pendiente.",
     zh: "登录后即可查看等你回应的内容。",
   },
@@ -1136,12 +1136,12 @@ export const debateStrings = {
     zh: "通过技能测试后才能发布。",
   },
   "debate.problem.askProofCap": {
-    en: "You've asked for proof 3 times today. You can ask again tomorrow, or pass the skills check to ask more.",
+    en: "You’ve asked for proof 3 times today. You can ask again tomorrow, or pass the skills check to ask more.",
     es: "Ya pediste pruebas 3 veces hoy. Puedes volver a pedirlas mañana o aprobar la prueba de habilidades para pedir más.",
     zh: "你今天已经要求了 3 次证据。明天可以再要求，或通过技能测试来要求更多。",
   },
   "debate.problem.ownPost": {
-    en: "You can't respond to your own post that way.",
+    en: "You can’t respond to your own post that way.",
     es: "No puedes responder así a tu propia publicación.",
     zh: "你不能这样回应自己的发言。",
   },
@@ -1156,7 +1156,7 @@ export const debateStrings = {
     zh: "只有被要求的人才能补充证据。",
   },
   "debate.problem.targetRemoved": {
-    en: "That post was removed, so it can't take responses.",
+    en: "That post was removed, so it can’t take responses.",
     es: "Esa publicación se eliminó, así que no admite respuestas.",
     zh: "那条发言已被删除，无法再回应。",
   },
@@ -1181,12 +1181,12 @@ export const debateStrings = {
     zh: "那些部分已经改变。请重新选择。",
   },
   "debate.problem.notFound": {
-    en: "This isn't here anymore.",
+    en: "This isn’t here anymore.",
     es: "Esto ya no está aquí.",
     zh: "这里已经没有这个内容了。",
   },
   "debate.problem.offline": {
-    en: "You're offline. Billion will try again when you're back.",
+    en: "You’re offline. Billion will try again when you’re back.",
     es: "No tienes conexión. Billion lo intentará de nuevo cuando vuelvas.",
     zh: "你已离线。恢复连接后 Billion 会重试。",
   },

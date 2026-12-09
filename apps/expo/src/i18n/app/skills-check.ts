@@ -78,17 +78,17 @@ export const skillsCheckStrings = {
     zh: "稍后再来",
   },
   "skillsCheck.problem.offline": {
-    en: "You're offline. Billion will try again when you're back.",
+    en: "You’re offline. Billion will try again when you’re back.",
     es: "No tienes conexión. Billion lo intentará de nuevo cuando vuelvas.",
     zh: "你目前处于离线状态。恢复联网后，Billion 会再试一次。",
   },
   "skillsCheck.problem.gradingUnavailable": {
-    en: "Billion can't grade written answers right now. Your answers so far are saved. Come back later to finish.",
+    en: "Billion can’t grade written answers right now. Your answers so far are saved. Come back later to finish.",
     es: "Billion no puede calificar respuestas escritas ahora. Tus respuestas hasta ahora están guardadas. Vuelve más tarde para terminar.",
     zh: "Billion 目前无法批改书面回答。你目前的答案已保存。请稍后回来完成。",
   },
   "skillsCheck.problem.gradingLimit": {
-    en: "You've reached today's limit for graded answers. Your answers so far are saved. Come back tomorrow to finish.",
+    en: "You’ve reached today’s limit for graded answers. Your answers so far are saved. Come back tomorrow to finish.",
     es: "Llegaste al límite de respuestas calificadas de hoy. Tus respuestas hasta ahora están guardadas. Vuelve mañana para terminar.",
     zh: "你今天的批改次数已用完。你目前的答案已保存。请明天回来完成。",
   },

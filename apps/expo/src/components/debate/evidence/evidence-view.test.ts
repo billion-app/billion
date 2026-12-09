@@ -21,12 +21,12 @@ void test("each state says what Billion established, with its own symbol", () =>
     [{}, "Billion found these words on the page.", "checkmark.circle"],
     [
       { check: "not_found" },
-      "Billion didn't find these words on the page.",
+      "Billion didn’t find these words on the page.",
       "exclamationmark.circle",
     ],
     [
       { check: "unchecked", snapshotId: null },
-      "Billion couldn't check this source.",
+      "Billion couldn’t check this source.",
       "questionmark.circle",
     ],
     [
@@ -36,7 +36,7 @@ void test("each state says what Billion established, with its own symbol", () =>
         via: "screenshot",
         screenshotId: "22222222-2222-4222-8222-222222222222",
       },
-      "Billion couldn't check this source. The screenshot is the evidence.",
+      "Billion couldn’t check this source. The screenshot is the evidence.",
       "questionmark.circle",
     ],
   ];

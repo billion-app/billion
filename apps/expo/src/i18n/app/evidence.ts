@@ -8,17 +8,17 @@ export const evidenceStrings = {
     zh: "Billion 在该页面上找到了这些文字。",
   },
   "evidence.state.unchecked": {
-    en: "Billion couldn't check this source.",
+    en: "Billion couldn’t check this source.",
     es: "Billion no pudo comprobar esta fuente.",
     zh: "Billion 无法核对这个来源。",
   },
   "evidence.state.uncheckedScreenshot": {
-    en: "Billion couldn't check this source. The screenshot is the evidence.",
+    en: "Billion couldn’t check this source. The screenshot is the evidence.",
     es: "Billion no pudo comprobar esta fuente. La captura de pantalla es la prueba.",
     zh: "Billion 无法核对这个来源。截图就是证据。",
   },
   "evidence.state.notFound": {
-    en: "Billion didn't find these words on the page.",
+    en: "Billion didn’t find these words on the page.",
     es: "Billion no encontró estas palabras en la página.",
     zh: "Billion 没有在该页面上找到这些文字。",
   },
@@ -38,7 +38,7 @@ export const evidenceStrings = {
     zh: "Billion 看到的内容",
   },
   "evidence.savedCopyA11y": {
-    en: "Open Billion's saved copy of the page",
+    en: "Open Billion’s saved copy of the page",
     es: "Abrir la copia de la página guardada por Billion",
     zh: "打开 Billion 保存的页面副本",
   },
@@ -145,7 +145,7 @@ export const evidenceStrings = {
     zh: "正在读取你的截图…",
   },
   "quoteSource.readNothing": {
-    en: "Billion didn't find any words in this screenshot. Type them instead.",
+    en: "Billion didn’t find any words in this screenshot. Type them instead.",
     es: "Billion no encontró palabras en esta captura. Escríbelas tú.",
     zh: "Billion 没有在这张截图中找到文字。请自己输入。",
   },
@@ -170,12 +170,12 @@ export const evidenceStrings = {
     zh: "正在保存你的截图…",
   },
   "quoteSource.uploadFailed": {
-    en: "Your screenshot didn't save. Try again.",
+    en: "Your screenshot didn’t save. Try again.",
     es: "Tu captura no se guardó. Inténtalo de nuevo.",
     zh: "截图没有保存。请重试。",
   },
   "quoteSource.uploadCap": {
-    en: "You've added many screenshots. Try again in an hour.",
+    en: "You’ve added many screenshots. Try again in an hour.",
     es: "Has añadido muchas capturas. Inténtalo dentro de una hora.",
     zh: "你添加的截图太多了。请一小时后再试。",
   },
@@ -185,7 +185,7 @@ export const evidenceStrings = {
     zh: "这张截图太大。请换一张小一点的。",
   },
   "quoteSource.measureDocs": {
-    en: "From this measure's documents",
+    en: "From this measure’s documents",
     es: "De los documentos de esta medida",
     zh: "来自这项提案的文件",
   },
@@ -195,7 +195,7 @@ export const evidenceStrings = {
     zh: "Billion 已保存这些文件。点一段即可引用。",
   },
   "quoteSource.searchDocs": {
-    en: "Search the measure's documents",
+    en: "Search the measure’s documents",
     es: "Buscar en los documentos de la medida",
     zh: "搜索提案文件",
   },
@@ -205,7 +205,7 @@ export const evidenceStrings = {
     zh: "没有段落同时包含这些词。",
   },
   "quoteSource.passagesFailed": {
-    en: "The documents didn't load.",
+    en: "The documents didn’t load.",
     es: "Los documentos no cargaron.",
     zh: "文件没有加载出来。",
   },
