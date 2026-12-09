@@ -5,6 +5,7 @@ import type {
 } from "@acme/validators";
 
 import { accent } from "~/design/accent";
+import { DISPUTE_STATE_LABEL, disputeState } from "./dispute-state";
 
 /**
  * Reading model for the Trillion screen: tabs, ordering and labels derived from
@@ -201,12 +202,14 @@ export class TrillionModel {
   cruxState(id: string): { open: number; text: string } {
     const args = this.incoming(id).filter((e) => e.type === "weighs");
     const open = args.filter((e) => this.rank(e.from) === 0).length;
-    const sides = new Set(args.map((e) => e.stance));
-    const state = open
-      ? `${open} unanswered`
-      : sides.has("for") && sides.has("against")
-        ? "Contested"
-        : "Few arguments yet";
+    const st = disputeState(
+      args.flatMap((e) => (e.stance ? [e.stance] : [])),
+      open,
+    );
+    const state =
+      st.kind === "unanswered"
+        ? `${st.count} unanswered`
+        : DISPUTE_STATE_LABEL[st.kind];
     const dispute = this.node(id).dispute;
     return {
       open,
