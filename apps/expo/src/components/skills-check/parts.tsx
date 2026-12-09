@@ -35,10 +35,11 @@ const IDLE_RING = "#48484A";
 export const SECONDARY = "#AEAEB2";
 const WRONG = "#636366";
 
-const backIn = FadeIn.duration(DURATION.enter).reduceMotion(
+/** Header parts that come and go with a step fade, never cut. */
+const headerIn = FadeIn.duration(DURATION.enter).reduceMotion(
   ReduceMotion.System,
 );
-const backOut = FadeOut.duration(DURATION.small).reduceMotion(
+const headerOut = FadeOut.duration(DURATION.small).reduceMotion(
   ReduceMotion.System,
 );
 
@@ -61,7 +62,7 @@ export function Header({
     <View style={s.header}>
       <View style={s.headerSide}>
         {onBack ? (
-          <Animated.View entering={backIn} exiting={backOut}>
+          <Animated.View entering={headerIn} exiting={headerOut}>
             <PressScale
               onPress={onBack}
               hitSlop={8}
@@ -74,28 +75,33 @@ export function Header({
           </Animated.View>
         ) : null}
       </View>
-      <Text
+      <Animated.Text
+        key={title ?? ""}
+        entering={headerIn}
+        exiting={headerOut}
         style={s.headerTitle}
         numberOfLines={1}
         accessibilityRole="header"
         maxFontSizeMultiplier={1.6}
       >
         {title ?? ""}
-      </Text>
+      </Animated.Text>
       <View style={[s.headerSide, s.headerRight]}>
         {onClose ? (
-          <PressScale
-            onPress={onClose}
-            hitSlop={8}
-            style={s.headerButton}
-            accessibilityRole="button"
-            accessibilityLabel={closeLabel}
-            accessibilityHint={closeHint}
-          >
-            <Text style={s.close} maxFontSizeMultiplier={1.6}>
-              {closeLabel}
-            </Text>
-          </PressScale>
+          <Animated.View entering={headerIn} exiting={headerOut}>
+            <PressScale
+              onPress={onClose}
+              hitSlop={8}
+              style={s.headerButton}
+              accessibilityRole="button"
+              accessibilityLabel={closeLabel}
+              accessibilityHint={closeHint}
+            >
+              <Text style={s.close} maxFontSizeMultiplier={1.6}>
+                {closeLabel}
+              </Text>
+            </PressScale>
+          </Animated.View>
         ) : null}
       </View>
     </View>
@@ -122,7 +128,9 @@ export function ProgressBar({
     transform: [{ scaleX: scale.value }],
   }));
   return (
-    <View
+    <Animated.View
+      entering={headerIn}
+      exiting={headerOut}
       style={s.barTrack}
       accessible
       accessibilityRole="progressbar"
@@ -130,7 +138,7 @@ export function ProgressBar({
       accessibilityValue={{ min: 0, max, now }}
     >
       <Animated.View style={[s.barFill, fill]} />
-    </View>
+    </Animated.View>
   );
 }
 

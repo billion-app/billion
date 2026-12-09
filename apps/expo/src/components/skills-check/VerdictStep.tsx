@@ -46,26 +46,34 @@ const UNLOCKED: readonly { verb: LockedVerb; kind: PostKind }[] = [
   { verb: "argument", kind: "argument" },
 ];
 
+/**
+ * How long the screen the pass replaces takes to fade out. Everything on the
+ * pass waits for it, so the two never show at once.
+ */
+export const PASS_CLEAR_MS = 140;
 /** Rows arrive on uneven gaps (55, 65, 50 ms) so they read as arriving. */
-const ROW_DELAYS = [160, 215, 280, 330] as const;
+const ROW_DELAYS = [160, 215, 280, 330].map((ms) => ms + PASS_CLEAR_MS);
 /**
  * Once every row has landed, the locks open one after another, each gap a
  * little shorter, so the wave speeds up into the success haptic.
  */
-const UNLOCK_AT = [470, 580, 675, 755] as const;
+const UNLOCK_AT = [470, 580, 675, 755].map((ms) => ms + PASS_CLEAR_MS);
 /** How long an open lock shows before it turns into the verb's symbol. */
 const OPEN_HOLD = 130;
 /** When the last symbol has settled: the one success haptic. */
-const DONE_AT = UNLOCK_AT[3] + OPEN_HOLD + 260;
+const DONE_AT = (UNLOCK_AT[3] ?? 0) + OPEN_HOLD + 260;
 
 const rise = FadeInDown.withInitialValues({
   opacity: 0,
   transform: [{ translateY: 18 }],
 })
+  .delay(PASS_CLEAR_MS)
   .duration(380)
   .easing(EASE_OUT)
   .reduceMotion(ReduceMotion.Never);
-const settle = FadeIn.duration(DURATION.enter).reduceMotion(ReduceMotion.Never);
+const settle = FadeIn.delay(PASS_CLEAR_MS)
+  .duration(DURATION.enter)
+  .reduceMotion(ReduceMotion.Never);
 
 function UnlockedRow({
   label,
@@ -185,7 +193,7 @@ export function PassedBody() {
         {t("skillsCheck.passed.title")}
       </Animated.Text>
       <Animated.Text
-        entering={reduce ? settle : rise.delay(70)}
+        entering={reduce ? settle : rise.delay(PASS_CLEAR_MS + 70)}
         style={[s.muted, { fontSize: 17 }]}
       >
         {t("skillsCheck.passed.unlocked")}

@@ -21,6 +21,8 @@ import {
 } from "react-native";
 import Animated, {
   Easing,
+  FadeIn,
+  FadeOut,
   LayoutAnimationConfig,
   ReduceMotion,
   useReducedMotion,
@@ -58,7 +60,7 @@ import { Button, Header, Kicker, ProgressBar, s, SIDE_MARGIN } from "./parts";
 import { PROBLEM_COPY, PROBLEM_RETRYABLE, problemOf } from "./problem";
 import { QuestionBody } from "./QuestionStep";
 import { ProblemBanner, ProblemBody, WaitingBody } from "./StateViews";
-import { NotYetBody, PassedBody } from "./VerdictStep";
+import { NotYetBody, PASS_CLEAR_MS, PassedBody } from "./VerdictStep";
 
 /**
  * A full-width slide on the kit's EASE_OUT covers 95% of its travel in the
@@ -119,7 +121,7 @@ function useSlide(
     };
     const fade = { duration: DURATION.enter, reduceMotion: ReduceMotion.Never };
     const quick = {
-      duration: DURATION.small,
+      duration: PASS_CLEAR_MS,
       reduceMotion: ReduceMotion.Never,
     };
     const entering = (values: EntryAnimationsValues): LayoutAnimation => {
@@ -170,6 +172,13 @@ function useSlide(
     return { entering, exiting };
   }, [direction, change, reduce]);
 }
+
+const footerOut = FadeOut.duration(PASS_CLEAR_MS).reduceMotion(
+  ReduceMotion.Never,
+);
+const footerIn = FadeIn.delay(PASS_CLEAR_MS)
+  .duration(DURATION.enter)
+  .reduceMotion(ReduceMotion.Never);
 
 interface StepView {
   title?: string;
@@ -807,6 +816,10 @@ export function SkillsCheckFlow({
     "index" in shown
       ? `${shown.kind}:${shown.index}${"practising" in shown && shown.practising ? ":practice" : ""}`
       : shown.kind;
+  // The buttons stay put while steps slide under them; a verdict replaces
+  // them, so they cross-fade with the rest of the screen.
+  const footerKey =
+    step.kind === "passed" || step.kind === "notYet" ? step.kind : "flow";
   const answering =
     shown.kind === "question" &&
     sitting?.questions[shown.index]?.type === "written";
@@ -856,16 +869,21 @@ export function SkillsCheckFlow({
             />
           ) : null}
         </View>
-        {view.footer ? (
-          <View
-            style={[
-              styles.footer,
-              { paddingBottom: Math.max(insets.bottom, 12) },
-            ]}
-          >
-            {view.footer}
-          </View>
-        ) : null}
+        <LayoutAnimationConfig skipEntering>
+          {view.footer ? (
+            <Animated.View
+              key={footerKey}
+              entering={footerIn}
+              exiting={footerOut}
+              style={[
+                styles.footer,
+                { paddingBottom: Math.max(insets.bottom, 12) },
+              ]}
+            >
+              {view.footer}
+            </Animated.View>
+          ) : null}
+        </LayoutAnimationConfig>
       </KeyboardAvoidingView>
     </View>
   );
