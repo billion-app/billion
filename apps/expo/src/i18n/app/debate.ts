@@ -335,10 +335,10 @@ export const debateStrings = {
     es: "Cambié de opinión",
     zh: "我改变了看法",
   },
-  "debate.mind.done": {
-    en: "You changed your mind",
-    es: "Cambiaste de opinión",
-    zh: "你改变了看法",
+  "debate.mind.doneEdit": {
+    en: "You changed your mind · Edit",
+    es: "Cambiaste de opinión · Editar",
+    zh: "你改变了看法 · 编辑",
   },
   "debate.mind.buttonA11y": {
     en: "Say the post by {name} changed your mind",

@@ -33,6 +33,7 @@ import {
   DURATION,
   EASE_OUT,
   enterRow,
+  fadeIn,
   haptic,
   RollingCount,
   SideLabel,
@@ -46,6 +47,7 @@ import { usePendingResolutions } from "./store";
 import {
   AgeText,
   Avatar,
+  Chip,
   FrameworkTag,
   LinkLine,
   Pill,
@@ -426,23 +428,38 @@ export function MindButton({
   const { t } = useAppTranslation();
   const [pressed, setPressed] = useState(false);
   useFocusEffect(useCallback(() => setPressed(false), []));
-  const on = done || pressed;
+  const [wasDone] = useState(done);
+  const open = () =>
+    requireSignIn(t("debate.signIn.mind"), () =>
+      router.push({ pathname: "/debate/mind", params: { postId } }),
+    );
+  // Once recorded it is a status, not the button again: an outlined chip that
+  // says so and opens the sheet to change what you picked.
+  if (done)
+    return (
+      <Animated.View entering={wasDone ? undefined : fadeIn}>
+        <Chip
+          symbol="checkmark.circle.fill"
+          symbolColor={D.accent}
+          label={t("debate.mind.doneEdit")}
+          accessibilityLabel={t("debate.mind.doneA11y", { name })}
+          onPress={() => {
+            haptic.tap();
+            open();
+          }}
+        />
+      </Animated.View>
+    );
   return (
     <Pill
-      label={done ? t("debate.mind.done") : t("debate.mind.button")}
-      accessibilityLabel={
-        done
-          ? t("debate.mind.doneA11y", { name })
-          : t("debate.mind.buttonA11y", { name })
-      }
+      label={t("debate.mind.button")}
+      accessibilityLabel={t("debate.mind.buttonA11y", { name })}
       onPress={() => {
         haptic.tap();
         setPressed(true);
-        requireSignIn(t("debate.signIn.mind"), () =>
-          router.push({ pathname: "/debate/mind", params: { postId } }),
-        );
+        open();
       }}
-      symbolNode={<SymbolMorph on={on} />}
+      symbolNode={<SymbolMorph on={pressed} />}
     />
   );
 }
