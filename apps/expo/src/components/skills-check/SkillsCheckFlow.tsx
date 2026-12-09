@@ -220,6 +220,12 @@ export function SkillsCheckFlow({
     trpcClient.skillsCheck.finish.mutate({ attemptId, language }).then(
       (verdict) => {
         void refreshStatus();
+        // A pass unlocks verbs on every debate screen the viewer has open.
+        if (verdict.passed) {
+          void queryClient.invalidateQueries({
+            queryKey: trpc.debate.pathKey(),
+          });
+        }
         if (live) send({ type: "finished", verdict });
       },
       (error: unknown) => {
@@ -234,7 +240,7 @@ export function SkillsCheckFlow({
     return () => {
       live = false;
     };
-  }, [step, attemptId, language, send, refreshStatus]);
+  }, [step, attemptId, language, send, refreshStatus, queryClient]);
 
   const submit = useCallback(async () => {
     if (step.kind !== "question" || !sitting || state.sending) return;
