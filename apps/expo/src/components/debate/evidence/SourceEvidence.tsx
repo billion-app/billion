@@ -61,7 +61,8 @@ export function SourceEvidence({ source }: { source: SourceQuote }) {
               into the card instead of ending mid-glyph. */}
           <LinearGradient
             pointerEvents="none"
-            colors={["rgba(28,28,30,0)", D.card]}
+            colors={["rgba(28,28,30,0)", D.card, D.card]}
+            locations={[0, 0.65, 1]}
             style={styles.shotFade}
           />
         </PressScale>
@@ -122,7 +123,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: D.button,
   },
-  shotFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 48 },
+  // Opaque for its last third, so no scrap of a glyph shows at the bottom.
+  shotFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 72 },
   label: { color: D.secondary, fontSize: 13, lineHeight: 18 },
   links: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   via: { flexDirection: "row", alignItems: "center", gap: 4 },

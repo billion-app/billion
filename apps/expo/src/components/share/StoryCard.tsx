@@ -30,6 +30,7 @@ import { outcomeSquares } from "@acme/validators";
 import type { MindCard, PuzzleCard, QuestionCard, StoryCard } from "./cards";
 import type { AppTranslation } from "~/hooks/useAppTranslation";
 import { D, DebateSymbol, EASE_OUT, SIDE_COLOR, SYMBOL } from "../debate/kit";
+import { clampAtWord, KICKER_CHARS } from "./cards";
 
 export const CARD_SIZE = { width: 360, height: 640 } as const;
 
@@ -139,8 +140,8 @@ function Header({ right }: { right: string }) {
   return (
     <View style={s.header}>
       <CardText style={s.wordmark}>Billion</CardText>
-      <CardText style={s.kicker} lines={1}>
-        {right}
+      <CardText style={s.kicker} lines={2}>
+        {clampAtWord(right, KICKER_CHARS)}
       </CardText>
     </View>
   );
@@ -273,7 +274,7 @@ function MindBody({
       <Part at={at.header} motion={motion}>
         <Header right={kicker ? `${card.name} · ${kicker}` : card.name} />
       </Part>
-      <View style={s.middle}>
+      <View style={[s.middle, s.middleSpread]}>
         <Part at={at.hook} motion={motion}>
           <CardText style={[s.hook, s.hookShort]}>
             {t("shareDebate.card.mindHeadline")}
@@ -507,6 +508,8 @@ const s = StyleSheet.create({
   },
   /** The content block between the header and the footer. */
   middle: { flex: 1, justifyContent: "center", paddingVertical: 8 },
+  /** A short card spreads its parts instead of floating them in a band. */
+  middleSpread: { justifyContent: "space-between", paddingVertical: 20 },
   header: {
     flexDirection: "row",
     alignItems: "baseline",

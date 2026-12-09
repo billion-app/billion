@@ -74,12 +74,20 @@ export function clampQuote(text: string, max: number = QUOTE_CHARS): string {
   let plain = text.replace(/\s+/g, " ").trim();
   if (/^["“]/.test(plain) && /["”]$/.test(plain))
     plain = plain.slice(1, -1).trim();
-  plain = plain.replace(/“/g, "‘").replace(/”/g, "’");
+  return clampAtWord(plain.replace(/“/g, "‘").replace(/”/g, "’"), max);
+}
+
+/** Shortens to a word boundary with an ellipsis, so a line never ends mid-word. */
+export function clampAtWord(text: string, max: number): string {
+  const plain = text.replace(/\s+/g, " ").trim();
   if (plain.length <= max) return plain;
   const cut = plain.slice(0, max);
   const space = cut.lastIndexOf(" ");
-  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.–—-]+$/, "")}…`;
+  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.–—·-]+$/, "")}…`;
 }
+
+/** About two lines of the card's header beside the wordmark. */
+export const KICKER_CHARS = 64;
 
 function measureLine(measure: DebateView["measure"]): MeasureLine | null {
   if (!measure) return null;

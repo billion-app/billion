@@ -199,11 +199,15 @@ export function ThreadScreen({
             ListEmptyComponent={
               <EmptyState title={emptyTitle} body={emptyBody} />
             }
-            renderItem={({ item }) => (
+            renderItem={({ item, index }) => (
               <Animated.View
                 entering={arrivals.isNew(item.reply.id) ? enterRow : undefined}
               >
-                {item.depth === 0 ? <View style={ui.hair} /> : null}
+                {/* The list header ends with a line already; a second one
+                    under it reads as a double divider. */}
+                {item.depth === 0 && index > 0 ? (
+                  <View style={ui.hair} />
+                ) : null}
                 <ReplyRow
                   reply={item.reply}
                   depth={item.depth}

@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { clampQuote, mindCard, questionCard, SIDE_QUOTE_CHARS } from "./cards";
+import {
+  clampAtWord,
+  clampQuote,
+  mindCard,
+  questionCard,
+  SIDE_QUOTE_CHARS,
+} from "./cards";
 
 type DebateView = Parameters<typeof questionCard>[0];
 type Thread = Parameters<typeof mindCard>[0];
@@ -120,6 +126,19 @@ void test("a quote is cut at a word and loses the marks it brought", () => {
   assert.equal(
     clampQuote("The tax will cost California billions of dollars", 30),
     "The tax will cost California…",
+  );
+});
+
+void test("a card header shortens at a word, never mid-word", () => {
+  const kicker =
+    "Priya S. · Prop 43 · Limits voters’ ability to raise revenues for local government services";
+  const short = clampAtWord(kicker, 64);
+  assert.ok(short.length <= 65, short);
+  assert.ok(short.endsWith("…"), short);
+  assert.ok(kicker.startsWith(short.slice(0, -1) + " "), short);
+  assert.equal(
+    clampAtWord("Prop 43 · Limits voters", 64),
+    "Prop 43 · Limits voters",
   );
 });
 

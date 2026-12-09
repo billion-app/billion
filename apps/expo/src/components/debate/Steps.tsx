@@ -151,7 +151,13 @@ export function StepRow({
         {!last ? <View style={styles.line} /> : null}
       </View>
       <View style={styles.stepMain}>
-        <Text style={styles.stepText}>{step.text}</Text>
+        {/* The chevron sits on the title, wherever the rest of the step ends. */}
+        <View style={styles.titleRow}>
+          <Text style={styles.stepText}>{step.text}</Text>
+          <View style={styles.chevron}>
+            <DebateSymbol name={SYMBOL.chevron} size={14} color={D.faint} />
+          </View>
+        </View>
         {step.linkedDebate ? (
           <LinkedDebate
             debate={step.linkedDebate}
@@ -192,9 +198,6 @@ export function StepRow({
           ) : null}
         </View>
       </View>
-      <View style={styles.chevron}>
-        <DebateSymbol name={SYMBOL.chevron} size={14} color={D.faint} />
-      </View>
     </Pressable>
   );
 }
@@ -229,7 +232,14 @@ const styles = StyleSheet.create({
   rail: { width: 36, alignItems: "center", paddingTop: 14 },
   line: { flex: 1, width: 1.5, backgroundColor: "#3A3A3C", marginTop: 4 },
   stepMain: { flex: 1, paddingLeft: 12, paddingTop: 16, paddingBottom: 18 },
-  stepText: { color: D.text, fontSize: 17, lineHeight: 23, fontWeight: "600" },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  stepText: {
+    flex: 1,
+    color: D.text,
+    fontSize: 17,
+    lineHeight: 23,
+    fontWeight: "600",
+  },
   metaRow: {
     flexDirection: "row",
     alignItems: "center",
