@@ -27,15 +27,18 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { answerWithOneTap, useWriteGate } from "./actions";
 import { SourceEvidence } from "./evidence";
 import {
+  AFTER_SHEET_MS,
   D,
   DebateSymbol,
   DURATION,
   EASE_OUT,
+  enterRow,
   haptic,
   RollingCount,
   SideLabel,
   SYMBOL,
   useFlash,
+  useSeenValue,
   VERB,
 } from "./kit";
 import { usePendingResolutions } from "./store";
@@ -329,20 +332,26 @@ export function SignalLines({
   const { t } = useAppTranslation();
   const open = () =>
     router.push({ pathname: "/debate/why", params: { postId } });
-  const { mindChanges, wellArgued } = signals;
+  // A mind change is recorded from a sheet over this screen; the count waits
+  // for the sheet to finish leaving, then rolls and flashes.
+  const mindChanges = useSeenValue(signals.mindChanges, AFTER_SHEET_MS);
+  const { wellArgued } = signals;
+  const [hadMind] = useState(mindChanges > 0);
   if (!mindChanges && !wellArgued.yes) return null;
   return (
     <View style={styles.signals}>
       {mindChanges ? (
-        <LinkLine
-          onPress={open}
-          accessibilityLabel={t("debate.signal.mind", {
-            count: mindChanges,
-            n: String(mindChanges),
-          })}
-        >
-          <CountedLine phrase="debate.signal.mind" count={mindChanges} />
-        </LinkLine>
+        <Animated.View entering={hadMind ? undefined : enterRow}>
+          <LinkLine
+            onPress={open}
+            accessibilityLabel={t("debate.signal.mind", {
+              count: mindChanges,
+              n: String(mindChanges),
+            })}
+          >
+            <CountedLine phrase="debate.signal.mind" count={mindChanges} />
+          </LinkLine>
+        </Animated.View>
       ) : null}
       {wellArgued.yes ? (
         <LinkLine

@@ -3,10 +3,9 @@
  * a step that is another debate, and how many responses each has. A step that
  * was just answered rolls its count and shows its verb's dot when you return.
  */
-import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { useIsFocused, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 
 import type { PostKind } from "@acme/validators";
 
@@ -20,10 +19,14 @@ import {
   RollingCount,
   SYMBOL,
   useFlash,
+  useSeenValue,
   VERB,
 } from "./kit";
 
 type Step = RouterOutputs["debate"]["stepThread"]["step"];
+
+/** How long the step's screen takes to slide away on Back. */
+const AFTER_PUSH_MS = 280;
 
 export function StepNumber({
   label,
@@ -108,21 +111,6 @@ export function LinkedDebate({
   );
 }
 
-/**
- * A value that holds still while the screen is covered and catches up a
- * moment after it shows again, so the change happens where it can be seen.
- */
-function useSeenValue<T>(value: T): T {
-  const focused = useIsFocused();
-  const [seen, setSeen] = useState(value);
-  useEffect(() => {
-    if (!focused || seen === value) return;
-    const id = setTimeout(() => setSeen(value), 280);
-    return () => clearTimeout(id);
-  }, [focused, value, seen]);
-  return seen;
-}
-
 export function StepRow({
   step,
   last,
@@ -135,8 +123,8 @@ export function StepRow({
 }) {
   const { t } = useAppTranslation();
   const router = useRouter();
-  const count = useSeenValue(step.responseCount);
-  const shownActivity = useSeenValue(activity);
+  const count = useSeenValue(step.responseCount, AFTER_PUSH_MS);
+  const shownActivity = useSeenValue(activity, AFTER_PUSH_MS);
   const flash = useFlash(count);
   const n = String(step.position + 1);
   return (

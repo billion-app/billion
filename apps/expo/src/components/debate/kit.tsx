@@ -30,6 +30,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
+import { useIsFocused } from "expo-router";
 import { SymbolView } from "expo-symbols";
 
 import type { PostKind, Side } from "@acme/validators";
@@ -288,7 +289,7 @@ export function RollingCount({
                 opacity: 0,
                 transform: [{ translateY: 10 * direction }],
               })
-                .duration(DURATION.enter)
+                .duration(DURATION.screen)
                 .easing(EASE_OUT)
                 .reduceMotion(ReduceMotion.System)
             : undefined
@@ -300,6 +301,25 @@ export function RollingCount({
     </View>
   );
 }
+
+/**
+ * A value that holds still while the screen is covered (by a sheet or another
+ * screen) and catches up `delayMs` after it shows again, so a count rolls
+ * where it can be seen instead of under the sheet that changed it.
+ */
+export function useSeenValue<T>(value: T, delayMs: number): T {
+  const focused = useIsFocused();
+  const [seen, setSeen] = useState(value);
+  useEffect(() => {
+    if (!focused || seen === value) return;
+    const id = setTimeout(() => setSeen(value), delayMs);
+    return () => clearTimeout(id);
+  }, [focused, value, seen, delayMs]);
+  return seen;
+}
+
+/** How long a form sheet takes to finish dismissing. */
+export const AFTER_SHEET_MS = 420;
 
 /**
  * A brief highlight behind something that just changed (a step that was
