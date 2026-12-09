@@ -7,21 +7,34 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { D, PressScale, VERB } from "../kit";
 import { Age, Initials } from "./parts";
 
-export function ActivityRow({ item, name }: { item: Activity; name: string }) {
+export function ActivityRow({
+  item,
+  name,
+  isYou,
+}: {
+  item: Activity;
+  /** The person's public name, for their initials. */
+  name: string;
+  /** Your own profile says "You challenged", not your name. */
+  isYou: boolean;
+}) {
   const { t } = useAppTranslation();
   const router = useRouter();
   const postId = item.type === "post" ? item.id : item.postId;
+  const who = isYou ? t("karma.you") : name;
   const verb =
     item.type === "post"
-      ? // The same past-tense verb a thread shows: "challenged".
-        t(`debate.verb.${item.kind}.past`)
-      : t("karma.mindChanged");
+      ? isYou
+        ? t(`karma.profile.you.${item.kind}`)
+        : // The same past-tense verb a thread shows: "challenged".
+          t(`debate.verb.${item.kind}.past`)
+      : t(isYou ? "karma.profile.youMindChanged" : "karma.mindChanged");
   const text =
     item.type === "post"
       ? item.excerpt
       : item.note?.trim()
         ? item.note
-        : t("karma.profile.changedOn", { excerpt: item.excerpt });
+        : t("karma.profile.quoted", { excerpt: item.excerpt });
 
   return (
     <PressScale
@@ -34,14 +47,14 @@ export function ActivityRow({ item, name }: { item: Activity; name: string }) {
         })
       }
       accessibilityRole="link"
-      accessibilityLabel={`${name} ${verb}. ${item.debateQuestion}. ${text}`}
+      accessibilityLabel={`${who} ${verb}. ${item.debateQuestion}. ${text}`}
       accessibilityHint={t("karma.profile.openPost")}
     >
       <Initials name={name} />
       <View style={styles.body}>
         <View style={styles.head}>
           <Text style={styles.headText}>
-            <Text style={styles.name}>{name}</Text>{" "}
+            <Text style={styles.name}>{who}</Text>{" "}
             <Text
               style={{
                 color: item.type === "post" ? VERB[item.kind].color : D.text,

@@ -88,17 +88,6 @@ function ProfileBody({ profile }: { profile: Profile }) {
           <Text style={styles.name} accessibilityRole="header">
             {profile.name}
           </Text>
-          {profile.checkPassedAt ? (
-            <Text style={styles.passed}>
-              {t("karma.profile.passed", {
-                date: formatDate(
-                  profile.checkPassedAt,
-                  { month: "short", year: "numeric" },
-                  { calendar: false },
-                ),
-              })}
-            </Text>
-          ) : null}
         </View>
         {profile.isYou ? (
           <PressScale
@@ -116,6 +105,18 @@ function ProfileBody({ profile }: { profile: Profile }) {
           </PressScale>
         ) : null}
       </View>
+      {profile.checkPassedAt ? (
+        // Its own line, so the date never wraps beside Edit.
+        <Text style={styles.passed}>
+          {t("karma.profile.passed", {
+            date: formatDate(
+              profile.checkPassedAt,
+              { month: "short", year: "numeric" },
+              { calendar: false },
+            ),
+          })}
+        </Text>
+      ) : null}
 
       {showsNoCounts(profile) ? (
         <Text style={styles.note}>
@@ -214,7 +215,11 @@ function ProfileBody({ profile }: { profile: Profile }) {
         ) : (
           recent.map((item) => (
             <View key={item.key}>
-              <ActivityRow item={item} name={profile.name} />
+              <ActivityRow
+                item={item}
+                name={profile.name}
+                isYou={profile.isYou}
+              />
               {profile.isYou && item.type === "mind" ? (
                 <View style={styles.shareOwn}>
                   <ShareMindButton postId={item.postId} />
@@ -278,7 +283,7 @@ const styles = StyleSheet.create({
   identity: { flexDirection: "row", alignItems: "center", gap: 16 },
   identityText: { flex: 1, gap: 4 },
   name: { color: D.text, fontSize: 26, fontWeight: "800" },
-  passed: { color: D.muted, fontSize: 15, lineHeight: 20 },
+  passed: { color: D.muted, fontSize: 15, lineHeight: 20, marginTop: 12 },
   edit: {
     minHeight: 36,
     paddingHorizontal: 14,

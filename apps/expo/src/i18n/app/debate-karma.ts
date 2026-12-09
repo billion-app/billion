@@ -461,10 +461,45 @@ export const debateKarmaStrings = {
     es: "Todavía no has publicado en un debate.",
     zh: "你还没有在辩论中发言。",
   },
-  "karma.profile.changedOn": {
-    en: "Changed their mind on: “{excerpt}”",
-    es: "Cambió de opinión por: «{excerpt}»",
-    zh: "因这句话改变了想法：“{excerpt}”",
+  "karma.profile.quoted": {
+    en: "“{excerpt}”",
+    es: "«{excerpt}»",
+    zh: "“{excerpt}”",
+  },
+  "karma.profile.youMindChanged": {
+    en: "changed your mind",
+    es: "cambiaste de opinión",
+    zh: "改变了想法",
+  },
+  "karma.profile.you.argument": {
+    en: "argued",
+    es: "argumentaste",
+    zh: "提出了论点",
+  },
+  "karma.profile.you.challenge": {
+    en: "challenged",
+    es: "cuestionaste",
+    zh: "提出了质疑",
+  },
+  "karma.profile.you.back_up": {
+    en: "backed up",
+    es: "respaldaste",
+    zh: "表示支持",
+  },
+  "karma.profile.you.ask_proof": {
+    en: "asked for proof",
+    es: "pediste pruebas",
+    zh: "要求证据",
+  },
+  "karma.profile.you.condition": {
+    en: "added a condition",
+    es: "añadiste una condición",
+    zh: "加了一个条件",
+  },
+  "karma.profile.you.proof": {
+    en: "added proof",
+    es: "añadiste pruebas",
+    zh: "补充了证据",
   },
   "karma.profile.openPost": {
     en: "Opens the post in its debate",
