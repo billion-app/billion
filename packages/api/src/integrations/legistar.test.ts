@@ -65,3 +65,21 @@ void test("requests complete agenda-item evidence fields", async () => {
   assert.equal(requested.searchParams.get("Attachments"), "1");
   assert.equal(requested.searchParams.get("RollCalls"), "1");
 });
+
+void test("drops NUL characters that Postgres text columns reject", async () => {
+  const client = new LegistarClient(() =>
+    Promise.resolve(
+      Response.json([
+        { EventItemId: 1, EventItemTitle: "Budget\u0000 study", Nested: ["a\u0000b"] },
+      ]),
+    ),
+  );
+
+  const [item] = await client.getAgendaItems("sanjose", 42);
+
+  assert.deepEqual(item, {
+    EventItemId: 1,
+    EventItemTitle: "Budget study",
+    Nested: ["ab"],
+  });
+});
