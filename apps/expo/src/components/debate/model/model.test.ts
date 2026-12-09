@@ -68,6 +68,11 @@ void test("clamped words leave room for an inline more on the last line", () => 
     clampForMore(["one, two, three, four, five, ", "six"], 1),
     "one, two, three",
   );
+  assert.equal(
+    clampForMore(["taxes had before 2017. Cities still get ", "more"], 1),
+    "taxes had before 2017",
+    "a sentence's own full stop doesn't sit before the ellipsis",
+  );
 });
 
 void test("a failed load says offline only when the phone has no network", () => {

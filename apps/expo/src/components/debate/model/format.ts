@@ -27,7 +27,7 @@ export function clampForMore(
   let cut = last.slice(0, Math.max(0, last.length - reserve));
   const space = cut.lastIndexOf(" ");
   if (space > 0) cut = cut.slice(0, space);
-  return (head + cut).replace(/[\s,;:—–-]+$/u, "");
+  return (head + cut).replace(/[\s,;:.…—–-]+$/u, "");
 }
 
 export type Age =
