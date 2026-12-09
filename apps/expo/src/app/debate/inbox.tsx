@@ -27,7 +27,10 @@ import {
 } from "~/components/debate/kit";
 import { debateProblem } from "~/components/debate/model/problems";
 import { RequestPair, RequestState, VERB_PAST } from "~/components/debate/Post";
-import { usePendingResolutions } from "~/components/debate/store";
+import {
+  usePendingResolutions,
+  useToastInset,
+} from "~/components/debate/store";
 import {
   AgeText,
   Avatar,
@@ -102,6 +105,8 @@ export default function InboxRoute() {
     pending.has(item.request.id),
   ).length;
 
+  const toastCover = useToastInset();
+
   const signedOut =
     inbox.isError && debateProblem(inbox.error).kind === "signedOut";
   const data = inbox.data;
@@ -113,7 +118,10 @@ export default function InboxRoute() {
       {data ? (
         <Animated.View entering={entering} style={{ flex: 1 }}>
           <ScrollView
-            contentContainerStyle={{ paddingBottom: 40, flexGrow: 1 }}
+            contentContainerStyle={{
+              paddingBottom: Math.max(40, toastCover),
+              flexGrow: 1,
+            }}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}

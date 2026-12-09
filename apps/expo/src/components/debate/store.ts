@@ -57,6 +57,23 @@ export function useToast() {
   return useSyncExternalStore(toasts.subscribe, toasts.get);
 }
 
+/**
+ * How much of the bottom of the screen the toast covers, from the screen's
+ * bottom edge to the toast's top, while one shows; 0 otherwise. Lists add it
+ * to their bottom padding so the last row can scroll clear of the toast.
+ */
+const toastCover = createStore(0);
+
+export const toastInset = {
+  set: (points: number) => {
+    if (toastCover.get() !== points) toastCover.set(points);
+  },
+};
+
+export function useToastInset() {
+  return useSyncExternalStore(toastCover.subscribe, toastCover.get);
+}
+
 /** One-tap answers the viewer has made but not yet sent, or that are sending. */
 const pending = createStore<
   ReadonlyMap<string, Exclude<Resolution, "answered">>

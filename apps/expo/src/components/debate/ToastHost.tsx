@@ -24,7 +24,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { Toast } from "./store";
 import { D, DURATION, EASE_OUT, SPRING } from "./kit";
-import { toast, useToast } from "./store";
+import { toast, toastInset, useToast } from "./store";
 
 export function ToastHost() {
   const current = useToast();
@@ -35,6 +35,7 @@ const HIDDEN = 160;
 
 function ToastCard({ toast: shown }: { toast: Toast }) {
   const insets = useSafeAreaInsets();
+  const bottom = Math.max(insets.bottom, 12) + 8;
   const reduce = useReducedMotion();
   const y = useSharedValue(reduce ? 0 : HIDDEN);
   const opacity = useSharedValue(reduce ? 0 : 1);
@@ -45,6 +46,7 @@ function ToastCard({ toast: shown }: { toast: Toast }) {
   const finish = (acted: boolean) => {
     if (settled.current) return;
     settled.current = true;
+    toastInset.set(0);
     if (timer.current) clearTimeout(timer.current);
     toast.settle(shown.id, acted);
   };
@@ -83,6 +85,7 @@ function ToastCard({ toast: shown }: { toast: Toast }) {
       // Leaving the debate ends the Undo window: what was waiting goes now.
       // Checked a tick later so a development remount doesn't count.
       mounted.current = false;
+      toastInset.set(0);
       setTimeout(() => {
         if (!mounted.current && !settled.current) toast.settle(shown.id, false);
       }, 0);
@@ -124,14 +127,13 @@ function ToastCard({ toast: shown }: { toast: Toast }) {
   return (
     <View
       pointerEvents="box-none"
-      style={[
-        StyleSheet.absoluteFill,
-        styles.host,
-        { paddingBottom: Math.max(insets.bottom, 12) + 8 },
-      ]}
+      style={[StyleSheet.absoluteFill, styles.host, { paddingBottom: bottom }]}
     >
       <GestureDetector gesture={pan}>
         <Animated.View
+          onLayout={(event) =>
+            toastInset.set(event.nativeEvent.layout.height + bottom + 8)
+          }
           style={[styles.card, style]}
           accessibilityLiveRegion="polite"
         >
