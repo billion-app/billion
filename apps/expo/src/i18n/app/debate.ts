@@ -465,6 +465,20 @@ export const debateStrings = {
     es: "Aquí aparecen los argumentos de ambos lados.",
     zh: "双方的论点都会显示在这里。",
   },
+  "debate.question.showMore": {
+    en: {
+      one: "Show {count} more from the official voter guide",
+      other: "Show {count} more from the official voter guide",
+    },
+    es: {
+      one: "Mostrar {count} más de la guía oficial para votantes",
+      other: "Mostrar {count} más de la guía oficial para votantes",
+    },
+    zh: {
+      one: "显示官方选民指南中的另外 {count} 条",
+      other: "显示官方选民指南中的另外 {count} 条",
+    },
+  },
   "debate.puzzleLink": {
     en: "Today’s puzzle: find the missing step",
     es: "El acertijo de hoy: encuentra el paso que falta",

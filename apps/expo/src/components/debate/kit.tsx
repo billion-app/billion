@@ -47,6 +47,8 @@ export const D = {
   hair: "#2A2A2C",
   text: "#F3F5F7",
   muted: "#8E8E93",
+  /** Text that carries meaning or opens something: brighter than `muted`. */
+  secondary: "#AEAEB2",
   faint: "#636366",
   accent: accent.main,
   onAccent: "#000000",

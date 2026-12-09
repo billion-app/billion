@@ -26,7 +26,15 @@ import { useRequireSignIn } from "~/components/account/SignInRequest";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 import { useWriteGate } from "./actions";
-import { D, DebateSymbol, enterRow, PressScale, SYMBOL } from "./kit";
+import {
+  D,
+  DebateSymbol,
+  enterRow,
+  haptic,
+  PressScale,
+  SYMBOL,
+} from "./kit";
+import { firstScreen } from "./model/first-screen";
 import { initials } from "./model/format";
 import { ArgumentHead, postStyles } from "./Post";
 import {
@@ -44,6 +52,25 @@ import {
 
 type DebateView = RouterOutputs["debate"]["get"];
 type Card = DebateView["arguments"][number];
+type ListRow =
+  | { kind: "card"; card: Card; unfolded: boolean }
+  | { kind: "more"; count: number };
+
+/** Lead arguments, the fold (or what it held), then people's arguments. */
+function listRows(args: readonly Card[], open: boolean): ListRow[] {
+  const { lead, folded, people } = firstScreen(args);
+  const card = (unfolded: boolean) => (c: Card) =>
+    ({ kind: "card", card: c, unfolded }) as const;
+  return [
+    ...lead.map(card(false)),
+    ...(open
+      ? folded.map(card(true))
+      : folded.length
+        ? [{ kind: "more", count: folded.length } as const]
+        : []),
+    ...people.map(card(false)),
+  ];
+}
 
 export function QuestionScreen({
   query,
@@ -56,6 +83,7 @@ export function QuestionScreen({
   const debate = query.data;
   const arrivals = useArrivals(debate?.arguments.map((a) => a.id));
   const [refreshing, setRefreshing] = useState(false);
+  const [unfolded, setUnfolded] = useState(false);
   const fw = framework ?? debate?.framework ?? null;
 
   const title = debate?.measure
@@ -78,8 +106,10 @@ export function QuestionScreen({
       <OfflineBanner />
       {debate ? (
         <FlatList
-          data={debate.arguments}
-          keyExtractor={(a) => a.id}
+          data={listRows(debate.arguments, unfolded)}
+          keyExtractor={(row) =>
+            row.kind === "card" ? row.card.id : "official-more"
+          }
           contentContainerStyle={{ paddingBottom: 24 }}
           refreshControl={
             <RefreshControl
@@ -109,13 +139,24 @@ export function QuestionScreen({
               body={t("debate.question.emptyBody")}
             />
           }
-          renderItem={({ item }) => (
-            <Animated.View
-              entering={arrivals.isNew(item.id) ? enterRow : undefined}
-            >
-              <ArgumentRow card={item} debate={debate} />
-            </Animated.View>
-          )}
+          renderItem={({ item }) =>
+            item.kind === "more" ? (
+              <ShowMoreRow
+                count={item.count}
+                onPress={() => setUnfolded(true)}
+              />
+            ) : (
+              <Animated.View
+                entering={
+                  item.unfolded || arrivals.isNew(item.card.id)
+                    ? enterRow
+                    : undefined
+                }
+              >
+                <ArgumentRow card={item.card} debate={debate} />
+              </Animated.View>
+            )
+          }
         />
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
@@ -232,6 +273,36 @@ function ArgumentRow({ card, debate }: { card: Card; debate: DebateView }) {
   );
 }
 
+/** The neutral fold over the official guide's extra arguments. */
+function ShowMoreRow({
+  count,
+  onPress,
+}: {
+  count: number;
+  onPress: () => void;
+}) {
+  const { t } = useAppTranslation();
+  return (
+    <Pressable
+      onPress={() => {
+        haptic.tap();
+        onPress();
+      }}
+      style={({ pressed }) => [
+        styles.moreRow,
+        pressed && { backgroundColor: D.card },
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel={t("debate.question.showMore", { count })}
+    >
+      <Text style={styles.moreText}>
+        {t("debate.question.showMore", { count })}
+      </Text>
+      <DebateSymbol name="chevron.down" size={13} color={D.secondary} />
+    </Pressable>
+  );
+}
+
 /** "5 responses · 2 waiting on you", or "No responses yet". */
 export function ResponseMeta({
   responses,
@@ -332,6 +403,15 @@ const styles = StyleSheet.create({
   note: { color: D.muted, fontSize: 14, lineHeight: 20 },
   row: { flexDirection: "row", alignItems: "center", paddingRight: 14 },
   chevron: { width: 16, alignItems: "flex-end" },
+  moreRow: {
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: M,
+    paddingVertical: 14,
+  },
+  moreText: { flex: 1, color: D.secondary, fontSize: 15 },
   puzzle: {
     minHeight: 44,
     justifyContent: "center",
