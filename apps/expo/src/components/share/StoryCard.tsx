@@ -6,6 +6,10 @@
  * picture, captured at 1080×1920. That is why its text ignores Dynamic Type;
  * the card carries a spoken summary for VoiceOver instead.
  *
+ * Layout: flat black like the prototype; the header sits at the top, the
+ * footer at the bottom, and the content block fills the middle, so a short
+ * card has no floating band of empty space.
+ *
  * Build-in (owner, Dec 9): the card arrives as one object, then its parts in
  * reading order with a short, uneven stagger. Yes and No are one part, so
  * they enter on the same frame with the same motion. Under reduce motion the
@@ -20,7 +24,6 @@ import Animated, {
   Keyframe,
   ReduceMotion,
 } from "react-native-reanimated";
-import { LinearGradient } from "expo-linear-gradient";
 
 import { outcomeSquares } from "@acme/validators";
 
@@ -213,36 +216,38 @@ function QuestionBody({
       <Part at={at.header} motion={motion}>
         <Header right={measureKicker(card, t)} />
       </Part>
-      <Part at={at.hook} motion={motion}>
-        <CardText style={s.hook} lines={5}>
-          {card.question}
-        </CardText>
-      </Part>
-      {sides ? (
-        // One part for both sides: they must arrive on the same frame.
-        <Part at={at.sides} motion={motion}>
-          <Row badge={t("shareDebate.card.yes")} badgeColor={SIDE_COLOR.yes}>
-            <CardText style={[s.label, { color: SIDE_COLOR.yes }]}>
-              {t("shareDebate.card.supportersSay")}
-            </CardText>
-            <CardText style={s.quote} lines={6}>
-              {`“${sides.yes.quote}”`}
-            </CardText>
-          </Row>
-          <Row badge={t("shareDebate.card.no")} badgeColor={SIDE_COLOR.no}>
-            <CardText style={[s.label, { color: SIDE_COLOR.no }]}>
-              {t("shareDebate.card.opponentsSay")}
-            </CardText>
-            <CardText style={s.quote} lines={6}>
-              {`“${sides.no.quote}”`}
-            </CardText>
-          </Row>
+      <View style={s.middle}>
+        <Part at={at.hook} motion={motion}>
+          <CardText style={s.hook} lines={5}>
+            {card.question}
+          </CardText>
         </Part>
-      ) : (
-        <Part at={at.sides} motion={motion}>
-          <CardText style={s.ask}>{t("shareDebate.card.noQuotes")}</CardText>
-        </Part>
-      )}
+        {sides ? (
+          // One part for both sides: they must arrive on the same frame.
+          <Part at={at.sides} motion={motion}>
+            <Row badge={t("shareDebate.card.yes")} badgeColor={SIDE_COLOR.yes}>
+              <CardText style={[s.label, { color: SIDE_COLOR.yes }]}>
+                {t("shareDebate.card.supportersSay")}
+              </CardText>
+              <CardText style={s.quote} lines={6}>
+                {`“${sides.yes.quote}”`}
+              </CardText>
+            </Row>
+            <Row badge={t("shareDebate.card.no")} badgeColor={SIDE_COLOR.no}>
+              <CardText style={[s.label, { color: SIDE_COLOR.no }]}>
+                {t("shareDebate.card.opponentsSay")}
+              </CardText>
+              <CardText style={s.quote} lines={6}>
+                {`“${sides.no.quote}”`}
+              </CardText>
+            </Row>
+          </Part>
+        ) : (
+          <Part at={at.sides} motion={motion}>
+            <CardText style={s.ask}>{t("shareDebate.card.noQuotes")}</CardText>
+          </Part>
+        )}
+      </View>
       <Part at={at.cite} motion={motion}>
         <CardText style={s.cite}>{cite ? `${cite} · ${host}` : host}</CardText>
       </Part>
@@ -268,41 +273,45 @@ function MindBody({
       <Part at={at.header} motion={motion}>
         <Header right={kicker ? `${card.name} · ${kicker}` : card.name} />
       </Part>
-      <Part at={at.hook} motion={motion}>
-        <CardText style={s.hook}>{t("shareDebate.card.mindHeadline")}</CardText>
-      </Part>
-      <Part at={at.question} motion={motion}>
-        <Row badge="1">
-          <CardText style={[s.label, s.muted]}>
-            {t("shareDebate.card.theQuestion")}
+      <View style={s.middle}>
+        <Part at={at.hook} motion={motion}>
+          <CardText style={[s.hook, s.hookShort]}>
+            {t("shareDebate.card.mindHeadline")}
           </CardText>
-          <CardText style={[s.quote, s.muted]} lines={4}>
-            {card.question}
-          </CardText>
-        </Row>
-      </Part>
-      <Part at={at.read} motion={motion}>
-        <Row badge="2">
-          <CardText style={[s.label, s.muted]}>
-            {t("shareDebate.card.thenIRead")}
-          </CardText>
-          <CardText style={s.quote} lines={6}>
-            {`“${card.read}”`}
-          </CardText>
-          {card.citation ? (
-            <CardText style={s.citation} lines={3}>
-              {card.citation.text
-                ? `${card.citation.label}: “${card.citation.text}”`
-                : card.citation.label}
+        </Part>
+        <Part at={at.question} motion={motion}>
+          <Row badge="1">
+            <CardText style={[s.label, s.muted]}>
+              {t("shareDebate.card.theQuestion")}
             </CardText>
-          ) : null}
-        </Row>
-      </Part>
-      <Part at={at.ask} motion={motion}>
-        <Row badge="?" badgeColor={D.accent}>
-          <Slot text={t("shareDebate.card.wouldItChange")} big />
-        </Row>
-      </Part>
+            <CardText style={[s.quote, s.quoteLarge, s.muted]} lines={4}>
+              {card.question}
+            </CardText>
+          </Row>
+        </Part>
+        <Part at={at.read} motion={motion}>
+          <Row badge="2">
+            <CardText style={[s.label, s.muted]}>
+              {t("shareDebate.card.thenIRead")}
+            </CardText>
+            <CardText style={[s.quote, s.quoteLarge]} lines={6}>
+              {`“${card.read}”`}
+            </CardText>
+            {card.citation ? (
+              <CardText style={s.citation} lines={3}>
+                {card.citation.text
+                  ? `${card.citation.label}: “${card.citation.text}”`
+                  : card.citation.label}
+              </CardText>
+            ) : null}
+          </Row>
+        </Part>
+        <Part at={at.ask} motion={motion}>
+          <Row badge="?" badgeColor={D.accent}>
+            <Slot text={t("shareDebate.card.wouldItChange")} big />
+          </Row>
+        </Part>
+      </View>
       <Part at={at.foot} motion={motion}>
         <CardText style={s.cite}>{host}</CardText>
       </Part>
@@ -330,59 +339,63 @@ function PuzzleBody({
       <Part at={at.header} motion={motion}>
         <Header right={dateLabel} />
       </Part>
-      <Part at={at.hook} motion={motion}>
-        <CardText style={s.hook}>{t("shareDebate.card.puzzleTitle")}</CardText>
-      </Part>
-      <Part at={at.given} motion={motion}>
-        <Row badge="1">
-          <CardText style={s.quote} lines={4}>
-            {card.given}
+      <View style={s.middle}>
+        <Part at={at.hook} motion={motion}>
+          <CardText style={[s.hook, s.hookShort]}>
+            {t("shareDebate.card.puzzleTitle")}
           </CardText>
-        </Row>
-      </Part>
-      <Part at={at.slot} motion={motion}>
-        <Row badge="2" badgeColor={D.accent}>
-          <Slot text="?" />
-        </Row>
-      </Part>
-      <Part at={at.conclusion} motion={motion}>
-        <Row badge={t("shareDebate.card.so")}>
-          <CardText style={s.quote} lines={4}>
-            {card.conclusion}
+        </Part>
+        <Part at={at.given} motion={motion}>
+          <Row badge="1">
+            <CardText style={[s.quote, s.quoteLarge]} lines={4}>
+              {card.given}
+            </CardText>
+          </Row>
+        </Part>
+        <Part at={at.slot} motion={motion}>
+          <Row badge="2" badgeColor={D.accent}>
+            <Slot text="?" />
+          </Row>
+        </Part>
+        <Part at={at.conclusion} motion={motion}>
+          <Row badge={t("shareDebate.card.so")}>
+            <CardText style={[s.quote, s.quoteLarge]} lines={4}>
+              {card.conclusion}
+            </CardText>
+          </Row>
+        </Part>
+        <Part at={at.result} motion={motion} style={s.result}>
+          <View style={s.squares}>
+            {squares.map((square, index) => (
+              <View
+                key={index}
+                style={[
+                  s.square,
+                  square === "solved" && s.squareSolved,
+                  square === "wrong" && s.squareWrong,
+                ]}
+              >
+                {square === "wrong" ? (
+                  <DebateSymbol
+                    name={SYMBOL.cross}
+                    size={14}
+                    weight="bold"
+                    color={D.card}
+                  />
+                ) : null}
+              </View>
+            ))}
+          </View>
+          <CardText style={s.resultText}>
+            {card.outcome.solved
+              ? t("shareDebate.card.solved", {
+                  n: card.outcome.tries,
+                  tries: card.tries,
+                })
+              : t("shareDebate.card.missed", { tries: card.tries })}
           </CardText>
-        </Row>
-      </Part>
-      <Part at={at.result} motion={motion} style={s.result}>
-        <View style={s.squares}>
-          {squares.map((square, index) => (
-            <View
-              key={index}
-              style={[
-                s.square,
-                square === "solved" && s.squareSolved,
-                square === "wrong" && s.squareWrong,
-              ]}
-            >
-              {square === "wrong" ? (
-                <DebateSymbol
-                  name={SYMBOL.cross}
-                  size={14}
-                  weight="bold"
-                  color={D.card}
-                />
-              ) : null}
-            </View>
-          ))}
-        </View>
-        <CardText style={s.resultText}>
-          {card.outcome.solved
-            ? t("shareDebate.card.solved", {
-                n: card.outcome.tries,
-                tries: card.tries,
-              })
-            : t("shareDebate.card.missed", { tries: card.tries })}
-        </CardText>
-      </Part>
+        </Part>
+      </View>
       <Part at={at.foot} motion={motion}>
         <CardText style={s.cite}>{host}</CardText>
       </Part>
@@ -454,12 +467,6 @@ export function StoryCardView({
         accessibilityRole="image"
         accessibilityLabel={cardLabel(card, t)}
       >
-        <LinearGradient
-          colors={["#2A2508", "#0A0A0A"]}
-          start={{ x: 1, y: 0 }}
-          end={{ x: 0.35, y: 0.55 }}
-          style={StyleSheet.absoluteFill}
-        />
         <View style={s.body}>
           {card.kind === "question" ? (
             <QuestionBody card={card} host={host} motion={motion} t={t} />
@@ -494,10 +501,12 @@ const s = StyleSheet.create({
   },
   body: {
     flex: 1,
-    justifyContent: "center",
     paddingHorizontal: 28,
-    paddingVertical: 40,
+    paddingTop: 36,
+    paddingBottom: 30,
   },
+  /** The content block between the header and the footer. */
+  middle: { flex: 1, justifyContent: "center", paddingVertical: 8 },
   header: {
     flexDirection: "row",
     alignItems: "baseline",
@@ -523,13 +532,19 @@ const s = StyleSheet.create({
     lineHeight: 36,
     fontWeight: "800",
     letterSpacing: -0.8,
-    marginTop: 20,
     marginBottom: 12,
+  },
+  /** A one-line headline (mind, puzzle) gets the room a question would use. */
+  hookShort: {
+    fontSize: 40,
+    lineHeight: 44,
+    letterSpacing: -1,
+    marginBottom: 18,
   },
   row: {
     flexDirection: "row",
     gap: 14,
-    paddingVertical: 10,
+    paddingVertical: 11,
   },
   rowBody: { flex: 1 },
   badge: {
@@ -553,6 +568,7 @@ const s = StyleSheet.create({
     lineHeight: 24,
     fontWeight: "600",
   },
+  quoteLarge: { fontSize: 20, lineHeight: 27 },
   muted: { color: D.muted },
   citation: {
     color: D.muted,
@@ -572,7 +588,6 @@ const s = StyleSheet.create({
     color: D.muted,
     fontSize: 12,
     lineHeight: 16,
-    marginTop: 14,
   },
   slot: {
     minHeight: 44,
