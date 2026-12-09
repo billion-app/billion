@@ -346,8 +346,8 @@ export const debateStrings = {
     zh: "表示 {name} 的发言改变了你的看法",
   },
   "debate.mind.doneA11y": {
-    en: "You changed your mind because of the post by {name}. Change what you picked",
-    es: "Cambiaste de opinión por la publicación de {name}. Cambiar lo que elegiste",
+    en: "Change what you picked: the post by {name} changed your mind",
+    es: "Cambiar lo que elegiste: la publicación de {name} te hizo cambiar de opinión",
     zh: "你因 {name} 的发言改变了看法。修改你的选择",
   },
   "debate.mind.title": {
@@ -366,8 +366,8 @@ export const debateStrings = {
     zh: "添加备注（可选）",
   },
   "debate.mind.caption": {
-    en: "Posts with your name on the post by {name}. Readers see the parts you tapped.",
-    es: "Se publica con tu nombre en la publicación de {name}. Los lectores ven las partes que tocaste.",
+    en: "Shows under the post by {name}, with your name. Readers see the parts you tapped.",
+    es: "Se muestra bajo la publicación de {name}, con tu nombre. Los lectores ven las partes que tocaste.",
     zh: "会以你的名字显示在 {name} 的发言下。读者能看到你选的部分。",
   },
   "debate.mind.again": {
