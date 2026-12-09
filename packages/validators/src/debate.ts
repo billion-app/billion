@@ -1,0 +1,364 @@
+/**
+ * The Trillion debate: people argue a disputed question by posting arguments
+ * and answering one another's exact words (#455 §6, §7).
+ *
+ * Shared by the database, the API and the app. Names here are the domain's
+ * names: a *debate* is one question, a *post* is an argument or a response,
+ * a *verb* is what a response does to the words it quotes.
+ */
+import { z } from "zod/v4";
+
+/** What a response does to its target. Order is the verb bar's order. */
+export const RESPONSE_VERBS = [
+  "challenge",
+  "back_up",
+  "ask_proof",
+  "condition",
+] as const;
+export type ResponseVerb = (typeof RESPONSE_VERBS)[number];
+
+/**
+ * Every kind of post. `argument` answers the debate's question; `proof`
+ * is an author answering a request for proof of their own post.
+ */
+export const POST_KINDS = ["argument", ...RESPONSE_VERBS, "proof"] as const;
+export type PostKind = (typeof POST_KINDS)[number];
+
+/**
+ * Verbs that need a passed skills check (#455 §7.1, owner Dec 8). Asking for
+ * proof and changing your mind stay open, with asking capped before the check.
+ */
+export const GATED_KINDS = new Set<PostKind>([
+  "argument",
+  "challenge",
+  "back_up",
+  "condition",
+]);
+export const ASK_PROOF_DAILY_CAP = 3;
+
+/** Responses that leave their target's author something to answer. */
+export const OBLIGATING_KINDS = new Set<PostKind>([
+  "challenge",
+  "ask_proof",
+  "condition",
+]);
+
+/**
+ * How the author of the targeted post answered an obligation. `answered`
+ * means they replied with a post; the other two are one-tap answers:
+ * "Accept it" for a challenge or condition, "I don't have proof" for a
+ * request for proof.
+ */
+export const RESOLUTIONS = ["answered", "accepted", "no_proof"] as const;
+export type Resolution = (typeof RESOLUTIONS)[number];
+
+/** Which one-tap answers each obligation offers beside its reply verb. */
+export const ONE_TAP_ANSWER: Record<
+  "challenge" | "ask_proof" | "condition",
+  Exclude<Resolution, "answered">
+> = { challenge: "accepted", condition: "accepted", ask_proof: "no_proof" };
+
+/** The side an argument argues. `null` is a mixed argument: no label (#455 §3). */
+export const SIDES = ["yes", "no"] as const;
+export type Side = (typeof SIDES)[number];
+
+/**
+ * Ways of reasoning about right and wrong, each with its own debate where
+ * disagreement with the framework itself happens once (#455 comment
+ * 7540940363). Described the way their holders would (P6).
+ */
+export const FRAMEWORKS = [
+  "consequences",
+  "rights",
+  "fairness",
+  "character",
+  "faith",
+] as const;
+export type Framework = (typeof FRAMEWORKS)[number];
+
+/** Each framework's own debate question, and its strongest rival. */
+export const FRAMEWORK_DEBATES: Record<
+  Framework,
+  { question: string; rival: Framework }
+> = {
+  consequences: {
+    question: "Should laws be judged by their consequences?",
+    rival: "rights",
+  },
+  rights: {
+    question: "Are some things wrong to do to a person whatever the result?",
+    rival: "consequences",
+  },
+  fairness: {
+    question: "Should laws treat everyone by the same rules?",
+    rival: "consequences",
+  },
+  character: {
+    question: "Should laws help people become better?",
+    rival: "rights",
+  },
+  faith: {
+    question: "Should religious teaching shape what the law allows?",
+    rival: "rights",
+  },
+};
+
+/** The five skills the check covers, in teaching order. */
+export const SKILLS = [
+  "answer_the_point",
+  "check_the_source",
+  "find_the_missing_step",
+  "facts_or_values",
+  "describe_fairly",
+] as const;
+export type Skill = (typeof SKILLS)[number];
+
+export const MAX_POST_CHARS = 1200;
+export const MAX_NOTE_CHARS = 500;
+export const MAX_STEPS = 6;
+
+/** Words a response answers, located in the target's text. */
+export const quotedWordsSchema = z.object({
+  start: z.number().int().min(0),
+  end: z.number().int().min(1),
+  text: z.string().min(1).max(MAX_POST_CHARS),
+});
+export type QuotedWords = z.infer<typeof quotedWordsSchema>;
+
+/** True when the quote names exactly those characters of `text`. */
+export function quoteMatches(text: string, quote: QuotedWords): boolean {
+  return (
+    quote.end > quote.start &&
+    quote.end <= text.length &&
+    text.slice(quote.start, quote.end) === quote.text
+  );
+}
+
+/**
+ * A source quoted inside a post. A quote from one of the measure's captured
+ * documents is checked word for word and shows as checked; a pasted link is
+ * shown as "not checked by Billion" (P4).
+ */
+export const sourceQuoteInputSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("captured"),
+    sourceId: z.string().min(1),
+    text: z.string().min(8).max(600),
+  }),
+  z.object({
+    type: z.literal("link"),
+    url: z.url({ protocol: /^https$/ }),
+    text: z.string().min(8).max(600),
+  }),
+]);
+export type SourceQuoteInput = z.infer<typeof sourceQuoteInputSchema>;
+
+export interface SourceQuote {
+  text: string;
+  /** Plain label, such as "Prop 40's text, §50306(a)". */
+  label: string;
+  url: string | null;
+  checked: boolean;
+}
+
+const body = z.string().trim().min(2).max(MAX_POST_CHARS);
+
+export const respondInputSchema = z.object({
+  targetPostId: z.uuid(),
+  /** Set when the response answers one step of an argument. */
+  targetStepId: z.uuid().optional(),
+  verb: z.enum([...RESPONSE_VERBS, "proof"]),
+  quote: quotedWordsSchema,
+  body,
+  source: sourceQuoteInputSchema.optional(),
+  framework: z.enum(FRAMEWORKS).optional(),
+});
+export type RespondInput = z.infer<typeof respondInputSchema>;
+
+export const stepInputSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("text"), text: body }),
+  z.object({
+    type: z.literal("debate"),
+    debateId: z.uuid(),
+    /** Why the other debate applies here (P9). */
+    reason: body,
+  }),
+]);
+export type StepInput = z.infer<typeof stepInputSchema>;
+
+export const argumentInputSchema = z.object({
+  debateId: z.uuid(),
+  side: z.enum(SIDES).nullable(),
+  body,
+  steps: z.array(stepInputSchema).max(MAX_STEPS).default([]),
+  source: sourceQuoteInputSchema.optional(),
+  framework: z.enum(FRAMEWORKS).optional(),
+});
+export type ArgumentInput = z.infer<typeof argumentInputSchema>;
+
+/** A sentence index into the post body, or the quoted source. */
+export const mindPartSchema = z.union([
+  z.object({ type: z.literal("sentence"), index: z.number().int().min(0) }),
+  z.object({ type: z.literal("source") }),
+]);
+export type MindPart = z.infer<typeof mindPartSchema>;
+
+export const changeMindInputSchema = z.object({
+  postId: z.uuid(),
+  parts: z.array(mindPartSchema).min(1).max(12),
+  note: z.string().trim().max(MAX_NOTE_CHARS).optional(),
+});
+
+/** The four review rows. `null` leaves a row unanswered. */
+export const REVIEW_CHECKS = [
+  "sourceSaysWhatItClaims",
+  "answersThisExactStep",
+  "noStepSkipped",
+  "arguesTheClaim",
+] as const;
+export type ReviewCheck = (typeof REVIEW_CHECKS)[number];
+export const reviewInputSchema = z.object({
+  postId: z.uuid(),
+  checks: z
+    .record(z.enum(REVIEW_CHECKS), z.boolean().nullable())
+    .refine((c) => Object.values(c).some((v) => v !== null), {
+      message: "Answer at least one row",
+    }),
+});
+
+/**
+ * Splits a post body into the sentences a reader can tap as "the part that
+ * changed my mind". Deterministic, so stored indexes stay valid.
+ */
+export function splitSentences(text: string): string[] {
+  return (
+    text
+      .match(/[^.!?]+(?:[.!?]+["'”’)]*|$)/g)
+      ?.map((s) => s.trim())
+      .filter(Boolean) ?? []
+  );
+}
+
+/* Karma (owner Dec 8): internet points to show off. It never weights a vote
+ * and never orders anything (K6). Every rule counts a person once per author
+ * per debate, so friends and throwaway accounts can't farm it (K8). */
+
+export const KARMA_POINTS = {
+  /** Someone who passed the check changed their mind because of your post. */
+  mindChangedByChecked: 10,
+  /** Someone who hasn't passed yet: counts, for fewer points. */
+  mindChangedByUnchecked: 3,
+  /** You changed your own mind (K5). */
+  ownMindChanged: 5,
+  /** Someone who had challenged your post says it's well argued (K3). */
+  wellArgued: 5,
+  /** You answered what you owed, including conceding (K1). */
+  answeredObligation: 1,
+} as const;
+
+export type KarmaFact =
+  | {
+      type: "mind_changed";
+      changerId: string;
+      authorId: string;
+      debateId: string;
+      changerChecked: boolean;
+    }
+  | { type: "own_mind_changed"; userId: string; debateId: string }
+  | {
+      type: "well_argued";
+      reviewerId: string;
+      authorId: string;
+      debateId: string;
+    }
+  | {
+      type: "answered";
+      askerId: string;
+      authorId: string;
+      debateId: string;
+    };
+
+export interface KarmaTotals {
+  total: number;
+  mindsChanged: number;
+  ownMindChanges: number;
+  wellArgued: number;
+  answered: number;
+}
+
+/** Karma for `userId` from facts about them. Pure, so the rules are testable. */
+export function computeKarma(
+  userId: string,
+  facts: readonly KarmaFact[],
+): KarmaTotals {
+  const seen = new Set<string>();
+  const once = (key: string) => (seen.has(key) ? false : (seen.add(key), true));
+  const totals: KarmaTotals = {
+    total: 0,
+    mindsChanged: 0,
+    ownMindChanges: 0,
+    wellArgued: 0,
+    answered: 0,
+  };
+  // A checked mind change outranks an unchecked one from the same person.
+  const ordered = [...facts].sort(
+    (a, b) =>
+      Number(b.type === "mind_changed" && b.changerChecked) -
+      Number(a.type === "mind_changed" && a.changerChecked),
+  );
+  for (const fact of ordered) {
+    switch (fact.type) {
+      case "mind_changed":
+        if (fact.authorId !== userId || fact.changerId === userId) break;
+        if (!once(`m:${fact.changerId}:${fact.debateId}`)) break;
+        totals.mindsChanged += 1;
+        totals.total += fact.changerChecked
+          ? KARMA_POINTS.mindChangedByChecked
+          : KARMA_POINTS.mindChangedByUnchecked;
+        break;
+      case "own_mind_changed":
+        if (fact.userId !== userId || !once(`o:${fact.debateId}`)) break;
+        totals.ownMindChanges += 1;
+        totals.total += KARMA_POINTS.ownMindChanged;
+        break;
+      case "well_argued":
+        if (fact.authorId !== userId || fact.reviewerId === userId) break;
+        if (!once(`w:${fact.reviewerId}:${fact.debateId}`)) break;
+        totals.wellArgued += 1;
+        totals.total += KARMA_POINTS.wellArgued;
+        break;
+      case "answered":
+        if (fact.authorId !== userId || fact.askerId === userId) break;
+        if (!once(`a:${fact.askerId}:${fact.debateId}`)) break;
+        totals.answered += 1;
+        totals.total += KARMA_POINTS.answeredObligation;
+        break;
+    }
+  }
+  return totals;
+}
+
+/** Public profile choices (P10): everything starts hidden. */
+export const PROFILE_STATS = [
+  "karma",
+  "mindsChanged",
+  "ownMindChanges",
+  "wellArgued",
+  "frameworks",
+] as const;
+export type ProfileStat = (typeof PROFILE_STATS)[number];
+export const profileSettingsInputSchema = z.object(
+  Object.fromEntries(PROFILE_STATS.map((s) => [s, z.boolean()])) as Record<
+    ProfileStat,
+    z.ZodBoolean
+  >,
+);
+
+/** "Priya Sharma" → "Priya S.": a public name that isn't a full name. */
+export function publicName(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const first = words[0] ?? "";
+  const last = words.length > 1 ? words[words.length - 1] : undefined;
+  if (!first) return "Someone";
+  return last ? `${first} ${last[0]?.toUpperCase()}.` : first;
+}
