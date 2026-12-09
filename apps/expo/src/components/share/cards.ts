@@ -12,8 +12,13 @@ type ThreadView = RouterOutputs["debate"]["thread"];
 type WhyView = RouterOutputs["debate"]["why"];
 type PuzzleView = RouterOutputs["puzzle"]["today"];
 
-/** Both sides get the same budget, so neither quote looks weightier. */
 export const QUOTE_CHARS = 150;
+/**
+ * Both sides get the same budget, so neither quote looks weightier. It fits
+ * the question card's five lines, so the cut here, at a word, comes before
+ * the native line clamp, which cuts mid-word.
+ */
+export const SIDE_QUOTE_CHARS = 105;
 const CITATION_CHARS = 110;
 
 export interface MeasureLine {
@@ -94,7 +99,7 @@ export function questionCard(view: DebateView): QuestionCard {
     if (card?.author.kind !== "official") return null;
     return {
       postId: card.id,
-      quote: clampQuote(card.body),
+      quote: clampQuote(card.body, SIDE_QUOTE_CHARS),
       via: card.author.via,
       url: card.author.url,
     };

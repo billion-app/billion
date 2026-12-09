@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { clampQuote, mindCard, questionCard, QUOTE_CHARS } from "./cards";
+import { clampQuote, mindCard, questionCard, SIDE_QUOTE_CHARS } from "./cards";
 
 type DebateView = Parameters<typeof questionCard>[0];
 type Thread = Parameters<typeof mindCard>[0];
@@ -90,9 +90,29 @@ void test("both quotes get the same length budget", () => {
   );
   const yes = card.sides?.yes.quote ?? "";
   const no = card.sides?.no.quote ?? "";
-  assert.ok(yes.length <= QUOTE_CHARS + 1);
-  assert.ok(no.length <= QUOTE_CHARS + 1);
+  assert.ok(yes.length <= SIDE_QUOTE_CHARS + 1);
+  assert.ok(no.length <= SIDE_QUOTE_CHARS + 1);
   assert.ok(yes.endsWith("…") && no.endsWith("…"));
+});
+
+void test("both side quotes end on a whole word", () => {
+  const yesBody =
+    "“But instead of prioritizing funding for critical services like police and fire, local politicians waste your money on their pet projects— then demand tax increases.”";
+  const noBody =
+    "“Prop. 43 makes it harder for you to fund critical services like police and fire departments, fix and repair local roads, staff our local schools or build affordable housing.”";
+  const card = questionCard(
+    debate([official("yes", yesBody), official("no", noBody)]),
+  );
+  for (const [body, quote] of [
+    [yesBody, card.sides?.yes.quote ?? ""],
+    [noBody, card.sides?.no.quote ?? ""],
+  ] as const) {
+    assert.ok(quote.endsWith("…"), quote);
+    const words = new Set(body.split(/[\s“”]+/));
+    const last = quote.slice(0, -1).split(" ").at(-1) ?? "";
+    assert.ok(words.has(last), `"${last}" is a whole word of the quote`);
+    assert.ok(quote.length <= SIDE_QUOTE_CHARS + 1);
+  }
 });
 
 void test("a quote is cut at a word and loses the marks it brought", () => {
