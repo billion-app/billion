@@ -1039,7 +1039,7 @@ export function mountTrillionReader(root, graph, options = {}) {
       ${n.body ? `<p class="body">${esc(n.body)}</p>` : ""}
       ${contextHtml(id)}
       ${n.kind === "crux" ? highlightReason(id) : ""}
-      ${n.kind === "crux" && options.onOpenDebate ? `<button class="btn primary debate-cta" type="button" data-debate="${esc(id)}">${tr("See the arguments")}</button>` : ""}
+      ${n.kind === "crux" && options.onOpenDebate ? `<button class="btn primary debate-cta" type="button" data-debate="${esc(id)}">${tr("Join the debate")}</button>` : ""}
       ${n.quote ? `<blockquote class="quote">“${esc(n.quote)}”<footer><span>${esc(src.locator)}</span><button class="linkish" type="button" data-source="${id}">${tr("Inspect source")}</button></footer></blockquote>` : evidenceGap(id)}
       ${n.note ? `<p class="note">${esc(n.note)}</p>` : ""}
       ${src.signers && n.quote ? `<p class="note">${esc(tr("Signed by {names}", { names: src.signers }))}</p>` : ""}

@@ -55,7 +55,7 @@ export default function TrillionReader({
   onOpenUrl: (url: string) => Promise<void>;
   /** Another proposition mentioned in a card was tapped. */
   onOpenMeasure: (number: string) => Promise<void>;
-  /** A disputed question's "See the arguments" was tapped. */
+  /** A disputed question's "Join the debate" was tapped. */
   onOpenDebate?: (cruxId: string) => Promise<void>;
   /** True while back stays inside the reader, so native code can hand it the swipe. */
   onBackState: (inside: boolean) => Promise<void>;

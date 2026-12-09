@@ -50,7 +50,7 @@ export function mountTrillionReader(
     onOpenUrl?: (url: string) => void;
     /** A mention of another proposition was tapped. */
     onOpenMeasure?: (number: string) => void;
-    /** "See the arguments" on a disputed question: open its debate natively. */
+    /** "Join the debate" on a disputed question: open its debate natively. */
     onOpenDebate?: (cruxId: string) => void;
     view?: "list" | "map";
     /** The app's theme colour, in place of the reader's own gold. */
