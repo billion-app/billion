@@ -465,6 +465,11 @@ export const debateStrings = {
     es: "Aquí aparecen los argumentos de ambos lados.",
     zh: "双方的论点都会显示在这里。",
   },
+  "debate.puzzleLink": {
+    en: "Today’s puzzle: find the missing step",
+    es: "El acertijo de hoy: encuentra el paso que falta",
+    zh: "今日谜题：找出缺失的一步",
+  },
   "debate.addArgument": {
     en: "Add your own argument…",
     es: "Añade tu propio argumento…",

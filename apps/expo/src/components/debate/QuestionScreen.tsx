@@ -122,6 +122,7 @@ export function QuestionScreen({
       ) : (
         <Skeleton shape="question" />
       )}
+      {debate ? <PuzzleLink /> : null}
       {debate ? <AddArgumentPrompt debateId={debate.id} /> : null}
     </View>
   );
@@ -255,6 +256,24 @@ export function ResponseMeta({
   );
 }
 
+/** One quiet line into the daily puzzle, above the pinned prompt. */
+function PuzzleLink() {
+  const { t } = useAppTranslation();
+  const router = useRouter();
+  return (
+    <PressScale
+      style={styles.puzzle}
+      scaleTo={0.99}
+      onPress={() => router.push("/puzzle")}
+      accessibilityRole="link"
+    >
+      <Text style={styles.puzzleText} numberOfLines={1}>
+        {t("debate.puzzleLink")} ›
+      </Text>
+    </PressScale>
+  );
+}
+
 /** Threads-like: your initials and "Add your own argument…", pinned at the bottom. */
 function AddArgumentPrompt({ debateId }: { debateId: string }) {
   const { t } = useAppTranslation();
@@ -313,6 +332,14 @@ const styles = StyleSheet.create({
   note: { color: D.muted, fontSize: 14, lineHeight: 20 },
   row: { flexDirection: "row", alignItems: "center", paddingRight: 14 },
   chevron: { width: 16, alignItems: "flex-end" },
+  puzzle: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: M,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: D.hair,
+  },
+  puzzleText: { color: D.muted, fontSize: 14 },
   dock: {
     flexDirection: "row",
     alignItems: "center",

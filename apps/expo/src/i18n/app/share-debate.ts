@@ -297,4 +297,14 @@ export const shareDebateStrings = {
     es: "No se pudo comprobar. No se gastó tu intento.",
     zh: "没能检查。这次不算。",
   },
+  "shareDebate.shareMind": {
+    en: "Share",
+    es: "Compartir",
+    zh: "分享",
+  },
+  "shareDebate.shareMindA11y": {
+    en: "Share your change of mind",
+    es: "Compartir tu cambio de opinión",
+    zh: "分享你改变想法的经过",
+  },
 } satisfies Catalog;

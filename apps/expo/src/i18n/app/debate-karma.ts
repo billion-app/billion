@@ -385,6 +385,11 @@ export const debateKarmaStrings = {
     es: { one: "{count} publicación", other: "{count} publicaciones" },
     zh: { one: "{count}条发言", other: "{count}条发言" },
   },
+  "karma.profile.frameworkOpen": {
+    en: "Open its debate",
+    es: "Abrir su debate",
+    zh: "打开它的辩论",
+  },
   "karma.profile.frameworksNone": {
     en: "No public post names a framework yet.",
     es: "Ninguna publicación pública nombra un marco todavía.",

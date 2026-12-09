@@ -34,7 +34,9 @@ import {
   PressScale,
   RollingCount,
   SkeletonBlock,
+  SYMBOL,
 } from "~/components/debate/kit";
+import { ShareMindButton } from "~/components/share/ShareMindButton";
 import { NavHeader } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
@@ -166,15 +168,27 @@ function ProfileBody({ profile }: { profile: Profile }) {
                   count: posts,
                 });
                 return (
-                  <View
+                  <PressScale
                     key={framework}
                     style={[styles.cardRow, i > 0 && styles.cardDivider]}
-                    accessible
-                    accessibilityLabel={`${label}, ${count}`}
+                    scaleTo={0.99}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/debate/framework/[framework]",
+                        params: { framework },
+                      })
+                    }
+                    accessibilityRole="link"
+                    accessibilityLabel={`${label}, ${count}. ${t("karma.profile.frameworkOpen")}`}
                   >
                     <Text style={styles.cardLabel}>{label}</Text>
                     <Text style={styles.cardValue}>{count}</Text>
-                  </View>
+                    <DebateSymbol
+                      name={SYMBOL.chevron}
+                      size={14}
+                      color={D.faint}
+                    />
+                  </PressScale>
                 );
               })}
             </View>
@@ -204,7 +218,14 @@ function ProfileBody({ profile }: { profile: Profile }) {
           </Text>
         ) : (
           recent.map((item) => (
-            <ActivityRow key={item.key} item={item} name={profile.name} />
+            <View key={item.key}>
+              <ActivityRow item={item} name={profile.name} />
+              {profile.isYou && item.type === "mind" ? (
+                <View style={styles.shareOwn}>
+                  <ShareMindButton postId={item.postId} />
+                </View>
+              ) : null}
+            </View>
           ))
         )}
       </Animated.View>
@@ -301,6 +322,7 @@ const styles = StyleSheet.create({
   cardValue: { color: D.text, fontSize: 16, fontVariant: ["tabular-nums"] },
   note: { color: D.muted, fontSize: 15, lineHeight: 20, marginTop: 12 },
   recent: { marginTop: 24 },
+  shareOwn: { paddingLeft: 44, marginTop: -8 },
   empty: { color: D.muted, fontSize: 16, lineHeight: 22, paddingVertical: 16 },
   gone: { alignItems: "center", gap: 10, paddingVertical: 64 },
   goneTitle: { color: D.text, fontSize: 18, fontWeight: "700" },

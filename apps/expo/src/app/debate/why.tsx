@@ -105,6 +105,7 @@ function WhyBody({
           <MindChangeRow
             key={`${change.author.kind === "person" ? change.author.id : ""}:${change.createdAt.getTime()}`}
             change={change}
+            postId={post.id}
           />
         ))
       )}

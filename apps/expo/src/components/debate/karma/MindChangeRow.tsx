@@ -4,13 +4,20 @@ import Animated from "react-native-reanimated";
 import { useRouter } from "expo-router";
 
 import type { RouterOutputs } from "~/utils/api";
+import { ShareMindButton } from "~/components/share/ShareMindButton";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { D, enterRow, PressScale } from "../kit";
 import { Age, Initials } from "./parts";
 
 type MindChange = RouterOutputs["debate"]["why"]["mindChanges"][number];
 
-export function MindChangeRow({ change }: { change: MindChange }) {
+export function MindChangeRow({
+  change,
+  postId,
+}: {
+  change: MindChange;
+  postId: string;
+}) {
   const { t } = useAppTranslation();
   const router = useRouter();
   const { author } = change;
@@ -72,6 +79,9 @@ export function MindChangeRow({ change }: { change: MindChange }) {
               </View>
             ))}
           </View>
+        ) : null}
+        {author.kind === "person" && author.isYou ? (
+          <ShareMindButton postId={postId} />
         ) : null}
       </View>
     </Animated.View>
