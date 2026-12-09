@@ -1762,7 +1762,11 @@ export const DebatePost = pgTable(
       .notNull()
       .references(() => Debate.id, { onDelete: "cascade" }),
     kind: t.text().$type<PostKind>().notNull(),
-    /** Null only for official arguments, which carry `official` instead. */
+    /**
+     * Null for official arguments, which carry `official` instead, and for a
+     * deleted account's post that others had answered: that post keeps its
+     * place in the thread with its words erased and `removedAt` set.
+     */
     authorId: t.text().references(() => user.id, { onDelete: "set null" }),
     official: t.jsonb().$type<DebateOfficialAuthor>(),
     /** The graph node an official argument came from; makes seeding idempotent. */
@@ -1796,7 +1800,7 @@ export const DebatePost = pgTable(
     ),
     check(
       "debate_post_shape",
-      sql`(${table.kind} = 'argument') = (${table.parentId} is null) and (${table.authorId} is null) = (${table.official} is not null)`,
+      sql`(${table.kind} = 'argument') = (${table.parentId} is null) and not (${table.authorId} is not null and ${table.official} is not null) and (${table.authorId} is not null or ${table.official} is not null or ${table.removedAt} is not null)`,
     ),
   ],
 ).enableRLS();

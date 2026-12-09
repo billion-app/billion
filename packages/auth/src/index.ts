@@ -6,6 +6,9 @@ import { oAuthProxy } from "better-auth/plugins";
 
 import { db } from "@acme/db/client";
 
+import type { AuthProviders } from "./providers";
+import { eraseAccountData } from "./delete-account";
+
 function expoPlugin(options?: { disableOriginOverride?: boolean }) {
   return {
     id: "expo",
@@ -87,10 +90,9 @@ export function initAuth(options: {
   baseUrl: string;
   productionUrl: string;
   secret: string | undefined;
-
-  discordClientId: string | undefined;
-  discordClientSecret: string | undefined;
+  providers: AuthProviders;
 }) {
+  const { apple, discord, devPasswordLogin } = options.providers;
   const config = {
     database: drizzleAdapter(db, {
       provider: "pg",
@@ -104,19 +106,35 @@ export function initAuth(options: {
       expoPlugin(),
     ],
     socialProviders: {
-      ...(options.discordClientId && options.discordClientSecret
+      ...(discord
         ? {
             discord: {
-              clientId: options.discordClientId,
-              clientSecret: options.discordClientSecret,
+              clientId: discord.clientId,
+              clientSecret: discord.clientSecret,
               redirectURI: `${options.productionUrl}/api/auth/callback/discord`,
             },
           }
         : {}),
+      // The app signs in natively and sends Apple's ID token, so only the
+      // bundle id is needed: it is the token's audience. No web redirect flow.
+      ...(apple
+        ? {
+            apple: {
+              clientId: apple.appBundleIdentifier,
+              appBundleIdentifier: apple.appBundleIdentifier,
+            },
+          }
+        : {}),
     },
-    // Must include the Expo client's URL scheme (app.config.json → "billion",
-    // plus the dev-client "exp+billion") so isTrustedOrigin accepts the native
-    // OAuth callback redirect. "expo://" kept for backward compatibility.
+    emailAndPassword: { enabled: devPasswordLogin },
+    user: {
+      deleteUser: {
+        enabled: true,
+        beforeDelete: async (user) => {
+          await eraseAccountData(db, user.id);
+        },
+      },
+    },
     trustedOrigins: ["billion://", "exp+billion://", "expo://"],
     onAPIError: {
       onError(error, ctx) {

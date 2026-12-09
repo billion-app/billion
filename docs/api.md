@@ -29,7 +29,7 @@ The root router is the authoritative list. This table describes responsibility r
 | `user`          | Preferences, blocked content, settings, profile, and saved articles                                   |
 | `feedback`      | Public feedback submission with optional session context                                              |
 | `notifications` | Device push registration, follow sync, test send, and alert history. Identity is the Expo push token. |
-| `auth`          | Session access and the protected example procedure                                                    |
+| `auth`          | Session access, and `methods`: the sign-in methods this server accepts, so the app shows only those   |
 | `post`          | Legacy sample-post CRUD inherited from the template                                                   |
 | `video`         | Compatibility endpoint returning an empty feed page                                                   |
 

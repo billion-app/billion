@@ -1,0 +1,165 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import test from "node:test";
+
+import { eq, inArray } from "@acme/db";
+import {
+  Debate,
+  DebateMindChange,
+  DebatePost,
+  DebateStep,
+  SavedArticle,
+  user,
+} from "@acme/db/schema";
+
+void test(
+  "deleting an account erases its words but keeps the replies others wrote",
+  { skip: !process.env.DEBATE_TEST_DATABASE_URL },
+  async (t) => {
+    const databaseUrl = process.env.DEBATE_TEST_DATABASE_URL;
+    assert.ok(databaseUrl);
+    const target = new URL(databaseUrl);
+    assert.ok(["localhost", "127.0.0.1"].includes(target.hostname));
+    assert.match(target.pathname, /_test$/);
+    process.env.POSTGRES_URL = target.toString();
+    const { db } = await import("@acme/db/client");
+    const { initAuth } = await import("@acme/auth");
+
+    const auth = initAuth({
+      baseUrl: "http://localhost:3000",
+      productionUrl: "http://localhost:3000",
+      secret: "account-deletion-test-secret-account-deletion",
+      providers: { apple: null, discord: null, devPasswordLogin: true },
+    });
+
+    const signUp = async (name: string) => {
+      const { headers, response } = await auth.api.signUpEmail({
+        body: {
+          name,
+          email: `${randomUUID()}@example.test`,
+          password: "correct horse battery",
+        },
+        returnHeaders: true,
+      });
+      const cookie = headers.get("set-cookie")?.split(";")[0];
+      assert.ok(cookie);
+      return { id: response.user.id, cookie };
+    };
+    const leaving = await signUp("Leaving Person");
+    const staying = await signUp("Staying Person");
+
+    const [debate] = await db
+      .insert(Debate)
+      .values({
+        kind: "measure",
+        question: "Should the test pass?",
+        electionDate: "2099-01-01",
+        measureNumber: "T",
+        cruxId: randomUUID(),
+      })
+      .returning();
+    assert.ok(debate);
+    t.after(async () => {
+      await db.delete(Debate).where(eq(Debate.id, debate.id));
+      await db.delete(user).where(inArray(user.id, [leaving.id, staying.id]));
+    });
+
+    const post = async (
+      authorId: string,
+      body: string,
+      parentId: string | null = null,
+    ) => {
+      const [row] = await db
+        .insert(DebatePost)
+        .values({
+          debateId: debate.id,
+          kind: parentId ? "challenge" : "argument",
+          authorId,
+          parentId,
+          body,
+          side: parentId ? null : "yes",
+        })
+        .returning();
+      assert.ok(row);
+      return row.id;
+    };
+
+    const answered = await post(leaving.id, "Leaving's answered argument");
+    const challenge = await post(staying.id, "Staying's challenge", answered);
+    const lonely = await post(leaving.id, "Leaving's lonely argument");
+    const selfReply = await post(leaving.id, "Leaving answers self", lonely);
+    const deep = await post(leaving.id, "Leaving's deep argument");
+    const deepReply = await post(leaving.id, "Leaving's reply", deep);
+    const deepAnswer = await post(staying.id, "Staying answers", deepReply);
+    const stayingArgument = await post(staying.id, "Staying's argument");
+
+    await db.insert(DebateStep).values({
+      postId: answered,
+      position: 0,
+      text: "Leaving's own step",
+      wordedBy: "author",
+    });
+    await db.insert(DebateMindChange).values([
+      {
+        userId: leaving.id,
+        postId: stayingArgument,
+        parts: [],
+        changerChecked: false,
+      },
+      { userId: staying.id, postId: answered, parts: [], changerChecked: true },
+    ]);
+    await db.insert(SavedArticle).values({
+      userId: leaving.id,
+      contentId: randomUUID(),
+      contentType: "bill",
+    });
+
+    const result = await auth.api.deleteUser({
+      body: {},
+      headers: new Headers({ cookie: leaving.cookie }),
+    });
+    assert.equal(result.success, true);
+
+    const posts = await db
+      .select()
+      .from(DebatePost)
+      .where(eq(DebatePost.debateId, debate.id));
+    const byId = new Map(posts.map((row) => [row.id, row]));
+
+    for (const id of [answered, deep, deepReply]) {
+      const placeholder = byId.get(id);
+      assert.ok(placeholder, "an answered post keeps its place");
+      assert.equal(placeholder.authorId, null);
+      assert.equal(placeholder.official, null);
+      assert.equal(placeholder.body, "");
+      assert.ok(placeholder.removedAt);
+    }
+    assert.equal(byId.has(lonely), false, "an unanswered post is deleted");
+    assert.equal(byId.has(selfReply), false);
+    for (const id of [challenge, deepAnswer, stayingArgument]) {
+      assert.equal(byId.get(id)?.authorId, staying.id, "others' posts stay");
+    }
+
+    const steps = await db
+      .select()
+      .from(DebateStep)
+      .where(eq(DebateStep.postId, answered));
+    assert.deepEqual(steps, []);
+    const mindChanges = await db
+      .select({ userId: DebateMindChange.userId })
+      .from(DebateMindChange)
+      .where(inArray(DebateMindChange.postId, [answered, stayingArgument]));
+    assert.deepEqual(mindChanges, [{ userId: staying.id }]);
+    assert.deepEqual(
+      await db
+        .select()
+        .from(SavedArticle)
+        .where(eq(SavedArticle.userId, leaving.id)),
+      [],
+    );
+    assert.deepEqual(
+      await db.select().from(user).where(eq(user.id, leaving.id)),
+      [],
+    );
+  },
+);

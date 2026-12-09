@@ -22,6 +22,9 @@ export const auth = initAuth({
   baseUrl: "http://localhost:3000",
   productionUrl: "http://localhost:3000",
   secret: "secret",
-  discordClientId: "1234567890",
-  discordClientSecret: "1234567890",
+  providers: {
+    apple: { appBundleIdentifier: "app.example" },
+    discord: { clientId: "1234567890", clientSecret: "1234567890" },
+    devPasswordLogin: true,
+  },
 });

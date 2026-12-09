@@ -240,6 +240,28 @@ export const envRegistry = [
     schema: string,
   }),
   define({
+    key: "AUTH_APPLE_BUNDLE_ID",
+    description:
+      "iOS bundle id that Sign in with Apple ID tokens must name as their audience; setting it turns Apple sign-in on.",
+    group: "Authentication",
+    secret: false,
+    setupUrl:
+      "https://developer.apple.com/documentation/sign_in_with_apple/configuring-your-environment-for-sign-in-with-apple",
+    example: "app.billion-news.billion",
+    requirements: { nextjs: "recommended" },
+    schema: string,
+  }),
+  define({
+    key: "AUTH_DEV_PASSWORD_LOGIN",
+    description:
+      "Set to true to allow email and password sign-in for local testing. Ignored when NODE_ENV is production.",
+    group: "Authentication",
+    secret: false,
+    example: "true",
+    requirements: { nextjs: "optional" },
+    schema: z.enum(["true", "false"]),
+  }),
+  define({
     key: "RESEND_API_KEY",
     description:
       "Full-access Resend key for mailing-list contacts, feedback email and supervisor failure alerts.",
