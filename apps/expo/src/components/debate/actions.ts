@@ -10,6 +10,7 @@ import { useRouter } from "expo-router";
 import type { MindPart, PostKind, Resolution } from "@acme/validators";
 import { GATED_KINDS } from "@acme/validators";
 
+import type { MindFields } from "./model/mind-count";
 import type { AppStringKey, appTranslator } from "~/i18n/app-strings";
 import type { RouterOutputs } from "~/utils/api";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
@@ -17,6 +18,7 @@ import { openSkillsCheckLock } from "~/components/skills-check/navigation";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { queryClient, trpc, trpcClient } from "~/utils/api";
 import { haptic } from "./kit";
+import { withMindChanged } from "./model/mind-count";
 import { debateProblem, problemCopy } from "./model/problems";
 import { pendingResolutions, toast } from "./store";
 
@@ -26,12 +28,6 @@ type Translate = ReturnType<typeof appTranslator>;
 
 export function refreshDebates() {
   return queryClient.invalidateQueries({ queryKey: trpc.debate.pathKey() });
-}
-
-interface MindFields {
-  id: string;
-  signals: { mindChanges: number };
-  viewer: { mindChanged: boolean };
 }
 
 function patchPost<T extends MindFields>(
@@ -79,21 +75,19 @@ export function failWith(error: unknown, t: Translate) {
 }
 
 /**
- * Records a mind change. The button shows it at once; the count changes,
- * with the commit haptic, when the server has it.
+ * Records a mind change. The button and the count show it at once, so the
+ * count can roll as soon as the sheet has gone; the server's count replaces
+ * the guess when it answers, and a failure refetches.
  */
 export function recordMindChange(
   input: { postId: string; parts: MindPart[]; note?: string },
   t: Translate,
 ) {
-  patchMind(input.postId, (p) => ({
-    ...p,
-    viewer: { ...p.viewer, mindChanged: true },
-  }));
+  haptic.commit();
+  patchMind(input.postId, withMindChanged);
   trpcClient.debate.changeMind
     .mutate(input)
     .then((post) => {
-      haptic.commit();
       patchMind(input.postId, (p) => ({
         ...p,
         signals: { ...p.signals, mindChanges: post.signals.mindChanges },

@@ -261,10 +261,17 @@ export function PressScale({
   );
 }
 
+/** How long a count's digits take to roll over. */
+export const ROLL_MS = 280;
+/* Ease-in-out, so the travel is visible for the whole roll; an ease-out
+ * would finish most of it in the first frames and read as a swap. */
+const ROLL_EASING = Easing.bezier(0.65, 0, 0.35, 1);
+
 /**
- * A count that rolls when it changes: the new number rises in from below when
- * it grows and drops in from above when it shrinks. Screen readers hear only
- * the final text.
+ * A count that rolls when it changes: the old number leaves upward and the
+ * new one rises in from below when it grows, the reverse when it shrinks,
+ * each travelling one full line. Under reduce motion they cross-fade in
+ * place. Screen readers hear only the final text.
  */
 export function RollingCount({
   value,
@@ -275,30 +282,53 @@ export function RollingCount({
   format?: (n: number) => string;
   style?: StyleProp<TextStyle>;
 }) {
+  const reduce = useReducedMotion();
   // Direction 0 is the first render, which doesn't animate.
-  const [shown, setShown] = useState({ value, direction: 0 });
+  const [shown, setShown] = useState<{
+    value: number;
+    previous: number | null;
+    direction: number;
+  }>({ value, previous: null, direction: 0 });
   if (shown.value !== value)
-    setShown({ value, direction: value > shown.value ? 1 : -1 });
-  const { direction } = shown;
+    setShown({
+      value,
+      previous: shown.value,
+      direction: value > shown.value ? 1 : -1,
+    });
+  const [lineHeight, setLineHeight] = useState(16);
+  const progress = useSharedValue(1);
+  useEffect(() => {
+    if (shown.direction === 0) return;
+    progress.value = 0;
+    progress.value = withTiming(1, {
+      duration: ROLL_MS,
+      easing: ROLL_EASING,
+    });
+  }, [shown, progress]);
+  const travel = reduce ? 0 : lineHeight * shown.direction;
+  const incoming = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ translateY: (1 - progress.value) * travel }],
+  }));
+  const outgoing = useAnimatedStyle(() => ({
+    opacity: 1 - progress.value,
+    transform: [{ translateY: -progress.value * travel }],
+  }));
   return (
-    <View style={styles.rollClip}>
-      <Animated.Text
-        key={value}
-        entering={
-          direction !== 0
-            ? FadeInDown.withInitialValues({
-                opacity: 0,
-                transform: [{ translateY: 10 * direction }],
-              })
-                .duration(DURATION.screen)
-                .easing(EASE_OUT)
-                .reduceMotion(ReduceMotion.System)
-            : undefined
-        }
-        style={style}
-      >
-        {format(value)}
-      </Animated.Text>
+    <View
+      style={styles.rollClip}
+      onLayout={(event) => setLineHeight(event.nativeEvent.layout.height)}
+    >
+      <Animated.Text style={[style, incoming]}>{format(value)}</Animated.Text>
+      {shown.previous !== null ? (
+        <Animated.Text
+          style={[style, styles.rollOut, outgoing]}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {format(shown.previous)}
+        </Animated.Text>
+      ) : null}
     </View>
   );
 }
@@ -319,8 +349,12 @@ export function useSeenValue<T>(value: T, delayMs: number): T {
   return seen;
 }
 
-/** How long a form sheet takes to finish dismissing. */
-export const AFTER_SHEET_MS = 420;
+/**
+ * How long after the screen regains focus a form sheet or modal finishes
+ * leaving: focus returns the moment the sheet starts to go, and in the round-2
+ * capture of Changed my mind the modal took 9-10 frames at 30fps to clear.
+ */
+export const AFTER_SHEET_MS = 320;
 
 /**
  * A brief highlight behind something that just changed (a step that was
@@ -399,5 +433,6 @@ export function SideLabel({ side, label }: { side: Side; label: string }) {
 
 const styles = StyleSheet.create({
   rollClip: { overflow: "hidden" },
+  rollOut: { position: "absolute", left: 0, top: 0 },
   side: { fontSize: 13, fontWeight: "600" },
 });
