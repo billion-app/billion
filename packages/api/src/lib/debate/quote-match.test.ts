@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { quoteFoundIn } from "./quote-match";
+import { checkableQuote, quoteFoundIn } from "./quote-match";
 
 const page = `
   <same text a browser shows>
@@ -55,6 +55,33 @@ void test("pasted words that differ in wording are not found", () => {
     "parts out of order",
   );
   assert.equal(found("Opponents say the measure is unconstitutional."), false);
+});
+
+void test("a quote stitched from short or many parts can't be checked", () => {
+  assert.ok(checkableQuote("would impose a one-time tax of 5 percent"));
+  assert.ok(checkableQuote("5 percent"), "a short quote with nothing left out");
+  assert.ok(
+    checkableQuote(
+      "The measure would impose … on the net worth of California residents",
+    ),
+  );
+  assert.equal(
+    checkableQuote("The measure … tax … billion"),
+    false,
+    "parts too short",
+  );
+  assert.equal(
+    checkableQuote("The measure would impose a one-time tax ... 5 percent"),
+    false,
+    "one part under four words",
+  );
+  assert.equal(
+    checkableQuote(
+      "The measure would impose … on the net worth of … residents worth more than … tens of billions of dollars",
+    ),
+    false,
+    "more than three parts",
+  );
 });
 
 void test("words read from a screenshot tolerate a few OCR misreads", () => {

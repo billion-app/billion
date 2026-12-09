@@ -26,6 +26,39 @@ export const OCR_MISREAD_WORD_SHARE = 0.2;
 /** "…" or "..." marks words the person left out; each part must appear, in order. */
 const ELISION = /…|\.{3}/;
 
+/**
+ * Limits on a quote with words left out. Short fragments found in order on a
+ * long page can be stitched into a sentence the page never says ("tax …
+ * will … double"), so each part must be a real passage and there may be only
+ * a few. A quote outside them is stored unchecked, never checked.
+ */
+export const STITCHED_QUOTE_LIMITS = {
+  parts: 3,
+  wordsPerPart: 4,
+  charsPerPart: 20,
+} as const;
+
+function quoteParts(quote: string, mode: MatchMode): string[] {
+  return quote
+    .split(ELISION)
+    .map((part) => normalizeForMatch(part, mode))
+    .filter(Boolean);
+}
+
+/** False for a quote stitched from too many or too short parts to check. */
+export function checkableQuote(quote: string): boolean {
+  const parts = quoteParts(quote, "exact");
+  if (parts.length <= 1) return true;
+  const { parts: most, wordsPerPart, charsPerPart } = STITCHED_QUOTE_LIMITS;
+  return (
+    parts.length <= most &&
+    parts.every(
+      (part) =>
+        part.length >= charsPerPart && part.split(" ").length >= wordsPerPart,
+    )
+  );
+}
+
 export function normalizeForMatch(text: string, mode: MatchMode): string {
   const normal = text
     .normalize("NFKC")
@@ -45,10 +78,7 @@ export function quoteFoundIn(
   quote: string,
   mode: MatchMode,
 ): boolean {
-  const parts = quote
-    .split(ELISION)
-    .map((part) => normalizeForMatch(part, mode))
-    .filter(Boolean);
+  const parts = quoteParts(quote, mode);
   if (!parts.length) return false;
   if (mode === "exact") {
     const haystack = normalizeForMatch(page, mode);

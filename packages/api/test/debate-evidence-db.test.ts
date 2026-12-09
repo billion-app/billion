@@ -239,6 +239,32 @@ void test(
       },
     );
 
+    await t.test(
+      "a quote stitched from short fragments is posted unchecked, never checked or not found",
+      async () => {
+        const before = fetched.length;
+        const onThePage = await post({
+          via: "pasted",
+          url: testUrl("article"),
+          text: "the tax … raise … billions",
+        });
+        assert.equal(onThePage.source?.check, "unchecked");
+        const notOnThePage = await post({
+          via: "pasted",
+          url: testUrl("article"),
+          text: "the tax would raise … exactly forty billion dollars … every single year",
+        });
+        assert.equal(notOnThePage.source?.check, "unchecked");
+        const fourParts = await post({
+          via: "pasted",
+          url: testUrl("article"),
+          text: "The Legislative Analyst’s Office … estimates the tax would raise … tens of billions of dollars … over five years",
+        });
+        assert.equal(fourParts.source?.check, "unchecked");
+        assert.equal(fetched.length, before, "nothing fetched to check it");
+      },
+    );
+
     await t.test("a page Billion can't read is posted unchecked", async () => {
       const card = await post({
         via: "pasted",

@@ -13,7 +13,7 @@ import type { PageRead } from "./fetch-page";
 import type { MatchMode } from "./quote-match";
 import { contentHash, fetchPage } from "./fetch-page";
 import { baseLabel, capturedSourceQuote } from "./official";
-import { quoteFoundIn } from "./quote-match";
+import { checkableQuote, quoteFoundIn } from "./quote-match";
 import { debateError } from "./rules";
 import { loadMeasureGraph } from "./store";
 
@@ -80,7 +80,8 @@ export async function resolveSourceQuote(
     via: input.via,
     screenshotId: input.screenshotId ?? null,
   };
-  if (!input.url) return { ...quote, check: "unchecked", snapshotId: null };
+  if (!input.url || !checkableQuote(input.text))
+    return { ...quote, check: "unchecked", snapshotId: null };
 
   const captured = await capturedDocument(input.url, debate);
   if (captured) {
