@@ -123,13 +123,21 @@ export type SavedAnswer =
  * per attempt, and only the server can map it back.
  */
 export function optionToken(attemptId: string, optionId: string): string {
-  return createHmac(
-    "sha256",
-    `skills-check-option:${process.env.BETTER_AUTH_SECRET ?? ""}`,
-  )
+  return createHmac("sha256", `skills-check-option:${optionTokenSecret()}`)
     .update(`${attemptId}\0${optionId}`)
     .digest("base64url")
     .slice(0, 22);
+}
+
+/** Without the secret anyone could compute tokens from the public bank ids. */
+function optionTokenSecret(): string {
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production")
+    throw new Error(
+      "BETTER_AUTH_SECRET is required to sign skills-check options",
+    );
+  return "development-only";
 }
 
 function savedAnswer(answer: StoredAnswer, attemptId: string): SavedAnswer {
