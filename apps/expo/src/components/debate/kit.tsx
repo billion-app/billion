@@ -331,12 +331,11 @@ export function RollingCount({
   style?: StyleProp<TextStyle>;
 }) {
   const reduce = useReducedMotion();
-  // Direction 0 is the first render, which doesn't animate.
   const [shown, setShown] = useState<{
     value: number;
     previous: number | null;
-    direction: number;
-  }>({ value, previous: null, direction: 0 });
+    direction: 1 | -1;
+  }>({ value, previous: null, direction: 1 });
   if (shown.value !== value)
     setShown({
       value,
@@ -348,7 +347,7 @@ export function RollingCount({
   // A layout effect resets progress before the new digit is painted, so the
   // new value never shows for a frame before it rolls in.
   useLayoutEffect(() => {
-    if (shown.direction === 0) return;
+    if (shown.previous === null) return;
     progress.value = 0;
     progress.value = withTiming(1, {
       duration: ROLL_MS,
