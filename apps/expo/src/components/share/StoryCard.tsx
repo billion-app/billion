@@ -139,7 +139,7 @@ function Header({ right }: { right: string }) {
   return (
     <View style={s.header}>
       <CardText style={s.wordmark}>Billion</CardText>
-      <CardText style={s.kicker} lines={2}>
+      <CardText style={s.kicker} lines={1}>
         {right}
       </CardText>
     </View>
@@ -229,7 +229,7 @@ function QuestionBody({
               <CardText style={[s.label, { color: SIDE_COLOR.yes }]}>
                 {t("shareDebate.card.supportersSay")}
               </CardText>
-              <CardText style={s.quote} lines={6}>
+              <CardText style={s.quote} lines={5}>
                 {`“${sides.yes.quote}”`}
               </CardText>
             </Row>
@@ -237,7 +237,7 @@ function QuestionBody({
               <CardText style={[s.label, { color: SIDE_COLOR.no }]}>
                 {t("shareDebate.card.opponentsSay")}
               </CardText>
-              <CardText style={s.quote} lines={6}>
+              <CardText style={s.quote} lines={5}>
                 {`“${sides.no.quote}”`}
               </CardText>
             </Row>
@@ -512,6 +512,7 @@ const s = StyleSheet.create({
     alignItems: "baseline",
     justifyContent: "space-between",
     gap: 16,
+    marginBottom: 12,
   },
   wordmark: {
     color: D.accent,
