@@ -1,0 +1,592 @@
+/**
+ * Pieces every debate screen uses: the nav bar, avatars, pill buttons, the
+ * grey link lines, ages, and the loading, empty, error and offline states.
+ */
+import type { ReactNode } from "react";
+import type { StyleProp, ViewStyle } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useNetworkState } from "expo-network";
+import { useRouter } from "expo-router";
+
+import type { Framework, PostKind } from "@acme/validators";
+
+import type { Age } from "./model/format";
+import type { AppStringKey } from "~/i18n/app-strings";
+import type { RouterOutputs } from "~/utils/api";
+import { useAppTranslation } from "~/hooks/useAppTranslation";
+import {
+  D,
+  DebateSymbol,
+  fadeIn,
+  PressScale,
+  SkeletonBlock,
+  SYMBOL,
+  VERB,
+} from "./kit";
+import { ageOf, initials } from "./model/format";
+import { debateProblem, problemCopy } from "./model/problems";
+
+export type Author = RouterOutputs["debate"]["thread"]["post"]["author"];
+
+export const M = 20;
+
+/** The name a reader sees: "You" for their own posts. */
+export function useAuthorName() {
+  const { t } = useAppTranslation();
+  return (author: Author) =>
+    author.kind === "deleted"
+      ? t("debate.deletedAccount")
+      : author.kind === "person" && author.isYou
+        ? t("debate.you")
+        : author.name;
+}
+
+export function useOffline() {
+  const network = useNetworkState();
+  return network.isConnected === false || network.isInternetReachable === false;
+}
+
+export function NavBar({
+  title,
+  subtitle,
+  right,
+}: {
+  title: string;
+  subtitle?: string | null;
+  right?: ReactNode;
+}) {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { t } = useAppTranslation();
+  return (
+    <View style={[styles.nav, { paddingTop: insets.top }]}>
+      <View style={styles.navRow}>
+        <Pressable
+          onPress={() => router.back()}
+          style={styles.iconButton}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={t("debate.back")}
+        >
+          <DebateSymbol name={SYMBOL.back} size={20} weight="semibold" />
+        </Pressable>
+        <View style={styles.navTitle} accessibilityRole="header">
+          <Text
+            style={styles.navText}
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.6}
+          >
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text
+              style={styles.navSub}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.6}
+            >
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+        <View style={styles.navRight}>{right}</View>
+      </View>
+    </View>
+  );
+}
+
+export function IconButton({
+  symbol,
+  label,
+  onPress,
+  badge,
+}: {
+  symbol: Parameters<typeof DebateSymbol>[0]["name"];
+  label: string;
+  onPress: () => void;
+  badge?: number;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={styles.iconButton}
+      hitSlop={4}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <DebateSymbol name={symbol} size={20} />
+      {badge ? (
+        <Animated.View entering={fadeIn} style={styles.badge}>
+          <Text style={styles.badgeText} maxFontSizeMultiplier={1.2}>
+            {badge > 99 ? "99+" : badge}
+          </Text>
+        </Animated.View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/** A person's initials, an official guide's document tile, or nobody. */
+export function Avatar({
+  author,
+  size = 36,
+}: {
+  author: Author;
+  size?: number;
+}) {
+  const round = { width: size, height: size, borderRadius: size / 2 };
+  if (author.kind === "official")
+    return (
+      <View
+        style={[
+          styles.tile,
+          { width: size, height: size, borderRadius: size / 4 },
+        ]}
+      >
+        <DebateSymbol name={SYMBOL.source} size={size / 2} color={D.text} />
+      </View>
+    );
+  if (author.kind === "deleted")
+    return (
+      <View style={[styles.avatar, round, { backgroundColor: D.button }]}>
+        <DebateSymbol
+          name="person.fill.questionmark"
+          size={size / 2.2}
+          color={D.faint}
+        />
+      </View>
+    );
+  return (
+    <View
+      style={[styles.avatar, round]}
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+    >
+      <Text
+        style={[styles.initials, { fontSize: size * 0.36 }]}
+        maxFontSizeMultiplier={1}
+      >
+        {initials(author.name)}
+      </Text>
+    </View>
+  );
+}
+
+type PillTone = "plain" | "primary" | "live";
+
+/** The one button shape: a neutral capsule. Colour marks what a post is, never a button. */
+export function Pill({
+  label,
+  onPress,
+  tone = "plain",
+  dot,
+  symbol,
+  symbolNode,
+  disabled,
+  accessibilityLabel,
+  style,
+}: {
+  label: string;
+  onPress: () => void;
+  tone?: PillTone;
+  dot?: PostKind;
+  symbol?: Parameters<typeof DebateSymbol>[0]["name"];
+  symbolNode?: ReactNode;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <PressScale
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: !!disabled }}
+      style={[
+        styles.pill,
+        tone === "primary" && styles.pillPrimary,
+        tone === "live" && styles.pillLive,
+        disabled && styles.disabled,
+        style,
+      ]}
+    >
+      {dot ? (
+        <View style={[styles.dot, { backgroundColor: VERB[dot].color }]} />
+      ) : null}
+      {symbol ? (
+        <DebateSymbol
+          name={symbol}
+          size={14}
+          color={tone === "primary" ? D.onAccent : D.text}
+        />
+      ) : null}
+      {symbolNode}
+      <Text
+        style={[styles.pillText, tone === "primary" && { color: "#000" }]}
+        maxFontSizeMultiplier={1.6}
+      >
+        {label}
+      </Text>
+    </PressScale>
+  );
+}
+
+/** A quiet grey line that opens something: "3 changed their mind ›". */
+export function LinkLine({
+  children,
+  onPress,
+  accessibilityLabel,
+  style,
+}: {
+  children: ReactNode;
+  onPress?: () => void;
+  accessibilityLabel?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const content = (
+    <View style={[styles.linkLine, style]}>
+      {children}
+      {onPress ? <Text style={styles.meta}> ›</Text> : null}
+    </View>
+  );
+  if (!onPress) return content;
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={{ top: 6, bottom: 6 }}
+      accessibilityRole="link"
+      accessibilityLabel={accessibilityLabel}
+    >
+      {content}
+    </Pressable>
+  );
+}
+
+const AGE_SHORT: Record<Exclude<Age["unit"], "now">, AppStringKey> = {
+  minutes: "debate.age.minutes",
+  hours: "debate.age.hours",
+  days: "debate.age.days",
+  weeks: "debate.age.weeks",
+};
+const AGE_LONG: Record<Exclude<Age["unit"], "now">, AppStringKey> = {
+  minutes: "debate.age.minutesLong",
+  hours: "debate.age.hoursLong",
+  days: "debate.age.daysLong",
+  weeks: "debate.age.weeksLong",
+};
+
+export function AgeText({ when }: { when: Date }) {
+  const { t } = useAppTranslation();
+  const age = ageOf(new Date(when));
+  const short =
+    age.unit === "now"
+      ? t("debate.age.now")
+      : t(AGE_SHORT[age.unit], { count: age.count });
+  const long =
+    age.unit === "now"
+      ? t("debate.age.now")
+      : t(AGE_LONG[age.unit], { count: age.count });
+  return (
+    <Text
+      style={styles.meta}
+      accessibilityLabel={long}
+      maxFontSizeMultiplier={1.6}
+    >
+      {short}
+    </Text>
+  );
+}
+
+export const FRAMEWORK_NAME: Record<Framework, AppStringKey> = {
+  consequences: "debate.framework.consequences",
+  rights: "debate.framework.rights",
+  fairness: "debate.framework.fairness",
+  character: "debate.framework.character",
+  faith: "debate.framework.faith",
+};
+
+/** "Reasoning from: Consequences ›", opening that framework's own debate. */
+export function FrameworkTag({ framework }: { framework: Framework }) {
+  const router = useRouter();
+  const { t } = useAppTranslation();
+  const label = t("debate.framework.reasoningFrom", {
+    name: t(FRAMEWORK_NAME[framework]),
+  });
+  return (
+    <PressScale
+      onPress={() =>
+        router.push({
+          pathname: "/debate/framework/[framework]",
+          params: { framework },
+        })
+      }
+      style={styles.frameworkTag}
+      accessibilityRole="link"
+      accessibilityLabel={label}
+    >
+      <DebateSymbol name={SYMBOL.framework} size={13} color={D.muted} />
+      <Text style={styles.frameworkText} maxFontSizeMultiplier={1.6}>
+        {label} ›
+      </Text>
+    </PressScale>
+  );
+}
+
+/* States. */
+
+/** Rows of grey blocks shaped like the screen that is loading. */
+export function Skeleton({
+  shape,
+}: {
+  shape: "question" | "thread" | "steps" | "inbox" | "quote";
+}) {
+  const { t } = useAppTranslation();
+  const row = (key: number, lines: number) => (
+    <View key={key} style={styles.skeletonRow}>
+      {shape === "steps" ? (
+        <SkeletonBlock width={28} height={28} radius={14} />
+      ) : (
+        <SkeletonBlock width={36} height={36} radius={18} />
+      )}
+      <View style={{ flex: 1, gap: 8 }}>
+        <SkeletonBlock width="40%" />
+        {Array.from({ length: lines }, (_, i) => (
+          <SkeletonBlock key={i} width={i === lines - 1 ? "70%" : "100%"} />
+        ))}
+      </View>
+    </View>
+  );
+  return (
+    <View
+      accessibilityLabel={t("debate.loading")}
+      accessible
+      accessibilityRole="progressbar"
+    >
+      {shape === "question" ? (
+        <View style={{ padding: M, gap: 10 }}>
+          <SkeletonBlock width="85%" height={24} />
+          <SkeletonBlock width="55%" height={24} />
+        </View>
+      ) : null}
+      {shape === "quote" ? (
+        <View style={{ gap: 8 }}>
+          <SkeletonBlock width="40%" />
+          <SkeletonBlock width="100%" />
+          <SkeletonBlock width="80%" />
+        </View>
+      ) : (
+        [3, 2, 3, 2].map((lines, i) => row(i, lines))
+      )}
+    </View>
+  );
+}
+
+export function EmptyState({ title, body }: { title: string; body?: string }) {
+  return (
+    <Animated.View entering={fadeIn} style={styles.empty}>
+      <Text style={styles.emptyTitle}>{title}</Text>
+      {body ? <Text style={styles.emptyBody}>{body}</Text> : null}
+    </Animated.View>
+  );
+}
+
+/** A failed load: what happened, offline or not, and Retry. */
+export function ErrorState({
+  error,
+  onRetry,
+}: {
+  error: unknown;
+  onRetry: () => void;
+}) {
+  const { t } = useAppTranslation();
+  const offline = useOffline();
+  const problem = debateProblem(error);
+  const isOffline = offline || problem.kind === "offline";
+  const message =
+    problem.kind === "rule" && problem.code === "NOT_FOUND"
+      ? t(problemCopy(problem))
+      : isOffline
+        ? t("debate.problem.offline")
+        : t("debate.loadFailed");
+  return (
+    <Animated.View
+      entering={fadeIn}
+      style={styles.empty}
+      accessibilityLiveRegion="polite"
+    >
+      <DebateSymbol
+        name={isOffline ? SYMBOL.offline : SYMBOL.error}
+        size={28}
+        color={D.muted}
+      />
+      <Text style={styles.emptyTitle}>{message}</Text>
+      <Pill label={t("debate.retry")} onPress={onRetry} />
+    </Animated.View>
+  );
+}
+
+/** A thin line under the nav bar while the phone has no connection. */
+export function OfflineBanner() {
+  const offline = useOffline();
+  const { t } = useAppTranslation();
+  if (!offline) return null;
+  return (
+    <Animated.View
+      entering={fadeIn}
+      style={styles.offline}
+      accessibilityLiveRegion="polite"
+    >
+      <DebateSymbol name={SYMBOL.offline} size={13} color={D.muted} />
+      <Text style={styles.offlineText}>{t("debate.problem.offline")}</Text>
+    </Animated.View>
+  );
+}
+
+export const styles = StyleSheet.create({
+  nav: {
+    backgroundColor: D.bg,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: D.hair,
+  },
+  navRow: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 6,
+  },
+  navTitle: { flex: 1, alignItems: "center", paddingHorizontal: 4 },
+  navText: { color: D.text, fontSize: 16, fontWeight: "600" },
+  navSub: { color: D.muted, fontSize: 13, marginTop: 1 },
+  navRight: { minWidth: 44, flexDirection: "row", justifyContent: "flex-end" },
+  iconButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  badge: {
+    position: "absolute",
+    top: 5,
+    right: 3,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    backgroundColor: D.text,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  badgeText: { color: "#000", fontSize: 11, fontWeight: "700" },
+  avatar: {
+    backgroundColor: "#48484C",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  initials: { color: "#FFFFFF", fontWeight: "600" },
+  tile: {
+    backgroundColor: D.button,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pill: {
+    minHeight: 34,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 17,
+    backgroundColor: D.button,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    alignSelf: "flex-start",
+  },
+  pillPrimary: { backgroundColor: D.text },
+  pillLive: {
+    backgroundColor: "#3A3A3C",
+    borderWidth: 1.5,
+    borderColor: D.text,
+  },
+  pillText: { color: D.text, fontSize: 14, fontWeight: "600" },
+  disabled: { opacity: 0.4 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  linkLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    paddingVertical: 3,
+  },
+  meta: { color: D.muted, fontSize: 13 },
+  frameworkTag: {
+    marginTop: 10,
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#3A3A3C",
+  },
+  frameworkText: { color: D.text, fontSize: 14 },
+  skeletonRow: {
+    flexDirection: "row",
+    gap: 12,
+    paddingHorizontal: M,
+    paddingVertical: 16,
+  },
+  empty: {
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 32,
+    paddingVertical: 40,
+  },
+  emptyTitle: {
+    color: D.text,
+    fontSize: 16,
+    fontWeight: "600",
+    textAlign: "center",
+  },
+  emptyBody: {
+    color: D.muted,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
+  },
+  offline: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 6,
+    backgroundColor: D.card,
+  },
+  offlineText: { color: D.muted, fontSize: 13 },
+  hair: { height: StyleSheet.hairlineWidth, backgroundColor: D.hair },
+});
+
+/**
+ * Which ids arrived after the list first loaded, so only new rows animate in
+ * and a list people open often never staggers.
+ */
+export function useArrivals(ids: readonly string[] | undefined) {
+  const [seen, setSeen] = useState<{
+    known: ReadonlySet<string> | null;
+    arrived: readonly string[];
+  }>({ known: null, arrived: [] });
+  if (ids) {
+    const fresh = seen.known ? ids.filter((id) => !seen.known?.has(id)) : [];
+    if (!seen.known || fresh.length)
+      setSeen({
+        known: new Set([...(seen.known ?? []), ...ids]),
+        arrived: [...seen.arrived, ...fresh],
+      });
+  }
+  return {
+    isNew: (id: string) => seen.arrived.includes(id),
+    latest: seen.arrived[seen.arrived.length - 1] ?? null,
+  };
+}

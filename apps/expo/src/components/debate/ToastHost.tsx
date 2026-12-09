@@ -1,0 +1,174 @@
+/**
+ * The debate's one toast. It drops in from the top, follows the finger, and
+ * leaves the way it came when swiped up, timed out or answered.
+ */
+import { useEffect, useRef } from "react";
+import {
+  AccessibilityInfo,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import type { Toast } from "./store";
+import { D, DURATION, EASE_OUT, SPRING } from "./kit";
+import { toast, useToast } from "./store";
+
+export function ToastHost() {
+  const current = useToast();
+  return current ? <ToastCard key={current.id} toast={current} /> : null;
+}
+
+const HIDDEN = -160;
+
+function ToastCard({ toast: shown }: { toast: Toast }) {
+  const insets = useSafeAreaInsets();
+  const reduce = useReducedMotion();
+  const y = useSharedValue(reduce ? 0 : HIDDEN);
+  const opacity = useSharedValue(reduce ? 0 : 1);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const settled = useRef(false);
+  const mounted = useRef(true);
+
+  const finish = (acted: boolean) => {
+    if (settled.current) return;
+    settled.current = true;
+    if (timer.current) clearTimeout(timer.current);
+    toast.settle(shown.id, acted);
+  };
+
+  const leave = (acted: boolean) => {
+    if (timer.current) clearTimeout(timer.current);
+    const done = () => finish(acted);
+    if (reduce) {
+      opacity.value = withTiming(0, { duration: DURATION.small }, (ok) => {
+        if (ok) runOnJS(done)();
+      });
+    } else {
+      y.value = withTiming(
+        HIDDEN,
+        { duration: DURATION.screen, easing: EASE_OUT },
+        (ok) => {
+          if (ok) runOnJS(done)();
+        },
+      );
+    }
+  };
+
+  const startTimer = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => leave(false), shown.durationMs);
+  };
+
+  useEffect(() => {
+    mounted.current = true;
+    if (reduce) opacity.value = withTiming(1, { duration: DURATION.small });
+    else y.value = withSpring(0, SPRING);
+    AccessibilityInfo.announceForAccessibility(shown.message);
+    startTimer();
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+      // Leaving the debate ends the Undo window: what was waiting goes now.
+      // Checked a tick later so a development remount doesn't count.
+      mounted.current = false;
+      setTimeout(() => {
+        if (!mounted.current && !settled.current) toast.settle(shown.id, false);
+      }, 0);
+    };
+    // The toast is keyed by id, so this runs once per toast.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // On the JS thread: the toast is small, and its callbacks touch timers.
+  const pan = Gesture.Pan()
+    .runOnJS(true)
+    .onBegin(() => {
+      if (timer.current) clearTimeout(timer.current);
+    })
+    .onUpdate((event) => {
+      y.value =
+        event.translationY < 0 ? event.translationY : event.translationY * 0.15;
+    })
+    .onEnd((event) => {
+      if (event.translationY < -24 || event.velocityY < -400) {
+        y.value = withSpring(
+          HIDDEN,
+          { ...SPRING, velocity: event.velocityY },
+          (ok) => {
+            if (ok) runOnJS(finish)(false);
+          },
+        );
+      } else {
+        y.value = withSpring(0, SPRING);
+        startTimer();
+      }
+    });
+
+  const style = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ translateY: y.value }],
+  }));
+
+  return (
+    <View
+      pointerEvents="box-none"
+      style={[StyleSheet.absoluteFill, { paddingTop: insets.top + 6 }]}
+    >
+      <GestureDetector gesture={pan}>
+        <Animated.View
+          style={[styles.card, style]}
+          accessibilityLiveRegion="polite"
+        >
+          <Text style={styles.message} maxFontSizeMultiplier={1.6}>
+            {shown.message}
+          </Text>
+          {shown.action ? (
+            <Pressable
+              onPress={() => {
+                shown.action?.run();
+                leave(true);
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={shown.action.label}
+            >
+              <Text style={styles.action} maxFontSizeMultiplier={1.6}>
+                {shown.action.label}
+              </Text>
+            </Pressable>
+          ) : null}
+        </Animated.View>
+      </GestureDetector>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    marginHorizontal: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    borderRadius: 16,
+    backgroundColor: "#2C2C2E",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    shadowColor: "#000",
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+  },
+  message: { flex: 1, color: D.text, fontSize: 15 },
+  action: { color: D.accent, fontSize: 15, fontWeight: "600" },
+});
