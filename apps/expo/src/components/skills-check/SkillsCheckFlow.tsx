@@ -63,10 +63,6 @@ const SLIDE_MS = 240;
 const CONTENT_TOP = 18;
 
 /**
- * The reducer behind a ref, so the slide direction is written to the UI
- * thread before React commits the step that leaves.
- */
-/**
  * How the content changes: steps slide; a verdict replaces the screen it was
  * waited for on in place, and a pass leaves the entrance to its own rows.
  */
@@ -77,6 +73,10 @@ function changeTo(step: Step): Change {
   return step.kind === "notYet" ? "fade" : "slide";
 }
 
+/**
+ * The reducer behind a ref, so the slide direction and kind of change are
+ * written to the UI thread before React commits the step that leaves.
+ */
 function useFlow() {
   const [state, setState] = useState<FlowState>(initialFlow);
   const current = useRef(state);
