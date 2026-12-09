@@ -68,6 +68,30 @@ export const VERB_NAME: Record<PostKind, AppStringKey> = {
   proof: "debate.verb.proof",
 };
 
+/**
+ * "challenged", "backed up", "added proof": in the verb's colour. Proof has no
+ * colour of its own (green means backs up), so its symbol marks it instead.
+ */
+export function VerbPast({ kind }: { kind: PostKind }) {
+  const { t } = useAppTranslation();
+  const look = VERB[kind];
+  return (
+    <Text style={[styles.verbLabel, { color: look.color }]}>
+      {kind === "proof" ? (
+        <>
+          <DebateSymbol
+            name={look.symbol}
+            size={13}
+            color={look.color}
+            style={styles.inlineSymbol}
+          />{" "}
+        </>
+      ) : null}
+      {t(VERB_PAST[kind])}
+    </Text>
+  );
+}
+
 export function useSideLabel() {
   const { t } = useAppTranslation();
   return (side: Side, measure: Measure | null) =>
@@ -621,10 +645,7 @@ export function ReplyRow({
       <View style={styles.replyMain}>
         <View style={styles.headRow}>
           <Text style={styles.name} maxFontSizeMultiplier={1.8}>
-            {name}{" "}
-            <Text style={[styles.verbLabel, { color: VERB[reply.kind].color }]}>
-              {t(VERB_PAST[reply.kind])}
-            </Text>
+            {name} <VerbPast kind={reply.kind} />
             {answers ? (
               <Text style={styles.via}>
                 {" "}
@@ -764,6 +785,7 @@ const styles = StyleSheet.create({
   name: { color: D.text, fontSize: 15, fontWeight: "600", flexShrink: 1 },
   via: { color: D.muted, fontSize: 13, fontWeight: "400" },
   verbLabel: { fontSize: 13, fontWeight: "500" },
+  inlineSymbol: { marginBottom: -2 },
   body: { color: D.text, fontSize: 15, lineHeight: 21 },
   bodyLarge: { fontSize: 17, lineHeight: 24 },
   measure: { position: "absolute", opacity: 0, left: 0, right: 0 },

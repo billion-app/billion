@@ -1,10 +1,10 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
 import type { RouterOutputs } from "~/utils/api";
 import { SourceEvidence } from "~/components/debate/evidence";
-import { D, DebateSymbol, SYMBOL, VERB } from "~/components/debate/kit";
+import { D, DebateSymbol, SYMBOL } from "~/components/debate/kit";
 import { quietLines } from "~/components/debate/model/thread";
 import {
   ArgumentHead,
@@ -13,7 +13,7 @@ import {
   QuietLines,
   QuoteBar,
   SignalLines,
-  VERB_PAST,
+  VerbPast,
 } from "~/components/debate/Post";
 import { usePendingResolutions } from "~/components/debate/store";
 import { ThreadScreen } from "~/components/debate/ThreadScreen";
@@ -178,9 +178,7 @@ function PostHeader({
       before={
         post.kind !== "argument" ? (
           <View style={{ marginTop: 2 }}>
-            <Text style={[styles.verb, { color: VERB[post.kind].color }]}>
-              {t(VERB_PAST[post.kind])}
-            </Text>
+            <VerbPast kind={post.kind} />
             {post.quote ? <QuoteBar text={post.quote.text} /> : null}
           </View>
         ) : null
@@ -223,7 +221,6 @@ function PostHeader({
 }
 
 const styles = StyleSheet.create({
-  verb: { fontSize: 13, fontWeight: "500" },
   chip: { marginTop: 10 },
   foot: { flexDirection: "row", gap: 8, marginTop: 12 },
 });
