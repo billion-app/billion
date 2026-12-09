@@ -273,7 +273,7 @@ export function SignInSheet() {
                   setStatus({ kind: "idle" });
                 }}
               />
-              {offered.length > 1 ? (
+              {offered.includes("apple") || offered.includes("discord") ? (
                 <Text style={s.or}>{t("account.signIn.or")}</Text>
               ) : null}
             </>
