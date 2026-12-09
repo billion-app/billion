@@ -99,7 +99,7 @@ type ContentData =
  * is what silently drops bills.
  */
 export type UpsertOutcome =
-  | { status: "written"; id: string }
+  | { status: "written"; id: string; created: boolean }
   | { status: "skipped"; reason: string }
   | { status: "deferred"; reason: string };
 
@@ -544,7 +544,7 @@ async function writeContent(
 
     incrementNewEntries();
     tickProgress({ newEntries: 1, unchanged: 0, changed: 0 });
-    return { status: "written", id: assembled.id };
+    return { status: "written", id: assembled.id, created: true };
   }
 
   if (progressKind === "new") incrementNewEntries();
@@ -929,7 +929,7 @@ async function writeContent(
 
   return deferredReason
     ? { status: "deferred", reason: deferredReason }
-    : { status: "written", id: rowId };
+    : { status: "written", id: rowId, created: progressKind === "new" };
 }
 
 /**

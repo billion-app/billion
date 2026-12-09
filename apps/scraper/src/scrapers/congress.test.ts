@@ -103,7 +103,10 @@ test("only a deferred outcome needs re-queueing", () => {
   // failed to finish must. Getting this backwards is how bills get silently
   // dropped (advance past unfinished work) or how the walk stalls forever
   // (hold on a permanent condition).
-  assert.equal(advancesCursor({ status: "written", id: "x" }), true);
+  assert.equal(
+    advancesCursor({ status: "written", id: "x", created: true }),
+    true,
+  );
   assert.equal(
     advancesCursor({ status: "skipped", reason: "no summary source" }),
     true,
@@ -123,7 +126,11 @@ test("the recent refresh durably retries unfinished enrichment", () => {
     "run budget reached",
   );
   assert.equal(
-    retryReasonForRecentOutcome({ status: "written", id: "hr-4795" }),
+    retryReasonForRecentOutcome({
+      status: "written",
+      id: "hr-4795",
+      created: true,
+    }),
     undefined,
   );
   assert.equal(

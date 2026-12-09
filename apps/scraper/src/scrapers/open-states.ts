@@ -275,6 +275,42 @@ async function fetchCaliforniaSource(
   }
 }
 
+/** Fewer deferrals than this for one reason is ordinary per-bill noise. */
+const SILENT_RUN_DEFERRALS = 10;
+
+/**
+ * A run that stored no new bill while many bills were held back for the same
+ * reason is a source failure, not a quiet day. California spent three months
+ * that way, exiting 0, after its text source began refusing the scraper. The
+ * new-item budget is excluded because hitting it is the run working as
+ * configured; skips are excluded because they are per-bill verdicts.
+ */
+export function silentRunFailure(
+  outcomes: readonly UpsertOutcome[],
+): { reason: string; count: number } | undefined {
+  if (outcomes.some((o) => o.status === "written" && o.created)) {
+    return undefined;
+  }
+  const deferrals = new Map<string, number>();
+  for (const outcome of outcomes) {
+    if (outcome.status !== "deferred") continue;
+    if (outcome.reason === "run budget reached") continue;
+    deferrals.set(outcome.reason, (deferrals.get(outcome.reason) ?? 0) + 1);
+  }
+  const [reason, count] = [...deferrals].reduce<[string, number]>(
+    (most, entry) => (entry[1] > most[1] ? entry : most),
+    ["", 0],
+  );
+  return count >= SILENT_RUN_DEFERRALS ? { reason, count } : undefined;
+}
+
+function silentRunMessage(
+  stateCode: string,
+  failure: { reason: string; count: number },
+): string {
+  return `${stateCode.toUpperCase()}: stored no new bills; ${failure.count} deferred for "${failure.reason}"`;
+}
+
 async function processBill(
   bill: OpenStatesBill,
   stateCode: string,
@@ -438,6 +474,7 @@ async function scrapeTargeted(
 
   const newItemLimiter = createNewItemLimiter(wanted.length);
   const failures: { identifier: string; reason: unknown }[] = [];
+  const outcomes: UpsertOutcome[] = [];
 
   for (const identifier of wanted) {
     try {
@@ -460,6 +497,7 @@ async function scrapeTargeted(
       }
 
       const { outcome } = await processBill(match, stateCode, newItemLimiter);
+      outcomes.push(outcome);
       if (outcome.status !== "written") {
         failures.push({
           identifier,
@@ -477,6 +515,8 @@ async function scrapeTargeted(
   for (const { identifier, reason } of failures) {
     logger.error(`Error processing ${identifier}`, reason);
   }
+  const silent = silentRunFailure(outcomes);
+  if (silent) throw new Error(silentRunMessage(stateCode, silent));
   if (failures.length > 0) {
     throw new Error(
       `Failed to process ${failures.length} of ${wanted.length} requested bill(s)`,
@@ -496,10 +536,11 @@ async function scrapeTargeted(
  * be incorrect: it would strand every older bill that a later backfill still
  * needs to visit.
  */
+/** Resolves to the silent-run error line when the state's run stored nothing new. */
 async function scrapeRecentState(
   stateCode: string,
   count: number,
-): Promise<void> {
+): Promise<string | undefined> {
   logger.info(
     `${stateCode.toUpperCase()}: refreshing the ${count} most recently updated bills`,
   );
@@ -527,18 +568,24 @@ async function scrapeRecentState(
   logger.info(
     `${stateCode.toUpperCase()}: fetched ${window.length} recently updated bill(s)`,
   );
-  if (window.length === 0) return;
+  if (window.length === 0) return undefined;
 
   setExpectedTotal(window.length);
   const limit = getItemLimit();
   const newItemLimiter = createNewItemLimiter();
+  const outcomes: UpsertOutcome[] = [];
   let failures = 0;
 
   await Promise.all(
     window.map((bill) =>
       limit(async () => {
         try {
-          await processBill(bill, stateCode, newItemLimiter);
+          const { outcome } = await processBill(
+            bill,
+            stateCode,
+            newItemLimiter,
+          );
+          outcomes.push(outcome);
         } catch (error) {
           if (error instanceof UnnormalizableBillError) {
             logger.warn(`Skipping ${error.message}`);
@@ -556,7 +603,10 @@ async function scrapeRecentState(
       `${failures} bill(s) failed; they will be re-offered while they remain in the daily window`,
     );
   }
+  const silent = silentRunFailure(outcomes);
+  if (silent) return silentRunMessage(stateCode, silent);
   logger.success(`${stateCode.toUpperCase()}: completed`);
+  return undefined;
 }
 
 /** The incremental walk for one state. */
@@ -774,9 +824,12 @@ async function scrape(config: OpenStatesScraperConfig = {}): Promise<void> {
 
   if (config.recent) {
     logger.info(`Starting recent refresh (states=${states.join(", ")})...`);
+    const silentStates: string[] = [];
     for (const stateCode of states) {
-      await scrapeRecentState(stateCode, config.recent);
+      const silent = await scrapeRecentState(stateCode, config.recent);
+      if (silent) silentStates.push(silent);
     }
+    if (silentStates.length > 0) throw new Error(silentStates.join("; "));
     return;
   }
 
