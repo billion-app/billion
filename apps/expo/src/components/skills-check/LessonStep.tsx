@@ -43,14 +43,33 @@ export function FrameworksList({
   );
 }
 
+/** A lesson's teaching with its list, before the practice question. */
+export function LessonReading({ lesson }: { lesson: Lesson }) {
+  return (
+    <View style={{ gap: 16 }}>
+      {lesson.teaching.map((line) => (
+        <Text key={line} style={s.lead}>
+          {line}
+        </Text>
+      ))}
+      {lesson.frameworks ? (
+        <FrameworksList frameworks={lesson.frameworks} />
+      ) : null}
+    </View>
+  );
+}
+
 export function LessonBody({
   lesson,
   pick,
   checked,
   onPick,
   onQuestionLayout,
+  practiceOnly = false,
 }: {
   lesson: Lesson;
+  /** The teaching was on the screen before; show only the practice. */
+  practiceOnly?: boolean;
   pick: string | null;
   checked: boolean;
   onPick: (optionId: string) => void;
@@ -84,14 +103,13 @@ export function LessonBody({
   };
   return (
     <View style={{ gap: 16 }}>
-      {lesson.teaching.map((line) => (
-        <Text key={line} style={s.lead}>
-          {line}
-        </Text>
-      ))}
-      {lesson.frameworks ? (
-        <FrameworksList frameworks={lesson.frameworks} />
-      ) : null}
+      {practiceOnly
+        ? null
+        : lesson.teaching.map((line) => (
+            <Text key={line} style={s.lead}>
+              {line}
+            </Text>
+          ))}
       <Card style={{ flexDirection: "row", gap: 12 }}>
         <Initials name={practice.post.author} />
         <View style={{ flex: 1, gap: 2 }}>

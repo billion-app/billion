@@ -51,7 +51,7 @@ import {
   retryDelay,
 } from "./flow";
 import { IntroBody } from "./IntroStep";
-import { FrameworksList, LessonBody } from "./LessonStep";
+import { FrameworksList, LessonBody, LessonReading } from "./LessonStep";
 import { NotesBody } from "./NotesStep";
 import { Button, Header, Kicker, ProgressBar, s, SIDE_MARGIN } from "./parts";
 import { PROBLEM_COPY, PROBLEM_RETRYABLE, problemOf } from "./problem";
@@ -468,24 +468,45 @@ export function SkillsCheckFlow({
         if (!lesson) return { close: true, body: null };
         const nextLesson = lessonById(step.lessonIds[step.index + 1] ?? "");
         const last = !nextLesson;
+        // A lesson with a list would push its question below the fold, so
+        // the list gets a screen of its own.
+        const twoScreens = Boolean(lesson.frameworks);
+        const reading = twoScreens && !step.practising;
+        const progress =
+          step.lessonIds.length > 1 ? (
+            <ProgressBar
+              value={(step.index + 1) / step.lessonIds.length}
+              now={step.index + 1}
+              max={step.lessonIds.length}
+              label={t("skillsCheck.lesson.progress", {
+                current: step.index + 1,
+                total: step.lessonIds.length,
+              })}
+            />
+          ) : undefined;
+        if (reading) {
+          return {
+            title: lesson.title,
+            close: true,
+            progress,
+            body: <LessonReading lesson={lesson} />,
+            footer: (
+              <Button
+                label={t("skillsCheck.lesson.practise")}
+                onPress={() => send({ type: "practise" })}
+              />
+            ),
+          };
+        }
         return {
           title: lesson.title,
           close: true,
-          progress:
-            step.lessonIds.length > 1 ? (
-              <ProgressBar
-                value={(step.index + 1) / step.lessonIds.length}
-                now={step.index + 1}
-                max={step.lessonIds.length}
-                label={t("skillsCheck.lesson.progress", {
-                  current: step.index + 1,
-                  total: step.lessonIds.length,
-                })}
-              />
-            ) : undefined,
+          back: twoScreens ? () => send({ type: "reread" }) : undefined,
+          progress,
           body: (
             <LessonBody
               lesson={lesson}
+              practiceOnly={twoScreens}
               pick={step.pick}
               checked={step.checked}
               onPick={(optionId) => send({ type: "pickPractice", optionId })}
@@ -776,7 +797,9 @@ export function SkillsCheckFlow({
 
   const shown = step.kind === "finishing" && step.from ? step.from : step;
   const stepKey =
-    "index" in shown ? `${shown.kind}:${shown.index}` : shown.kind;
+    "index" in shown
+      ? `${shown.kind}:${shown.index}${"practising" in shown && shown.practising ? ":practice" : ""}`
+      : shown.kind;
   const answering =
     shown.kind === "question" &&
     sitting?.questions[shown.index]?.type === "written";

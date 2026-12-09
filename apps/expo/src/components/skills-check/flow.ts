@@ -36,6 +36,11 @@ export type Step =
       lessonIds: readonly string[];
       then: SittingMode;
       index: number;
+      /**
+       * A lesson that teaches a list (frameworks for right and wrong) shows
+       * it on its own screen first, then the practice question on the next.
+       */
+      practising: boolean;
       pick: string | null;
       checked: boolean;
     }
@@ -101,6 +106,8 @@ export type FlowEvent =
   | { type: "start"; mode: SittingMode }
   | { type: "pickPractice"; optionId: string }
   | { type: "checkPractice" }
+  | { type: "practise" }
+  | { type: "reread" }
   | { type: "nextLesson" }
   | { type: "sittingLoaded"; sitting: Sitting }
   | { type: "pick"; questionId: string; choiceId: string }
@@ -279,6 +286,7 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
           lessonIds: event.lessonIds,
           then: event.then,
           index: 0,
+          practising: false,
           pick: null,
           checked: false,
         },
@@ -295,13 +303,25 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
     case "checkPractice":
       if (step.kind !== "lesson" || step.pick === null) return state;
       return { ...state, step: { ...step, checked: true } };
+    case "practise":
+      if (step.kind !== "lesson" || step.practising) return state;
+      return { ...state, direction: 1, step: { ...step, practising: true } };
+    case "reread":
+      if (step.kind !== "lesson" || !step.practising) return state;
+      return { ...state, direction: -1, step: { ...step, practising: false } };
     case "nextLesson":
       if (step.kind !== "lesson") return state;
       if (step.index + 1 < step.lessonIds.length) {
         return {
           ...state,
           direction: 1,
-          step: { ...step, index: step.index + 1, pick: null, checked: false },
+          step: {
+            ...step,
+            index: step.index + 1,
+            practising: false,
+            pick: null,
+            checked: false,
+          },
         };
       }
       return {

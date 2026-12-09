@@ -192,6 +192,11 @@ export const skillsCheckStrings = {
     es: "La mejor respuesta.",
     zh: "最好的答案。",
   },
+  "skillsCheck.lesson.practise": {
+    en: "Try a question",
+    es: "Prueba una pregunta",
+    zh: "试一道题",
+  },
   "skillsCheck.lesson.frameworksFoot": {
     en: "You don’t need the names. You do need each step to lead to the next.",
     es: "No necesitas los nombres. Sí necesitas que cada paso lleve al siguiente.",

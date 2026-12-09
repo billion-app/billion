@@ -95,6 +95,44 @@ void test("lessons run in order, reveal feedback only after Check, then start th
   assert.deepEqual(state.step, { kind: "starting", mode: "full" });
 });
 
+void test("a lesson can show its list first, then its practice, and go back", () => {
+  let state = run([
+    { type: "learn", lessonIds: ["right_and_wrong", "x"], then: "full" },
+    { type: "pickPractice", optionId: "same" },
+  ]);
+  const before = state;
+  assert.equal(
+    run([{ type: "reread" }], state),
+    before,
+    "nothing to go back to",
+  );
+  state = run([{ type: "practise" }], state);
+  assert.equal(state.step.kind === "lesson" && state.step.practising, true);
+  assert.equal(state.direction, 1);
+  state = run([{ type: "reread" }], state);
+  assert.deepEqual(
+    state.step.kind === "lesson" && {
+      practising: state.step.practising,
+      pick: state.step.pick,
+    },
+    { practising: false, pick: "same" },
+    "going back keeps the pick",
+  );
+  assert.equal(state.direction, -1);
+  state = run(
+    [{ type: "practise" }, { type: "checkPractice" }, { type: "nextLesson" }],
+    state,
+  );
+  assert.deepEqual(
+    state.step.kind === "lesson" && {
+      index: state.step.index,
+      practising: state.step.practising,
+    },
+    { index: 1, practising: false },
+    "the next lesson opens on its teaching",
+  );
+});
+
 void test("skipping lessons with an empty run goes straight to the sitting", () => {
   const state = run([{ type: "learn", lessonIds: [], then: "retry" }]);
   assert.deepEqual(state.step, { kind: "starting", mode: "retry" });
