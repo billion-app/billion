@@ -68,6 +68,26 @@ export function readSentences(text: string): string[] {
   return splitSentences(text);
 }
 
+/**
+ * Like `readSentences`, from the lines Vision read. A line with no closing
+ * punctuation followed by one that starts with a capital is a heading, so it
+ * becomes its own row instead of running into the first sentence below it.
+ */
+export function readLineSentences(lines: readonly string[]): string[] {
+  const blocks: string[][] = [];
+  for (const line of lines.map((l) => l.trim()).filter(Boolean)) {
+    const block = blocks.at(-1);
+    const previous = block?.at(-1);
+    const heading =
+      previous !== undefined &&
+      !/[-.!?:;,]["”’)]?$/u.test(previous) &&
+      /^\p{Lu}/u.test(line);
+    if (block && !heading) block.push(line);
+    else blocks.push([line]);
+  }
+  return blocks.flatMap((block) => splitSentences(joinReadLines(block)));
+}
+
 /** The quote left after dropping the sentences at `dropped`, in reading order. */
 export function keptWords(
   sentences: readonly string[],

@@ -8,6 +8,7 @@ import {
   evidenceView,
   joinReadLines,
   keptWords,
+  readLineSentences,
   readSentences,
 } from "./evidence-view";
 
@@ -106,4 +107,22 @@ void test("a screenshot's read text splits into sentences that can be dropped on
     "Without adequate funding, 911 response times are slower. Prop. 43 makes it harder for you to fund critical services.",
   );
   assert.equal(keptWords(sentences, new Set([0, 1, 2])), "");
+});
+
+void test("a heading read from a screenshot is its own row, apart from the sentence under it", () => {
+  const lines = [
+    "Official Voter Information Guide · Prop 43",
+    "Argument Against Proposition 43",
+    "Without adequate funding, 911 response",
+    "times are slower. Prop. 43 makes it",
+    "harder to fund critical services.",
+  ];
+  const rows = readLineSentences(lines);
+  assert.deepEqual(rows, [
+    "Official Voter Information Guide · Prop 43",
+    "Argument Against Proposition 43",
+    "Without adequate funding, 911 response times are slower.",
+    "Prop. 43 makes it harder to fund critical services.",
+  ]);
+  assert.equal(keptWords(rows, new Set()), joinReadLines(lines));
 });
