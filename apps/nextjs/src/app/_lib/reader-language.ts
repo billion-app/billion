@@ -132,6 +132,87 @@ const copy: Record<string, { es: string; zh: string }> = {
     es: "Ya estás en la lista. ¡Te avisaremos!",
     zh: "你已加入名单，我们会通知你！",
   },
+  Prop: { es: "Prop.", zh: "提案" },
+  "People disagree. Here is each side, in its own words.": {
+    es: "Hay desacuerdo. Aquí está cada lado, con sus propias palabras.",
+    zh: "大家看法不同。下面是双方各自的原话。",
+  },
+  "People argue both sides of this question on Billion.": {
+    es: "En Billion se defienden los dos lados de esta pregunta.",
+    zh: "在 Billion 上，这个问题的双方都有人在论证。",
+  },
+  "Argues Yes": { es: "Defiende el Sí", zh: "主张投赞成票" },
+  "Argues No": { es: "Defiende el No", zh: "主张投反对票" },
+  "argument from people on this side": {
+    es: "argumento de personas de este lado",
+    zh: "条来自用户的本方论点",
+  },
+  "arguments from people on this side": {
+    es: "argumentos de personas de este lado",
+    zh: "条来自用户的本方论点",
+  },
+  "No one else has argued this side yet.": {
+    es: "Nadie ha argumentado este lado todavía.",
+    zh: "还没有人为这一方论证。",
+  },
+  "Read responses": { es: "Leer respuestas", zh: "查看回应" },
+  "Both quotes:": { es: "Ambas citas:", zh: "两段引文均来自：" },
+  "Quotes:": { es: "Citas:", zh: "引文来自：" },
+  and: { es: "y", zh: "和" },
+  "official voter guide": {
+    es: "guía oficial para votantes",
+    zh: "官方选民指南",
+  },
+  "Open in Billion": { es: "Abrir en Billion", zh: "在 Billion 中打开" },
+  "Billion explains bills and ballot measures, with both sides.": {
+    es: "Billion explica leyes y medidas electorales, con los dos lados.",
+    zh: "Billion 解读法案和投票提案，呈现正反双方。",
+  },
+  "The missing step": { es: "El paso que falta", zh: "缺少的一步" },
+  "An argument is missing a step. Pick the step that makes the last line follow.":
+    {
+      es: "A un argumento le falta un paso. Elige el paso que hace que la última línea se siga.",
+      zh: "一个论证缺了一步。选出能让最后一句成立的那一步。",
+    },
+  So: { es: "Así que", zh: "所以" },
+  "Try {n} of {tries}": {
+    es: "Intento {n} de {tries}",
+    zh: "第 {n} 次，共 {tries} 次",
+  },
+  Check: { es: "Comprobar", zh: "检查" },
+  Checking: { es: "Comprobando", zh: "正在检查" },
+  "Pick a step first": { es: "Primero elige un paso", zh: "先选一个步骤" },
+  "Not that one. The last line still doesn’t follow.": {
+    es: "Ese no. La última línea todavía no se sigue.",
+    zh: "不是这一步。最后一句还是不成立。",
+  },
+  "Couldn’t check that. Your try wasn’t used.": {
+    es: "No se pudo comprobar. No se gastó tu intento.",
+    zh: "没能检查。这次不算。",
+  },
+  "You found it on try {n}.": {
+    es: "Lo encontraste en el intento {n}.",
+    zh: "你在第 {n} 次找到了。",
+  },
+  "Here is the missing step.": {
+    es: "Este es el paso que falta.",
+    zh: "这就是缺少的那一步。",
+  },
+  "Why it works": { es: "Por qué funciona", zh: "为什么成立" },
+  "Share your result": { es: "Comparte tu resultado", zh: "分享你的结果" },
+  Copied: { es: "Copiado", zh: "已复制" },
+  "I found today’s missing step on try {n} of {tries}. Can you?": {
+    es: "Encontré el paso que falta de hoy en el intento {n} de {tries}. ¿Y tú?",
+    zh: "我在第 {n} 次（共 {tries} 次）找到了今天缺少的一步。你能吗？",
+  },
+  "Today’s missing step beat me. Can you find it?": {
+    es: "El paso que falta de hoy me ganó. ¿Puedes encontrarlo?",
+    zh: "今天缺少的那一步把我难住了。你能找到吗？",
+  },
+  "A new puzzle comes at midnight, California time.": {
+    es: "Un nuevo acertijo llega a medianoche, hora de California.",
+    zh: "新谜题在加州时间午夜发布。",
+  },
 };
 export function readerText(language: ReaderLanguage, text: string) {
   return language === "en" ? text : (copy[text]?.[language] ?? text);
