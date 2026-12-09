@@ -328,7 +328,9 @@ export default function QuoteSourceSheet() {
             <View
               style={[
                 styles.shot,
-                shotAspect ? { aspectRatio: shotAspect } : null,
+                // Full width until the picture loads: with no width yet the
+                // image never lays out, so it never reports its shape.
+                shotAspect ? { aspectRatio: shotAspect } : { width: "100%" },
               ]}
             >
               <Image
