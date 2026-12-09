@@ -242,11 +242,11 @@ export const envRegistry = [
   define({
     key: "RESEND_API_KEY",
     description:
-      "Full-access Resend key for mailing-list contacts and feedback email.",
+      "Full-access Resend key for mailing-list contacts, feedback email and supervisor failure alerts.",
     group: "Email",
     secret: true,
     setupUrl: "https://resend.com/docs/dashboard/api-keys/introduction",
-    requirements: { nextjs: "recommended" },
+    requirements: { nextjs: "recommended", scraper: "optional" },
     schema: string,
   }),
   define({
@@ -266,6 +266,25 @@ export const envRegistry = [
     setupUrl: "https://resend.com/docs/dashboard/domains/introduction",
     requirements: { nextjs: "recommended" },
     schema: string,
+  }),
+  define({
+    key: "SUPERVISOR_ALERT_FROM_EMAIL",
+    description:
+      "Verified Resend sender for supervisor job-failure alerts, for example Billion Alerts <alerts@example.com>.",
+    group: "Email",
+    secret: false,
+    setupUrl: "https://resend.com/docs/dashboard/domains/introduction",
+    requirements: { scraper: "optional" },
+    schema: string,
+  }),
+  define({
+    key: "SUPERVISOR_ALERT_TO_EMAIL",
+    description:
+      "Comma-separated inboxes emailed when a supervisor job starts failing and when it recovers.",
+    group: "Email",
+    secret: false,
+    requirements: { scraper: "optional" },
+    schema: emailList,
   }),
   define({
     key: "RESEND_GENERAL_UPDATES_SEGMENT_ID",
