@@ -1,20 +1,21 @@
 /**
  * The share sheet (#455 sharing, owner Dec 8): a 9:16 card preview that
- * builds in as the sheet opens, and four targets under it. The preview is the
+ * builds in once the sheet has opened, and four targets under it. The preview is the
  * card itself, scaled down, and Stories captures that same view, so what the
  * person sees is exactly the image that goes out.
  *
  * Params: `debateId` (the question card), `mindChangeOn` (your own mind change
  * on that post), or `puzzleDate` + `solvedOn` (today's puzzle result).
  */
+import type { NativeStackNavigationProp } from "expo-router";
 import type { ReactNode } from "react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PixelRatio, StyleSheet, Text, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { captureRef } from "react-native-view-shot";
 import { useNetworkState } from "expo-network";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 
 import type { ShareRequest } from "~/components/share/share-request";
 import type { ReadyShare } from "~/components/share/useShareCard";
@@ -40,12 +41,41 @@ import { shareHost } from "~/utils/share-url";
 /** Instagram's story size, whatever the device's pixel density. */
 const STORY_PX = { width: 1080, height: 1920 } as const;
 
+/** If the sheet never reports that it finished rising, start anyway. */
+const SETTLE_FALLBACK_MS = 700;
+
+/**
+ * When the sheet finished rising (its own `transitionEnd`), or null while it
+ * still is, so the card builds in on a still sheet instead of riding up with
+ * it.
+ */
+function useSheetSettledAt() {
+  const navigation =
+    useNavigation<
+      NativeStackNavigationProp<Record<string, object | undefined>>
+    >();
+  const [settledAt, setSettledAt] = useState<number | null>(null);
+  useEffect(() => {
+    const settle = () => setSettledAt((current) => current ?? Date.now());
+    const fallback = setTimeout(settle, SETTLE_FALLBACK_MS);
+    const unsubscribe = navigation.addListener("transitionEnd", (event) => {
+      if (!event.data.closing) settle();
+    });
+    return () => {
+      clearTimeout(fallback);
+      unsubscribe();
+    };
+  }, [navigation]);
+  return settledAt;
+}
+
 export default function DebateShareRoute() {
   const params = useLocalSearchParams();
   const request = parseShareParams(params);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { t } = useAppTranslation();
+  const shownAt = useSheetSettledAt();
 
   return (
     <View style={[s.sheet, { paddingBottom: insets.bottom + 16 }]}>
@@ -69,7 +99,7 @@ export default function DebateShareRoute() {
         </PressScale>
       </View>
       {request ? (
-        <ShareBody request={request} />
+        <ShareBody request={request} shownAt={shownAt} />
       ) : (
         <Message text={t("shareDebate.loadError")} />
       )}
@@ -77,7 +107,13 @@ export default function DebateShareRoute() {
   );
 }
 
-function ShareBody({ request }: { request: ShareRequest }) {
+function ShareBody({
+  request,
+  shownAt,
+}: {
+  request: ShareRequest;
+  shownAt: number | null;
+}) {
   const { t, language } = useAppTranslation();
   const state = useShareCard(request, t, language);
   const network = useNetworkState();
@@ -110,20 +146,30 @@ function ShareBody({ request }: { request: ShareRequest }) {
     case "notYours":
       return <Message text={t("shareDebate.notYours")} />;
     case "ready":
-      return <ReadyBody share={state} />;
+      return <ReadyBody share={state} shownAt={shownAt} />;
   }
 }
 
-function ReadyBody({ share }: { share: ReadyShare }) {
+function ReadyBody({
+  share,
+  shownAt,
+}: {
+  share: ReadyShare;
+  /** When the card began building in; null while the sheet is still rising. */
+  shownAt: number | null;
+}) {
   const { t, language, formatDate } = useAppTranslation();
   const reduce = useReducedMotion();
   const cardRef = useRef<View>(null);
-  const [shownAt] = useState(() => Date.now());
   const base = shareBaseUrl();
   const url = appShareUrl(share.page, share.surface, language);
 
   const capture = useCallback(async () => {
-    const settle = shownAt + buildInMs(share.card.kind, reduce) - Date.now();
+    const settle =
+      // Tapped before the card mounted: it will by the fallback at the latest.
+      (shownAt ?? Date.now() + SETTLE_FALLBACK_MS) +
+      buildInMs(share.card.kind, reduce) -
+      Date.now();
     if (settle > 0) await new Promise((done) => setTimeout(done, settle));
     return captureRef(cardRef, {
       format: "png",
@@ -145,29 +191,31 @@ function ReadyBody({ share }: { share: ReadyShare }) {
               height: CARD_SIZE.height * scale,
             }}
           >
-            <View
-              style={{
-                transformOrigin: "top left",
-                transform: [{ scale }],
-              }}
-            >
-              <StoryCardView
-                card={share.card}
-                host={shareHost(base)}
-                play
-                reduce={reduce}
-                t={t}
-                dateLabel={
-                  share.card.kind === "puzzle"
-                    ? formatDate(share.card.date, {
-                        month: "short",
-                        day: "numeric",
-                      })
-                    : undefined
-                }
-                captureRef={cardRef}
-              />
-            </View>
+            {shownAt !== null ? (
+              <View
+                style={{
+                  transformOrigin: "top left",
+                  transform: [{ scale }],
+                }}
+              >
+                <StoryCardView
+                  card={share.card}
+                  host={shareHost(base)}
+                  play
+                  reduce={reduce}
+                  t={t}
+                  dateLabel={
+                    share.card.kind === "puzzle"
+                      ? formatDate(share.card.date, {
+                          month: "short",
+                          day: "numeric",
+                        })
+                      : undefined
+                  }
+                  captureRef={cardRef}
+                />
+              </View>
+            ) : null}
           </View>
         )}
       </Preview>
