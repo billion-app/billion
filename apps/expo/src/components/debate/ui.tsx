@@ -423,7 +423,11 @@ export function ErrorState({
         color={D.muted}
       />
       <Text style={styles.emptyTitle}>{message}</Text>
-      <Pill label={t("debate.retry")} onPress={onRetry} />
+      <Pill
+        label={t("debate.retry")}
+        onPress={onRetry}
+        style={styles.centered}
+      />
     </Animated.View>
   );
 }
@@ -544,6 +548,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 32,
     paddingVertical: 40,
   },
+  centered: { alignSelf: "center" },
   emptyTitle: {
     color: D.text,
     fontSize: 16,
