@@ -5,6 +5,7 @@ import { SKILLS } from "@acme/validators";
 
 import type { GradeInput } from "./grader";
 import type { StoredAnswer } from "./sitting";
+import { recordingModel, sentTo } from "../recording-model.fixture";
 import {
   CHECK_LANGUAGES,
   FRAMEWORK_TEXT,
@@ -14,7 +15,6 @@ import {
   QUESTIONS,
   WRITTEN_KINDS,
 } from "./bank";
-import { recordingModel, sentTo } from "../recording-model.fixture";
 import { buildGradingPrompt, createLlmGrader, RUBRIC_VERSION } from "./grader";
 import {
   checkPuzzle,
@@ -26,6 +26,7 @@ import {
 import {
   missedQuestion,
   nextSkill,
+  optionToken,
   pickQuestions,
   planSitting,
   publicQuestion,
@@ -140,6 +141,12 @@ void test("a question sent to the client carries no answer or explanation", () =
     for (const language of CHECK_LANGUAGES) {
       const sent = JSON.stringify(publicQuestion(question, language, "seed"));
       assert.ok(!/answerId|"why"|example|"right"/.test(sent));
+      if (question.type === "choice")
+        for (const option of question.options)
+          assert.ok(
+            !sent.includes(`"${option.id}"`),
+            `bank id ${option.id} hints at the answer`,
+          );
       if (question.type === "choice") {
         assert.ok(!sent.includes(question.why[language]));
       } else {
@@ -165,7 +172,10 @@ void test("a saved answer comes back for going back, without whether it was righ
     answeredAt: "",
   });
   assert.equal(picked.answered, true);
-  assert.deepEqual(picked.saved, { type: "choice", choiceId: "car" });
+  assert.deepEqual(picked.saved, {
+    type: "choice",
+    choiceId: optionToken("seed", "car"),
+  });
   const written = publicQuestion(moral, "en", "seed", {
     type: "written",
     text: "Because it hurts people.",
@@ -202,10 +212,25 @@ void test("the right option's place doesn't repeat across a sitting's questions"
   const places = new Set(
     choice.map((q) => {
       const sent = publicQuestion(q, "en", "attempt-1");
-      return sent.options?.findIndex((o) => o.id === q.answerId);
+      return sent.options?.findIndex(
+        (o) => o.id === optionToken("attempt-1", q.answerId),
+      );
     }),
   );
   assert.equal(places.size, 3);
+});
+
+void test("option ids are opaque and differ from one attempt to the next", () => {
+  const question = questionById("atp-bike-lanes");
+  assert.ok(question?.type === "choice");
+  const ids = (attemptId: string) =>
+    (publicQuestion(question, "en", attemptId).options ?? [])
+      .map((o) => o.id)
+      .sort();
+  const first = ids("attempt-1");
+  assert.equal(new Set(first).size, question.options.length);
+  assert.ok(first.every((id) => /^[\w-]{22}$/.test(id)));
+  assert.ok(ids("attempt-2").every((id) => !first.includes(id)));
 });
 
 void test("only the moral question offers framework chips", () => {

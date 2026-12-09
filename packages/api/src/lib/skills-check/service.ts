@@ -7,7 +7,7 @@ import { TRPCError } from "@trpc/server";
 
 import type { db } from "@acme/db/client";
 import type { Framework, ProfileStat, Skill } from "@acme/validators";
-import { and, count, desc, eq, gte, isNull, ne, sql } from "@acme/db";
+import { and, count, desc, eq, gte, isNull, ne, or, sql } from "@acme/db";
 import {
   DebateAiUsage,
   DebateProfile,
@@ -24,11 +24,13 @@ import { DAILY_GRADE_LIMIT, RUBRIC_VERSION } from "./grader";
 import {
   missedQuestion,
   nextSkill,
+  optionToken,
   parseAnswers,
   pickQuestions,
   planSitting,
   publicQuestion,
   scoreSitting,
+  SITTINGS_PER_SKILL_PER_DAY,
   skillPasses,
 } from "./sitting";
 
@@ -47,6 +49,7 @@ export const SKILLS_CHECK_ERRORS = {
   gradingUnavailable: "grading_unavailable",
   gradingLimit: "grading_limit",
   allPassed: "all_skills_passed",
+  retryLimit: "retry_limit",
   finished: "attempt_finished",
   unanswered: "questions_unanswered",
 } as const;
@@ -121,6 +124,37 @@ export function publicLessons(language: CheckLanguage) {
   }));
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * When the person may next sit `skill`, or null when they may now. Counts
+ * sittings started in the rolling day that asked it: full sittings and
+ * retries of it.
+ */
+async function sittingOpensAt(
+  executor: Database | Tx,
+  userId: string,
+  skill: Skill,
+): Promise<Date | null> {
+  const started = await executor
+    .select({ at: SkillsCheckAttempt.startedAt })
+    .from(SkillsCheckAttempt)
+    .where(
+      and(
+        eq(SkillsCheckAttempt.userId, userId),
+        gte(SkillsCheckAttempt.startedAt, new Date(Date.now() - DAY_MS)),
+        or(
+          eq(SkillsCheckAttempt.mode, "full"),
+          eq(SkillsCheckAttempt.skill, skill),
+        ),
+      ),
+    )
+    .orderBy(desc(SkillsCheckAttempt.startedAt))
+    .limit(SITTINGS_PER_SKILL_PER_DAY);
+  const oldest = started[SITTINGS_PER_SKILL_PER_DAY - 1];
+  return oldest ? new Date(oldest.at.getTime() + DAY_MS) : null;
+}
+
 /** Written gradings spent in the rolling day behind the daily limit. */
 async function gradesUsed(executor: Database | Tx, userId: string) {
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -145,6 +179,7 @@ export async function getStatus(deps: SkillsCheckDeps, userId: string) {
   const passed = await passedSkills(deps.db, userId);
   const open = await openAttempt(deps.db, userId);
   const answered = open ? parseAnswers(open.answers) : {};
+  const next = nextSkill(passed);
   return {
     passedAt: profile?.checkPassedAt ?? null,
     skillsPassed: SKILLS.filter((s) => passed.has(s)),
@@ -154,6 +189,9 @@ export async function getStatus(deps: SkillsCheckDeps, userId: string) {
           remaining: open.questionIds.filter((id) => !answered[id]).length,
         }
       : null,
+    /** Set while the sitting limit holds: when a new sitting may start. */
+    retryOpensAt:
+      next && !open ? await sittingOpensAt(deps.db, userId, next) : null,
     gradingAvailable: deps.grader !== null,
     gradingLeft: Math.max(
       0,
@@ -201,16 +239,20 @@ export async function startSitting(
         ),
       );
 
-    let skill: Skill | undefined;
-    if (input.mode === "retry") {
-      skill = nextSkill(await passedSkills(tx, userId));
-      if (!skill) {
-        throw new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message: SKILLS_CHECK_ERRORS.allPassed,
-        });
-      }
+    const next = nextSkill(await passedSkills(tx, userId));
+    if (input.mode === "retry" && !next) {
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message: SKILLS_CHECK_ERRORS.allPassed,
+      });
     }
+    if (next && (await sittingOpensAt(tx, userId, next))) {
+      throw new TRPCError({
+        code: "TOO_MANY_REQUESTS",
+        message: SKILLS_CHECK_ERRORS.retryLimit,
+      });
+    }
+    const skill = input.mode === "retry" ? next : undefined;
     const earlier = await tx
       .select({ questionIds: SkillsCheckAttempt.questionIds })
       .from(SkillsCheckAttempt)
@@ -328,14 +370,14 @@ export async function answerQuestion(
   const answeredAt = new Date().toISOString();
 
   if (question.type === "choice") {
-    const choiceId = input.choiceId;
-    if (!choiceId || !question.options.some((o) => o.id === choiceId)) {
-      throw new TRPCError({ code: "BAD_REQUEST" });
-    }
+    const option = question.options.find(
+      (o) => optionToken(attempt.id, o.id) === input.choiceId,
+    );
+    if (!option) throw new TRPCError({ code: "BAD_REQUEST" });
     await saveAnswer(deps.db, attempt.id, question.id, {
       type: "choice",
-      choiceId,
-      right: choiceId === question.answerId,
+      choiceId: option.id,
+      right: option.id === question.answerId,
       answeredAt,
     });
     return { saved: true };

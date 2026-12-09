@@ -28,6 +28,8 @@ void test(
     const { DAILY_GRADE_LIMIT, RUBRIC_VERSION } =
       await import("../src/lib/skills-check/grader");
     const service = await import("../src/lib/skills-check/service");
+    const { optionToken, SITTINGS_PER_SKILL_PER_DAY } =
+      await import("../src/lib/skills-check/sitting");
     type Grader = NonNullable<
       Parameters<typeof service.startSitting>[0]["grader"]
     >;
@@ -102,7 +104,7 @@ void test(
           const result = await service.answerQuestion(deps, userId, {
             attemptId: sitting.attemptId,
             questionId: question.id,
-            choiceId,
+            choiceId: optionToken(sitting.attemptId, choiceId ?? ""),
             language: "en",
           });
           assert.deepEqual(result, { saved: true });
@@ -151,10 +153,22 @@ void test(
         assert.ok(first);
         const question = questionById(first.id);
         assert.ok(question?.type === "choice");
+        await assert.rejects(
+          service.answerQuestion(deps, userId, {
+            attemptId: sitting.attemptId,
+            questionId: first.id,
+            choiceId: question.answerId,
+            language: "en",
+          }),
+          rejects("BAD_REQUEST"),
+          "a bank id is not an option id",
+        );
+        const answerToken = optionToken(sitting.attemptId, question.answerId);
+        assert.ok(first.options?.some((o) => o.id === answerToken));
         await service.answerQuestion(deps, userId, {
           attemptId: sitting.attemptId,
           questionId: first.id,
-          choiceId: question.answerId,
+          choiceId: answerToken,
           language: "en",
         });
         const status = await service.getStatus(deps, userId);
@@ -171,7 +185,7 @@ void test(
         assert.equal(resumedFirst?.answered, true);
         assert.deepEqual(resumedFirst.saved, {
           type: "choice",
-          choiceId: question.answerId,
+          choiceId: answerToken,
         });
         assert.ok(
           !/answerId|"why"|example|"right"/.test(JSON.stringify(again)),
@@ -193,7 +207,7 @@ void test(
           service.answerQuestion(deps, stranger, {
             attemptId: sitting.attemptId,
             questionId: first.id,
-            choiceId: question.answerId,
+            choiceId: answerToken,
             language: "en",
           }),
           rejects("NOT_FOUND"),
@@ -288,6 +302,64 @@ void test(
           service.startSitting(deps, userId, { mode: "retry", language: "en" }),
           rejects("PRECONDITION_FAILED", service.SKILLS_CHECK_ERRORS.allPassed),
         );
+      },
+    );
+
+    await t.test(
+      "a skill may be sat at most four times a day: the full sitting and three retries",
+      async () => {
+        const userId = await newUser();
+        const full = await service.startSitting(deps, userId, {
+          mode: "full",
+          language: "en",
+        });
+        await answerAll(userId, full, "facts_or_values");
+        await service.finishSitting(deps, userId, {
+          attemptId: full.attemptId,
+          language: "en",
+        });
+        for (let i = 1; i < SITTINGS_PER_SKILL_PER_DAY; i++) {
+          const retry = await service.startSitting(deps, userId, {
+            mode: "retry",
+            language: "en",
+          });
+          await answerAll(userId, retry, "facts_or_values");
+          await service.finishSitting(deps, userId, {
+            attemptId: retry.attemptId,
+            language: "en",
+          });
+        }
+        for (const mode of ["retry", "full"] as const)
+          await assert.rejects(
+            service.startSitting(deps, userId, { mode, language: "en" }),
+            rejects(
+              "TOO_MANY_REQUESTS",
+              service.SKILLS_CHECK_ERRORS.retryLimit,
+            ),
+          );
+        const [firstSitting] = await db
+          .select({ startedAt: SkillsCheckAttempt.startedAt })
+          .from(SkillsCheckAttempt)
+          .where(eq(SkillsCheckAttempt.id, full.attemptId));
+        assert.ok(firstSitting);
+        const status = await service.getStatus(deps, userId);
+        assert.equal(
+          status.retryOpensAt?.getTime(),
+          firstSitting.startedAt.getTime() + 24 * 60 * 60 * 1000,
+        );
+        await db
+          .update(SkillsCheckAttempt)
+          .set({ startedAt: new Date(Date.now() - 25 * 60 * 60 * 1000) })
+          .where(eq(SkillsCheckAttempt.id, full.attemptId));
+        assert.equal(
+          (await service.getStatus(deps, userId)).retryOpensAt,
+          null,
+        );
+        const later = await service.startSitting(deps, userId, {
+          mode: "retry",
+          language: "en",
+        });
+        assert.equal(later.skill, "facts_or_values");
       },
     );
 

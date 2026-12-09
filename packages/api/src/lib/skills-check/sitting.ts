@@ -3,7 +3,7 @@
  * and how answers become passed skills. The service applies them to stored
  * attempts; keeping them pure keeps the pass and retry rules testable.
  */
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { z } from "zod/v4";
 
 import type { Framework, Skill } from "@acme/validators";
@@ -37,6 +37,13 @@ export const FULL_SITTING: Record<
 
 /** A retry asks this many new questions on its one skill. */
 export const RETRY_SIZE = 3;
+
+/**
+ * Sittings that may ask one skill not yet passed in a rolling day: the full
+ * sitting and three retries. A full sitting counts because it asks every
+ * skill, so retaking it can't get round the limit.
+ */
+export const SITTINGS_PER_SKILL_PER_DAY = 1 + 3;
 
 type Slot =
   | { skill: Skill; type: "choice" }
@@ -110,9 +117,24 @@ export type SavedAnswer =
       notes: WrittenNotes;
     };
 
-function savedAnswer(answer: StoredAnswer): SavedAnswer {
+/**
+ * The id a client sees for one option in one attempt. Bank ids are words
+ * that can hint at the answer ("attacks_person"); this is opaque, differs
+ * per attempt, and only the server can map it back.
+ */
+export function optionToken(attemptId: string, optionId: string): string {
+  return createHmac(
+    "sha256",
+    `skills-check-option:${process.env.BETTER_AUTH_SECRET ?? ""}`,
+  )
+    .update(`${attemptId}\0${optionId}`)
+    .digest("base64url")
+    .slice(0, 22);
+}
+
+function savedAnswer(answer: StoredAnswer, attemptId: string): SavedAnswer {
   return answer.type === "choice"
-    ? { type: "choice", choiceId: answer.choiceId }
+    ? { type: "choice", choiceId: optionToken(attemptId, answer.choiceId) }
     : {
         type: "written",
         text: answer.text,
@@ -133,7 +155,7 @@ export function shuffled<T>(items: readonly T[], seed: string): T[] {
 export function publicQuestion(
   question: BankQuestion,
   language: CheckLanguage,
-  seed: string,
+  attemptId: string,
   answer?: StoredAnswer,
 ): PublicQuestion {
   const base = {
@@ -143,7 +165,7 @@ export function publicQuestion(
     prompt: question.prompt[language],
     ...(question.context ? { context: question.context[language] } : {}),
     answered: answer !== undefined,
-    ...(answer ? { saved: savedAnswer(answer) } : {}),
+    ...(answer ? { saved: savedAnswer(answer, attemptId) } : {}),
   };
   if (question.type === "written") {
     return question.kind === "moral"
@@ -158,10 +180,9 @@ export function publicQuestion(
   }
   return {
     ...base,
-    options: shuffled(question.options, `${seed}:${question.id}`).map((o) => ({
-      id: o.id,
-      text: o.text[language],
-    })),
+    options: shuffled(question.options, `${attemptId}:${question.id}`).map(
+      (o) => ({ id: optionToken(attemptId, o.id), text: o.text[language] }),
+    ),
   };
 }
 
