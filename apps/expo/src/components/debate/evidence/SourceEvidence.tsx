@@ -13,7 +13,7 @@ import { evidenceView } from "./evidence-view";
 
 /**
  * A quoted source inside a post: the verbatim words, where they came from,
- * and what Billion could establish about them (owner, Dec 9). Readers can
+ * and what Billion could establish about them. Readers can
  * open the page, Billion's saved copy of it, and the screenshot.
  */
 export function SourceEvidence({ source }: { source: SourceQuote }) {

@@ -1,8 +1,3 @@
-/**
- * The composer for an argument, a response or proof. It opens typed with the
- * keyboard up; a response quotes the words it answers, picked with handles.
- * Billion's suggestion docks above the toolbar and never blocks posting.
- */
 import { useEffect, useReducer, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -657,7 +652,6 @@ function openQuoteSource(
   router.push({ pathname: QUOTE_SOURCE_ROUTE, params: { draftKey, debateId } });
 }
 
-/** Which side a new argument argues. Yes and No look the same but for their hue. */
 function SideChoice({
   side,
   measure,

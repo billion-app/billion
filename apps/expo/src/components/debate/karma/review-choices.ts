@@ -1,5 +1,5 @@
 /**
- * The review sheet's four ✓/✗ rows (#455 §7.3), and how the "why" sheet
+ * The review sheet's four ✓/✗ rows, and how the "why" sheet
  * reads the challengers' ticks back.
  */
 import type { ReviewCheck } from "@acme/validators";
@@ -42,7 +42,7 @@ interface ReplyLike {
 
 /**
  * True when the viewer has a standing challenge directly on `postId`. Only
- * then do their ticks count publicly, without their name (K3).
+ * then do their ticks count publicly, without their name.
  */
 export function viewerChallenged(
   replies: readonly ReplyLike[],

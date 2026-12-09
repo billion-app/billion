@@ -1,8 +1,8 @@
 /**
  * What a quoted source's card says about it, kept pure so every state's copy
  * and links are testable. The three states describe the quote, never the
- * person: each gets a symbol and words, and all share one neutral colour
- * (#455 §9), so no state reads as a verdict.
+ * person: each gets a symbol and words, and all share one neutral colour,
+ * so no state reads as a verdict.
  */
 import type { SourceCheck, SourceQuote } from "@acme/validators";
 import { splitSentences } from "@acme/validators";

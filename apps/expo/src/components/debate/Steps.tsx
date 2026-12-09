@@ -1,8 +1,3 @@
-/**
- * An argument in steps: numbered circles joined by a line, each step's words,
- * a step that is another debate, and how many responses each has. A step that
- * was just answered rolls its count and shows its verb's dot when you return.
- */
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useRouter } from "expo-router";

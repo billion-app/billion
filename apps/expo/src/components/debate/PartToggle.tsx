@@ -1,7 +1,3 @@
-/**
- * One sentence (or a quoted source) you can tick or untick: the rows of the
- * Changed my mind sheet and of a screenshot's read text.
- */
 import { StyleSheet, Text } from "react-native";
 import Animated, {
   useAnimatedStyle,

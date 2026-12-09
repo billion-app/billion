@@ -1,8 +1,3 @@
-/**
- * The pinned verb bar: "Respond to the opponents' argument" over four plain
- * buttons, each marked by its verb's dot. "Respond" on a reply points it at
- * that reply; the label cross-fades and the bar never changes shape.
- */
 import type { ReactNode } from "react";
 import {
   Pressable,

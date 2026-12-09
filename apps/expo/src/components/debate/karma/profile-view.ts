@@ -1,11 +1,11 @@
 /**
- * What a public profile shows. Every stat is opt-in (P10), and nothing here
- * orders people or posts by karma (K2, K6): activity is newest first.
+ * What a public profile shows. Every stat is opt-in, and nothing here
+ * orders people or posts by karma: activity is newest first.
  */
 import type { Framework, PostKind, ProfileStat } from "@acme/validators";
 import { FRAMEWORKS } from "@acme/validators";
 
-/** The counts under the karma total, in the prototype's order. */
+/** The counts under the karma total, in display order. */
 export const COUNT_STATS = [
   "mindsChanged",
   "ownMindChanges",

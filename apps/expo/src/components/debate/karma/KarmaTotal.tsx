@@ -1,6 +1,6 @@
 /**
- * The karma total: points to show off (owner, Dec 8). Tapping it opens how
- * karma is earned. It never ranks anyone (K2, K6).
+ * The karma total: points to show off. Tapping it opens how
+ * karma is earned. It never ranks anyone.
  */
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";

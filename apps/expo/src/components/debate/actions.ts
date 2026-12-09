@@ -1,7 +1,7 @@
 /**
  * Debate writes that outlive the screen that started them: a one-tap answer
  * waits out its Undo toast, and a mind change finishes after its sheet has
- * gone. Each updates the cached threads at once and rolls back on failure.
+ * gone.
  */
 import { useCallback } from "react";
 import * as Network from "expo-network";
@@ -38,7 +38,6 @@ function patchPost<T extends MindFields>(
   return post.id === id ? change(post) : post;
 }
 
-/** Applies `change` to post `id` wherever a cached thread shows it. */
 function patchMind(id: string, change: <T extends MindFields>(p: T) => T) {
   queryClient.setQueriesData<Thread>(
     { queryKey: trpc.debate.thread.pathKey() },

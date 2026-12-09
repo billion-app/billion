@@ -1,5 +1,5 @@
 /**
- * What a debate's first screen shows (#455 P7). When the official voter guide
+ * What a debate's first screen shows. When the official voter guide
  * gives one side more arguments than the other, the list leads with one from
  * each side and folds the rest behind one neutral row, so the side with more
  * official text doesn't fill the screen. People's arguments always show.

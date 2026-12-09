@@ -1,7 +1,6 @@
 /**
- * The quote card's text with two handles, like iOS text selection: drag a
- * handle or tap a word to choose the words you answer. It snaps to whole
- * words. VoiceOver adjusts the end with swipes and the start with actions.
+ * Snaps to whole words. VoiceOver adjusts the end with swipes and the start
+ * with actions.
  */
 import type { LayoutRectangle } from "react-native";
 import { useMemo, useRef, useState } from "react";

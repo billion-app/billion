@@ -1,8 +1,3 @@
-/**
- * A debate's question and its arguments, both sides at equal weight, each with
- * its response total and what's waiting on you. A quiet prompt pinned at the
- * bottom opens your own argument.
- */
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useState } from "react";
 import {
@@ -340,7 +335,6 @@ export function ResponseMeta({
   );
 }
 
-/** The daily puzzle, at the end of the list. */
 function PuzzleLink() {
   const { t } = useAppTranslation();
   const router = useRouter();
@@ -355,7 +349,7 @@ function PuzzleLink() {
   );
 }
 
-/** Threads-like: your initials and "Add your own argument…", pinned at the bottom. */
+/** Your initials and "Add your own argument…", pinned at the bottom. */
 function AddArgumentPrompt({ debateId }: { debateId: string }) {
   const { t } = useAppTranslation();
   const router = useRouter();

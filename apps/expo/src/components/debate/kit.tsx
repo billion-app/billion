@@ -1,10 +1,8 @@
 /**
- * One visual and motion vocabulary for every Trillion debate screen.
- *
- * Colour rules (#455 P7, owner Dec 8): blue and pink only ever mean Yes and
- * No; green and red only ever mean "backs up" and "challenges". Buttons are
- * neutral; colour marks what a response *is*. Anything that animates a side
- * animates both sides the same way.
+ * Colour rules: blue and pink only ever mean Yes and No; green and red only
+ * ever mean "backs up" and "challenges". Buttons are neutral; colour marks
+ * what a response *is*. Anything that animates a side animates both sides the
+ * same way.
  */
 import type { SymbolViewProps } from "expo-symbols";
 import type { ReactNode } from "react";
@@ -39,7 +37,6 @@ import { accent } from "~/design/accent";
 
 type SFName = Extract<SymbolViewProps["name"], string>;
 
-/** Surfaces and text, from the prototype's reader look. */
 export const D = {
   bg: "#000000",
   card: "#1C1C1E",
@@ -68,8 +65,8 @@ export interface VerbLook {
 }
 
 /**
- * Each kind of post: its colour and its symbol. The symbols are one family
- * (speech bubbles) so the verb bar reads as one set of four.
+ * The symbols are one family (speech bubbles) so the verb bar reads as one
+ * set of four.
  */
 export const VERB: Record<PostKind, VerbLook> = {
   argument: { color: D.text, symbol: "text.bubble" },
@@ -77,7 +74,7 @@ export const VERB: Record<PostKind, VerbLook> = {
   back_up: { color: "#30D158", symbol: "checkmark.bubble" },
   ask_proof: { color: "#FF9F0A", symbol: "questionmark.bubble" },
   condition: { color: "#BF5AF2", symbol: "arrow.triangle.branch" },
-  // Green is reserved for "backs up" (owner rule), so proof stays neutral.
+  // Green is reserved for "backs up", so proof stays neutral.
   proof: { color: D.text, symbol: "doc.text.magnifyingglass" },
 };
 
@@ -103,7 +100,6 @@ export const SYMBOL = {
   error: "exclamationmark.triangle",
 } as const satisfies Record<string, SFName>;
 
-/** An SF Symbol that also draws on web and Android as plain text-free space. */
 export function DebateSymbol({
   name,
   color = D.text,
@@ -130,9 +126,6 @@ export function DebateSymbol({
   );
 }
 
-/* Motion. Values come from Emil Kowalski's and Apple's guidance: a strong
- * ease-out for UI, springs with no overshoot unless a gesture threw it. */
-
 export const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 export const EASE_IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
 
@@ -143,20 +136,19 @@ export const DURATION = {
   screen: 260,
 } as const;
 
-/** Critically damped: no overshoot, for anything not thrown by a finger. */
+/** For anything not thrown by a finger. */
 export const SPRING = {
   duration: 380,
   dampingRatio: 1,
   reduceMotion: ReduceMotion.System,
 } as const;
-/** A small, earned bounce: celebration and things the finger flicked. */
+/** For celebration and things the finger flicked. */
 export const SPRING_BOUNCE = {
   duration: 420,
   dampingRatio: 0.72,
   reduceMotion: ReduceMotion.System,
 } as const;
 
-/** A post or row arriving in a list: a short rise and fade. */
 export const enterRow = FadeInDown.withInitialValues({
   opacity: 0,
   transform: [{ translateY: 8 }],
@@ -173,7 +165,6 @@ export const fadeIn = FadeIn.duration(DURATION.enter).reduceMotion(
   ReduceMotion.System,
 );
 
-/** Siblings slide into the gap at the same moment something leaves. */
 export const listLayout = LinearTransition.duration(DURATION.enter)
   .easing(EASE_OUT)
   .reduceMotion(ReduceMotion.System);
@@ -253,10 +244,6 @@ export const haptic = {
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-/**
- * A press that answers on touch-down: scales to 0.97 instantly-ish, never
- * delays the action, and leaves ScrollView's native cancellation alone.
- */
 export function PressScale({
   children,
   style,
@@ -414,8 +401,8 @@ export function useSeenValue<T>(value: T, delayMs: number): T {
 
 /**
  * How long after the screen regains focus a form sheet or modal finishes
- * leaving: focus returns the moment the sheet starts to go, and in the round-2
- * capture of Changed my mind the modal took 9-10 frames at 30fps to clear.
+ * leaving: focus returns the moment the sheet starts to go, and a modal takes
+ * 9-10 frames at 30fps to clear.
  */
 export const AFTER_SHEET_MS = 320;
 
@@ -482,7 +469,6 @@ export function SkeletonBlock({
   );
 }
 
-/** "Argues Yes on 40" / "Argues No on 40": same weight, only the hue differs. */
 export function SideLabel({ side, label }: { side: Side; label: string }) {
   return (
     <Text

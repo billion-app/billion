@@ -1,8 +1,3 @@
-/**
- * Adding one step to a new argument: write it, or use another debate. A used
- * debate shows the exact sentence the step will read and asks why it applies
- * here (P9).
- */
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";

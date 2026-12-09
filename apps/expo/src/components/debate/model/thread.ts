@@ -60,8 +60,8 @@ export type QuietLine =
   | { kind: "noProof"; id: string };
 
 /**
- * What a post's settled requests add to it (P4: missing evidence shows as
- * missing). `resolutionOf` lets a one-tap answer that is still waiting to be
+ * What a post's settled requests add to it: missing evidence shows as
+ * missing. `resolutionOf` lets a one-tap answer that is still waiting to be
  * sent show before the server has it.
  */
 export function quietLines<T extends ReplyLike>(

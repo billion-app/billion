@@ -1,7 +1,3 @@
-/**
- * Pieces every debate screen uses: the nav bar, avatars, pill buttons, the
- * grey link lines, ages, and the loading, empty, error and offline states.
- */
 import type { ReactNode } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
 import { useEffect, useRef, useState } from "react";
@@ -177,7 +173,7 @@ export function Avatar({
 
 type PillTone = "plain" | "primary" | "live";
 
-/** The one button shape: a neutral capsule. Colour marks what a post is, never a button. */
+/** Colour marks what a post is, never a button. */
 export function Pill({
   label,
   onPress,
@@ -254,10 +250,6 @@ export interface SegmentOption<T> {
   dot?: string;
 }
 
-/**
- * The one segmented control on debate screens: a dark track, and the chosen
- * segment filled white with black text (as Quote a source draws it).
- */
 export function Segmented<T>({
   options,
   value,
@@ -399,10 +391,6 @@ export const FRAMEWORK_NAME: Record<Framework, AppStringKey> = {
   faith: "debate.framework.faith",
 };
 
-/**
- * A small outlined capsule for a secondary action that goes somewhere:
- * "Reasoning from: Consequences ›", "See its 4 steps ›", "Open the page ›".
- */
 export function Chip({
   label,
   symbol,
@@ -445,7 +433,6 @@ export function Chip({
   );
 }
 
-/** "Reasoning from: Consequences ›", opening that framework's own debate. */
 export function FrameworkTag({ framework }: { framework: Framework }) {
   const router = useRouter();
   const { t } = useAppTranslation();
@@ -466,9 +453,6 @@ export function FrameworkTag({ framework }: { framework: Framework }) {
   );
 }
 
-/* States. */
-
-/** Rows of grey blocks shaped like the screen that is loading. */
 export function Skeleton({
   shape,
 }: {
@@ -538,7 +522,6 @@ export function EmptyState({
 }: {
   title: string;
   body?: string;
-  /** An action under the words. */
   children?: ReactNode;
   /**
    * Under a post rather than filling a screen: it sits just below what it
@@ -559,7 +542,6 @@ export function EmptyState({
   return under ? content : <OpticalCenter>{content}</OpticalCenter>;
 }
 
-/** The one retry button on every debate screen. */
 export function RetryButton({ onPress }: { onPress: () => void }) {
   const { t } = useAppTranslation();
   return (
@@ -645,7 +627,6 @@ export function useCrossFade(hasData: boolean) {
   return loadedLate ? fadeIn : undefined;
 }
 
-/** A thin line under the nav bar while the phone has no connection. */
 export function OfflineBanner() {
   const offline = useOffline();
   const { t } = useAppTranslation();

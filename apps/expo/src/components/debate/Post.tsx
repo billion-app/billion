@@ -1,8 +1,3 @@
-/**
- * A post as the thread shows it: who, what it does and to which words, the
- * words themselves, its quoted source, the grey signal lines, and the buttons
- * that answer it (or, where you owe an answer, the request's pair).
- */
 import type { ReactNode } from "react";
 import type { StyleProp, TextStyle } from "react-native";
 import { useCallback, useEffect, useState } from "react";
@@ -76,8 +71,8 @@ export const VERB_NAME: Record<PostKind, AppStringKey> = {
 };
 
 /**
- * "challenged", "backed up", "added proof": in the verb's colour. Proof has no
- * colour of its own (green means backs up), so its symbol marks it instead.
+ * Proof has no colour of its own (green means backs up), so its symbol marks
+ * it instead.
  */
 export function VerbPast({ kind }: { kind: PostKind }) {
   const { t } = useAppTranslation();
@@ -660,7 +655,6 @@ export function MoreButton({
   );
 }
 
-/** One reply in a thread. */
 export function ReplyRow({
   reply,
   depth,

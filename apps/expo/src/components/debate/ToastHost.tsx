@@ -1,8 +1,3 @@
-/**
- * The debate's one toast. It rises from the bottom, above the home indicator,
- * follows the finger, and leaves the way it came when swiped down, timed out
- * or answered. It never covers the nav bar.
- */
 import { useEffect, useRef } from "react";
 import {
   AccessibilityInfo,
@@ -92,7 +87,6 @@ function ToastCard({ toast: shown }: { toast: Toast }) {
         if (!mounted.current && !settled.current) toast.settle(shown.id, false);
       }, 0);
     };
-    // The toast is keyed by id, so this runs once per toast.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

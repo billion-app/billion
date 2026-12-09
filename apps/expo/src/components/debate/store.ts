@@ -1,8 +1,3 @@
-/**
- * Small app-wide stores the debate screens share across routes: the toast on
- * screen, one-tap answers waiting out their Undo window, and which steps
- * someone just answered (so the steps view can show it when you return).
- */
 import { useSyncExternalStore } from "react";
 
 import type { PostKind, Resolution } from "@acme/validators";

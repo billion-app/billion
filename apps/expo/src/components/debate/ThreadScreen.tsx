@@ -1,7 +1,3 @@
-/**
- * A post or one step of an argument, with every reply under what it answers
- * and the verb bar pinned below. "Respond" on a reply points the bar at it.
- */
 import type { ReactNode } from "react";
 import type { FlatList } from "react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -41,7 +37,7 @@ import { VerbBar } from "./VerbBar";
 export interface ThreadData {
   debateId: string;
   rootId: string;
-  /** Who wrote the thread's own post. */
+  /** The viewer wrote the thread's own post. */
   rootIsYours: boolean;
   /** The person who wrote the thread's own post, if a person did. */
   rootAuthor?: string;
