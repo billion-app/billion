@@ -1,4 +1,4 @@
-import { pgTable } from "drizzle-orm/pg-core";
+import { index, pgTable } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", (t) => ({
   id: t.text().primaryKey(),
@@ -41,6 +41,36 @@ export const account = pgTable("account", (t) => ({
   password: t.text(),
   createdAt: t.timestamp().notNull(),
   updatedAt: t.timestamp().notNull(),
+}));
+
+/** Better Auth's passkey plugin. `aaguid` names the passkey provider when it says. */
+export const passkey = pgTable(
+  "passkey",
+  (t) => ({
+    id: t.text().primaryKey(),
+    name: t.text(),
+    publicKey: t.text().notNull(),
+    userId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    credentialID: t.text().notNull().unique(),
+    counter: t.integer().notNull(),
+    deviceType: t.text().notNull(),
+    backedUp: t.boolean().notNull(),
+    transports: t.text(),
+    createdAt: t.timestamp(),
+    aaguid: t.text(),
+  }),
+  (table) => [index("passkey_user_id_idx").on(table.userId)],
+);
+
+/** Better Auth's rate limiter counts here, so every server instance shares it. */
+export const rateLimit = pgTable("rate_limit", (t) => ({
+  id: t.text().primaryKey(),
+  key: t.text().notNull().unique(),
+  count: t.integer().notNull(),
+  lastRequest: t.bigint({ mode: "number" }).notNull(),
 }));
 
 export const verification = pgTable("verification", (t) => ({

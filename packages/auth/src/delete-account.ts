@@ -17,7 +17,7 @@ type Database = typeof db;
 /**
  * Erases what a person wrote and saved, and deletes their user row, in one
  * transaction. Rows with a foreign key to the user (sessions, accounts,
- * reviews, mind changes, reports, the skills check) go with it by cascade.
+ * passkeys, reviews, mind changes, reports, the skills check) go with it by cascade.
  *
  * A post that someone else has answered, at any depth, stays in the thread
  * as a wordless placeholder with no author, so other people's replies keep

@@ -20,6 +20,8 @@
   "dependencies": {
     "@acme/db": "workspace:*",
     "@acme/env": "workspace:*",
+    "@acme/validators": "workspace:*",
+    "@better-auth/passkey": "catalog:",
     "@t3-oss/env-nextjs": "^0.13.11",
     "better-auth": "catalog:",
     "next": "^16.4.5",

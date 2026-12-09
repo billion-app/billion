@@ -240,6 +240,39 @@ export const envRegistry = [
     schema: string,
   }),
   define({
+    key: "AUTH_PASSKEY_RP_ID",
+    description:
+      "WebAuthn relying party id that passkeys are bound to for life; setting it turns passkey sign-up and sign-in on. Must match the app's webcredentials Associated Domain.",
+    group: "Authentication",
+    secret: false,
+    setupUrl:
+      "https://developer.apple.com/documentation/authenticationservices/supporting-passkeys",
+    example: "billion-news.app",
+    requirements: { nextjs: "recommended" },
+    schema: string,
+  }),
+  define({
+    key: "AUTH_PASSKEY_ORIGINS",
+    description:
+      "Comma-separated origins a passkey ceremony may come from. Defaults to https://<rpID> and https://www.<rpID>; set it for local work, such as http://localhost:3000.",
+    group: "Authentication",
+    secret: false,
+    example: "http://localhost:3000",
+    requirements: { nextjs: "optional" },
+    schema: string,
+  }),
+  define({
+    key: "APPLE_TEAM_ID",
+    description:
+      "Apple Developer Team ID. The site serves /.well-known/apple-app-site-association with it so iOS lets the app use passkeys for the rpID; without it that file is a 404.",
+    group: "Authentication",
+    secret: false,
+    setupUrl: "https://developer.apple.com/account#MembershipDetailsCard",
+    example: "ABCDE12345",
+    requirements: { nextjs: "recommended" },
+    schema: string.regex(/^[A-Z0-9]{10}$/, "must be a 10-character Team ID"),
+  }),
+  define({
     key: "AUTH_APPLE_BUNDLE_ID",
     description:
       "iOS bundle id that Sign in with Apple ID tokens must name as their audience; setting it turns Apple sign-in on.",

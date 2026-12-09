@@ -6,6 +6,7 @@ packages:
 catalog:
   "@clack/prompts": 1.7.0
   "@better-auth/expo": 1.7.18
+  "@better-auth/passkey": 1.7.18
   "@eslint/js": ^10.0.1
   "@tailwindcss/postcss": ^4.2.2
   "@tanstack/react-form": ^1.28.5

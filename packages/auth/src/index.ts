@@ -8,6 +8,7 @@ import { db } from "@acme/db/client";
 
 import type { AuthProviders } from "./providers";
 import { deleteAccount } from "./delete-account";
+import { passkeyPlugins } from "./passkey";
 
 function expoPlugin(options?: { disableOriginOverride?: boolean }) {
   return {
@@ -91,11 +92,15 @@ export function initAuth(options: {
   productionUrl: string;
   secret: string | undefined;
   providers: AuthProviders;
+  /** Defaults to on in production only, as Better Auth's own default does. */
+  rateLimit?: boolean;
 }) {
-  const { apple, discord, devPasswordLogin } = options.providers;
+  const { passkey, apple, discord, devPasswordLogin } = options.providers;
   const config = {
     database: drizzleAdapter(db, {
       provider: "pg",
+      // Passkey sign-up creates the user, passkey and session together.
+      transaction: true,
     }),
     baseURL: options.baseUrl,
     secret: options.secret,
@@ -104,7 +109,12 @@ export function initAuth(options: {
         productionURL: options.productionUrl,
       }),
       expoPlugin(),
+      ...(passkey ? passkeyPlugins(passkey, db) : []),
     ],
+    // `/passkey/remove` replaces it and refuses to remove the last way in.
+    disabledPaths: ["/passkey/delete-passkey"],
+    // Counted in Postgres: serverless instances share no memory.
+    rateLimit: { enabled: options.rateLimit, storage: "database" },
     socialProviders: {
       ...(discord
         ? {

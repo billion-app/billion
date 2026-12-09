@@ -374,6 +374,19 @@ export const profileSettingsInputSchema = z.object(
   >,
 );
 
+export const SIGN_UP_NAME_MAX = 50;
+
+/**
+ * The name someone gives when they make an account with only a passkey.
+ * Debates show it through `publicName`.
+ */
+export const signUpName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(SIGN_UP_NAME_MAX)
+  .regex(/^[^\p{Cc}]+$/u);
+
 /** "Priya Sharma" → "Priya S.": a public name that isn't a full name. */
 export function publicName(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);

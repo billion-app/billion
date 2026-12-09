@@ -30,7 +30,12 @@ void test(
       baseUrl: "http://localhost:3000",
       productionUrl: "http://localhost:3000",
       secret: "account-deletion-test-secret-account-deletion",
-      providers: { apple: null, discord: null, devPasswordLogin: true },
+      providers: {
+        passkey: null,
+        apple: null,
+        discord: null,
+        devPasswordLogin: true,
+      },
     });
 
     const signUp = async (name: string) => {

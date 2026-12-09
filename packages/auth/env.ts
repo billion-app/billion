@@ -8,6 +8,8 @@ export function authEnv() {
     server: {
       AUTH_DISCORD_ID: envSchemas.AUTH_DISCORD_ID!.optional(),
       AUTH_DISCORD_SECRET: envSchemas.AUTH_DISCORD_SECRET!.optional(),
+      AUTH_PASSKEY_RP_ID: envSchemas.AUTH_PASSKEY_RP_ID!.optional(),
+      AUTH_PASSKEY_ORIGINS: envSchemas.AUTH_PASSKEY_ORIGINS!.optional(),
       AUTH_APPLE_BUNDLE_ID: envSchemas.AUTH_APPLE_BUNDLE_ID!.optional(),
       AUTH_DEV_PASSWORD_LOGIN: envSchemas.AUTH_DEV_PASSWORD_LOGIN!.optional(),
       BETTER_AUTH_SECRET: envSchemas.BETTER_AUTH_SECRET!,

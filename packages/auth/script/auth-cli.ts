@@ -23,6 +23,7 @@ export const auth = initAuth({
   productionUrl: "http://localhost:3000",
   secret: "secret",
   providers: {
+    passkey: { rpID: "localhost", origins: ["http://localhost:3000"] },
     apple: { appBundleIdentifier: "app.example" },
     discord: { clientId: "1234567890", clientSecret: "1234567890" },
     devPasswordLogin: true,
