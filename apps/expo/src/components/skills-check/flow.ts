@@ -1,0 +1,402 @@
+/**
+ * The skills check as one state machine: intro, lessons, the sitting, notes
+ * on written answers, and the verdict. Requests are a function of the step
+ * (`starting` asks the server for a sitting, `finishing` asks for the
+ * verdict), so retrying is re-entering a step. Right answers never live here
+ * before the server's verdict: a choice is only "picked", never "right".
+ */
+import type { RouterOutputs } from "@acme/api";
+import type { Framework, Skill } from "@acme/validators";
+
+import type { Problem, ShownProblem } from "./problem";
+import { isShown } from "./problem";
+
+export type Lesson = RouterOutputs["skillsCheck"]["lessons"][number];
+export type Sitting = RouterOutputs["skillsCheck"]["start"];
+export type Question = Sitting["questions"][number];
+export type Notes = NonNullable<
+  RouterOutputs["skillsCheck"]["answer"]["notes"]
+>;
+export type Verdict = RouterOutputs["skillsCheck"]["finish"];
+export type Missed = NonNullable<NonNullable<Verdict["practise"]>["missed"]>;
+export type SittingMode = "full" | "retry";
+
+export interface Draft {
+  choiceId?: string;
+  text?: string;
+  framework?: Framework;
+}
+
+export type Step =
+  | { kind: "intro" }
+  | {
+      kind: "lesson";
+      lessonIds: readonly string[];
+      then: SittingMode;
+      index: number;
+      pick: string | null;
+      checked: boolean;
+    }
+  | { kind: "starting"; mode: SittingMode }
+  | { kind: "question"; index: number }
+  | { kind: "notes"; index: number; notes: Notes }
+  | { kind: "refresher"; index: number }
+  | { kind: "finishing" }
+  | { kind: "passed" }
+  | {
+      kind: "notYet";
+      skill: Skill;
+      skillsPassed: readonly Skill[];
+      missed?: Missed;
+    }
+  | {
+      kind: "failed";
+      problem: ShownProblem;
+      retry: Extract<Step, { kind: "starting" | "finishing" }>;
+    };
+
+/** Which way the screen moves: forward slides in from the right. */
+export type Direction = 1 | -1;
+
+export interface FlowState {
+  step: Step;
+  direction: Direction;
+  sitting: Sitting | null;
+  /** What the person has picked or written, per question. */
+  drafts: Readonly<Record<string, Draft>>;
+  /** The draft the server last saved, per question. */
+  saved: Readonly<Record<string, Draft>>;
+  sending: boolean;
+  /** Why the last answer didn't save, shown on the question. */
+  problem: ShownProblem | null;
+}
+
+export type FlowEvent =
+  | { type: "learn"; lessonIds: readonly string[]; then: SittingMode }
+  | { type: "start"; mode: SittingMode }
+  | { type: "pickPractice"; optionId: string }
+  | { type: "checkPractice" }
+  | { type: "nextLesson" }
+  | { type: "sittingLoaded"; sitting: Sitting }
+  | { type: "pick"; questionId: string; choiceId: string }
+  | { type: "write"; questionId: string; text: string }
+  | { type: "frame"; questionId: string; framework: Framework | undefined }
+  | { type: "sending" }
+  | { type: "saved"; questionId: string; notes?: Notes }
+  | { type: "answerFailed"; problem: Problem }
+  | { type: "next" }
+  | { type: "back" }
+  | { type: "rewrite" }
+  | { type: "openRefresher" }
+  | { type: "closeRefresher" }
+  | { type: "finished"; verdict: Verdict }
+  | { type: "requestFailed"; problem: Problem }
+  | { type: "retry" };
+
+export const initialFlow: FlowState = {
+  step: { kind: "intro" },
+  direction: 1,
+  sitting: null,
+  drafts: {},
+  saved: {},
+  sending: false,
+  problem: null,
+};
+
+export function isAnswered(state: FlowState, question: Question): boolean {
+  return question.answered || question.id in state.saved;
+}
+
+/** The answer on screen differs from what the server has. */
+export function needsSending(state: FlowState, question: Question): boolean {
+  const draft = state.drafts[question.id];
+  if (!draft) return false;
+  const saved = state.saved[question.id];
+  if (question.type === "choice") {
+    return draft.choiceId !== undefined && draft.choiceId !== saved?.choiceId;
+  }
+  const text = draft.text?.trim() ?? "";
+  if (!text) return false;
+  if (!saved) return true;
+  return text !== saved.text?.trim() || draft.framework !== saved.framework;
+}
+
+export function canContinue(state: FlowState, question: Question): boolean {
+  return needsSending(state, question) || isAnswered(state, question);
+}
+
+export function answeredCount(state: FlowState): number {
+  return (state.sitting?.questions ?? []).filter((q) => isAnswered(state, q))
+    .length;
+}
+
+/** The next question to show after `index`, or `null` when every one is answered. */
+export function nextIndex(state: FlowState, index: number): number | null {
+  const questions = state.sitting?.questions ?? [];
+  if (index + 1 < questions.length) return index + 1;
+  const open = questions.findIndex((q) => !isAnswered(state, q));
+  return open === -1 ? null : open;
+}
+
+function firstOpen(state: FlowState): number {
+  const questions = state.sitting?.questions ?? [];
+  const open = questions.findIndex((q) => !isAnswered(state, q));
+  return open === -1 ? Math.max(questions.length - 1, 0) : open;
+}
+
+function advance(state: FlowState, index: number): FlowState {
+  const next = nextIndex(state, index);
+  return {
+    ...state,
+    direction: 1,
+    problem: null,
+    step:
+      next === null ? { kind: "finishing" } : { kind: "question", index: next },
+  };
+}
+
+function setDraft(
+  state: FlowState,
+  questionId: string,
+  change: Draft,
+): FlowState {
+  return {
+    ...state,
+    problem: null,
+    drafts: {
+      ...state.drafts,
+      [questionId]: { ...state.drafts[questionId], ...change },
+    },
+  };
+}
+
+/** Lessons for a run: every lesson, or only those that teach one skill. */
+export function lessonIdsFor(
+  lessons: readonly Lesson[],
+  skill?: Skill,
+): string[] {
+  return lessons.filter((l) => !skill || l.skill === skill).map((l) => l.id);
+}
+
+export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
+  const { step } = state;
+  switch (event.type) {
+    case "learn":
+      if (event.lessonIds.length === 0) {
+        return {
+          ...state,
+          direction: 1,
+          step: { kind: "starting", mode: event.then },
+        };
+      }
+      return {
+        ...state,
+        direction: 1,
+        step: {
+          kind: "lesson",
+          lessonIds: event.lessonIds,
+          then: event.then,
+          index: 0,
+          pick: null,
+          checked: false,
+        },
+      };
+    case "start":
+      return {
+        ...state,
+        direction: 1,
+        step: { kind: "starting", mode: event.mode },
+      };
+    case "pickPractice":
+      if (step.kind !== "lesson" || step.checked) return state;
+      return { ...state, step: { ...step, pick: event.optionId } };
+    case "checkPractice":
+      if (step.kind !== "lesson" || step.pick === null) return state;
+      return { ...state, step: { ...step, checked: true } };
+    case "nextLesson":
+      if (step.kind !== "lesson") return state;
+      if (step.index + 1 < step.lessonIds.length) {
+        return {
+          ...state,
+          direction: 1,
+          step: { ...step, index: step.index + 1, pick: null, checked: false },
+        };
+      }
+      return {
+        ...state,
+        direction: 1,
+        step: { kind: "starting", mode: step.then },
+      };
+    case "sittingLoaded": {
+      if (step.kind !== "starting") return state;
+      // A new sitting starts clean; a resumed one keeps what this screen saved.
+      const same = state.sitting?.attemptId === event.sitting.attemptId;
+      const loaded: FlowState = {
+        ...state,
+        sitting: event.sitting,
+        drafts: same ? state.drafts : {},
+        saved: same ? state.saved : {},
+        problem: null,
+      };
+      return {
+        ...loaded,
+        step: { kind: "question", index: firstOpen(loaded) },
+      };
+    }
+    case "pick":
+      if (step.kind !== "question" || state.sending) return state;
+      return setDraft(state, event.questionId, { choiceId: event.choiceId });
+    case "write":
+      if (step.kind !== "question" || state.sending) return state;
+      return setDraft(state, event.questionId, { text: event.text });
+    case "frame":
+      if (step.kind !== "question" || state.sending) return state;
+      return setDraft(state, event.questionId, {
+        framework: event.framework,
+      });
+    case "sending":
+      if (step.kind !== "question") return state;
+      return { ...state, sending: true, problem: null };
+    case "saved": {
+      if (step.kind !== "question") return state;
+      const saved = {
+        ...state,
+        sending: false,
+        saved: {
+          ...state.saved,
+          [event.questionId]: { ...state.drafts[event.questionId] },
+        },
+      };
+      if (event.notes) {
+        return {
+          ...saved,
+          direction: 1,
+          step: { kind: "notes", index: step.index, notes: event.notes },
+        };
+      }
+      return advance(saved, step.index);
+    }
+    case "answerFailed": {
+      const stopped = { ...state, sending: false };
+      if (event.problem === "attempt_finished") {
+        return { ...stopped, direction: 1, step: { kind: "finishing" } };
+      }
+      return {
+        ...stopped,
+        problem: isShown(event.problem) ? event.problem : "unknown",
+      };
+    }
+    case "next":
+      if (step.kind !== "question" && step.kind !== "notes") return state;
+      return advance(state, step.index);
+    case "back":
+      if (step.kind !== "question" || step.index === 0 || state.sending) {
+        return state;
+      }
+      return {
+        ...state,
+        direction: -1,
+        problem: null,
+        step: { kind: "question", index: step.index - 1 },
+      };
+    case "rewrite":
+      if (step.kind !== "notes") return state;
+      return {
+        ...state,
+        direction: -1,
+        step: { kind: "question", index: step.index },
+      };
+    case "openRefresher":
+      if (step.kind !== "question") return state;
+      return {
+        ...state,
+        direction: 1,
+        step: { kind: "refresher", index: step.index },
+      };
+    case "closeRefresher":
+      if (step.kind !== "refresher") return state;
+      return {
+        ...state,
+        direction: -1,
+        step: { kind: "question", index: step.index },
+      };
+    case "finished": {
+      if (step.kind !== "finishing") return state;
+      const { verdict } = event;
+      if (verdict.passed || !verdict.practise) {
+        return { ...state, direction: 1, step: { kind: "passed" } };
+      }
+      return {
+        ...state,
+        direction: 1,
+        step: {
+          kind: "notYet",
+          skill: verdict.practise.skill,
+          skillsPassed: verdict.skillsPassed,
+          ...(verdict.practise.missed
+            ? { missed: verdict.practise.missed }
+            : {}),
+        },
+      };
+    }
+    case "requestFailed": {
+      if (step.kind !== "starting" && step.kind !== "finishing") return state;
+      if (event.problem === "all_skills_passed") {
+        return { ...state, direction: 1, step: { kind: "passed" } };
+      }
+      if (
+        step.kind === "finishing" &&
+        event.problem === "questions_unanswered"
+      ) {
+        // The server is missing an answer this screen thought it had.
+        const known = state.sitting?.questions ?? [];
+        const index = known.findIndex((q) => !q.answered);
+        return {
+          ...state,
+          saved: {},
+          direction: -1,
+          step: { kind: "question", index: Math.max(index, 0) },
+        };
+      }
+      return {
+        ...state,
+        step: {
+          kind: "failed",
+          problem: isShown(event.problem) ? event.problem : "unknown",
+          retry: step,
+        },
+      };
+    }
+    case "retry":
+      if (step.kind !== "failed") return state;
+      return { ...state, step: step.retry };
+  }
+}
+
+/** A "find the missing step" context ("1. …\n2. ?\nSo: …") as numbered steps. */
+export function stepsOf(
+  context: string,
+): { label: string; text: string }[] | null {
+  const lines = context.split("\n").filter((line) => line.trim());
+  if (lines.length < 2) return null;
+  const steps = lines.map((line) =>
+    /^([^\s.:：]{1,10})(?:\.\s+|[:：]\s*)(.*)$/u.exec(line.trim()),
+  );
+  if (steps.some((match) => !match)) return null;
+  return steps.map((match) => ({
+    label: match?.[1] ?? "",
+    text: match?.[2] ?? "",
+  }));
+}
+
+export type LengthGuide = "none" | "count" | "long";
+
+/**
+ * A gentle guide under a written answer: quiet until it gets long, then a
+ * count, then a nudge to trim. The server's own limit is the only hard cap.
+ */
+export function lengthGuide(length: number, max: number): LengthGuide {
+  if (length >= max * 0.75) return "long";
+  if (length >= max / 3) return "count";
+  return "none";
+}
