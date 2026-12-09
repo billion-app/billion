@@ -191,6 +191,23 @@ export default function RootLayout() {
                   }}
                 />
                 <Stack.Screen
+                  name="skills-check/index"
+                  options={{
+                    presentation: "fullScreenModal",
+                    contentStyle: { backgroundColor: "#000000" },
+                  }}
+                />
+                <Stack.Screen
+                  name="skills-check/locked"
+                  options={{
+                    presentation: "formSheet",
+                    sheetAllowedDetents: "fitToContents",
+                    sheetGrabberVisible: true,
+                    sheetCornerRadius: 28,
+                    contentStyle: { backgroundColor: "#1C1C1E" },
+                  }}
+                />
+                <Stack.Screen
                   name="sign-in"
                   options={{
                     presentation: "formSheet",

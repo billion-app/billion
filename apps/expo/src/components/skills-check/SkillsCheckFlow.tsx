@@ -1,0 +1,719 @@
+/**
+ * The whole skills check in one full-screen modal. The header, progress and
+ * buttons stay put; the content between them slides: forward from the
+ * right, back from the left, and cross-fades under reduce motion.
+ */
+import type { ReactNode } from "react";
+import type {
+  EntryAnimationsValues,
+  ExitAnimationsValues,
+  LayoutAnimation,
+  SharedValue,
+} from "react-native-reanimated";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import Animated, {
+  LayoutAnimationConfig,
+  ReduceMotion,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useNetworkState } from "expo-network";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+
+import type { Direction, FlowEvent, FlowState, Lesson } from "./flow";
+import { useRequireSignIn } from "~/components/account/SignInRequest";
+import { D, DURATION, EASE_OUT } from "~/components/debate/kit";
+import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { trpc, trpcClient } from "~/utils/api";
+import { authClient } from "~/utils/auth";
+import {
+  answeredCount,
+  canContinue,
+  flowReducer,
+  initialFlow,
+  isAnswered,
+  lessonIdsFor,
+  needsSending,
+  nextIndex,
+} from "./flow";
+import { IntroBody } from "./IntroStep";
+import { FrameworksList, LessonBody } from "./LessonStep";
+import { NotesBody } from "./NotesStep";
+import {
+  Button,
+  Header,
+  Kicker,
+  ProgressBar,
+  s,
+  Segments,
+  SIDE_MARGIN,
+} from "./parts";
+import { PROBLEM_COPY, PROBLEM_RETRYABLE, problemOf } from "./problem";
+import { QuestionBody } from "./QuestionStep";
+import { ProblemBanner, ProblemBody, WaitingBody } from "./StateViews";
+import { NotYetBody, PassedBody } from "./VerdictStep";
+
+const SLIDE_MS = 240;
+
+/**
+ * The reducer behind a ref, so the slide direction is written to the UI
+ * thread before React commits the step that leaves.
+ */
+function useFlow() {
+  const [state, setState] = useState<FlowState>(initialFlow);
+  const current = useRef(state);
+  const direction = useSharedValue<Direction>(1);
+  const send = useCallback(
+    (event: FlowEvent) => {
+      const previous = current.current;
+      const next = flowReducer(previous, event);
+      if (next === previous) return;
+      if (next.step !== previous.step) direction.set(next.direction);
+      current.current = next;
+      setState(next);
+    },
+    [direction],
+  );
+  return { state, send, direction };
+}
+
+function useSlide(direction: SharedValue<Direction>, reduce: boolean) {
+  return useMemo(() => {
+    const slide = {
+      duration: SLIDE_MS,
+      easing: EASE_OUT,
+      reduceMotion: ReduceMotion.Never,
+    };
+    const fade = { duration: DURATION.enter, reduceMotion: ReduceMotion.Never };
+    const entering = (values: EntryAnimationsValues): LayoutAnimation => {
+      "worklet";
+      if (reduce) {
+        return {
+          initialValues: { opacity: 0 },
+          animations: { opacity: withTiming(1, fade) },
+        };
+      }
+      return {
+        initialValues: {
+          transform: [{ translateX: direction.value * values.windowWidth }],
+        },
+        animations: { transform: [{ translateX: withTiming(0, slide) }] },
+      };
+    };
+    const exiting = (values: ExitAnimationsValues): LayoutAnimation => {
+      "worklet";
+      if (reduce) {
+        return {
+          initialValues: { opacity: 1 },
+          animations: { opacity: withTiming(0, fade) },
+        };
+      }
+      return {
+        initialValues: { transform: [{ translateX: 0 }] },
+        animations: {
+          transform: [
+            {
+              translateX: withTiming(
+                -direction.value * values.windowWidth,
+                slide,
+              ),
+            },
+          ],
+        },
+      };
+    };
+    return { entering, exiting };
+  }, [direction, reduce]);
+}
+
+interface StepView {
+  title?: string;
+  close: boolean;
+  back?: () => void;
+  progress?: ReactNode;
+  body: ReactNode;
+  footer?: ReactNode;
+}
+
+export function SkillsCheckFlow({
+  fromDebate,
+  onClose,
+}: {
+  fromDebate: boolean;
+  onClose: () => void;
+}) {
+  const { t, language } = useAppTranslation();
+  const insets = useSafeAreaInsets();
+  const reduce = useReducedMotion();
+  const network = useNetworkState();
+  const offline =
+    network.isConnected === false || network.isInternetReachable === false;
+  const offlineNow = useRef(offline);
+  useEffect(() => {
+    offlineNow.current = offline;
+  }, [offline]);
+  const requireSignIn = useRequireSignIn();
+  const { data: session } = authClient.useSession();
+  const signedIn = Boolean(session?.user);
+  const queryClient = useQueryClient();
+
+  const lessonsQuery = useQuery(
+    trpc.skillsCheck.lessons.queryOptions({ language }),
+  );
+  const status = useQuery({
+    ...trpc.skillsCheck.status.queryOptions(),
+    enabled: signedIn,
+  });
+  const lessons = lessonsQuery.data ?? null;
+
+  const { state, send, direction } = useFlow();
+  const { step, sitting } = state;
+  const slide = useSlide(direction, reduce);
+  const scroll = useRef<ScrollView>(null);
+
+  const refreshStatus = useCallback(
+    () =>
+      queryClient.invalidateQueries({
+        queryKey: trpc.skillsCheck.status.queryKey(),
+      }),
+    [queryClient],
+  );
+
+  // Each waiting step owns its request; retrying re-enters the step.
+  useEffect(() => {
+    if (step.kind !== "starting") return;
+    let live = true;
+    trpcClient.skillsCheck.start.mutate({ mode: step.mode, language }).then(
+      (loaded) => {
+        if (!live) return;
+        send({ type: "sittingLoaded", sitting: loaded });
+        void refreshStatus();
+      },
+      (error: unknown) => {
+        if (live) {
+          send({
+            type: "requestFailed",
+            problem: problemOf(error, offlineNow.current),
+          });
+        }
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [step, language, send, refreshStatus]);
+
+  const attemptId = sitting?.attemptId;
+  useEffect(() => {
+    if (step.kind !== "finishing" || !attemptId) return;
+    let live = true;
+    trpcClient.skillsCheck.finish.mutate({ attemptId, language }).then(
+      (verdict) => {
+        void refreshStatus();
+        if (live) send({ type: "finished", verdict });
+      },
+      (error: unknown) => {
+        if (live) {
+          send({
+            type: "requestFailed",
+            problem: problemOf(error, offlineNow.current),
+          });
+        }
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [step, attemptId, language, send, refreshStatus]);
+
+  const submit = useCallback(async () => {
+    if (step.kind !== "question" || !sitting || state.sending) return;
+    const question = sitting.questions[step.index];
+    if (!question) return;
+    if (!needsSending(state, question)) {
+      send({ type: "next" });
+      return;
+    }
+    const draft = state.drafts[question.id] ?? {};
+    send({ type: "sending" });
+    try {
+      const result = await trpcClient.skillsCheck.answer.mutate({
+        attemptId: sitting.attemptId,
+        questionId: question.id,
+        language,
+        ...(question.type === "choice"
+          ? { choiceId: draft.choiceId }
+          : {
+              text: draft.text?.trim(),
+              ...(draft.framework ? { framework: draft.framework } : {}),
+            }),
+      });
+      send({
+        type: "saved",
+        questionId: question.id,
+        ...(result.notes ? { notes: result.notes } : {}),
+      });
+    } catch (error) {
+      send({
+        type: "answerFailed",
+        problem: problemOf(error, offlineNow.current),
+      });
+    }
+  }, [step, sitting, state, send, language]);
+
+  // "Billion will try again when you're back."
+  const submitNow = useRef(submit);
+  useEffect(() => {
+    submitNow.current = submit;
+  }, [submit]);
+  const failedOffline =
+    (step.kind === "failed" && step.problem === "offline") ||
+    state.problem === "offline";
+  useEffect(() => {
+    if (offline || !failedOffline) return;
+    if (step.kind === "failed") send({ type: "retry" });
+    else void submitNow.current();
+  }, [offline, failedOffline, step.kind, send]);
+
+  const guarded = (event: FlowEvent) =>
+    requireSignIn(t("skillsCheck.lock.signIn"), () => send(event));
+
+  const lessonById = (id: string) => lessons?.find((l) => l.id === id);
+  const skillTitle = (skill: string) =>
+    lessons?.find((l) => l.id === skill)?.title ?? "";
+
+  const view = ((): StepView => {
+    switch (step.kind) {
+      case "intro": {
+        const resume = status.data?.attemptInProgress;
+        if (lessonsQuery.isError) {
+          return {
+            close: true,
+            body: (
+              <ProblemBody
+                problem={
+                  problemOf(lessonsQuery.error, offline) === "offline"
+                    ? "offline"
+                    : "unknown"
+                }
+              />
+            ),
+            footer: (
+              <Button
+                label={t("skillsCheck.retry")}
+                onPress={() => void lessonsQuery.refetch()}
+                busy={lessonsQuery.isFetching}
+              />
+            ),
+          };
+        }
+        const learnAll = () =>
+          lessons &&
+          send({
+            type: "learn",
+            lessonIds: lessonIdsFor(lessons),
+            then: "full",
+          });
+        return {
+          close: true,
+          body: (
+            <>
+              <IntroBody lessons={lessons} />
+              {status.data?.gradingAvailable === false ? (
+                <Text style={[s.small, { marginTop: 12 }]}>
+                  {t(PROBLEM_COPY.grading_unavailable)}
+                </Text>
+              ) : null}
+            </>
+          ),
+          footer: resume ? (
+            <>
+              <Text style={[s.small, { textAlign: "center", marginBottom: 6 }]}>
+                {t("skillsCheck.intro.left", { count: resume.remaining })}
+              </Text>
+              <Button
+                tone="accent"
+                label={t("skillsCheck.intro.resume")}
+                onPress={() => guarded({ type: "start", mode: "full" })}
+              />
+              <Button
+                tone="plain"
+                label={t("skillsCheck.intro.review")}
+                disabled={!lessons}
+                onPress={learnAll}
+              />
+            </>
+          ) : (
+            <>
+              <Button
+                tone="accent"
+                label={t("skillsCheck.intro.start")}
+                disabled={!lessons}
+                onPress={learnAll}
+              />
+              <Button
+                tone="plain"
+                label={t("skillsCheck.intro.skip")}
+                onPress={() => guarded({ type: "start", mode: "full" })}
+              />
+            </>
+          ),
+        };
+      }
+      case "lesson": {
+        const lesson = lessonById(step.lessonIds[step.index] ?? "");
+        if (!lesson) return { close: true, body: null };
+        const runSkills = [
+          ...new Set(step.lessonIds.map((id) => lessonById(id)?.skill ?? id)),
+        ];
+        const here = runSkills.indexOf(lesson.skill) + 1;
+        const nextLesson = lessonById(step.lessonIds[step.index + 1] ?? "");
+        const last = !nextLesson;
+        return {
+          title: lesson.title,
+          close: true,
+          progress:
+            runSkills.length > 1 ? (
+              <Segments
+                total={runSkills.length}
+                done={here}
+                label={t("skillsCheck.lesson.progress", {
+                  current: step.index + 1,
+                  total: step.lessonIds.length,
+                })}
+              />
+            ) : undefined,
+          body: (
+            <LessonBody
+              lesson={lesson}
+              pick={step.pick}
+              checked={step.checked}
+              onPick={(optionId) => send({ type: "pickPractice", optionId })}
+            />
+          ),
+          footer: !step.checked ? (
+            <Button
+              label={t("skillsCheck.lesson.check")}
+              disabled={step.pick === null}
+              onPress={() => send({ type: "checkPractice" })}
+            />
+          ) : (
+            <Button
+              label={t(
+                last
+                  ? "skillsCheck.lesson.toCheck"
+                  : nextLesson.skill === lesson.skill
+                    ? "skillsCheck.lesson.next"
+                    : "skillsCheck.lesson.nextSkill",
+              )}
+              onPress={() =>
+                last
+                  ? guarded({ type: "nextLesson" })
+                  : send({ type: "nextLesson" })
+              }
+            />
+          ),
+        };
+      }
+      case "starting":
+        return {
+          title: t("skillsCheck.title"),
+          close: true,
+          body: <WaitingBody label={t("skillsCheck.starting")} />,
+        };
+      case "question": {
+        const question = sitting?.questions[step.index];
+        if (!sitting || !question) return { close: true, body: null };
+        const total = sitting.questions.length;
+        const answered = answeredCount(state);
+        const others = sitting.questions.every(
+          (q, i) => i === step.index || isAnswered(state, q),
+        );
+        const written = question.type === "written";
+        const problem = state.problem;
+        return {
+          title: t("skillsCheck.title"),
+          close: true,
+          back:
+            step.index > 0 && !state.sending
+              ? () => send({ type: "back" })
+              : undefined,
+          progress: (
+            <ProgressBar
+              value={total ? answered / total : 0}
+              now={answered}
+              max={total}
+              label={t("skillsCheck.question.progress", { answered, total })}
+            />
+          ),
+          body: (
+            <QuestionBody
+              question={question}
+              draft={state.drafts[question.id]}
+              skillTitle={skillTitle(question.skill)}
+              locked={state.sending}
+              onPick={(choiceId) =>
+                send({ type: "pick", questionId: question.id, choiceId })
+              }
+              onWrite={(text) =>
+                send({ type: "write", questionId: question.id, text })
+              }
+              onFrame={(framework) =>
+                send({ type: "frame", questionId: question.id, framework })
+              }
+              onRefresher={() => send({ type: "openRefresher" })}
+              onGrow={() => scroll.current?.scrollToEnd({ animated: !reduce })}
+            />
+          ),
+          footer: (
+            <>
+              {problem ? <ProblemBanner problem={problem} /> : null}
+              <Button
+                label={t(
+                  others && !written
+                    ? "skillsCheck.question.finish"
+                    : "skillsCheck.question.next",
+                )}
+                busy={state.sending}
+                busyLabel={t(
+                  written
+                    ? "skillsCheck.question.grading"
+                    : "skillsCheck.question.saving",
+                )}
+                disabled={
+                  !canContinue(state, question) ||
+                  (problem !== null && !PROBLEM_RETRYABLE[problem])
+                }
+                onPress={() => void submit()}
+              />
+              {problem && problem !== "offline" ? (
+                <Button
+                  tone="plain"
+                  label={t("skillsCheck.comeBack")}
+                  onPress={onClose}
+                />
+              ) : null}
+            </>
+          ),
+        };
+      }
+      case "notes": {
+        const question = sitting?.questions[step.index];
+        if (!question) return { close: false, body: null };
+        const holds = step.notes.holdsTogether.ok;
+        const finishing = nextIndex(state, step.index) === null;
+        return {
+          title: t("skillsCheck.notes.title"),
+          close: false,
+          body: (
+            <NotesBody
+              notes={step.notes}
+              question={question}
+              answer={state.saved[question.id]?.text ?? ""}
+            />
+          ),
+          footer: holds ? (
+            <Button
+              label={t(
+                finishing
+                  ? "skillsCheck.question.finish"
+                  : "skillsCheck.question.next",
+              )}
+              onPress={() => send({ type: "next" })}
+            />
+          ) : (
+            <>
+              <Button
+                label={t("skillsCheck.notes.tryAgain")}
+                onPress={() => send({ type: "rewrite" })}
+              />
+              <Button
+                tone="plain"
+                label={t("skillsCheck.notes.keep")}
+                onPress={() => send({ type: "next" })}
+              />
+            </>
+          ),
+        };
+      }
+      case "refresher": {
+        const lesson = lessons?.find((l) => l.frameworks);
+        return {
+          title: lesson?.title,
+          close: true,
+          body: lesson ? <RefresherBody lesson={lesson} /> : null,
+          footer: (
+            <Button
+              label={t("skillsCheck.refresher.back")}
+              onPress={() => send({ type: "closeRefresher" })}
+            />
+          ),
+        };
+      }
+      case "finishing":
+        return {
+          title: t("skillsCheck.title"),
+          close: false,
+          body: <WaitingBody label={t("skillsCheck.finishing")} />,
+        };
+      case "passed":
+        return {
+          close: false,
+          body: <PassedBody />,
+          footer: (
+            <Button
+              tone="accent"
+              label={t(
+                fromDebate
+                  ? "skillsCheck.passed.back"
+                  : "skillsCheck.passed.done",
+              )}
+              onPress={onClose}
+            />
+          ),
+        };
+      case "notYet":
+        return {
+          close: true,
+          body: (
+            <NotYetBody
+              skill={step.skill}
+              skillsPassed={step.skillsPassed}
+              {...(step.missed ? { missed: step.missed } : {})}
+            />
+          ),
+          footer: (
+            <Button
+              label={t("skillsCheck.notYet.practice")}
+              disabled={!lessons}
+              onPress={() =>
+                lessons &&
+                send({
+                  type: "learn",
+                  lessonIds: lessonIdsFor(lessons, step.skill),
+                  then: "retry",
+                })
+              }
+            />
+          ),
+        };
+      case "failed":
+        return {
+          title: t("skillsCheck.title"),
+          close: true,
+          body: <ProblemBody problem={step.problem} />,
+          footer: (
+            <>
+              {PROBLEM_RETRYABLE[step.problem] ? (
+                <Button
+                  label={t("skillsCheck.retry")}
+                  onPress={() => send({ type: "retry" })}
+                />
+              ) : null}
+              <Button
+                tone={PROBLEM_RETRYABLE[step.problem] ? "plain" : "white"}
+                label={t("skillsCheck.comeBack")}
+                onPress={onClose}
+              />
+            </>
+          ),
+        };
+    }
+  })();
+
+  const stepKey = "index" in step ? `${step.kind}:${step.index}` : step.kind;
+  const answering =
+    step.kind === "question" &&
+    sitting?.questions[step.index]?.type === "written";
+
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
+      <KeyboardAvoidingView
+        style={styles.fill}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <Header
+          title={view.title}
+          closeLabel={t("skillsCheck.close")}
+          closeHint={sitting ? t("skillsCheck.closeHint") : undefined}
+          {...(view.close ? { onClose } : {})}
+          {...(view.back
+            ? { onBack: view.back, backLabel: t("skillsCheck.back") }
+            : {})}
+        />
+        {view.progress}
+        <View style={styles.stage}>
+          <LayoutAnimationConfig skipEntering>
+            <Animated.View
+              key={stepKey}
+              entering={slide.entering}
+              exiting={slide.exiting}
+              style={StyleSheet.absoluteFill}
+            >
+              <ScrollView
+                ref={scroll}
+                contentContainerStyle={styles.content}
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode={answering ? "interactive" : "none"}
+              >
+                {view.body}
+              </ScrollView>
+            </Animated.View>
+          </LayoutAnimationConfig>
+        </View>
+        {view.footer ? (
+          <View
+            style={[
+              styles.footer,
+              { paddingBottom: Math.max(insets.bottom, 12) },
+            ]}
+          >
+            {view.footer}
+          </View>
+        ) : null}
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+function RefresherBody({ lesson }: { lesson: Lesson }) {
+  return (
+    <View style={{ gap: 16 }}>
+      {lesson.teaching.slice(0, 1).map((line) => (
+        <Text key={line} style={s.lead}>
+          {line}
+        </Text>
+      ))}
+      {lesson.frameworks ? (
+        <FrameworksList frameworks={lesson.frameworks} />
+      ) : null}
+      <Kicker>{lesson.gloss}</Kicker>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: D.bg },
+  fill: { flex: 1 },
+  stage: { flex: 1, overflow: "hidden" },
+  content: {
+    paddingHorizontal: SIDE_MARGIN,
+    paddingTop: 18,
+    paddingBottom: 24,
+  },
+  footer: {
+    paddingHorizontal: SIDE_MARGIN,
+    paddingTop: 8,
+    gap: 6,
+  },
+});
