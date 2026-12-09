@@ -24,7 +24,7 @@ import { REVIEW_CHECKS } from "@acme/validators";
 import type { ReviewChoices } from "~/components/debate/karma/review-choices";
 import type { RouterOutputs } from "~/utils/api";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
-import { Initials, LoadFailed } from "~/components/debate/karma/parts";
+import { LoadFailed } from "~/components/debate/karma/parts";
 import { firstName } from "~/components/debate/karma/profile-view";
 import {
   choose,
@@ -42,6 +42,7 @@ import {
   SYMBOL,
   VERB,
 } from "~/components/debate/kit";
+import { Avatar } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 import { authClient } from "~/utils/auth";
@@ -244,7 +245,7 @@ function PostPreview({ post }: { post: Thread["post"] }) {
     post.author.kind === "deleted" ? t("karma.deleted") : post.author.name;
   return (
     <View style={styles.post}>
-      <Initials name={post.author.kind === "deleted" ? null : name} />
+      <Avatar author={post.author} />
       <View style={styles.postBody}>
         <Text style={styles.postHead}>
           <Text style={styles.postName}>{name}</Text>
