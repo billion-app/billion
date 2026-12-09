@@ -412,10 +412,10 @@ const slot=t=>`<span class="slot">${t}</span>`;
 const rrow2=(n,t,c)=>`<div class="srow2"><span class="snum2" ${c?`style="border-color:${c};color:${c}"`:''}>${n}</span><div>${t}</div></div>`;
 
 S.storyQ=['18 Story: both sides',()=>story('Prop 40 · California’s billionaire tax',`
- <div class="hook">How much would Prop 40 raise?</div>
- ${rrow2('Yes','<div class="who2" style="color:var(--yes)">Supporters say</div>“It will raise about $100 billion…”','var(--yes)')}
- ${rrow2('No','<div class="who2" style="color:var(--no)">Opponents, citing a Stanford study, say</div>“…the tax will cost California $25 billion…”','var(--no)')}
- ${rrow2('?',slot('How would you check?'),'var(--acc)')}
+ <div class="hook">Would Prop 40 bring California money, or cost it?</div>
+ ${rrow2('Yes','<div class="who2" style="color:var(--yes)">Supporters say</div>“It will raise about $100 billion to replace the funding Trump and his billionaire donors took from working people…”','var(--yes)')}
+ ${rrow2('No','<div class="who2" style="color:var(--no)">Opponents say</div>“A study by Stanford University economists found the tax will cost California $25 billion…”','var(--no)')}
+ 
  <div class="src2">Both quotes: official voter guide</div>`,'billion-news.app')];
 
 S.storyMind=['19 Story: I changed my mind',()=>story('Alex M. · Prop 40, California’s billionaire tax',`
