@@ -35,6 +35,7 @@ import {
 } from "~/components/debate/kit";
 import { openSharePuzzle } from "~/components/share/navigation";
 import { usePuzzlePlay } from "~/components/share/usePuzzlePlay";
+import { Option } from "~/components/skills-check/parts";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 
@@ -218,7 +219,7 @@ function PuzzleBoard({
         <>
           <View style={s.options}>
             {puzzle.options.map((option) => (
-              <Option
+              <PuzzleOption
                 key={option.id}
                 text={option.text}
                 play={play}
@@ -276,7 +277,8 @@ function PuzzleBoard({
   );
 }
 
-function Option({
+/** The skills check's answer option, so a pick looks the same everywhere. */
+function PuzzleOption({
   id,
   text,
   play,
@@ -293,33 +295,15 @@ function Option({
     (play.phase === "choosing" || play.phase === "checking") &&
     play.picked === id;
   return (
-    <PressScale
-      style={[s.option, picked && s.optionPicked, ruledOut && s.optionOut]}
+    <Option
+      text={text}
+      look={ruledOut ? "wrong" : picked ? "selected" : "idle"}
       onPress={() => onPick(id)}
       disabled={ruledOut || play.phase !== "choosing"}
-      accessibilityRole="radio"
       accessibilityLabel={
         ruledOut ? t("puzzle.ruledOut", { text }) : t("puzzle.option", { text })
       }
-      accessibilityState={{ selected: picked, disabled: ruledOut }}
-    >
-      <Text style={[s.optionText, ruledOut && s.optionTextOut]}>{text}</Text>
-      {ruledOut ? (
-        <DebateSymbol
-          name={SYMBOL.cross}
-          size={14}
-          color={D.faint}
-          weight="bold"
-        />
-      ) : picked ? (
-        <DebateSymbol
-          name={SYMBOL.check}
-          size={14}
-          color={D.accent}
-          weight="bold"
-        />
-      ) : null}
-    </PressScale>
+    />
   );
 }
 
@@ -496,22 +480,7 @@ const s = StyleSheet.create({
   },
   slotTextDone: { color: D.text },
   slotFlash: { borderRadius: 10 },
-  options: { gap: 10, marginTop: 22 },
-  option: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    borderWidth: 1.5,
-    borderColor: D.button,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    backgroundColor: D.card,
-  },
-  optionPicked: { borderColor: D.accent },
-  optionOut: { opacity: 0.5 },
-  optionText: { flex: 1, color: D.text, fontSize: 16, lineHeight: 22 },
-  optionTextOut: { textDecorationLine: "line-through", color: D.muted },
+  options: { marginTop: 22 },
   tryRow: {
     flexDirection: "row",
     alignItems: "center",
