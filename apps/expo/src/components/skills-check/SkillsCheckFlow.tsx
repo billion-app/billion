@@ -724,6 +724,9 @@ export function SkillsCheckFlow({
       case "notYet":
         return {
           close: true,
+          // With no missed question to explain, the verdict is two lines;
+          // centre it like the pass instead of leaving the screen empty.
+          centered: !step.missed,
           body: (
             <NotYetBody
               skill={step.skill}
