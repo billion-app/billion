@@ -616,6 +616,11 @@ export const debateStrings = {
     es: "En palabras de {name}",
     zh: "{name} 的原话",
   },
+  "debate.steps.byYou": {
+    en: "In your words",
+    es: "En tus palabras",
+    zh: "你的原话",
+  },
   "debate.steps.caption": {
     en: "Billion split this into steps.",
     es: "Billion lo dividió en pasos.",

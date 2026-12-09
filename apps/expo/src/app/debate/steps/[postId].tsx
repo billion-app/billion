@@ -44,7 +44,9 @@ export default function StepsRoute() {
             ? null
             : byBillion
               ? t("debate.steps.byBillion")
-              : t("debate.steps.byAuthor", { name: authorName(post.author) })
+              : post.author.kind === "person" && post.author.isYou
+                ? t("debate.steps.byYou")
+                : t("debate.steps.byAuthor", { name: authorName(post.author) })
         }
         right={<DebateNavActions debateId={thread.data?.debate.id ?? null} />}
       />
