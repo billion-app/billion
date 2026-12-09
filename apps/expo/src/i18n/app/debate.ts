@@ -701,9 +701,9 @@ export const debateStrings = {
     zh: "你的论点",
   },
   "debate.compose.stepOf": {
-    en: "{name}’s argument, step {n}",
-    es: "Argumento de {name}, paso {n}",
-    zh: "{name} 的论点，第 {n} 步",
+    en: "{argument}, step {n}",
+    es: "{argument}, paso {n}",
+    zh: "{argument}，第 {n} 步",
   },
   "debate.compose.placeholder.challenge": {
     en: "Say why these words are wrong.",

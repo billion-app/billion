@@ -380,7 +380,18 @@ export function Composer({
                 <Text style={styles.quoteWho}>
                   {stepId && step
                     ? t("debate.compose.stepOf", {
-                        name: authorName(targetPost.author),
+                        argument:
+                          targetPost.author.kind === "official"
+                            ? t(
+                                targetPost.side === "yes"
+                                  ? "debate.post.title.supporters"
+                                  : targetPost.side === "no"
+                                    ? "debate.post.title.opponents"
+                                    : "debate.post.title.official",
+                              )
+                            : t("debate.post.title.person", {
+                                name: authorName(targetPost.author),
+                              }),
                         n: String(step.position + 1),
                       })
                     : targetPost.kind === "argument"
