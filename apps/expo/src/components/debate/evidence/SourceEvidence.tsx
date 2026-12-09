@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import * as WebBrowser from "expo-web-browser";
 
 import type { SourceQuote } from "@acme/validators";
@@ -55,6 +56,13 @@ export function SourceEvidence({ source }: { source: SourceQuote }) {
             contentPosition="top"
             transition={180}
             accessibilityIgnoresInvertColors
+          />
+          {/* The crop rarely lands between lines of text, so the image fades
+              into the card instead of ending mid-glyph. */}
+          <LinearGradient
+            pointerEvents="none"
+            colors={["rgba(28,28,30,0)", D.card]}
+            style={styles.shotFade}
           />
         </PressScale>
       ) : null}
@@ -114,6 +122,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: D.button,
   },
+  shotFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 48 },
   label: { color: D.secondary, fontSize: 13, lineHeight: 18 },
   links: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   via: { flexDirection: "row", alignItems: "center", gap: 4 },
