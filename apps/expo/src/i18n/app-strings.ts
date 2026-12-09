@@ -29,6 +29,7 @@ import { onboardingStrings } from "./app/onboarding";
 import { pageStrings } from "./app/pages";
 import { settingsStrings } from "./app/settings";
 import { skillsCheckStrings } from "./app/skills-check";
+import { shareDebateStrings } from "./app/share-debate";
 import { updateStrings } from "./app/updates";
 import { votingStrings } from "./app/voting";
 import { formatNumber } from "./format";
@@ -52,6 +53,7 @@ export const CATALOG = {
   ...accountStrings,
   ...skillsCheckStrings,
   ...debateKarmaStrings,
+  ...shareDebateStrings,
 } satisfies Catalog;
 
 export type AppStringKey = keyof typeof CATALOG;

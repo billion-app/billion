@@ -1,28 +1,29 @@
 /**
- * Sharing a record out of the app.
+ * Sharing out of the app.
  *
- * Every outbound share points at the web preview (`/b/<id>`) rather than at
- * the App Store. A link that opens something readable is worth forwarding; a
- * link that opens an install prompt is not, and the preview carries the
- * install ask anyway. UTMs are attached here so the referral can be traced
- * back to the surface the reader shared from.
+ * Every outbound share points at a web page (`/b/<id>` for a record, `/d/<id>`
+ * for a debate, `/puzzle`) rather than at the App Store. A link that opens
+ * something readable is worth forwarding; a link that opens an install prompt
+ * is not, and the page carries the install ask anyway. UTMs are attached so
+ * the referral can be traced back to the surface the reader shared from.
  */
 import { Platform, Share } from "react-native";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 
+import type { ShareLanguage, SharePage, ShareSurface } from "./share-url";
 import { posthog } from "~/config/posthog";
 import {
   isInstagramStoryAvailable,
   shareToInstagramStory,
 } from "../../modules/instagram-story/src";
 import { getBaseUrl } from "./base-url";
+import { taggedShareUrl } from "./share-url";
 
-/** Where in the app a share started, so the surfaces can be told apart. */
-export type ShareSurface = "article_header" | "screenshot" | "card_menu";
+export type { ShareSurface } from "./share-url";
 
 interface ShareTarget {
-  language?: "en" | "es" | "zh";
+  language?: ShareLanguage;
   contentId: string;
   contentType: string;
   title: string;
@@ -31,12 +32,27 @@ interface ShareTarget {
   dialogTitle?: string;
 }
 
+/** What analytics records about a share; never who it went to. */
+export interface ShareEvent {
+  content_id: string;
+  content_type: string;
+  surface: ShareSurface;
+}
+
+function eventOf(target: ShareTarget): ShareEvent {
+  return {
+    content_id: target.contentId,
+    content_type: target.contentType,
+    surface: target.surface,
+  };
+}
+
 /**
  * `getBaseUrl` throws when it cannot work out where the API lives, which is a
  * development misconfiguration rather than something a reader should see as a
  * crash mid-share.
  */
-function baseUrl(): string | null {
+export function shareBaseUrl(): string | null {
   try {
     return getBaseUrl().replace(/\/$/, "");
   } catch {
@@ -44,52 +60,50 @@ function baseUrl(): string | null {
   }
 }
 
+/** The public URL for a page, tagged with where the share came from. */
+export function appShareUrl(
+  page: SharePage,
+  surface: ShareSurface,
+  language: ShareLanguage = "en",
+): string | null {
+  const base = shareBaseUrl();
+  return base ? taggedShareUrl(base, page, surface, language) : null;
+}
+
 /** The public URL for a record, tagged with where the share came from. */
 export function shareUrlFor(
   contentId: string,
   surface: ShareSurface,
-  language: "en" | "es" | "zh" = "en",
+  language: ShareLanguage = "en",
 ): string | null {
-  const base = baseUrl();
-  if (!base) return null;
-
-  // Built by hand: `URLSearchParams` is a partial polyfill on React Native,
-  // and three known-safe parameters are not worth depending on it for.
-  const params = [
-    `lang=${language}`,
-    "utm_source=app",
-    "utm_medium=share",
-    `utm_campaign=${encodeURIComponent(surface)}`,
-  ].join("&");
-  return `${base}/b/${encodeURIComponent(contentId)}?${params}`;
+  return appShareUrl({ kind: "record", id: contentId }, surface, language);
 }
 
 /**
- * The system share sheet, on the link.
+ * The system share sheet on a link, with `message` as the text beside it.
  *
  * Resolves to whether the native share UI accepted the request. iOS reports
  * whether the reader completed or dismissed it; Android does not expose that
  * distinction, so reaching the chooser is the strongest truthful signal.
  */
-export async function shareContentLink(target: ShareTarget): Promise<boolean> {
-  const url = shareUrlFor(target.contentId, target.surface, target.language);
-  if (!url) return false;
-
+export async function shareLink(
+  url: string,
+  message: string,
+  event: ShareEvent,
+): Promise<boolean> {
   try {
     const result = await Share.share(
       // iOS renders `url` as the rich link and `message` as the accompanying
       // text. Android has no separate URL field, so it has to go in the body
       // or it is simply dropped.
       Platform.OS === "ios"
-        ? { message: target.title, url }
-        : { message: `${target.title}\n\n${url}` },
+        ? { message, url }
+        : { message: `${message}\n\n${url}` },
     );
 
     if (Platform.OS === "android") {
       posthog.capture("content_share_sheet_opened", {
-        content_id: target.contentId,
-        content_type: target.contentType,
-        surface: target.surface,
+        ...event,
         format: "link",
       });
       return true;
@@ -97,19 +111,24 @@ export async function shareContentLink(target: ShareTarget): Promise<boolean> {
 
     const shared = result.action === Share.sharedAction;
     posthog.capture(shared ? "content_shared" : "content_share_dismissed", {
-      content_id: target.contentId,
-      content_type: target.contentType,
-      surface: target.surface,
+      ...event,
       format: "link",
     });
     return shared;
   } catch (error) {
     posthog.captureException(error as Error, {
-      content_id: target.contentId,
-      surface: target.surface,
+      content_id: event.content_id,
+      surface: event.surface,
     });
     return false;
   }
+}
+
+/** The system share sheet, on a record's link. */
+export async function shareContentLink(target: ShareTarget): Promise<boolean> {
+  const url = shareUrlFor(target.contentId, target.surface, target.language);
+  if (!url) return false;
+  return shareLink(url, target.title, eventOf(target));
 }
 
 /**
@@ -117,7 +136,7 @@ export async function shareContentLink(target: ShareTarget): Promise<boolean> {
  * on the server means the card can be redesigned without an App Store release.
  */
 async function downloadStoryImage(target: ShareTarget): Promise<File> {
-  const base = baseUrl();
+  const base = shareBaseUrl();
   if (!base) throw new Error("Share image URL is not configured");
 
   // `Paths.cache` always exists, so the download needs no directory setup,
@@ -135,24 +154,24 @@ async function downloadStoryImage(target: ShareTarget): Promise<File> {
   return destination;
 }
 
-async function openImageShareSheet(
-  destination: File,
-  target: ShareTarget,
+/** The system share sheet on an image file, such as a captured story card. */
+export async function shareImageFile(
+  uri: string,
+  dialogTitle: string,
+  event: ShareEvent,
 ): Promise<boolean> {
   if (!(await Sharing.isAvailableAsync())) return false;
 
-  await Sharing.shareAsync(destination.uri, {
+  await Sharing.shareAsync(uri, {
     mimeType: "image/png",
     UTI: "public.png",
-    dialogTitle: target.dialogTitle ?? "Share this brief",
+    dialogTitle,
   });
 
   // expo-sharing reports nothing about what the reader picked — or whether
   // they picked anything — so this counts reaching the sheet, not sending.
   posthog.capture("content_share_sheet_opened", {
-    content_id: target.contentId,
-    content_type: target.contentType,
-    surface: target.surface,
+    ...event,
     format: "story_image",
   });
   return true;
@@ -161,6 +180,32 @@ async function openImageShareSheet(
 /** Whether this build and device support the direct Instagram handoff. */
 export async function canShareToInstagramStory(): Promise<boolean> {
   return isInstagramStoryAvailable();
+}
+
+/**
+ * Opens Instagram's story composer with an image file already placed, or the
+ * system share sheet on the image when Instagram can't take it.
+ */
+export async function shareImageFileToInstagramStory(
+  uri: string,
+  contentUrl: string | null,
+  dialogTitle: string,
+  event: ShareEvent,
+): Promise<boolean> {
+  if (
+    (await canShareToInstagramStory()) &&
+    (await shareToInstagramStory({
+      fileUri: uri,
+      contentUrl: contentUrl ?? undefined,
+    }))
+  ) {
+    posthog.capture("content_story_composer_opened", {
+      ...event,
+      destination: "instagram_stories",
+    });
+    return true;
+  }
+  return shareImageFile(uri, dialogTitle, event);
 }
 
 /** Shares the image through the system chooser, without assuming a destination. */
@@ -174,7 +219,12 @@ export async function shareContentImage(target: ShareTarget): Promise<boolean> {
   }
 
   try {
-    return openImageShareSheet(await downloadStoryImage(target), target);
+    const image = await downloadStoryImage(target);
+    return shareImageFile(
+      image.uri,
+      target.dialogTitle ?? "Share this brief",
+      eventOf(target),
+    );
   } catch (error) {
     posthog.captureException(error as Error, {
       content_id: target.contentId,
@@ -191,25 +241,13 @@ export async function shareContentToInstagramStory(
   if (!(await canShareToInstagramStory())) return shareContentImage(target);
 
   try {
-    const destination = await downloadStoryImage(target);
-    const handedOff = await shareToInstagramStory({
-      fileUri: destination.uri,
-      contentUrl:
-        shareUrlFor(target.contentId, target.surface, target.language) ??
-        undefined,
-    });
-
-    if (handedOff) {
-      posthog.capture("content_story_composer_opened", {
-        content_id: target.contentId,
-        content_type: target.contentType,
-        surface: target.surface,
-        destination: "instagram_stories",
-      });
-      return true;
-    }
-
-    return openImageShareSheet(destination, target);
+    const image = await downloadStoryImage(target);
+    return await shareImageFileToInstagramStory(
+      image.uri,
+      shareUrlFor(target.contentId, target.surface, target.language),
+      target.dialogTitle ?? "Share this brief",
+      eventOf(target),
+    );
   } catch (error) {
     posthog.captureException(error as Error, {
       content_id: target.contentId,

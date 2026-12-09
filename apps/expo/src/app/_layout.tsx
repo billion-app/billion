@@ -23,6 +23,7 @@ import { NotificationTapHandler } from "~/components/NotificationTapHandler";
 import { OnboardingGate } from "~/components/onboarding/OnboardingGate";
 import { PushSync } from "~/components/PushSync";
 import { createRouteErrorBoundary } from "~/components/RouteErrorBoundary";
+import { shareSheetOptions } from "~/components/share/navigation";
 import { UpdatePrompt } from "~/components/UpdatePrompt";
 import { posthog } from "~/config/posthog";
 import { useLanguage } from "~/hooks/useLanguage";
@@ -189,6 +190,11 @@ export default function RootLayout() {
                   options={{
                     contentStyle: { backgroundColor: "#000000" },
                   }}
+                />
+                <Stack.Screen name="debate/share" options={shareSheetOptions} />
+                <Stack.Screen
+                  name="puzzle"
+                  options={{ contentStyle: { backgroundColor: "#000000" } }}
                 />
                 <Stack.Screen
                   name="skills-check/index"
