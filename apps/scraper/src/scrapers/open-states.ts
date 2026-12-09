@@ -11,8 +11,9 @@
  * CourtListener scraper is shelved. Twenty fully-hydrated bills per request
  * keeps a whole session inside a day's budget.
  *
- * Bill *text* is fetched from the state's own site (leginfo for California),
- * not from Open States, so it does not draw on the API budget at all.
+ * Bill *text* is fetched from the state's own site, not from Open States, so it
+ * does not draw on the API budget at all. California's comes from the
+ * Legislature's bulk data dumps; see `california-pubinfo.ts`.
  */
 
 import { getDocumentProxy } from "unpdf";
@@ -42,10 +43,12 @@ import { fetchWithRetry } from "../utils/fetch.js";
 import { latestActionDate } from "../utils/last-action.js";
 import { createLogger } from "../utils/log.js";
 import { createNewItemLimiter } from "../utils/new-item-limit.js";
+import { californiaBillId, californiaPubinfo } from "./california-pubinfo.js";
 import { readBulkBills } from "./open-states-bulk.js";
 import {
   normalizeBill,
   normalizeIdentifier,
+  parseBillNumber,
   UnnormalizableBillError,
 } from "./open-states-normalize.js";
 import { openStatesConfig } from "./open-states.config.js";
@@ -190,26 +193,6 @@ async function extractPdfText(bytes: Uint8Array): Promise<string> {
 }
 
 /**
- * California's `billPdf.xhtml` is a JavaServer Faces download trampoline. A
- * plain HTTP client receives a tiny HTML form instead of the PDF that a browser
- * obtains by executing the form submission. The official text page is stable,
- * public HTML and carries the same `bill_id`, so it is the safe non-browser
- * fallback for ingestion.
- */
-export function leginfoTextFallbackUrl(sourceUrl: string): string | undefined {
-  const url = new URL(sourceUrl);
-  if (
-    url.hostname !== "leginfo.legislature.ca.gov" ||
-    !url.pathname.endsWith("/billPdf.xhtml")
-  ) {
-    return undefined;
-  }
-  const billId = url.searchParams.get("bill_id");
-  if (!billId) return undefined;
-  return `https://leginfo.legislature.ca.gov/faces/billTextClient.xhtml?bill_id=${encodeURIComponent(billId)}`;
-}
-
-/**
  * Fetch the operative bill text from the state's own site, as one flat unit:
  * states publish HTML and PDF with no section markup we can trust.
  *
@@ -219,19 +202,10 @@ export function leginfoTextFallbackUrl(sourceUrl: string): string | undefined {
 async function fetchSource(
   bill: NormalizedStateBill,
 ): Promise<BillSource | undefined> {
+  if (bill.stateCode === "CA") return fetchCaliforniaSource(bill);
   if (!bill.textLink) return undefined;
   try {
-    let res = await fetchWithRetry(bill.textLink.url);
-    const fallbackUrl = leginfoTextFallbackUrl(bill.textLink.url);
-    if (
-      fallbackUrl &&
-      res.headers.get("content-type")?.toLowerCase().includes("text/html")
-    ) {
-      logger.info(
-        `${bill.billNumber}: following California HTML text fallback`,
-      );
-      res = await fetchWithRetry(fallbackUrl);
-    }
+    const res = await fetchWithRetry(bill.textLink.url);
     const responseType = res.headers.get("content-type")?.toLowerCase();
     const isPdf =
       responseType?.includes("application/pdf") ??
@@ -253,6 +227,49 @@ async function fetchSource(
   } catch {
     logger.warn(
       `${bill.billNumber}: could not fetch text from ${bill.textLink.url}`,
+    );
+    return undefined;
+  }
+}
+
+/**
+ * California text comes from the Legislature's bulk data, keyed by leginfo's
+ * bill id, while the stored version still cites the leginfo bill page that a
+ * reader can open.
+ */
+async function fetchCaliforniaSource(
+  bill: NormalizedStateBill,
+): Promise<BillSource | undefined> {
+  const billId = californiaBillId({
+    textUrl: bill.textLink?.url,
+    session: bill.session,
+    identifier: parseBillNumber(bill.billNumber)?.identifier ?? "",
+  });
+  if (!billId) {
+    logger.warn(
+      `${bill.billNumber}: no leginfo bill id to look its text up by`,
+    );
+    return undefined;
+  }
+  try {
+    const found = await californiaPubinfo().billText(billId);
+    if (!found?.text.trim()) {
+      logger.info(`${bill.billNumber}: no text for ${billId} in the bulk data`);
+      return undefined;
+    }
+    return parseFlatText(found.text, {
+      bill: billIdentity(bill.billNumber, null),
+      version: {
+        code: "stored",
+        label: found.action || "Bill text",
+        date: found.date || null,
+        url: found.citationUrl,
+      },
+    });
+  } catch (error) {
+    logger.warn(
+      `${bill.billNumber}: could not read text for ${billId} from the bulk data`,
+      error,
     );
     return undefined;
   }
