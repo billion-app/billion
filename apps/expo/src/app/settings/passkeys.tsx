@@ -9,17 +9,21 @@ import {
   ActivityIndicator,
   Alert,
   Pressable,
+  ScrollView,
   StyleSheet,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { useNetworkState } from "expo-network";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { PasskeyFailure } from "~/utils/passkey-outcome";
 import { useSignInAgain } from "~/components/account/SignInRequest";
+import { D } from "~/components/debate/kit";
+import { NavBar } from "~/components/debate/ui";
 import { Text } from "~/components/Themed";
-import { Icon, ScreenShell } from "~/components/ui";
+import { Icon } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { DigestHair, DigestPalette as P, sf } from "~/styles";
 import { authClient } from "~/utils/auth";
@@ -34,6 +38,7 @@ const PASSKEYS = ["passkeys"] as const;
 
 export default function PasskeysScreen() {
   const { t, formatDate } = useAppTranslation();
+  const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const signInAgain = useSignInAgain();
   const network = useNetworkState();
@@ -120,97 +125,105 @@ export default function PasskeysScreen() {
   const items = passkeys.data ?? [];
 
   return (
-    <ScreenShell title={t("account.passkeys.title")}>
-      <Text style={s.intro}>{t("account.passkeys.intro")}</Text>
-      {offline ? (
-        <Text style={s.quiet}>{t("account.signIn.offline")}</Text>
-      ) : passkeys.isPending ? (
-        <ActivityIndicator
-          color={P.inkOnNight}
-          style={s.loading}
-          accessibilityLabel={t("common.loading")}
-        />
-      ) : passkeys.isError ? (
-        <View style={s.group}>
-          <Text style={s.quiet}>{t("account.passkeys.loadFailed")}</Text>
-          <Pill
-            label={t("account.signIn.retry")}
-            onPress={() => void passkeys.refetch()}
+    <View style={s.screen}>
+      <NavBar title={t("account.passkeys.title")} />
+      <ScrollView
+        contentContainerStyle={[
+          s.content,
+          { paddingBottom: insets.bottom + 40 },
+        ]}
+      >
+        <Text style={s.intro}>{t("account.passkeys.intro")}</Text>
+        {offline ? (
+          <Text style={s.quiet}>{t("account.signIn.offline")}</Text>
+        ) : passkeys.isPending ? (
+          <ActivityIndicator
+            color={P.inkOnNight}
+            style={s.loading}
+            accessibilityLabel={t("common.loading")}
           />
-        </View>
-      ) : (
-        <View style={s.group}>
-          {items.length === 0 ? (
-            <Text style={s.quiet}>{t("account.passkeys.empty")}</Text>
-          ) : (
-            <View>
-              {items.map((passkey, i) => {
-                const name = passkey.name ?? t("account.passkeys.unnamed");
-                return (
-                  <View
-                    key={passkey.id}
-                    style={[s.row, i < items.length - 1 && s.divider]}
-                  >
-                    <View style={s.tile}>
-                      <Icon name="shield" size={18} color={P.spark} />
+        ) : passkeys.isError ? (
+          <View style={s.group}>
+            <Text style={s.quiet}>{t("account.passkeys.loadFailed")}</Text>
+            <Pill
+              label={t("account.signIn.retry")}
+              onPress={() => void passkeys.refetch()}
+            />
+          </View>
+        ) : (
+          <View style={s.group}>
+            {items.length === 0 ? (
+              <Text style={s.quiet}>{t("account.passkeys.empty")}</Text>
+            ) : (
+              <View>
+                {items.map((passkey, i) => {
+                  const name = passkey.name ?? t("account.passkeys.unnamed");
+                  return (
+                    <View
+                      key={passkey.id}
+                      style={[s.row, i < items.length - 1 && s.divider]}
+                    >
+                      <View style={s.tile}>
+                        <Icon name="shield" size={18} color={P.spark} />
+                      </View>
+                      <View style={s.body}>
+                        <Text style={s.name}>{name}</Text>
+                        {passkey.createdAt ? (
+                          <Text style={s.added}>
+                            {t("account.passkeys.addedOn", {
+                              date: formatDate(passkey.createdAt, {
+                                year: "numeric",
+                                month: "short",
+                                day: "numeric",
+                              }),
+                            })}
+                          </Text>
+                        ) : null}
+                      </View>
+                      <Pill
+                        label={t("account.passkeys.remove")}
+                        accessibilityLabel={t("account.passkeys.removeA11y", {
+                          name,
+                        })}
+                        disabled={busy}
+                        onPress={() => confirmRemove(passkey.id)}
+                      />
                     </View>
-                    <View style={s.body}>
-                      <Text style={s.name}>{name}</Text>
-                      {passkey.createdAt ? (
-                        <Text style={s.added}>
-                          {t("account.passkeys.addedOn", {
-                            date: formatDate(passkey.createdAt, {
-                              year: "numeric",
-                              month: "short",
-                              day: "numeric",
-                            }),
-                          })}
-                        </Text>
-                      ) : null}
-                    </View>
-                    <Pill
-                      label={t("account.passkeys.remove")}
-                      accessibilityLabel={t("account.passkeys.removeA11y", {
-                        name,
-                      })}
-                      disabled={busy}
-                      onPress={() => confirmRemove(passkey.id)}
-                    />
-                  </View>
-                );
-              })}
-            </View>
-          )}
-          {passkeysAvailable() ? (
-            <Pressable
-              onPress={() => add.mutate()}
-              disabled={busy}
-              accessibilityRole="button"
-              accessibilityLabel={t("account.passkeys.add")}
-              accessibilityState={{ disabled: busy, busy: add.isPending }}
-              style={({ pressed }) => [
-                s.add,
-                busy && !add.isPending && s.dimmed,
-                pressed && s.pressed,
-              ]}
-            >
-              {add.isPending ? (
-                <ActivityIndicator color="#000000" />
-              ) : (
-                <Text style={s.addLabel}>{t("account.passkeys.add")}</Text>
-              )}
-            </Pressable>
-          ) : (
-            <Text style={s.quiet}>{t("account.passkeys.unavailable")}</Text>
-          )}
-          {notice ? (
-            <Text style={s.notice} accessibilityRole="alert">
-              {notice}
-            </Text>
-          ) : null}
-        </View>
-      )}
-    </ScreenShell>
+                  );
+                })}
+              </View>
+            )}
+            {passkeysAvailable() ? (
+              <Pressable
+                onPress={() => add.mutate()}
+                disabled={busy}
+                accessibilityRole="button"
+                accessibilityLabel={t("account.passkeys.add")}
+                accessibilityState={{ disabled: busy, busy: add.isPending }}
+                style={({ pressed }) => [
+                  s.add,
+                  busy && !add.isPending && s.dimmed,
+                  pressed && s.pressed,
+                ]}
+              >
+                {add.isPending ? (
+                  <ActivityIndicator color="#000000" />
+                ) : (
+                  <Text style={s.addLabel}>{t("account.passkeys.add")}</Text>
+                )}
+              </Pressable>
+            ) : (
+              <Text style={s.quiet}>{t("account.passkeys.unavailable")}</Text>
+            )}
+            {notice ? (
+              <Text style={s.notice} accessibilityRole="alert">
+                {notice}
+              </Text>
+            ) : null}
+          </View>
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -244,12 +257,13 @@ function Pill({
 }
 
 const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: D.bg },
+  content: { paddingHorizontal: 20, paddingTop: 16 },
   intro: {
     ...sf.regular,
     fontSize: 15,
     lineHeight: 21,
     color: P.quiet,
-    marginTop: 8,
     marginBottom: 12,
   },
   loading: { marginTop: 24 },
@@ -279,12 +293,12 @@ const s = StyleSheet.create({
     minHeight: 36,
     paddingHorizontal: 14,
     borderRadius: 9999,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: DigestHair.cardBorder,
+    borderWidth: 1,
+    borderColor: "#636366",
     alignItems: "center",
     justifyContent: "center",
   },
-  pillText: { ...sf.semibold, fontSize: 13, color: P.inkOnNight },
+  pillText: { ...sf.semibold, fontSize: 15, color: P.inkOnNight },
   add: {
     minHeight: 52,
     borderRadius: 14,
