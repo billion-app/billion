@@ -11,8 +11,10 @@
  * CourtListener scraper is shelved. Twenty fully-hydrated bills per request
  * keeps a whole session inside a day's budget.
  *
- * Bill *text* is fetched from the state's own site (leginfo for California),
- * not from Open States, so it does not draw on the API budget at all.
+ * Bill *text* is fetched from the state's own site, not from Open States, so it
+ * does not draw on the API budget at all. California text comes from the
+ * Legislature's pubinfo export (see ca-pubinfo.ts), because leginfo itself
+ * blocks scripted requests.
  */
 
 import { getDocumentProxy } from "unpdf";
@@ -42,6 +44,7 @@ import { fetchWithRetry } from "../utils/fetch.js";
 import { latestActionDate } from "../utils/last-action.js";
 import { createLogger } from "../utils/log.js";
 import { createNewItemLimiter } from "../utils/new-item-limit.js";
+import { caPubinfoText, caVersionIdFromUrl } from "./ca-pubinfo.js";
 import { readBulkBills } from "./open-states-bulk.js";
 import {
   normalizeBill,
@@ -220,6 +223,22 @@ async function fetchSource(
   bill: NormalizedStateBill,
 ): Promise<BillSource | undefined> {
   if (!bill.textLink) return undefined;
+  const pubinfoVersion =
+    bill.stateCode === "CA" ? caVersionIdFromUrl(bill.textLink.url) : undefined;
+  if (pubinfoVersion) {
+    const text = await caPubinfoText(pubinfoVersion);
+    if (text) {
+      return parseFlatText(text, {
+        bill: billIdentity(bill.billNumber, null),
+        version: {
+          code: "stored",
+          label: bill.textLink.note ?? "Bill text",
+          date: null,
+          url: bill.textLink.url,
+        },
+      });
+    }
+  }
   try {
     let res = await fetchWithRetry(bill.textLink.url);
     const fallbackUrl = leginfoTextFallbackUrl(bill.textLink.url);

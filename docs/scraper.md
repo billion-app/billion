@@ -77,7 +77,21 @@ abstracts, actions and versions inline rather than fetching each bill's detail
 separately. This is a quota decision, not a style one — the free Open States
 tier allows a few hundred requests a day, and at one request per bill a
 California session would take weeks to drain. Bill _text_ is fetched from the state's own
-site (leginfo for CA), so it does not draw on the API budget at all.
+site, so it does not draw on the API budget at all.
+
+**California text comes from pubinfo, not leginfo.** Since December 2026,
+leginfo.legislature.ca.gov answers scripted requests with a Cloudflare
+challenge (HTTP 403). Every new California bill then deferred with "no usable
+bill text yet", and the daily job silently added nothing. The Legislature
+publishes the same text in its database export on
+downloads.leginfo.legislature.ca.gov, which is not challenged.
+[`ca-pubinfo.ts`](../apps/scraper/src/scrapers/ca-pubinfo.ts) downloads the
+seven `pubinfo_daily_<Day>.zip` files once per run and looks up the version id
+from Open States' leginfo PDF link (`version=20270AB199INT`). The text keeps the
+title, the Legislative Counsel's digest, and the bill. The daily files cover only
+versions changed within the past week. An older version falls back to the
+leginfo fetch, which currently fails, so a targeted import of an old bill may
+still defer.
 
 Everything else matches the federal walk: ascending `updated_since` from a
 durable cursor, retry queue, and the same three-way `upsertContent` outcome
