@@ -9,7 +9,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
 } from "react-native";
 import Animated from "react-native-reanimated";
@@ -34,7 +33,6 @@ import {
 } from "./kit";
 import { ageOf, initials } from "./model/format";
 import { LOAD_FAILURE_COPY, loadFailure } from "./model/problems";
-import { isAccessibilitySize } from "./model/text-size";
 
 export type Author = RouterOutputs["debate"]["thread"]["post"]["author"];
 
@@ -68,7 +66,6 @@ export function NavBar({
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { t } = useAppTranslation();
-  const { fontScale } = useWindowDimensions();
   return (
     <View style={[styles.nav, { paddingTop: insets.top }]}>
       <View style={styles.navRow}>
@@ -92,7 +89,7 @@ export function NavBar({
           {subtitle ? (
             <Text
               style={styles.navSub}
-              numberOfLines={isAccessibilitySize(fontScale) ? 2 : 1}
+              numberOfLines={2}
               maxFontSizeMultiplier={1.6}
             >
               {subtitle}
@@ -602,7 +599,7 @@ export const styles = StyleSheet.create({
     fontWeight: "600",
     textAlign: "center",
   },
-  navSub: { color: D.muted, fontSize: 13, marginTop: 1 },
+  navSub: { color: D.muted, fontSize: 13, marginTop: 1, textAlign: "center" },
   navRight: { minWidth: 44, flexDirection: "row", justifyContent: "flex-end" },
   iconButton: {
     width: 44,
