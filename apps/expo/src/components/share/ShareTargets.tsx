@@ -1,7 +1,6 @@
 /**
- * The four ways out of the share sheet: Stories (the captured card), Messages
- * and More (the link), and Copy link. Sharing earns nothing and changes no
- * ordering (#455 SH6); it only records that a share happened.
+ * Sharing earns nothing and changes no ordering; it only records that a share
+ * happened.
  */
 import type { SymbolViewProps } from "expo-symbols";
 import type { ReactNode } from "react";

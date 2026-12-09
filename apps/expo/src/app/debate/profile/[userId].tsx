@@ -1,5 +1,5 @@
 /**
- * A person's public profile in the Trillion debate (#455 §7.3): their name,
+ * A person's public profile in the Trillion debate: their name,
  * whether they passed the skills check, the counts they chose to show, and
  * their recent posts and mind changes. Your own profile shows everything.
  */

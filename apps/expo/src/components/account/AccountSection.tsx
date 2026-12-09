@@ -1,4 +1,3 @@
-/** Settings rows for the account: sign in, or manage passkeys, sign out and delete it. */
 import { useState } from "react";
 import { AccessibilityInfo, Alert, StyleSheet, View } from "react-native";
 import * as Haptics from "expo-haptics";

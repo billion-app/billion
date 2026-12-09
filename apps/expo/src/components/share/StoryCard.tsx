@@ -5,15 +5,6 @@
  * The card is laid out at a fixed 360×640 points and never reflows: it is a
  * picture, captured at 1080×1920. That is why its text ignores Dynamic Type;
  * the card carries a spoken summary for VoiceOver instead.
- *
- * Layout: flat black like the prototype; the header sits at the top, the
- * footer at the bottom, and the content block fills the middle, so a short
- * card has no floating band of empty space.
- *
- * Build-in (owner, Dec 9): the card arrives as one object, then its parts in
- * reading order with a short, uneven stagger. Yes and No are one part, so
- * they enter on the same frame with the same motion. Under reduce motion the
- * whole card fades in at once.
  */
 import type { ReactNode, Ref } from "react";
 import type { StyleProp, TextStyle, ViewStyle } from "react-native";
@@ -506,7 +497,6 @@ const s = StyleSheet.create({
     paddingTop: 36,
     paddingBottom: 30,
   },
-  /** The content block between the header and the footer. */
   middle: { flex: 1, justifyContent: "center", paddingVertical: 8 },
   /** A short card spreads its parts instead of floating them in a band. */
   middleSpread: { justifyContent: "space-between", paddingVertical: 20 },

@@ -1,7 +1,6 @@
 /**
- * The share sheet (#455 sharing, owner Dec 8): a 9:16 card preview that
- * builds in once the sheet has opened, and four targets under it. The preview is the
- * card itself, scaled down, and Stories captures that same view, so what the
+ * The share sheet: a 9:16 card preview that builds in once the sheet has
+ * opened, and four targets under it. The preview is the card itself, scaled down, and Stories captures that same view, so what the
  * person sees is exactly the image that goes out.
  *
  * Params: `debateId` (the question card), `mindChangeOn` (your own mind change

@@ -1,7 +1,4 @@
-/**
- * What the share sheet was opened to share, read from its route params.
- * Pure so the parsing is tested without a router.
- */
+/** What the share sheet was opened to share, read from its route params. */
 import type { PuzzleOutcome } from "@acme/validators";
 
 export type ShareRequest =

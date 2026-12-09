@@ -1,7 +1,6 @@
 /**
- * "Share" for your own change of mind (#455 SH3), drawn as the same chip as
- * the other secondary actions. Render it only next to an entry that is yours;
- * the person chooses to press it, never automatic.
+ * "Share" for your own change of mind. Render it only next to an entry that is
+ * yours; the person chooses to press it, never automatic.
  */
 import { StyleSheet } from "react-native";
 import { useRouter } from "expo-router";

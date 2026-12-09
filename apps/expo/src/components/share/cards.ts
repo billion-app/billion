@@ -1,7 +1,7 @@
 /**
- * What each story card says, chosen from API data. Pure, so the rules the
- * cards must keep (#455 SH1–SH3) are tested without rendering anything:
- * both sides or neither, equal length budgets, and only your own mind change.
+ * What each story card says, chosen from API data. The rules the cards must
+ * keep: both sides or neither, equal length budgets, and only your own mind
+ * change.
  */
 import type { PuzzleOutcome } from "@acme/validators";
 
@@ -125,7 +125,7 @@ export function questionCard(view: DebateView): QuestionCard {
 
 /**
  * The viewer's own mind change on a post, or null. The server marks which
- * mind change is the viewer's, so no one can share someone else's (SH3).
+ * mind change is the viewer's, so no one can share someone else's.
  */
 export function mindCard(thread: ThreadView, why: WhyView): MindCard | null {
   const mine = why.mindChanges.find(

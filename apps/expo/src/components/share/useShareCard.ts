@@ -15,7 +15,7 @@ export interface ReadyShare {
   card: StoryCard;
   page: SharePage;
   surface: ShareSurface;
-  /** Asks the person who receives it to do something (#455 SH4). */
+  /** Asks the person who receives it to do something. */
   message: string;
   contentId: string;
 }

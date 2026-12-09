@@ -1,5 +1,5 @@
 /**
- * The daily missing-step puzzle (#455 sharing): an argument with one step
+ * The daily missing-step puzzle: an argument with one step
  * gone, a few candidate steps, three tries. A wrong try only says it's wrong;
  * the third try reveals the answer calmly, with why it works. No account.
  * When the day is done, the result can be shared as a story card that never

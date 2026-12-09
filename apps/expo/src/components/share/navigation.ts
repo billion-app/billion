@@ -1,7 +1,3 @@
-/**
- * Ways into the share sheet. Other screens call these rather than building
- * the route by hand, so the params stay in one place.
- */
 import type { useRouter } from "expo-router";
 
 import type { PuzzleOutcome } from "@acme/validators";
@@ -18,13 +14,12 @@ function open(router: Router, request: ShareRequest) {
   router.push({ pathname: SHARE_ROUTE, params: shareParams(request) });
 }
 
-/** The question screen's share button. */
 export function openShareDebate(router: Router, debateId: string) {
   open(router, { kind: "debate", debateId });
 }
 
 /**
- * Shares the signed-in person's own mind change on `postId` (#455 SH3). Call
+ * Shares the signed-in person's own mind change on `postId`. Call
  * it only from a control the person chose to press, next to their own mind
  * change; the sheet shows nothing if the mind change isn't theirs.
  */
@@ -43,11 +38,6 @@ export function openSharePuzzle(
   });
 }
 
-/**
- * Route options for `debate/share`, for the `<Stack.Screen name="share">`
- * in `app/debate/_layout.tsx`: a native form sheet, so it opens with the
- * system spring and dismisses by swipe.
- */
 export const shareSheetOptions = {
   presentation: "formSheet" as const,
   sheetAllowedDetents: [0.94],

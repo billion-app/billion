@@ -2,7 +2,7 @@ import { Platform } from "react-native";
 import { requireOptionalNativeModule } from "expo";
 
 /**
- * On-device text reading for screenshots of a source (owner, Dec 9).
+ * On-device text reading for screenshots of a source.
  *
  * iOS only in this build: Apple Vision reads the text on the phone. Optional
  * at load, so Android and web import this and simply report that reading a

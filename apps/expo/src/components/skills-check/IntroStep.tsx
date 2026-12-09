@@ -1,4 +1,3 @@
-/** "Five skills to unlock challenges": what the check covers, then Start. */
 import { Fragment } from "react";
 import { Text, View } from "react-native";
 import Animated from "react-native-reanimated";

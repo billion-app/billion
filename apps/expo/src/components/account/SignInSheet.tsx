@@ -474,7 +474,6 @@ function SecondaryButton({
 }
 
 const s = StyleSheet.create({
-  // A raised surface, so the sheet reads as a layer over the black page.
   sheet: { backgroundColor: D.card },
   content: {
     paddingHorizontal: 24,

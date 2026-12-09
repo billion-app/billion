@@ -114,8 +114,6 @@ export default function InboxRoute() {
   const scroll = useRef<ScrollView>(null);
   const scrollY = useRef(0);
   const viewport = useRef(0);
-  // Where each row sits in the list, and its answer buttons within the row
-  // (absent once answered).
   const rowTops = useRef(new Map<string, number>());
   const buttons = useRef(new Map<string, { y: number; height: number }>());
   const [layoutVersion, setLayoutVersion] = useState(0);
@@ -270,7 +268,6 @@ function OwedItem({
 }) {
   useEffect(() => {
     if (resolution) onButtonsLayout(null);
-    // Reported once per change of state; the callback is a fresh closure.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resolution]);
   const { t } = useAppTranslation();

@@ -1,4 +1,3 @@
-/** Waiting and failure states, shaped like what they stand in for. */
 import { useEffect } from "react";
 import { AccessibilityInfo, Text, View } from "react-native";
 

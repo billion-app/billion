@@ -1,11 +1,6 @@
 /**
  * When each part of the pass celebration happens, in ms after the verdict
  * screen starts to show (the screen before it has faded out by then).
- *
- * The owner asked for it to feel unhurried and weighty, like lifting the lid
- * off an Apple box: the title settles on a heavy spring, the verbs arrive on
- * uneven gaps of 140 to 170 ms, each lock squeezes before it opens (one light
- * tick each), one success haptic follows the last verb, and Done comes last.
  */
 
 /** The four verbs, top to bottom: when each row starts to rise. */

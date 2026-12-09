@@ -37,8 +37,6 @@ export function taggedShareUrl(
   surface: ShareSurface,
   language: ShareLanguage = "en",
 ): string {
-  // Built by hand: `URLSearchParams` is a partial polyfill on React Native,
-  // and four known-safe parameters are not worth depending on it for.
   const params = [
     `lang=${language}`,
     "utm_source=app",

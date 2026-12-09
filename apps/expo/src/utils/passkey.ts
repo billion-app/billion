@@ -58,7 +58,6 @@ async function native<T>(prompt: () => Promise<T>): Promise<Step<T>> {
   }
 }
 
-/** iOS leaves `type` and `clientExtensionResults` out; the server checks them. */
 function credential<T extends { id: string; rawId?: string }>(result: T) {
   return {
     clientExtensionResults: {},

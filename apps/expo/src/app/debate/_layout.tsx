@@ -6,7 +6,6 @@ import { D } from "~/components/debate/kit";
 import { ToastHost } from "~/components/debate/ToastHost";
 import { shareSheetOptions } from "~/components/share/navigation";
 
-/** Composers open with the system spring and swipe away (native modals). */
 const COMPOSER = {
   presentation: "modal",
   contentStyle: { backgroundColor: D.sheet },

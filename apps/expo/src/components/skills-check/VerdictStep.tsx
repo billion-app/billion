@@ -1,11 +1,4 @@
-/**
- * The verdict. Passing is the one celebration in the app, paced to feel
- * weighty rather than quick (see `pass-timeline.ts`): the title settles on a
- * heavy spring, each unlocked verb arrives on its own uneven beat, each lock
- * squeezes and then opens with a light tick into the verb's own symbol, and
- * one success haptic closes it. Not passing yet names one skill to practise
- * and explains the question that was missed.
- */
+/** Passing is the app's one celebration; `pass-timeline.ts` paces it. */
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Text, View } from "react-native";
 import Animated, {

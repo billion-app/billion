@@ -1,5 +1,5 @@
 /**
- * Why a post shows its two grey lines (#455 §7.3): who changed their mind and
+ * Why a post shows its two grey lines: who changed their mind and
  * what did it, then how the people who challenged it judged the way it's
  * argued. A form sheet with detents; swipe down to dismiss.
  */
@@ -131,7 +131,6 @@ function WhyBody({
           <Text style={styles.caption}>{t("karma.why.onlyChallengers")}</Text>
         </>
       ) : (
-        // Nothing to count yet: a quiet line, like an empty list.
         <Text style={styles.empty}>
           {t(
             of > 0 ? "karma.why.wellArguedNoneYet" : "karma.why.noChallengers",

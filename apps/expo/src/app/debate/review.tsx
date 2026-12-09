@@ -1,5 +1,5 @@
 /**
- * Review how a post is argued (#455 §7.3): four ✓/✗ rows. Ticks from people
+ * Review how a post is argued: four ✓/✗ rows. Ticks from people
  * who challenged the post show on it without names; crosses go privately to
  * its author. Only people who passed the skills check can review.
  */

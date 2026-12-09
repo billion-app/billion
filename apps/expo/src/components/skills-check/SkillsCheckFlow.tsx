@@ -1,8 +1,3 @@
-/**
- * The whole skills check in one full-screen modal. The header, progress and
- * buttons stay put; the content between them slides: forward from the
- * right, back from the left, and cross-fades under reduce motion.
- */
 import type { ReactNode } from "react";
 import type {
   EntryAnimationsValues,
@@ -269,7 +264,6 @@ export function SkillsCheckFlow({
     [queryClient],
   );
 
-  // Each waiting step owns its request; retrying re-enters the step.
   useEffect(() => {
     if (step.kind !== "starting") return;
     let live = true;
@@ -396,7 +390,7 @@ export function SkillsCheckFlow({
     }
   }, [step, sitting, state, send, language, refreshStatus]);
 
-  // "Billion will try again when you're back."
+  // Keeps the offline message's promise to try again once back online.
   const submitNow = useRef(submit);
   useEffect(() => {
     submitNow.current = submit;

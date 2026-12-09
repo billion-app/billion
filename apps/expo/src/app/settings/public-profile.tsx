@@ -1,5 +1,5 @@
 /**
- * What others see on your debate profile (#455 P10). Every count starts
+ * What others see on your debate profile. Every count starts
  * hidden; each toggle saves on its own and rolls back if the save fails.
  * It wears the debate screens' nav bar, since it's reached from a profile.
  */

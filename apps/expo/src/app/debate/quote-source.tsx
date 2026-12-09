@@ -71,7 +71,7 @@ function uploadError(error: unknown): AppStringKey {
 }
 
 /**
- * "Quote a source" (owner, Dec 9): a link plus the exact words, pasted or
+ * "Quote a source": a link plus the exact words, pasted or
  * read from a screenshot on the device. The person confirms or trims what
  * was read; Billion checks the words against the page when they post.
  * Done hands the source back to the composer through the draft store.
@@ -106,7 +106,6 @@ export default function QuoteSourceSheet() {
   const [shotAspect, setShotAspect] = useState<number | null>(null);
   const [reading, setReading] = useState(false);
   const [readNothing, setReadNothing] = useState(false);
-  // What the screenshot read, sentence by sentence, and which were dropped.
   const [read, setRead] = useState<string[] | null>(null);
   const [dropped, setDropped] = useState<ReadonlySet<number>>(new Set());
   // Headings above the first kept sentence fold into one row until opened,

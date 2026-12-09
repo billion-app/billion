@@ -1,8 +1,3 @@
-/**
- * The skills check's building blocks, drawn from the debate kit: the header
- * with Close, the progress bar, an answer option whose selection
- * animates, buttons and cards.
- */
 import type { ReactNode } from "react";
 import type { StyleProp, TextStyle, ViewStyle } from "react-native";
 import { useEffect } from "react";
@@ -108,7 +103,6 @@ export function Header({
   );
 }
 
-/** A thin bar that advances with a critically damped spring. */
 export function ProgressBar({
   value,
   label,

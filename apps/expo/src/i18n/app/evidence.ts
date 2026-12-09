@@ -1,6 +1,6 @@
 import type { Catalog } from "./types";
 
-/** A quoted source in a debate post, and the "Quote a source" sheet (owner, Dec 9). */
+/** A quoted source in a debate post, and the "Quote a source" sheet. */
 export const evidenceStrings = {
   "evidence.state.checked": {
     en: "Billion found these words on the page.",
