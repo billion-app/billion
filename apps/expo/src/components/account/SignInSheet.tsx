@@ -16,7 +16,6 @@ import {
   View,
 } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Haptics from "expo-haptics";
 import { useNetworkState } from "expo-network";
@@ -30,6 +29,8 @@ import { SIGN_UP_NAME_MAX, signUpName } from "@acme/validators";
 import type { AppTranslation } from "~/hooks/useAppTranslation";
 import type { SignInOutcome } from "~/utils/sign-in";
 import type { SignInMethod } from "~/utils/sign-in-methods";
+import { D } from "~/components/debate/kit";
+import { useFitSheetStyle } from "~/components/debate/sheet-fit";
 import { Text } from "~/components/Themed";
 import { Icon } from "~/components/ui/Icon";
 import { accent } from "~/design/accent";
@@ -91,7 +92,7 @@ export function SignInSheet() {
   const { t } = useAppTranslation();
   const router = useRouter();
   const navigation = useNavigation();
-  const insets = useSafeAreaInsets();
+  const fit = useFitSheetStyle();
   const { reason, markSignedIn } = useOpenSignInRequest();
   const network = useNetworkState();
   const offline =
@@ -168,8 +169,8 @@ export function SignInSheet() {
 
   return (
     <ScrollView
-      style={s.sheet}
-      contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 24 }]}
+      style={[s.sheet, fit]}
+      contentContainerStyle={s.content}
       keyboardShouldPersistTaps="handled"
       accessibilityViewIsModal
     >
@@ -243,7 +244,7 @@ export function SignInSheet() {
             disabled={working || !nameValid}
             onPress={createAccount}
           />
-          <TextButton
+          <SecondaryButton
             label={t("account.create.back")}
             disabled={working}
             onPress={() => {
@@ -265,7 +266,7 @@ export function SignInSheet() {
                 onPress={() => void run("passkey", () => continueWithPasskey())}
               />
               <Text style={s.hint}>{t("account.signIn.passkeyExplain")}</Text>
-              <TextButton
+              <SecondaryButton
                 label={t("account.signIn.create")}
                 disabled={working}
                 onPress={() => {
@@ -445,7 +446,7 @@ function WhiteButton({
   );
 }
 
-function TextButton({
+function SecondaryButton({
   label,
   disabled = false,
   onPress,
@@ -461,21 +462,26 @@ function TextButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
-      hitSlop={8}
       style={({ pressed }) => [
-        s.textButton,
+        s.secondary,
         disabled && s.dimmed,
         pressed && s.pressed,
       ]}
     >
-      <Text style={s.textButtonLabel}>{label}</Text>
+      <Text style={s.secondaryLabel}>{label}</Text>
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  sheet: { backgroundColor: "#000000" },
-  content: { paddingHorizontal: 24, paddingTop: 22, gap: 10 },
+  // A raised surface, so the sheet reads as a layer over the black page.
+  sheet: { backgroundColor: D.card },
+  content: {
+    paddingHorizontal: 24,
+    paddingTop: 22,
+    paddingBottom: 24,
+    gap: 10,
+  },
   header: { flexDirection: "row", alignItems: "center", gap: 12 },
   title: {
     ...sf.heavy,
@@ -528,18 +534,20 @@ const s = StyleSheet.create({
     flexShrink: 1,
   },
   glyph: { width: 22, height: 22 },
-  textButton: {
-    minHeight: 44,
+  secondary: {
+    minHeight: 52,
+    borderRadius: 14,
+    backgroundColor: "#3A3A3C",
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
   },
-  textButtonLabel: {
+  secondaryLabel: {
     ...sf.semibold,
-    fontSize: 16,
+    fontSize: 17,
     color: P.inkOnNight,
     textAlign: "center",
-    textDecorationLine: "underline",
   },
   or: {
     ...sf.semibold,
