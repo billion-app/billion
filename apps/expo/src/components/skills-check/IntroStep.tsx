@@ -5,6 +5,7 @@ import Animated from "react-native-reanimated";
 
 import type { Lesson } from "./flow";
 import { enterRow, SkeletonBlock } from "~/components/debate/kit";
+import { spoken } from "~/components/debate/model/format";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { s } from "./parts";
 
@@ -29,7 +30,11 @@ export function IntroBody({ lessons }: { lessons: readonly Lesson[] | null }) {
                   entering={enterRow}
                   style={s.listRow}
                   accessible
-                  accessibilityLabel={`${i + 1}. ${lesson.title}. ${lesson.gloss}`}
+                  accessibilityLabel={spoken(
+                    String(i + 1),
+                    lesson.title,
+                    lesson.gloss,
+                  )}
                 >
                   <Text style={[s.muted, { width: 22, fontWeight: "600" }]}>
                     {i + 1}

@@ -248,8 +248,7 @@ function PostPreview({ post }: { post: Thread["post"] }) {
       <Avatar author={post.author} />
       <View style={styles.postBody}>
         <Text style={styles.postHead}>
-          <Text style={styles.postName}>{name}</Text>
-          {"  "}
+          <Text style={styles.postName}>{name}</Text>{" "}
           <Text style={{ color: VERB[post.kind].color }}>
             {t(`karma.kind.${post.kind}`)}
           </Text>

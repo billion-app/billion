@@ -11,6 +11,7 @@ import { MAX_POST_CHARS } from "@acme/validators";
 
 import type { Draft, Question } from "./flow";
 import { D, haptic } from "~/components/debate/kit";
+import { spoken } from "~/components/debate/model/format";
 import { Chip, Pill } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { lengthGuide, stepsOf } from "./flow";
@@ -36,7 +37,10 @@ function Context({ context }: { context: string }) {
             <View
               style={s.listRow}
               accessible
-              accessibilityLabel={`${step.label}. ${missing ? t("skillsCheck.question.missingStep") : step.text}`}
+              accessibilityLabel={spoken(
+                step.label,
+                missing ? t("skillsCheck.question.missingStep") : step.text,
+              )}
             >
               <Text style={[s.muted, { minWidth: 28, fontWeight: "600" }]}>
                 {step.label}
@@ -94,7 +98,10 @@ export function QuestionBody({
           {question.frameworks ? (
             <Chip
               label={t("skillsCheck.question.refresher")}
-              accessibilityLabel={`${t("skillsCheck.question.refresher")}. ${t("skillsCheck.question.refresherHint")}`}
+              accessibilityLabel={spoken(
+                t("skillsCheck.question.refresher"),
+                t("skillsCheck.question.refresherHint"),
+              )}
               onPress={onRefresher}
             />
           ) : null}

@@ -9,6 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { D, DebateSymbol, DURATION, PressScale, SYMBOL } from "./kit";
+import { spoken } from "./model/format";
 
 export function PartToggle({
   text,
@@ -38,7 +39,7 @@ export function PartToggle({
       style={[styles.part, compact && styles.partCompact]}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: on }}
-      accessibilityLabel={label ? `${text}. ${label}` : text}
+      accessibilityLabel={spoken(text, label)}
     >
       <Animated.View style={[styles.check, ring]}>
         {on ? (

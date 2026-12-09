@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 
 import type { Activity } from "./profile-view";
+import { spoken } from "~/components/debate/model/format";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { D, PressScale, VERB } from "../kit";
 import { Age, Initials } from "./parts";
@@ -47,7 +48,7 @@ export function ActivityRow({
         })
       }
       accessibilityRole="link"
-      accessibilityLabel={`${who} ${verb}. ${item.debateQuestion}. ${text}`}
+      accessibilityLabel={spoken(`${who} ${verb}`, item.debateQuestion, text)}
       accessibilityHint={t("karma.profile.openPost")}
     >
       <Initials name={name} />

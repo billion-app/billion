@@ -45,3 +45,15 @@ export function ageOf(when: Date, now: Date = new Date()): Age {
   if (days < 7) return { unit: "days", count: days };
   return { unit: "weeks", count: Math.floor(days / 7) };
 }
+
+/**
+ * Sentences for a screen reader: each part ends with one full stop (or its
+ * own ? ! …), runs of spaces collapse, and empty parts drop out.
+ */
+export function spoken(...parts: (string | null | undefined)[]): string {
+  return parts
+    .map((part) => (part ?? "").replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .map((part) => (/[.!?…:。！？]["”’)]?$/u.test(part) ? part : `${part}.`))
+    .join(" ");
+}

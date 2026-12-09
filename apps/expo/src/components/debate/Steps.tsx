@@ -22,6 +22,7 @@ import {
   useSeenValue,
   VERB,
 } from "./kit";
+import { spoken } from "./model/format";
 
 type Step = RouterOutputs["debate"]["stepThread"]["step"];
 
@@ -96,7 +97,7 @@ export function LinkedDebate({
           }
           style={[styles.linkCard, styles.linkCardOpens]}
           accessibilityRole="link"
-          accessibilityLabel={`${label}. ${debate.question}`}
+          accessibilityLabel={spoken(label, debate.question)}
         >
           {line}
           <DebateSymbol name={SYMBOL.chevron} size={12} color={D.secondary} />
@@ -140,11 +141,13 @@ export function StepRow({
         pressed && { backgroundColor: D.card },
       ]}
       accessibilityRole="button"
-      accessibilityLabel={`${t("debate.step.title", { n })}. ${step.text}. ${
+      accessibilityLabel={spoken(
+        t("debate.step.title", { n }),
+        step.text,
         step.responseCount
           ? t("debate.responses", { count: step.responseCount })
-          : t("debate.noResponses")
-      }`}
+          : t("debate.noResponses"),
+      )}
     >
       <View style={styles.rail}>
         <StepNumber label={n} />
