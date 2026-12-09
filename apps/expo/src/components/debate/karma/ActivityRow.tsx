@@ -13,7 +13,8 @@ export function ActivityRow({ item, name }: { item: Activity; name: string }) {
   const postId = item.type === "post" ? item.id : item.postId;
   const verb =
     item.type === "post"
-      ? t(`karma.kind.${item.kind}`)
+      ? // The same past-tense verb a thread shows: "challenged".
+        t(`debate.verb.${item.kind}.past`)
       : t("karma.mindChanged");
   const text =
     item.type === "post"

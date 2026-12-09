@@ -386,18 +386,18 @@ export const debateKarmaStrings = {
     zh: "每人在每场辩论中只算一次。积分只是展示用的，从不给发言或人排名。",
   },
   "karma.profile.count.mindsChanged": {
-    en: "changed someone’s mind",
-    es: "hizo cambiar de opinión",
-    zh: "改变了别人的想法",
+    en: "minds changed",
+    es: "opiniones cambiadas",
+    zh: "改变他人想法",
   },
   "karma.profile.count.ownMindChanges": {
-    en: "changed own mind",
-    es: "cambió de opinión",
-    zh: "改变了自己的想法",
+    en: "own mind changes",
+    es: "cambios propios",
+    zh: "改变自己想法",
   },
   "karma.profile.count.wellArgued": {
     en: "called well argued",
-    es: "llamado bien argumentado",
+    es: "bien argumentado",
     zh: "被认为论证得好",
   },
   "karma.profile.frameworksOf": {

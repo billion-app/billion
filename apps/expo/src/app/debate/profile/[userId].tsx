@@ -130,7 +130,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
       ) : null}
 
       {counts.length > 0 ? (
-        <Animated.View layout={listLayout} style={styles.counts}>
+        <View style={styles.counts}>
           {counts.map(({ stat, value }) => {
             const label = t(`karma.profile.count.${stat}`);
             return (
@@ -145,7 +145,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
               </View>
             );
           })}
-        </Animated.View>
+        </View>
       ) : null}
 
       {profile.frameworks ? (
@@ -295,7 +295,8 @@ const styles = StyleSheet.create({
     columnGap: 16,
     marginTop: 16,
   },
-  count: { flexGrow: 1, flexBasis: 90, gap: 4 },
+  // Equal columns, so the labels wrap evenly; narrow screens wrap the row.
+  count: { flexGrow: 1, flexBasis: 0, minWidth: 90, gap: 4 },
   countNumber: { color: D.text, fontSize: 20, fontWeight: "800" },
   countLabel: { color: D.muted, fontSize: 15, lineHeight: 20 },
   frameworks: { marginTop: 24, gap: 10 },
