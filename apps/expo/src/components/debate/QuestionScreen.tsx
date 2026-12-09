@@ -64,7 +64,9 @@ export function QuestionScreen({
       ? t(FRAMEWORK_NAME[fw])
       : t("debate.question.title");
   const subtitle =
-    debate?.measure?.title ?? (fw ? t("debate.framework.subtitle") : null);
+    debate?.measure?.displayTitle ??
+    debate?.measure?.title ??
+    (fw ? t("debate.framework.subtitle") : null);
 
   return (
     <View style={styles.screen}>

@@ -10,7 +10,12 @@ import {
   DebateStep,
   user,
 } from "@acme/db/schema";
-import { FRAMEWORK_DEBATES, FRAMEWORKS } from "@acme/validators";
+import {
+  FRAMEWORK_DEBATES,
+  FRAMEWORKS,
+  keepsOfficialWording,
+  splitOfficialTitle,
+} from "@acme/validators";
 
 import type { OfficialArgument } from "./official";
 import type { DebateSnapshot, MeasureRef, Person, Viewer } from "./views";
@@ -24,6 +29,15 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 /** Serializes writers on one key until the transaction ends. */
 export async function lock(tx: Tx, key: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${key}))`);
+}
+
+/** The guide's sentence-case title, only when it keeps the official words. */
+function readableTitle(entry: { title: string; displayTitle?: string }) {
+  const plain = entry.displayTitle?.replaceAll("**", "");
+  return plain &&
+    keepsOfficialWording(plain, splitOfficialTitle(entry.title).subject)
+    ? plain
+    : null;
 }
 
 /** The measure's published graph and guide entry; null unless it passes the gate. */
@@ -47,6 +61,7 @@ export async function loadMeasureGraph(
         measure: {
           number,
           title: entry.title,
+          displayTitle: readableTitle(entry),
           electionDate: guide.electionDate,
         },
       }
@@ -65,6 +80,7 @@ async function measureRef(
   return {
     number: debate.measureNumber,
     title: entry?.title ?? `Proposition ${debate.measureNumber}`,
+    displayTitle: entry ? readableTitle(entry) : null,
     electionDate: debate.electionDate ?? "",
   };
 }

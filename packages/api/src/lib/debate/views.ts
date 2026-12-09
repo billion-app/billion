@@ -45,7 +45,10 @@ export interface Person {
 }
 export interface MeasureRef {
   number: string;
+  /** The official ballot label, often all capitals. */
   title: string;
+  /** The same words in sentence case, when the guide has them. */
+  displayTitle: string | null;
   electionDate: string;
 }
 export interface LinkedDebate {
