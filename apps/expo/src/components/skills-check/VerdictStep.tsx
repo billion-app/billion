@@ -1,10 +1,11 @@
 /**
  * The verdict. Passing is the one celebration in the app: the title rises,
- * each unlocked verb arrives on an uneven beat and its lock turns into the
- * verb's own symbol. Not passing yet names one skill to practise and
+ * each unlocked verb arrives on an uneven beat, then each lock opens with a
+ * light tick and turns into the verb's own symbol, and one success haptic
+ * closes it. Not passing yet names one skill to practise and
  * explains the question that was missed.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Text, View } from "react-native";
 import Animated, {
   FadeIn,
@@ -15,6 +16,7 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   withDelay,
+  withSequence,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
@@ -44,15 +46,23 @@ const UNLOCKED: readonly { verb: LockedVerb; kind: PostKind }[] = [
   { verb: "argument", kind: "argument" },
 ];
 
-/** Uneven gaps (55, 65, 50 ms) read as arriving, not as a metronome. */
+/** Rows arrive on uneven gaps (55, 65, 50 ms) so they read as arriving. */
 const ROW_DELAYS = [160, 215, 280, 330] as const;
-const MORPH_AFTER = 140;
+/**
+ * Once every row has landed, the locks open one after another, each gap a
+ * little shorter, so the wave speeds up into the success haptic.
+ */
+const UNLOCK_AT = [470, 580, 675, 755] as const;
+/** How long an open lock shows before it turns into the verb's symbol. */
+const OPEN_HOLD = 130;
+/** When the last symbol has settled: the one success haptic. */
+const DONE_AT = UNLOCK_AT[3] + OPEN_HOLD + 260;
 
 const rise = FadeInDown.withInitialValues({
   opacity: 0,
-  transform: [{ translateY: 14 }],
+  transform: [{ translateY: 18 }],
 })
-  .duration(340)
+  .duration(380)
   .easing(EASE_OUT)
   .reduceMotion(ReduceMotion.Never);
 const settle = FadeIn.duration(DURATION.enter).reduceMotion(ReduceMotion.Never);
@@ -61,30 +71,45 @@ function UnlockedRow({
   label,
   kind,
   delay,
+  unlockAt,
   reduce,
 }: {
   label: string;
   kind: PostKind;
   delay: number;
+  unlockAt: number;
   reduce: boolean;
 }) {
   const look = VERB[kind];
+  const [opened, setOpened] = useState(reduce);
+  const pop = useSharedValue(1);
   const open = useSharedValue(0);
   useEffect(() => {
-    open.value = reduce
-      ? withTiming(1, {
-          duration: DURATION.enter,
-          reduceMotion: ReduceMotion.Never,
-        })
-      : withDelay(delay + MORPH_AFTER, withSpring(1, SPRING_BOUNCE));
-  }, [open, delay, reduce]);
+    if (reduce) {
+      open.value = withTiming(1, {
+        duration: DURATION.enter,
+        reduceMotion: ReduceMotion.Never,
+      });
+      return;
+    }
+    const timer = setTimeout(() => {
+      setOpened(true);
+      haptic.tap();
+      pop.value = withSequence(
+        withTiming(1.18, { duration: 90, easing: EASE_OUT }),
+        withTiming(1, { duration: 140, easing: EASE_OUT }),
+      );
+      open.value = withDelay(OPEN_HOLD, withSpring(1, SPRING_BOUNCE));
+    }, unlockAt);
+    return () => clearTimeout(timer);
+  }, [open, pop, unlockAt, reduce]);
   const lock = useAnimatedStyle(() => ({
     opacity: 1 - open.value,
-    transform: [{ scale: reduce ? 1 : 1 - 0.5 * open.value }],
+    transform: [{ scale: pop.value * (reduce ? 1 : 1 - 0.4 * open.value) }],
   }));
   const verb = useAnimatedStyle(() => ({
     opacity: open.value,
-    transform: [{ scale: reduce ? 1 : 0.5 + 0.5 * open.value }],
+    transform: [{ scale: reduce ? 1 : 0.6 + 0.4 * open.value }],
   }));
   const ink = useAnimatedStyle(() => ({
     color: interpolateColor(
@@ -106,20 +131,24 @@ function UnlockedRow({
   return (
     <Animated.View
       entering={entering}
-      style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
+      style={{ flexDirection: "row", alignItems: "center", gap: 14 }}
       accessible
       accessibilityLabel={label}
     >
-      <View style={{ width: 24, height: 24 }}>
-        <Animated.View style={[{ position: "absolute" }, lock]}>
-          <DebateSymbol name={SYMBOL.lock} color={D.muted} size={20} />
+      <View style={{ width: 26, height: 26, alignItems: "center" }}>
+        <Animated.View style={[{ position: "absolute", top: 2 }, lock]}>
+          <DebateSymbol
+            name={opened ? SYMBOL.unlocked : SYMBOL.lock}
+            color={D.muted}
+            size={21}
+          />
         </Animated.View>
-        <Animated.View style={[{ position: "absolute" }, verb]}>
-          <DebateSymbol name={look.symbol} color={look.color} size={22} />
+        <Animated.View style={[{ position: "absolute", top: 1 }, verb]}>
+          <DebateSymbol name={look.symbol} color={look.color} size={24} />
         </Animated.View>
       </View>
       <Animated.Text
-        style={[{ fontSize: 19, fontWeight: "600", flexShrink: 1 }, ink]}
+        style={[{ fontSize: 21, fontWeight: "600", flexShrink: 1 }, ink]}
       >
         {label}
       </Animated.Text>
@@ -134,33 +163,41 @@ export function PassedBody() {
   useEffect(() => {
     if (celebrated.current) return;
     celebrated.current = true;
-    haptic.success();
     AccessibilityInfo.announceForAccessibility(
       t("skillsCheck.passed.announce"),
     );
-  }, [t]);
+    // Under reduce motion everything arrives at once, so the success lands
+    // with it; otherwise it closes the wave of unlocks.
+    if (reduce) {
+      haptic.success();
+      return;
+    }
+    const timer = setTimeout(haptic.success, DONE_AT);
+    return () => clearTimeout(timer);
+  }, [t, reduce]);
   return (
-    <View style={{ gap: 10, paddingTop: 8 }}>
+    <View style={{ gap: 12 }}>
       <Animated.Text
         entering={reduce ? settle : rise}
-        style={s.h1}
+        style={[s.h1, { fontSize: 36, lineHeight: 42, letterSpacing: -0.8 }]}
         accessibilityRole="header"
       >
         {t("skillsCheck.passed.title")}
       </Animated.Text>
       <Animated.Text
-        entering={reduce ? settle : rise.delay(60)}
-        style={[s.muted, { fontSize: 16 }]}
+        entering={reduce ? settle : rise.delay(70)}
+        style={[s.muted, { fontSize: 17 }]}
       >
         {t("skillsCheck.passed.unlocked")}
       </Animated.Text>
-      <View style={{ gap: 14, marginTop: 6 }}>
+      <View style={{ gap: 18, marginTop: 10 }}>
         {UNLOCKED.map(({ verb, kind }, i) => (
           <UnlockedRow
             key={verb}
             label={t(`skillsCheck.verb.${verb}`)}
             kind={kind}
             delay={ROW_DELAYS[i] ?? 0}
+            unlockAt={UNLOCK_AT[i] ?? 0}
             reduce={reduce}
           />
         ))}

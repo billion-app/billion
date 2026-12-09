@@ -357,6 +357,11 @@ export const skillsCheckStrings = {
     es: "Volver al debate",
     zh: "返回辩论",
   },
+  "skillsCheck.passed.backToPost": {
+    en: "Back to {name}’s post",
+    es: "Volver a la publicación de {name}",
+    zh: "返回{name}的帖子",
+  },
   "skillsCheck.passed.done": {
     en: "Done",
     es: "Listo",

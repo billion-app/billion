@@ -14,7 +14,13 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { openSkillsCheck } from "./navigation";
 import { Button, s, SIDE_MARGIN } from "./parts";
 
-export function LockSheet({ verb }: { verb: LockedVerb }) {
+export function LockSheet({
+  verb,
+  author,
+}: {
+  verb: LockedVerb;
+  author?: string;
+}) {
   const { t } = useAppTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -47,7 +53,11 @@ export function LockSheet({ verb }: { verb: LockedVerb }) {
           label={t("skillsCheck.lock.see")}
           onPress={() =>
             requireSignIn(t("skillsCheck.lock.signIn"), () =>
-              openSkillsCheck(router, { from: "debate", replace: true }),
+              openSkillsCheck(router, {
+                from: "debate",
+                ...(author ? { author } : {}),
+                replace: true,
+              }),
             )
           }
         />

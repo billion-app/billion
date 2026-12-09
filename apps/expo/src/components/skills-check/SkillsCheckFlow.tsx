@@ -30,7 +30,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNetworkState } from "expo-network";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type { Direction, FlowEvent, FlowState, Lesson } from "./flow";
+import type { Direction, FlowEvent, FlowState, Lesson, Step } from "./flow";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
 import { D, DURATION, EASE_OUT } from "~/components/debate/kit";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
@@ -69,25 +69,44 @@ const SLIDE_MS = 240;
  * The reducer behind a ref, so the slide direction is written to the UI
  * thread before React commits the step that leaves.
  */
+/**
+ * How the content changes: steps slide; a verdict replaces the screen it was
+ * waited for on in place, and a pass leaves the entrance to its own rows.
+ */
+type Change = "slide" | "fade" | "celebrate";
+
+function changeTo(step: Step): Change {
+  if (step.kind === "passed") return "celebrate";
+  return step.kind === "notYet" ? "fade" : "slide";
+}
+
 function useFlow() {
   const [state, setState] = useState<FlowState>(initialFlow);
   const current = useRef(state);
   const direction = useSharedValue<Direction>(1);
+  const change = useSharedValue<Change>("slide");
   const send = useCallback(
     (event: FlowEvent) => {
       const previous = current.current;
       const next = flowReducer(previous, event);
       if (next === previous) return;
-      if (next.step !== previous.step) direction.set(next.direction);
+      if (next.step !== previous.step) {
+        direction.set(next.direction);
+        change.set(changeTo(next.step));
+      }
       current.current = next;
       setState(next);
     },
-    [direction],
+    [direction, change],
   );
-  return { state, send, direction };
+  return { state, send, direction, change };
 }
 
-function useSlide(direction: SharedValue<Direction>, reduce: boolean) {
+function useSlide(
+  direction: SharedValue<Direction>,
+  change: SharedValue<Change>,
+  reduce: boolean,
+) {
   return useMemo(() => {
     const slide = {
       duration: SLIDE_MS,
@@ -95,9 +114,16 @@ function useSlide(direction: SharedValue<Direction>, reduce: boolean) {
       reduceMotion: ReduceMotion.Never,
     };
     const fade = { duration: DURATION.enter, reduceMotion: ReduceMotion.Never };
+    const quick = { duration: DURATION.small, reduceMotion: ReduceMotion.Never };
     const entering = (values: EntryAnimationsValues): LayoutAnimation => {
       "worklet";
-      if (reduce) {
+      if (change.value === "celebrate" && !reduce) {
+        return {
+          initialValues: { opacity: 1 },
+          animations: { opacity: withTiming(1, { duration: 0 }) },
+        };
+      }
+      if (reduce || change.value === "fade") {
         return {
           initialValues: { opacity: 0 },
           animations: { opacity: withTiming(1, fade) },
@@ -112,10 +138,12 @@ function useSlide(direction: SharedValue<Direction>, reduce: boolean) {
     };
     const exiting = (values: ExitAnimationsValues): LayoutAnimation => {
       "worklet";
-      if (reduce) {
+      if (reduce || change.value !== "slide") {
         return {
           initialValues: { opacity: 1 },
-          animations: { opacity: withTiming(0, fade) },
+          animations: {
+            opacity: withTiming(0, change.value === "slide" ? fade : quick),
+          },
         };
       }
       return {
@@ -133,7 +161,7 @@ function useSlide(direction: SharedValue<Direction>, reduce: boolean) {
       };
     };
     return { entering, exiting };
-  }, [direction, reduce]);
+  }, [direction, change, reduce]);
 }
 
 interface StepView {
@@ -143,13 +171,21 @@ interface StepView {
   progress?: ReactNode;
   body: ReactNode;
   footer?: ReactNode;
+  /** Sit the body in the optical middle of the screen. */
+  centered?: boolean;
 }
 
+/** Where the person came from, which the last button returns to. */
+export type CheckOrigin =
+  | { kind: "elsewhere" }
+  | { kind: "debate" }
+  | { kind: "post"; author: string };
+
 export function SkillsCheckFlow({
-  fromDebate,
+  origin,
   onClose,
 }: {
-  fromDebate: boolean;
+  origin: CheckOrigin;
   onClose: () => void;
 }) {
   const { t, language } = useAppTranslation();
@@ -176,9 +212,9 @@ export function SkillsCheckFlow({
   });
   const lessons = lessonsQuery.data ?? null;
 
-  const { state, send, direction } = useFlow();
+  const { state, send, direction, change } = useFlow();
   const { step, sitting } = state;
-  const slide = useSlide(direction, reduce);
+  const slide = useSlide(direction, change, reduce);
   const scroll = useRef<ScrollView>(null);
 
   const refreshStatus = useCallback(
@@ -299,7 +335,7 @@ export function SkillsCheckFlow({
   const skillTitle = (skill: string) =>
     lessons?.find((l) => l.id === skill)?.title ?? "";
 
-  const view = ((): StepView => {
+  const viewOf = (step: Step): StepView => {
     switch (step.kind) {
       case "intro": {
         const resume = status.data?.attemptInProgress;
@@ -583,24 +619,48 @@ export function SkillsCheckFlow({
           ),
         };
       }
-      case "finishing":
+      case "finishing": {
+        if (!step.from) {
+          return {
+            title: t("skillsCheck.title"),
+            close: false,
+            body: <WaitingBody label={t("skillsCheck.finishing")} />,
+          };
+        }
+        // The screen Finish was pressed on stays, frozen, until the verdict.
+        const under = viewOf(step.from);
         return {
-          title: t("skillsCheck.title"),
+          title: under.title,
           close: false,
-          body: <WaitingBody label={t("skillsCheck.finishing")} />,
+          progress: under.progress,
+          body: <View pointerEvents="none">{under.body}</View>,
+          footer: (
+            <Button
+              label={t("skillsCheck.question.finish")}
+              busy
+              busyLabel={t("skillsCheck.finishing")}
+              onPress={() => undefined}
+            />
+          ),
         };
+      }
       case "passed":
         return {
           close: false,
+          centered: true,
           body: <PassedBody />,
           footer: (
             <Button
               tone="accent"
-              label={t(
-                fromDebate
-                  ? "skillsCheck.passed.back"
-                  : "skillsCheck.passed.done",
-              )}
+              label={
+                origin.kind === "post"
+                  ? t("skillsCheck.passed.backToPost", { name: origin.author })
+                  : t(
+                      origin.kind === "debate"
+                        ? "skillsCheck.passed.back"
+                        : "skillsCheck.passed.done",
+                    )
+              }
               onPress={onClose}
             />
           ),
@@ -652,12 +712,15 @@ export function SkillsCheckFlow({
           ),
         };
     }
-  })();
+  };
+  const view = viewOf(step);
 
-  const stepKey = "index" in step ? `${step.kind}:${step.index}` : step.kind;
+  const shown = step.kind === "finishing" && step.from ? step.from : step;
+  const stepKey =
+    "index" in shown ? `${shown.kind}:${shown.index}` : shown.kind;
   const answering =
-    step.kind === "question" &&
-    sitting?.questions[step.index]?.type === "written";
+    shown.kind === "question" &&
+    sitting?.questions[shown.index]?.type === "written";
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -685,7 +748,10 @@ export function SkillsCheckFlow({
             >
               <ScrollView
                 ref={scroll}
-                contentContainerStyle={styles.content}
+                contentContainerStyle={[
+                  styles.content,
+                  view.centered && styles.centered,
+                ]}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode={answering ? "interactive" : "none"}
               >
@@ -734,6 +800,8 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 24,
   },
+  // A little above true centre, where the eye reads the middle.
+  centered: { flexGrow: 1, justifyContent: "center", paddingBottom: 72 },
   footer: {
     paddingHorizontal: SIDE_MARGIN,
     paddingTop: 8,

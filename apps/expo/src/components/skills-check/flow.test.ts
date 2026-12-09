@@ -157,7 +157,11 @@ void test("a saved choice moves forward; the last saved answer finishes the sitt
     state,
   );
   assert.equal(state.saved.q2?.choiceId, "b", "picks are frozen while sending");
-  assert.deepEqual(state.step, { kind: "finishing" });
+  assert.deepEqual(
+    state.step,
+    { kind: "finishing", from: { kind: "question", index: 1 } },
+    "the screen Finish was pressed on stays while the verdict loads",
+  );
 });
 
 void test("a written answer shows its notes, and Try again returns to the same question", () => {
@@ -216,7 +220,7 @@ void test("grading problems stay on the question; a finished attempt goes to the
 
 void test("the verdict is the server's: passed, or one skill to practise", () => {
   const finishing = run([{ type: "next" }], inSitting([choice("q1", true)]));
-  assert.deepEqual(finishing.step, { kind: "finishing" });
+  assert.equal(finishing.step.kind, "finishing");
   const passed = run(
     [{ type: "finished", verdict: { passed: true, skillsPassed: [] } }],
     finishing,

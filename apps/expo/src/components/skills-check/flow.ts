@@ -41,7 +41,11 @@ export type Step =
   | { kind: "question"; index: number }
   | { kind: "notes"; index: number; notes: Notes }
   | { kind: "refresher"; index: number }
-  | { kind: "finishing" }
+  | {
+      kind: "finishing";
+      /** The screen Finish was pressed on, kept in place while it scores. */
+      from?: AnswerStep;
+    }
   | { kind: "passed" }
   | {
       kind: "notYet";
@@ -54,6 +58,8 @@ export type Step =
       problem: ShownProblem;
       retry: Extract<Step, { kind: "starting" | "finishing" }>;
     };
+
+export type AnswerStep = Extract<Step, { kind: "question" | "notes" }>;
 
 /** Which way the screen moves: forward slides in from the right. */
 export type Direction = 1 | -1;
@@ -160,12 +166,17 @@ function firstOpen(state: FlowState): number {
 
 function advance(state: FlowState, index: number): FlowState {
   const next = nextIndex(state, index);
+  const { step } = state;
+  const from =
+    step.kind === "question" || step.kind === "notes" ? step : undefined;
   return {
     ...state,
     direction: 1,
     problem: null,
     step:
-      next === null ? { kind: "finishing" } : { kind: "question", index: next },
+      next === null
+        ? { kind: "finishing", ...(from ? { from } : {}) }
+        : { kind: "question", index: next },
   };
 }
 
