@@ -21,6 +21,7 @@ import {
   haptic,
   SYMBOL,
 } from "~/components/debate/kit";
+import { useFitSheetStyle } from "~/components/debate/sheet-fit";
 import { toast } from "~/components/debate/store";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc, trpcClient } from "~/utils/api";
@@ -44,6 +45,7 @@ export default function PostMenuRoute() {
   const { t } = useAppTranslation();
   const router = useRouter();
   const requireSignIn = useRequireSignIn();
+  const fit = useFitSheetStyle();
   const viewer = useQuery(trpc.debate.viewer.queryOptions()).data;
   const [stage, setStage] = useState<Stage>("menu");
   const [busy, setBusy] = useState<string | null>(null);
@@ -87,7 +89,7 @@ export default function PostMenuRoute() {
     ]);
 
   return (
-    <View style={styles.sheet}>
+    <View style={[styles.sheet, fit]}>
       {stage === "menu" ? (
         <Animated.View entering={fadeIn} style={styles.list}>
           {!isMine ? (
@@ -207,13 +209,11 @@ function Row({
 }
 
 const styles = StyleSheet.create({
-  // A fit-to-contents sheet already sits above the home indicator, so the
-  // bottom inset isn't added again.
   sheet: {
     backgroundColor: D.card,
     paddingTop: 24,
     paddingHorizontal: 16,
-    paddingBottom: 16,
+    paddingBottom: 20,
   },
   heading: {
     color: D.text,
