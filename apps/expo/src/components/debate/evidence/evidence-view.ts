@@ -111,3 +111,25 @@ export function joinReadLines(lines: readonly string[]): string {
       "",
     );
 }
+
+/**
+ * Rows a screenshot read that look like headings or labels (no closing
+ * punctuation), which people rarely mean to quote, so they start unticked.
+ * When every row looks like one, none are: the read has no punctuation at all.
+ */
+export function headingRows(sentences: readonly string[]): Set<number> {
+  const headings = sentences.flatMap((sentence, i) =>
+    /[.!?…。！？]["”’)]?$/u.test(sentence.trim()) ? [] : [i],
+  );
+  return new Set(headings.length === sentences.length ? [] : headings);
+}
+
+/** How many rows from the top are unticked, before the first kept one. */
+export function leadingDropped(
+  count: number,
+  dropped: ReadonlySet<number>,
+): number {
+  let n = 0;
+  while (n < count && dropped.has(n)) n++;
+  return n === count ? 0 : n;
+}

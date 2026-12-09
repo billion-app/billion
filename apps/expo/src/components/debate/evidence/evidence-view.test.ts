@@ -6,8 +6,10 @@ import type { SourceQuote } from "@acme/validators";
 import { translateApp } from "~/i18n/app-strings";
 import {
   evidenceView,
+  headingRows,
   joinReadLines,
   keptWords,
+  leadingDropped,
   readLineSentences,
   readSentences,
 } from "./evidence-view";
@@ -125,4 +127,26 @@ void test("a heading read from a screenshot is its own row, apart from the sente
     "Prop. 43 makes it harder to fund critical services.",
   ]);
   assert.equal(keptWords(rows, new Set()), joinReadLines(lines));
+});
+
+void test("a screenshot's headings start unticked, its sentences ticked", () => {
+  const rows = [
+    "Official Voter Information Guide • Prop 43",
+    "Argument Against",
+    "Without adequate funding, 911 response times are slower.",
+    "Prop. 43 makes it harder for you to fund critical services.",
+  ];
+  const dropped = headingRows(rows);
+  assert.deepEqual([...dropped], [0, 1]);
+  assert.equal(
+    keptWords(rows, dropped),
+    "Without adequate funding, 911 response times are slower. Prop. 43 makes it harder for you to fund critical services.",
+  );
+  assert.equal(leadingDropped(rows.length, dropped), 2);
+});
+
+void test("a read with no punctuation keeps every row", () => {
+  const rows = ["Vote no on 43", "Save our fire stations"];
+  assert.equal(headingRows(rows).size, 0);
+  assert.equal(leadingDropped(rows.length, new Set([0, 1])), 0);
 });

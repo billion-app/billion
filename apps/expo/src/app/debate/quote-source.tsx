@@ -26,8 +26,10 @@ import {
   useEvidenceDraft,
 } from "~/components/debate/evidence/draft-store";
 import {
+  headingRows,
   joinReadLines,
   keptWords,
+  leadingDropped,
   MAX_QUOTE_CHARS,
   MIN_QUOTE_CHARS,
   readLineSentences,
@@ -107,10 +109,21 @@ export default function QuoteSourceSheet() {
   // What the screenshot read, sentence by sentence, and which were dropped.
   const [read, setRead] = useState<string[] | null>(null);
   const [dropped, setDropped] = useState<ReadonlySet<number>>(new Set());
+  // Headings above the first kept sentence fold into one row until opened,
+  // so the words being quoted are what shows first.
+  const [headings, setHeadings] = useState<ReadonlySet<number>>(new Set());
+  const [showHeadings, setShowHeadings] = useState(false);
 
   const upload = useMutation(trpc.debate.uploadScreenshot.mutationOptions());
   const sentences =
     mode === "screenshot" && read && read.length > 1 ? read : null;
+  const folded =
+    sentences && !showHeadings
+      ? leadingDropped(
+          sentences.length,
+          new Set([...dropped].filter((i) => headings.has(i))),
+        )
+      : 0;
 
   const trimmedUrl = url.trim();
   const linkValid = LINK.test(trimmedUrl);
@@ -170,9 +183,14 @@ export default function QuoteSourceSheet() {
         textReaderLanguages(language),
       );
       const joined = joinReadLines(lines);
-      setText(joined);
-      setRead(joined ? readLineSentences(lines) : null);
-      setDropped(new Set());
+      const rows = joined ? readLineSentences(lines) : null;
+      const unticked =
+        rows && rows.length > 1 ? headingRows(rows) : new Set<number>();
+      setText(rows ? keptWords(rows, unticked) : joined);
+      setRead(rows);
+      setDropped(unticked);
+      setHeadings(unticked);
+      setShowHeadings(false);
       setReadNothing(!joined);
     } catch {
       setReadNothing(true);
@@ -261,42 +279,6 @@ export default function QuoteSourceSheet() {
       <View style={styles.content}>
         <Text style={styles.intro}>{t("quoteSource.intro")}</Text>
 
-        <Field label={t("quoteSource.link")}>
-          <View style={styles.inputRow}>
-            <TextInput
-              value={url}
-              onChangeText={(value) => {
-                setUrl(value);
-                setPassageLabel(null);
-              }}
-              placeholder={t("quoteSource.linkPlaceholder")}
-              placeholderTextColor={D.faint}
-              style={[styles.input, styles.inputFlex]}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-              textContentType="URL"
-              accessibilityLabel={t("quoteSource.link")}
-            />
-            <SmallButton
-              label={t("quoteSource.pasteLink")}
-              onPress={() =>
-                void pasteInto((value) => {
-                  setUrl(value);
-                  setPassageLabel(null);
-                })
-              }
-            />
-          </View>
-          {linkProblem ? (
-            <Hint text={t(linkProblem)} />
-          ) : mode === "screenshot" ? (
-            <Hint text={t("quoteSource.linkOptional")} />
-          ) : !trimmedUrl && words ? (
-            <Hint text={t("quoteSource.linkNeeded")} />
-          ) : null}
-        </Field>
-
         <Segmented
           options={[
             {
@@ -372,6 +354,46 @@ export default function QuoteSourceSheet() {
           </Animated.View>
         ) : null}
 
+        <Field
+          label={t(
+            mode === "screenshot"
+              ? "quoteSource.linkIfAny"
+              : "quoteSource.link",
+          )}
+        >
+          <View style={styles.inputRow}>
+            <TextInput
+              value={url}
+              onChangeText={(value) => {
+                setUrl(value);
+                setPassageLabel(null);
+              }}
+              placeholder={t("quoteSource.linkPlaceholder")}
+              placeholderTextColor={D.faint}
+              style={[styles.input, styles.inputFlex]}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              textContentType="URL"
+              accessibilityLabel={t("quoteSource.link")}
+            />
+            <SmallButton
+              label={t("quoteSource.pasteLink")}
+              onPress={() =>
+                void pasteInto((value) => {
+                  setUrl(value);
+                  setPassageLabel(null);
+                })
+              }
+            />
+          </View>
+          {linkProblem ? (
+            <Hint text={t(linkProblem)} />
+          ) : mode === "paste" && !trimmedUrl && words ? (
+            <Hint text={t("quoteSource.linkNeeded")} />
+          ) : null}
+        </Field>
+
         <Animated.View entering={fadeIn}>
           <Field label={t("quoteSource.words")}>
             {mode === "screenshot" && (reading || words) ? (
@@ -392,21 +414,44 @@ export default function QuoteSourceSheet() {
             ) : null}
             {sentences && !reading ? (
               <View>
-                {sentences.map((sentence, i) => (
-                  <PartToggle
-                    key={`${i}:${sentence}`}
-                    text={sentence}
-                    on={!dropped.has(i)}
-                    compact
+                {folded > 0 ? (
+                  <PressScale
                     onPress={() => {
                       haptic.tap();
-                      const next = new Set(dropped);
-                      if (!next.delete(i)) next.add(i);
-                      setDropped(next);
-                      setText(keptWords(sentences, next));
+                      setShowHeadings(true);
                     }}
-                  />
-                ))}
+                    scaleTo={0.98}
+                    style={styles.folded}
+                    accessibilityRole="button"
+                    accessibilityHint={t("quoteSource.headingsHint")}
+                  >
+                    <Text style={styles.foldedText}>
+                      {t("quoteSource.headings", { count: folded })}
+                    </Text>
+                    <DebateSymbol
+                      name="chevron.down"
+                      color={D.muted}
+                      size={12}
+                    />
+                  </PressScale>
+                ) : null}
+                {sentences.map((sentence, i) =>
+                  i < folded ? null : (
+                    <PartToggle
+                      key={`${i}:${sentence}`}
+                      text={sentence}
+                      on={!dropped.has(i)}
+                      compact
+                      onPress={() => {
+                        haptic.tap();
+                        const next = new Set(dropped);
+                        if (!next.delete(i)) next.add(i);
+                        setDropped(next);
+                        setText(keptWords(sentences, next));
+                      }}
+                    />
+                  ),
+                )}
               </View>
             ) : null}
             {reading ? (
@@ -417,6 +462,9 @@ export default function QuoteSourceSheet() {
               </View>
             ) : (
               <TextInput
+                // A fresh field per mode: iOS keeps a multiline field's old
+                // height when its text is replaced, clipping the last line.
+                key={mode}
                 value={text}
                 onChangeText={setText}
                 multiline
@@ -655,6 +703,15 @@ const styles = StyleSheet.create({
   scrollContent: { paddingBottom: 48 },
   content: { paddingHorizontal: 20, gap: 18 },
   intro: { color: D.muted, fontSize: 15, lineHeight: 21 },
+  folded: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    minHeight: 40,
+    paddingHorizontal: 12,
+    marginBottom: 6,
+  },
+  foldedText: { color: D.muted, fontSize: 15 },
   field: { gap: 8 },
   label: { color: D.text, fontSize: 15, fontWeight: "600" },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8 },

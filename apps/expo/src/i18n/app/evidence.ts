@@ -89,10 +89,20 @@ export const evidenceStrings = {
     es: "Añade el enlace a la página de donde vienen estas palabras.",
     zh: "请添加这些文字所在页面的链接。",
   },
-  "quoteSource.linkOptional": {
-    en: "Add the link if there is one. A screenshot from an app may not have one.",
-    es: "Añade el enlace si lo hay. Una captura de una aplicación puede no tenerlo.",
-    zh: "如果有链接请添加。应用里的截图可能没有链接。",
+  "quoteSource.linkIfAny": {
+    en: "Link (if there is one)",
+    es: "Enlace (si lo hay)",
+    zh: "链接（如有）",
+  },
+  "quoteSource.headings": {
+    en: { one: "{count} heading left out", other: "{count} headings left out" },
+    es: { one: "{count} título omitido", other: "{count} títulos omitidos" },
+    zh: { one: "已略去 {count} 个标题", other: "已略去 {count} 个标题" },
+  },
+  "quoteSource.headingsHint": {
+    en: "Shows them, so you can quote one",
+    es: "Los muestra para que puedas citar uno",
+    zh: "显示它们，以便引用",
   },
   "quoteSource.pasteText": {
     en: "Paste text",
