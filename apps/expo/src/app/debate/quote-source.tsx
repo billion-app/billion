@@ -29,7 +29,7 @@ import {
   keptWords,
   MAX_QUOTE_CHARS,
   MIN_QUOTE_CHARS,
-  readSentences,
+  readLineSentences,
   textReaderLanguages,
 } from "~/components/debate/evidence/evidence-view";
 import {
@@ -172,7 +172,7 @@ export default function QuoteSourceSheet() {
       );
       const joined = joinReadLines(lines);
       setText(joined);
-      setRead(joined ? readSentences(joined) : null);
+      setRead(joined ? readLineSentences(lines) : null);
       setDropped(new Set());
       setReadNothing(!joined);
     } catch {
@@ -232,23 +232,27 @@ export default function QuoteSourceSheet() {
       automaticallyAdjustKeyboardInsets
       stickyHeaderIndices={[0]}
     >
-      <View style={styles.header}>
-        <HeaderButton
-          label={t("quoteSource.cancel")}
-          onPress={() => router.back()}
-        />
-        <Text style={styles.title} accessibilityRole="header">
-          {t("quoteSource.title")}
-        </Text>
-        <PressScale
-          onPress={done}
-          style={[styles.donePill, !ready && styles.donePillOff]}
-          accessibilityRole="button"
-          accessibilityLabel={t("quoteSource.done")}
-          accessibilityState={{ disabled: !ready }}
-        >
-          <Text style={styles.doneText}>{t("quoteSource.done")}</Text>
-        </PressScale>
+      {/* Sticky headers hand their style to a wrapper and replace it with
+          flex: 1, so the row lives on an inner view. */}
+      <View style={styles.headerBar}>
+        <View style={styles.header}>
+          <HeaderButton
+            label={t("quoteSource.cancel")}
+            onPress={() => router.back()}
+          />
+          <Text style={styles.title} accessibilityRole="header">
+            {t("quoteSource.title")}
+          </Text>
+          <PressScale
+            onPress={done}
+            style={[styles.donePill, !ready && styles.donePillOff]}
+            accessibilityRole="button"
+            accessibilityLabel={t("quoteSource.done")}
+            accessibilityState={{ disabled: !ready }}
+          >
+            <Text style={styles.doneText}>{t("quoteSource.done")}</Text>
+          </PressScale>
+        </View>
       </View>
       <View style={styles.content}>
         <Text style={styles.intro}>{t("quoteSource.intro")}</Text>
@@ -645,6 +649,7 @@ function HeaderButton({
 }
 
 const styles = StyleSheet.create({
+  headerBar: { backgroundColor: D.sheet },
   header: {
     flexDirection: "row",
     alignItems: "center",
