@@ -66,8 +66,11 @@ export function VerbBar({
 }) {
   const { t } = useAppTranslation();
   const insets = useSafeAreaInsets();
+  // Read outside the worklet: `target` holds a React element, which a worklet
+  // can't copy.
+  const retargeted = target.retargeted;
   const clear = useAnimatedStyle(() => ({
-    opacity: withTiming(target.retargeted ? 1 : 0, {
+    opacity: withTiming(retargeted ? 1 : 0, {
       duration: DURATION.small,
     }),
   }));
