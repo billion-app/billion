@@ -58,28 +58,39 @@ export function StepEditor({
 
   return (
     <Animated.View entering={fadeIn} style={styles.card}>
-      <View style={styles.segment} accessibilityRole="tablist">
-        {(["text", "debate"] as const).map((m) => (
-          <Pressable
-            key={m}
-            onPress={() => {
-              haptic.tap();
-              setMode(m);
-            }}
-            style={[styles.segmentItem, mode === m && styles.segmentOn]}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: mode === m }}
-          >
-            <Text
-              style={[styles.segmentText, mode === m && styles.segmentTextOn]}
-              numberOfLines={1}
+      <View style={styles.top}>
+        <View style={styles.segment} accessibilityRole="tablist">
+          {(["text", "debate"] as const).map((m) => (
+            <Pressable
+              key={m}
+              onPress={() => {
+                haptic.tap();
+                setMode(m);
+              }}
+              style={[styles.segmentItem, mode === m && styles.segmentOn]}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: mode === m }}
             >
-              {m === "text"
-                ? t("debate.compose.steps.write")
-                : t("debate.compose.steps.useDebate")}
-            </Text>
-          </Pressable>
-        ))}
+              <Text
+                style={[styles.segmentText, mode === m && styles.segmentTextOn]}
+                numberOfLines={1}
+              >
+                {m === "text"
+                  ? t("debate.compose.steps.write")
+                  : t("debate.compose.steps.useDebate")}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        <Pressable
+          onPress={onCancel}
+          style={styles.close}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={t("debate.compose.steps.discard")}
+        >
+          <DebateSymbol name={SYMBOL.close} size={13} color={D.secondary} />
+        </Pressable>
       </View>
 
       {mode === "text" ? (
@@ -176,7 +187,6 @@ export function StepEditor({
       )}
 
       <View style={styles.actions}>
-        <Pill label={t("debate.compose.cancel")} onPress={onCancel} />
         <Pill
           label={t("debate.compose.steps.addN", { n })}
           tone="primary"
@@ -207,7 +217,17 @@ const styles = StyleSheet.create({
     backgroundColor: D.card,
     gap: 10,
   },
+  top: { flexDirection: "row", alignItems: "center", gap: 8 },
+  close: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: D.button,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   segment: {
+    flex: 1,
     flexDirection: "row",
     padding: 3,
     borderRadius: 10,

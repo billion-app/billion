@@ -184,6 +184,7 @@ export function Pill({
   dot,
   symbol,
   symbolNode,
+  trailing,
   disabled,
   accessibilityLabel,
   style,
@@ -194,6 +195,8 @@ export function Pill({
   dot?: PostKind;
   symbol?: Parameters<typeof DebateSymbol>[0]["name"];
   symbolNode?: ReactNode;
+  /** After the label: a chevron that says the pill opens a choice. */
+  trailing?: ReactNode;
   disabled?: boolean;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
@@ -230,6 +233,7 @@ export function Pill({
       >
         {label}
       </Text>
+      {trailing}
     </PressScale>
   );
 }

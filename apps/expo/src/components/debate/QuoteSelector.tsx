@@ -14,7 +14,21 @@ import { D, haptic } from "./kit";
 import { rangeOfWords, wordsInRange, wordTokens } from "./model/quote-words";
 
 const GAP = 4;
-const GRAB = 30;
+/** Half the 44pt touch target around each handle's line and dot. */
+const GRAB = 22;
+const KNOB = 8;
+
+/** Distance from a touch to a vertical handle running from `top` to `bottom`. */
+function toHandle(
+  x: number,
+  y: number,
+  hx: number,
+  top: number,
+  bottom: number,
+) {
+  const dy = y < top ? top - y : y > bottom ? y - bottom : 0;
+  return Math.hypot(x - hx, dy);
+}
 
 export function QuoteSelector({
   text,
@@ -83,13 +97,19 @@ export function QuoteSelector({
     .onTouchesDown((event, manager) => {
       const touch = event.allTouches[0];
       if (!touch || !start || !end) return manager.fail();
-      const ds = Math.hypot(
-        touch.x - start.x,
-        touch.y - (start.y + start.height / 2),
+      const ds = toHandle(
+        touch.x,
+        touch.y,
+        start.x,
+        start.y - KNOB,
+        start.y + start.height,
       );
-      const de = Math.hypot(
-        touch.x - (end.x + end.width - GAP),
-        touch.y - (end.y + end.height / 2),
+      const de = toHandle(
+        touch.x,
+        touch.y,
+        end.x + end.width - GAP,
+        end.y,
+        end.y + end.height + KNOB,
       );
       if (Math.min(ds, de) > GRAB) return manager.fail();
       dragging.current = de <= ds ? "end" : "start";
@@ -100,7 +120,8 @@ export function QuoteSelector({
     })
     .onFinalize(() => {
       dragging.current = null;
-    });
+    })
+    .hitSlop({ top: GRAB, bottom: GRAB, left: GRAB, right: GRAB });
   const tap = Gesture.Tap()
     .runOnJS(true)
     .onEnd((event) => tapAt(event.x, event.y));

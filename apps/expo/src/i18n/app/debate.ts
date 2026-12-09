@@ -719,6 +719,16 @@ export const debateStrings = {
     es: "Nadie ha respondido a este paso todavía.",
     zh: "还没有人回应这一步。",
   },
+  "debate.compose.dragHint": {
+    en: "Drag the dots to pick the words you’re answering.",
+    es: "Arrastra los puntos para elegir las palabras que respondes.",
+    zh: "拖动圆点，选出你要回应的文字。",
+  },
+  "debate.compose.steps.discard": {
+    en: "Don’t add this step",
+    es: "No añadir este paso",
+    zh: "不添加这一步",
+  },
   "debate.compose.cancel": {
     en: "Cancel",
     es: "Cancelar",

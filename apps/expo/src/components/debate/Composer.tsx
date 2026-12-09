@@ -383,6 +383,9 @@ export function Composer({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: 24 }}
       >
+        {target.mode === "response" ? (
+          <Text style={styles.quoteHelp}>{t("debate.compose.dragHint")}</Text>
+        ) : null}
         {target.mode !== "argument" ? (
           <View style={styles.quoteCard}>
             {targetPost && targetText != null && state.quote ? (
@@ -605,11 +608,11 @@ export function Composer({
               <Pill
                 label={t(VERB_NAME[state.verb])}
                 dot={state.verb}
-                symbolNode={
+                trailing={
                   <DebateSymbol
                     name="chevron.up.chevron.down"
                     size={11}
-                    color={D.muted}
+                    color={D.secondary}
                   />
                 }
                 accessibilityLabel={t("debate.compose.kindA11y", {
@@ -842,6 +845,14 @@ const styles = StyleSheet.create({
     backgroundColor: D.card,
   },
   quoteWho: { color: D.muted, fontSize: 13, marginBottom: 10 },
+  quoteHelp: {
+    color: D.secondary,
+    fontSize: 13,
+    lineHeight: 18,
+    marginHorizontal: M,
+    marginTop: 12,
+    marginBottom: -4,
+  },
   said: {
     borderLeftWidth: 2,
     borderLeftColor: "#48484A",
