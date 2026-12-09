@@ -135,30 +135,45 @@ export function quoteMatches(text: string, quote: QuotedWords): boolean {
 }
 
 /**
- * A source quoted inside a post. A quote from one of the measure's captured
- * documents is checked word for word and shows as checked; a pasted link is
- * shown as "not checked by Billion" (P4).
+ * A source quoted inside a post (owner, Dec 9): a link plus the exact words,
+ * either pasted or read from a screenshot on the device and confirmed by the
+ * person. Billion fetches the link, keeps a copy, and looks for the words.
+ * A source never blocks a post (P4: missing evidence is shown as missing).
  */
-export const sourceQuoteInputSchema = z.discriminatedUnion("type", [
-  z.object({
-    type: z.literal("captured"),
-    sourceId: z.string().min(1),
-    text: z.string().min(8).max(600),
-  }),
-  z.object({
-    type: z.literal("link"),
-    url: z.url({ protocol: /^https$/ }),
-    text: z.string().min(8).max(600),
-  }),
-]);
+export const sourceQuoteInputSchema = z
+  .object({
+    /** Required for pasted words. A screenshot from an app may have none. */
+    url: z.url({ protocol: /^https?$/ }).optional(),
+    text: z.string().trim().min(8).max(600),
+    via: z.enum(["pasted", "screenshot"]),
+    /** The uploaded screenshot, when the words were read from one. */
+    screenshotId: z.uuid().optional(),
+  })
+  .refine((s) => (s.via === "pasted" ? !!s.url : !!s.screenshotId), {
+    message: "Pasted words need a link; read words need their screenshot",
+  });
 export type SourceQuoteInput = z.infer<typeof sourceQuoteInputSchema>;
+
+/**
+ * What Billion could establish about a quote:
+ * - `checked`: the words were found on the page Billion fetched.
+ * - `unchecked`: the page couldn't be checked (a paywall, a page that only
+ *   loads in a browser, a video, no link); the screenshot is the evidence.
+ * - `not_found`: Billion read the page and the words aren't on it.
+ */
+export const SOURCE_CHECKS = ["checked", "unchecked", "not_found"] as const;
+export type SourceCheck = (typeof SOURCE_CHECKS)[number];
 
 export interface SourceQuote {
   text: string;
-  /** Plain label, such as "Prop 40's text, §50306(a)". */
+  /** Plain label, such as "Prop 40's text, §50306(a)" or "latimes.com". */
   label: string;
   url: string | null;
-  checked: boolean;
+  check: SourceCheck;
+  via: "pasted" | "screenshot" | "official";
+  /** Billion's saved copy of the page, when it fetched one. */
+  snapshotId: string | null;
+  screenshotId: string | null;
 }
 
 const body = z.string().trim().min(2).max(MAX_POST_CHARS);

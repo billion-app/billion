@@ -224,17 +224,10 @@ export function capturedSourceQuote(
     text,
     label: located?.label ?? baseLabel(source),
     url: source.url,
-    checked: true,
-  };
-}
-
-/** A pasted link is shown as the site it came from, unchecked. */
-export function linkSourceQuote(url: string, text: string): SourceQuote {
-  return {
-    text,
-    label: new URL(url).hostname.replace(/^www\./, ""),
-    url,
-    checked: false,
+    check: "checked",
+    via: "pasted",
+    snapshotId: null,
+    screenshotId: null,
   };
 }
 

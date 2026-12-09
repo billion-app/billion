@@ -78,7 +78,7 @@ void test("searched passages hold every word and can be quoted back as checked",
     const source = graph.sources.find((s) => s.id === p.sourceId);
     assert.ok(source && quoteAppearsIn(source.snapshot, p.text), p.text);
     const quote = capturedSourceQuote(graph, p.sourceId, p.text);
-    assert.equal(quote?.checked, true);
+    assert.equal(quote?.check, "checked");
     assert.equal(quote.label, p.label);
   }
 });
