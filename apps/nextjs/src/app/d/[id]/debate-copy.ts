@@ -93,12 +93,7 @@ export function debatePage(view: SharedDebate, quoteChars: number): DebatePage {
     measure: view.measure
       ? {
           number: view.measure.number,
-          // Without the guide the API falls back to "Proposition 40", which
-          // would only repeat the number.
-          title:
-            view.measure.title === `Proposition ${view.measure.number}`
-              ? null
-              : view.measure.title,
+          title: measureTitle(view.measure),
         }
       : null,
     sides,
@@ -112,3 +107,16 @@ export const appLink = {
   debate: (id: string) => `billion://debate/${id}`,
   argument: (postId: string) => `billion://debate/post/${postId}`,
 };
+
+/**
+ * The sentence-case title, not the capitalised ballot label. Without the
+ * guide the API falls back to "Proposition 40", which only repeats the number.
+ */
+function measureTitle(measure: {
+  number: string;
+  title: string;
+  displayTitle: string | null;
+}): string | null {
+  const title = measure.displayTitle ?? measure.title;
+  return title === `Proposition ${measure.number}` ? null : title;
+}
