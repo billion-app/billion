@@ -195,7 +195,6 @@ export const stepInputSchema = z.discriminatedUnion("type", [
     reason: body,
   }),
 ]);
-export type StepInput = z.infer<typeof stepInputSchema>;
 
 export const argumentInputSchema = z.object({
   debateId: z.uuid(),
@@ -361,6 +360,9 @@ export const PROFILE_STATS = [
   "frameworks",
 ] as const;
 export type ProfileStat = (typeof PROFILE_STATS)[number];
+export const HIDDEN_PROFILE_STATS = Object.fromEntries(
+  PROFILE_STATS.map((s) => [s, false]),
+) as Record<ProfileStat, boolean>;
 export const profileSettingsInputSchema = z.object(
   Object.fromEntries(PROFILE_STATS.map((s) => [s, z.boolean()])) as Record<
     ProfileStat,

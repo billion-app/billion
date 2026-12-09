@@ -6,7 +6,7 @@
 import { TRPCError } from "@trpc/server";
 
 import type { db } from "@acme/db/client";
-import type { Framework, ProfileStat, Skill } from "@acme/validators";
+import type { Framework, Skill } from "@acme/validators";
 import { and, count, desc, eq, gte, isNull, ne, or, sql } from "@acme/db";
 import {
   DebateAiUsage,
@@ -14,7 +14,7 @@ import {
   SkillsCheckAttempt,
   SkillsCheckSkill,
 } from "@acme/db/schema";
-import { PROFILE_STATS, SKILLS } from "@acme/validators";
+import { HIDDEN_PROFILE_STATS, SKILLS } from "@acme/validators";
 
 import type { CheckLanguage } from "./bank";
 import type { WrittenAnswerGrader } from "./grader";
@@ -157,7 +157,7 @@ async function sittingOpensAt(
 
 /** Written gradings spent in the rolling day behind the daily limit. */
 async function gradesUsed(executor: Database | Tx, userId: string) {
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const since = new Date(Date.now() - DAY_MS);
   const [used] = await executor
     .select({ n: count() })
     .from(DebateAiUsage)
@@ -423,10 +423,6 @@ export async function answerQuestion(
   return { saved: true, notes: graded.notes };
 }
 
-const HIDDEN_STATS = Object.fromEntries(
-  PROFILE_STATS.map((stat) => [stat, false]),
-) as Record<ProfileStat, boolean>;
-
 /**
  * Scores the sitting and keeps every skill it passes alongside those passed
  * before. Passing all five records the check as passed. Calling it again on
@@ -477,7 +473,7 @@ export async function finishSitting(
       if (allPassed) {
         await tx
           .insert(DebateProfile)
-          .values({ userId, stats: HIDDEN_STATS, checkPassedAt: now })
+          .values({ userId, stats: HIDDEN_PROFILE_STATS, checkPassedAt: now })
           .onConflictDoUpdate({
             target: DebateProfile.userId,
             set: {

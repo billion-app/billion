@@ -158,7 +158,6 @@ const llmGrader = llm ? createLlmGrader(llm) : null;
 export const defaultGrader: WrittenAnswerGrader | null = localModel
   ? withFallback(createLlmGrader(localModel), llmGrader)
   : llmGrader;
-export const GRADING_MODEL_ID: string | null = defaultGrader?.model ?? null;
 
 /** Graded written answers per person per rolling day, about six full sittings. */
 export const DAILY_GRADE_LIMIT = 20;

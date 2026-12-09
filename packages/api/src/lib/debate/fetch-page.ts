@@ -166,15 +166,10 @@ export async function fetchPage(
       )
         return unread("not_public");
       const hostname = url.hostname.replace(/^\[|\]$/g, "");
-      let addresses: ResolvedAddress[];
-      try {
-        addresses = await untilAborted(
-          literalAddress(hostname) ?? deps.resolve(hostname),
-          controller.signal,
-        );
-      } catch {
-        return unread(controller.signal.aborted ? "timeout" : "unreachable");
-      }
+      const addresses = await untilAborted(
+        literalAddress(hostname) ?? deps.resolve(hostname),
+        controller.signal,
+      );
       const address = addresses[0];
       if (!address || !addresses.every((a) => isPublicAddress(a.address)))
         return unread("not_public");
@@ -228,7 +223,7 @@ export async function fetchPage(
 function literalAddress(hostname: string) {
   const family = isIP(hostname);
   return family === 4 || family === 6
-    ? Promise.resolve([{ address: hostname, family } as ResolvedAddress])
+    ? Promise.resolve<ResolvedAddress[]>([{ address: hostname, family }])
     : null;
 }
 

@@ -220,7 +220,7 @@ export const storedAnswerSchema = z.discriminatedUnion("type", [
 export type StoredAnswer = z.infer<typeof storedAnswerSchema>;
 
 export function parseAnswers(raw: unknown): Record<string, StoredAnswer> {
-  return z.record(z.string(), storedAnswerSchema).parse(raw ?? {});
+  return z.record(z.string(), storedAnswerSchema).parse(raw);
 }
 
 /** At least two thirds right. */

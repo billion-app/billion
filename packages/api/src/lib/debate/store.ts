@@ -305,5 +305,3 @@ export async function ensureFrameworkDebates(): Promise<
     rows.flatMap((r) => (r.framework ? [[r.framework, r.id] as const] : [])),
   );
 }
-
-export type { Db, Tx };

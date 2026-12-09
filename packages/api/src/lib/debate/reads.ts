@@ -33,8 +33,8 @@ import {
 } from "@acme/db/schema";
 import {
   computeKarma,
+  HIDDEN_PROFILE_STATS,
   OBLIGATING_KINDS,
-  PROFILE_STATS,
   publicName,
   splitSentences,
 } from "@acme/validators";
@@ -229,7 +229,6 @@ export async function steps(
     if (candidate && faithfulSplit(post.body, candidate)) split = candidate;
   }
   if (!split) return unavailable;
-  const texts = split;
   await db.transaction(async (tx) => {
     await lock(tx, `debate-steps:${postId}`);
     const [row] = await tx
@@ -238,7 +237,7 @@ export async function steps(
       .where(eq(DebateStep.postId, postId));
     if (row?.n) return;
     await tx.insert(DebateStep).values(
-      texts.map((text, position) => ({
+      split.map((text, position) => ({
         postId,
         position,
         text,
@@ -390,16 +389,12 @@ export async function inbox(viewer: Viewer & { userId: string }) {
   };
 }
 
-const HIDDEN_STATS = Object.fromEntries(
-  PROFILE_STATS.map((s) => [s, false]),
-) as Record<ProfileStat, boolean>;
-
 export async function profileSettings(userId: string) {
   const [row] = await db
     .select({ stats: DebateProfile.stats })
     .from(DebateProfile)
     .where(eq(DebateProfile.userId, userId));
-  return { ...HIDDEN_STATS, ...row?.stats };
+  return { ...HIDDEN_PROFILE_STATS, ...row?.stats };
 }
 
 export async function setProfileSettings(

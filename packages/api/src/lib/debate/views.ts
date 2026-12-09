@@ -63,11 +63,6 @@ export interface Viewer {
   /** Null once the check is passed. */
   askProofLeft: number | null;
 }
-export const ANONYMOUS: Viewer = {
-  userId: null,
-  checkPassed: false,
-  askProofLeft: null,
-};
 
 /** A deleted account's placeholder posts show as removed, from nobody. */
 export type AuthorView =
@@ -398,7 +393,6 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
     card,
     reply,
     postView,
-    stepView,
 
     debate(): DebateView {
       const shown = snapshot.posts
