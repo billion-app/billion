@@ -74,7 +74,8 @@ export const VERB: Record<PostKind, VerbLook> = {
   back_up: { color: "#30D158", symbol: "checkmark.bubble" },
   ask_proof: { color: "#FF9F0A", symbol: "questionmark.bubble" },
   condition: { color: "#BF5AF2", symbol: "arrow.triangle.branch" },
-  proof: { color: "#30D158", symbol: "doc.text.magnifyingglass" },
+  // Green is reserved for "backs up" (owner rule), so proof stays neutral.
+  proof: { color: D.text, symbol: "doc.text.magnifyingglass" },
 };
 
 export const SYMBOL = {
