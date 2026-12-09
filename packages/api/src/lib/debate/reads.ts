@@ -12,6 +12,7 @@ import {
   count,
   desc,
   eq,
+  gt,
   ilike,
   inArray,
   isNull,
@@ -136,9 +137,59 @@ export interface StepsResult {
   steps: StepView[];
 }
 
+/** Splits one person can start per rolling day; past it they read what's cached. */
+export const SPLIT_DAILY_CAP = 20;
+
+/**
+ * Claims the right to split `postId` for `userId`: under the post's lock,
+ * no steps yet, no try in the last day (a failed or still-running split),
+ * and the person under their daily cap. The claim is recorded before the
+ * model is called, so concurrent readers never call it twice and a failure
+ * waits a day.
+ */
+async function claimSplit(postId: string, userId: string): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    await lock(tx, `debate-split:${userId}`);
+    await lock(tx, `debate-steps:${postId}`);
+    const [cached] = await tx
+      .select({ n: count() })
+      .from(DebateStep)
+      .where(eq(DebateStep.postId, postId));
+    if (cached?.n) return false;
+    const [post] = await tx
+      .select({
+        recent: sql<boolean>`${DebatePost.splitAttemptedAt} > now() - interval '1 day'`,
+      })
+      .from(DebatePost)
+      .where(eq(DebatePost.id, postId));
+    if (!post || post.recent) return false;
+    const [used] = await tx
+      .select({ n: count() })
+      .from(DebateAiUsage)
+      .where(
+        and(
+          eq(DebateAiUsage.userId, userId),
+          eq(DebateAiUsage.purpose, "split"),
+          gt(DebateAiUsage.createdAt, sql`now() - interval '1 day'`),
+        ),
+      );
+    if ((used?.n ?? 0) >= SPLIT_DAILY_CAP) return false;
+    await tx
+      .update(DebatePost)
+      .set({
+        splitAttempts: sql`${DebatePost.splitAttempts} + 1`,
+        splitAttemptedAt: sql`now()`,
+      })
+      .where(eq(DebatePost.id, postId));
+    await tx.insert(DebateAiUsage).values({ userId, purpose: "split" });
+    return true;
+  });
+}
+
 /**
  * An argument's steps. An official argument is split by the model once and
- * cached; concurrent first readers serialize on the post, so one split wins.
+ * cached. Only a signed-in reader can start the split (P4: anonymous reads
+ * cost nothing); anyone else reads the cached steps or none.
  */
 export async function steps(
   postId: string,
@@ -149,17 +200,24 @@ export async function steps(
   const existing = views.steps(post);
   if (existing.length || !post.official || post.removedAt)
     return { available: true, steps: existing };
-  if (!splitter) return { available: false, steps: [] };
-  if (viewer.userId)
-    await db
-      .insert(DebateAiUsage)
-      .values({ userId: viewer.userId, purpose: "split" });
+  const unavailable = { available: false, steps: [] };
+  if (!splitter || !viewer.userId) return unavailable;
+  if (!(await claimSplit(postId, viewer.userId))) {
+    const now = await viewsOfPost(postId, viewer);
+    const cached = now.views.steps(now.post);
+    return cached.length ? { available: true, steps: cached } : unavailable;
+  }
   let split: string[] | null = null;
   for (let attempt = 0; attempt < 2 && !split; attempt++) {
-    const candidate = await splitter.splitSteps(post.body);
-    if (faithfulSplit(post.body, candidate)) split = candidate;
+    const candidate = await splitter
+      .splitSteps(post.body)
+      .catch((error: unknown) => {
+        console.warn("[debate] step split failed", error);
+        return null;
+      });
+    if (candidate && faithfulSplit(post.body, candidate)) split = candidate;
   }
-  if (!split) return { available: false, steps: [] };
+  if (!split) return unavailable;
   const texts = split;
   await db.transaction(async (tx) => {
     await lock(tx, `debate-steps:${postId}`);

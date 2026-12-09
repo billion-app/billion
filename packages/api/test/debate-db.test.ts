@@ -26,8 +26,14 @@ void test(
 
     const { and, eq, inArray } = await import("@acme/db");
     const { db } = await import("@acme/db/client");
-    const { CivicApiCache, Debate, DebatePost, DebateProfile, user } =
-      await import("@acme/db/schema");
+    const {
+      CivicApiCache,
+      Debate,
+      DebateAiUsage,
+      DebatePost,
+      DebateProfile,
+      user,
+    } = await import("@acme/db/schema");
     const reads = await import("../src/lib/debate/reads");
     const writes = await import("../src/lib/debate/writes");
     const { loadViewer } = await import("../src/lib/debate/store");
@@ -547,10 +553,10 @@ void test(
     await t.test(
       "Billion splits an official argument once, even when asked twice at once",
       async () => {
-        const official = (
+        const [official, other] = (
           await reads.getDebate(debateId, await loadViewer(null))
-        ).arguments[0];
-        assert.ok(official);
+        ).arguments;
+        assert.ok(official && other);
         let calls = 0;
         const splitter = {
           splitSteps: async () => {
@@ -570,19 +576,65 @@ void test(
             steps: [],
           },
         );
-        const [a, b] = await Promise.all([
-          reads.steps(official.id, await loadViewer(null), splitter),
-          reads.steps(official.id, await loadViewer(null), splitter),
-        ]);
-        assert.equal(calls, 2);
         assert.deepEqual(
-          a.steps.map((s) => s.id),
-          b.steps.map((s) => s.id),
+          await reads.steps(official.id, await loadViewer(null), splitter),
+          { available: false, steps: [] },
+          "an anonymous reader never starts a paid split",
         );
+        assert.equal(calls, 0);
+        const both = await Promise.all([
+          reads.steps(official.id, await as(devon), splitter),
+          reads.steps(official.id, await as(sam), splitter),
+        ]);
+        assert.equal(calls, 1, "concurrent first readers call the model once");
+        const a = both.find((r) => r.available);
+        assert.ok(a);
         assert.equal(a.steps.length, 3);
         assert.ok(a.steps.every((s) => s.wordedBy === "billion"));
-        await reads.steps(official.id, await loadViewer(null), splitter);
-        assert.equal(calls, 2);
+        const cached = await reads.steps(
+          official.id,
+          await loadViewer(null),
+          splitter,
+        );
+        assert.deepEqual(
+          cached.steps.map((s) => s.id),
+          a.steps.map((s) => s.id),
+        );
+        assert.equal(calls, 1);
+
+        let failures = 0;
+        const failing = {
+          splitSteps: () => {
+            failures += 1;
+            return Promise.reject(new Error("model down"));
+          },
+        };
+        assert.equal(
+          (await reads.steps(other.id, await as(devon), failing)).available,
+          false,
+        );
+        assert.equal(failures, 2, "one request tries twice");
+        await reads.steps(other.id, await as(sam), failing);
+        assert.equal(failures, 2, "a failed split waits a day");
+        const [tried] = await db
+          .select({ attempts: DebatePost.splitAttempts })
+          .from(DebatePost)
+          .where(eq(DebatePost.id, other.id));
+        assert.equal(tried?.attempts, 1);
+        await db
+          .update(DebatePost)
+          .set({ splitAttemptedAt: new Date(Date.now() - 25 * 3_600_000) })
+          .where(eq(DebatePost.id, other.id));
+        await db.insert(DebateAiUsage).values(
+          Array.from({ length: reads.SPLIT_DAILY_CAP }, () => ({
+            userId: newcomer,
+            purpose: "split" as const,
+          })),
+        );
+        await reads.steps(other.id, await as(newcomer), failing);
+        assert.equal(failures, 2, "a person past the daily cap starts none");
+        await reads.steps(other.id, await as(sam), failing);
+        assert.equal(failures, 4, "a day later someone else may try again");
 
         const stepReply = await writes.respond(
           {

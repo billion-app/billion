@@ -1788,6 +1788,10 @@ export const DebatePost = pgTable(
     resolution: t.text().$type<Resolution>(),
     resolvedAt: t.timestamp({ withTimezone: true }),
     removedAt: t.timestamp({ withTimezone: true }),
+    /** Times Billion tried to split this official argument into steps. */
+    splitAttempts: t.integer().default(0).notNull(),
+    /** The last try; a failed split is not tried again for a day. */
+    splitAttemptedAt: t.timestamp({ withTimezone: true }),
     createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
   }),
   (table) => [
