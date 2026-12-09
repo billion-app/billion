@@ -19,6 +19,7 @@ import {
   RollingCount,
   SYMBOL,
   useFlash,
+  useRolledCount,
   useSeenValue,
   VERB,
 } from "./kit";
@@ -126,6 +127,7 @@ export function StepRow({
   const router = useRouter();
   const count = useSeenValue(step.responseCount, AFTER_PUSH_MS);
   const shownActivity = useSeenValue(activity, AFTER_PUSH_MS);
+  const wordCount = useRolledCount(count);
   const flash = useFlash(count);
   const n = String(step.position + 1);
   return (
@@ -187,7 +189,7 @@ export function StepRow({
               <RollingCount value={count} style={styles.meta} />
               <Text style={styles.meta}>
                 {" "}
-                {t("debate.responsesWord", { count })}
+                {t("debate.responsesWord", { count: wordCount })}
               </Text>
             </>
           ) : (

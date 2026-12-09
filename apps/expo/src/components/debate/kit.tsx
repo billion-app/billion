@@ -314,6 +314,21 @@ export const ROLL_MS = 400;
 const ROLL_EASING = Easing.bezier(0.37, 0, 0.63, 1);
 
 /**
+ * The number the words beside a RollingCount should agree with: it changes
+ * halfway through the roll, when the new digits have mostly arrived, so a
+ * line never reads "1 responses" while the 1 is still leaving.
+ */
+export function useRolledCount(value: number): number {
+  const [shown, setShown] = useState(value);
+  useEffect(() => {
+    if (shown === value) return;
+    const id = setTimeout(() => setShown(value), ROLL_MS / 2);
+    return () => clearTimeout(id);
+  }, [value, shown]);
+  return shown;
+}
+
+/**
  * A count that rolls when it changes: the old number leaves upward and the
  * new one rises in from below when it grows, the reverse when it shrinks,
  * each travelling one full line. Under reduce motion they cross-fade in

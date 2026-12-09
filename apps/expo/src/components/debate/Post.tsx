@@ -39,6 +39,7 @@ import {
   SideLabel,
   SYMBOL,
   useFlash,
+  useRolledCount,
   useSeenValue,
   VERB,
 } from "./kit";
@@ -317,10 +318,11 @@ function CountedLine({
   vars?: Record<string, string | number>;
 }) {
   const { t } = useAppTranslation();
+  const wordCount = useRolledCount(count);
   const MARK = "\u0001";
   const [before = "", after = ""] = t(phrase, {
     ...vars,
-    count,
+    count: wordCount,
     n: MARK,
   }).split(MARK);
   const flash = useFlash(count);
