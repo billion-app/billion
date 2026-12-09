@@ -210,7 +210,7 @@ The app asks `auth.methods` which of these the server offers and shows only thos
 
 The app uses the native Apple sheet, so the server needs no Apple key or Services ID: Better Auth checks the ID token's signature against Apple's public keys and its audience against `AUTH_APPLE_BUNDLE_ID`. Apple Developer setup is the App ID `app.billion-news.billion` with the Sign in with Apple capability turned on; `ios.usesAppleSignIn` in the app config adds the entitlement at build time. Apple sends a person's name only on their first sign-in, so the app forwards it with the token.
 
-App Store guideline 5.1.1(v) requires account deletion in the app. Settings → Delete account calls Better Auth's `/delete-user`. Before the user row goes, [delete-account.ts](../packages/auth/src/delete-account.ts) deletes their saved items and the debate posts nobody answered; a post someone else answered keeps its place with its words erased and no author, so the replies stay readable.
+App Store guideline 5.1.1(v) requires account deletion in the app. Settings → Delete account calls Better Auth's `/delete-user`. In the same transaction that deletes the user row, [delete-account.ts](../packages/auth/src/delete-account.ts) deletes their saved items and the debate posts nobody answered; a post someone else answered keeps its place with its words erased and no author, so the replies stay readable.
 
 `AUTH_REDIRECT_PROXY_URL` is mentioned in older local-tunnel documentation and
 is present in `turbo.json`, but application code does not currently read it.

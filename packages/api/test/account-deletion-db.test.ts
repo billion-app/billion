@@ -48,6 +48,7 @@ void test(
     };
     const leaving = await signUp("Leaving Person");
     const staying = await signUp("Staying Person");
+    const racing = await signUp("Racing Person");
 
     const [debate] = await db
       .insert(Debate)
@@ -62,7 +63,9 @@ void test(
     assert.ok(debate);
     t.after(async () => {
       await db.delete(Debate).where(eq(Debate.id, debate.id));
-      await db.delete(user).where(inArray(user.id, [leaving.id, staying.id]));
+      await db
+        .delete(user)
+        .where(inArray(user.id, [leaving.id, staying.id, racing.id]));
     });
 
     const post = async (
@@ -179,6 +182,49 @@ void test(
     );
     assert.deepEqual(
       await db.select().from(user).where(eq(user.id, leaving.id)),
+      [],
+    );
+
+    // A post written while the account is being deleted: its transaction
+    // holds a lock on the user row until it commits, mid-deletion.
+    let commitPost = () => undefined as void;
+    const held = new Promise<void>((resolve) => {
+      commitPost = resolve;
+    });
+    let inserted = () => undefined as void;
+    const written = new Promise<void>((resolve) => {
+      inserted = resolve;
+    });
+    const racingPost = db.transaction(async (tx) => {
+      await tx.insert(DebatePost).values({
+        debateId: debate.id,
+        kind: "argument",
+        authorId: racing.id,
+        body: "Written during deletion",
+        side: "yes",
+      });
+      inserted();
+      await held;
+    });
+    await written;
+    const deleting = auth.api.deleteUser({
+      body: {},
+      headers: new Headers({ cookie: racing.cookie }),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    commitPost();
+    await racingPost;
+    assert.equal((await deleting).success, true);
+    assert.deepEqual(
+      await db
+        .select({ id: DebatePost.id })
+        .from(DebatePost)
+        .where(eq(DebatePost.body, "Written during deletion")),
+      [],
+      "a post written mid-deletion is erased with the rest",
+    );
+    assert.deepEqual(
+      await db.select().from(user).where(eq(user.id, racing.id)),
       [],
     );
   },

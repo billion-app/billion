@@ -7,6 +7,7 @@ import {
   DebateStep,
   PushDevice,
   SavedArticle,
+  user,
   UserPreference,
   UserSettings,
 } from "@acme/db/schema";
@@ -14,17 +15,26 @@ import {
 type Database = typeof db;
 
 /**
- * Erases what a person wrote and saved before their user row is deleted.
- * Rows with a foreign key to the user (sessions, accounts, reviews, mind
- * changes, reports, the skills check) go with it by cascade.
+ * Erases what a person wrote and saved, and deletes their user row, in one
+ * transaction. Rows with a foreign key to the user (sessions, accounts,
+ * reviews, mind changes, reports, the skills check) go with it by cascade.
  *
  * A post that someone else has answered, at any depth, stays in the thread
  * as a wordless placeholder with no author, so other people's replies keep
  * their place. Every other post of theirs is deleted. Running it twice
  * leaves the same state.
+ *
+ * The user row is locked first. A post insert locks that row too (its
+ * foreign key), so a post being written now is committed before the erase
+ * reads, and one written later fails. Otherwise a post could land between
+ * the erase and the delete, have its author set null, and break
+ * `debate_post_shape`. Better Auth deletes the user after `beforeDelete`
+ * in a separate query and offers no shared transaction, so the delete
+ * happens here and its own delete finds nothing left.
  */
-export async function eraseAccountData(database: Database, userId: string) {
+export async function deleteAccount(database: Database, userId: string) {
   await database.transaction(async (tx) => {
+    await tx.execute(sql`select 1 from "user" where id = ${userId} for update`);
     const answered = await tx.execute<{ id: string }>(sql`
       with recursive thread as (
         select id as root, id from debate_post where author_id = ${userId}
@@ -69,5 +79,6 @@ export async function eraseAccountData(database: Database, userId: string) {
       .update(PushDevice)
       .set({ userId: null })
       .where(eq(PushDevice.userId, userId));
+    await tx.delete(user).where(eq(user.id, userId));
   });
 }

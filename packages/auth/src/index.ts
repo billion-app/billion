@@ -7,7 +7,7 @@ import { oAuthProxy } from "better-auth/plugins";
 import { db } from "@acme/db/client";
 
 import type { AuthProviders } from "./providers";
-import { eraseAccountData } from "./delete-account";
+import { deleteAccount } from "./delete-account";
 
 function expoPlugin(options?: { disableOriginOverride?: boolean }) {
   return {
@@ -131,7 +131,7 @@ export function initAuth(options: {
       deleteUser: {
         enabled: true,
         beforeDelete: async (user) => {
-          await eraseAccountData(db, user.id);
+          await deleteAccount(db, user.id);
         },
       },
     },
