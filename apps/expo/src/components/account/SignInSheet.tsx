@@ -20,7 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Haptics from "expo-haptics";
 import { useNetworkState } from "expo-network";
-import { useRouter } from "expo-router";
+import { useNavigation, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { FontAwesome6 } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
@@ -90,8 +90,9 @@ function failureMessage(t: AppTranslation["t"], reason: Failure) {
 export function SignInSheet() {
   const { t } = useAppTranslation();
   const router = useRouter();
+  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const { reason, markSignedIn, settle } = useOpenSignInRequest();
+  const { reason, markSignedIn } = useOpenSignInRequest();
   const network = useNetworkState();
   const offline =
     network.isConnected === false || network.isInternetReachable === false;
@@ -102,8 +103,6 @@ export function SignInSheet() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
-  useEffect(() => settle, [settle]);
 
   const offered = offeredMethods(methods.data ?? [], {
     apple: appleAvailable,
@@ -123,7 +122,8 @@ export function SignInSheet() {
       );
     }
     markSignedIn();
-    router.back();
+    // The quiet passkey can land after another method already closed the sheet.
+    if (navigation.isFocused()) router.back();
   };
 
   const run = async (method: Method, attempt: () => Promise<SignInOutcome>) => {

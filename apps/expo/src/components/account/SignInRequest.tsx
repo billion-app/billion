@@ -4,61 +4,41 @@
  *
  * The sheet is the `/sign-in` route, presented as a native form sheet. This
  * provider holds the one open request: why it was asked, and what to run once
- * the person has signed in and the sheet has gone.
+ * the person has signed in and the route has left the sheet.
  */
 import type { ReactNode } from "react";
-import { createContext, useCallback, useContext, useMemo, useRef } from "react";
-import { useRouter } from "expo-router";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter } from "expo-router";
 
 import { queryClient } from "~/utils/api";
 import { authClient } from "~/utils/auth";
-
-interface SignInRequest {
-  reason: string;
-  then: () => void;
-  signedIn: boolean;
-}
+import { createSignInRequests, SIGN_IN_PATH } from "~/utils/sign-in-request";
 
 interface SignInRequests {
   /** Runs `then` now when signed in; otherwise asks first and runs it after. */
   requireSignIn: (reason: string, then: () => void) => void;
   /** Asks even when signed in, for actions that need a fresh sign-in. */
   signInAgain: (reason: string, then: () => void) => void;
-  current: () => SignInRequest | null;
+  reason: () => string | null;
   markSignedIn: () => void;
-  settle: () => void;
 }
 
 const SignInContext = createContext<SignInRequests | null>(null);
 
 export function SignInRequestProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const request = useRef<SignInRequest | null>(null);
+  const pathname = usePathname();
+  const [requests] = useState(createSignInRequests);
   const { data: session, isPending } = authClient.useSession();
   const signedIn = Boolean(session?.user);
 
-  const open = useCallback(
-    (reason: string, then: () => void) => {
-      if (request.current) return;
-      request.current = { reason, then, signedIn: false };
-      router.push("/sign-in");
-    },
-    [router],
-  );
+  useEffect(() => requests.routeChanged(pathname), [requests, pathname]);
 
-  const current = useCallback(() => request.current, []);
-  const markSignedIn = useCallback(() => {
-    if (request.current) request.current.signedIn = true;
-    void queryClient.invalidateQueries();
-  }, []);
-  const settle = useCallback(() => {
-    const finished = request.current;
-    request.current = null;
-    if (finished?.signedIn) finished.then();
-  }, []);
-
-  const value = useMemo<SignInRequests>(
-    () => ({
+  const value = useMemo<SignInRequests>(() => {
+    const open = (reason: string, then: () => void) => {
+      if (requests.ask(reason, then)) router.push(SIGN_IN_PATH);
+    };
+    return {
       requireSignIn: (reason, then) => {
         if (signedIn) return then();
         if (!isPending) return open(reason, then);
@@ -68,12 +48,13 @@ export function SignInRequestProvider({ children }: { children: ReactNode }) {
         });
       },
       signInAgain: open,
-      current,
-      markSignedIn,
-      settle,
-    }),
-    [signedIn, isPending, open, current, markSignedIn, settle],
-  );
+      reason: () => requests.current()?.reason ?? null,
+      markSignedIn: () => {
+        requests.markSignedIn();
+        void queryClient.invalidateQueries();
+      },
+    };
+  }, [requests, router, signedIn, isPending]);
 
   return (
     <SignInContext.Provider value={value}>{children}</SignInContext.Provider>
@@ -101,6 +82,6 @@ export function useSignInAgain() {
 
 /** For the sign-in sheet only. */
 export function useOpenSignInRequest() {
-  const { current, markSignedIn, settle } = useSignInRequests();
-  return { reason: current()?.reason ?? null, markSignedIn, settle };
+  const { reason, markSignedIn } = useSignInRequests();
+  return { reason: reason(), markSignedIn };
 }
