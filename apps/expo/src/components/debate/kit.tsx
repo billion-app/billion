@@ -14,7 +14,7 @@ import type {
   TextStyle,
   ViewStyle,
 } from "react-native";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
@@ -297,7 +297,9 @@ export function RollingCount({
     });
   const [lineHeight, setLineHeight] = useState(16);
   const progress = useSharedValue(1);
-  useEffect(() => {
+  // A layout effect resets progress before the new digit is painted, so the
+  // new value never shows for a frame before it rolls in.
+  useLayoutEffect(() => {
     if (shown.direction === 0) return;
     progress.value = 0;
     progress.value = withTiming(1, {
