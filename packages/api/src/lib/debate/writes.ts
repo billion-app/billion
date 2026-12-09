@@ -132,8 +132,12 @@ export async function respond(
     verb: input.verb,
     responderId: writer.userId,
     checkPassed: writer.checkPassed,
-    // The cap is counted again under a lock when the ask is written.
-    recentAsks: 0,
+    // Checked here so a refused ask fetches nothing, and again under a lock
+    // when the ask is written.
+    recentAsks:
+      input.verb === "ask_proof" && !writer.checkPassed
+        ? await recentAsks(writer.userId)
+        : 0,
     target: {
       kind: target.kind,
       authorId: target.authorId,

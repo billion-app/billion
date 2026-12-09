@@ -1961,7 +1961,11 @@ export const DebateAiUsage = pgTable(
       .text()
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    purpose: t.text().$type<"grade" | "suggest" | "split">().notNull(),
+    /** `fetch` is a page read for a quoted source, not a model call. */
+    purpose: t
+      .text()
+      .$type<"grade" | "suggest" | "split" | "fetch">()
+      .notNull(),
     createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
   }),
   (table) => [

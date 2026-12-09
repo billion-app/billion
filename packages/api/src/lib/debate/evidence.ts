@@ -4,9 +4,13 @@ import type {
   SourceQuote,
   SourceQuoteInput,
 } from "@acme/validators";
-import { and, desc, eq, gt } from "@acme/db";
+import { and, count, desc, eq, gt, sql } from "@acme/db";
 import { db } from "@acme/db/client";
-import { DebateScreenshot, DebateSourceSnapshot } from "@acme/db/schema";
+import {
+  DebateAiUsage,
+  DebateScreenshot,
+  DebateSourceSnapshot,
+} from "@acme/db/schema";
 import { readingOrderText } from "@acme/validators";
 
 import type { PageRead } from "./fetch-page";
@@ -15,7 +19,7 @@ import { contentHash, fetchPage } from "./fetch-page";
 import { baseLabel, capturedSourceQuote } from "./official";
 import { checkableQuote, quoteFoundIn } from "./quote-match";
 import { debateError } from "./rules";
-import { loadMeasureGraph } from "./store";
+import { loadMeasureGraph, lock } from "./store";
 
 /** A page with fewer words than this was not really read (a page that only loads in a browser, a video). */
 export const MIN_READABLE_CHARS = 400;
@@ -23,6 +27,12 @@ export const MIN_READABLE_CHARS = 400;
 export const MAX_SNAPSHOT_CHARS = 1_000_000;
 /** A page read this recently is checked against the saved copy instead of fetched again. */
 const REUSE_MINUTES = 10;
+/**
+ * Pages one person's posts may make Billion fetch. Past either limit the
+ * source is stored unchecked without a fetch; the post still goes up (P4).
+ * A reused recent read and a captured document cost nothing.
+ */
+export const SOURCE_FETCH_BUDGET = { perHour: 30, perDay: 100 } as const;
 
 /**
  * What a read says about a quote. Only words found on the page are
@@ -107,6 +117,8 @@ export async function resolveSourceQuote(
   }
 
   const recent = await recentRead(input.url);
+  if (!recent && !(await spendFetch(writer.userId)))
+    return { ...quote, check: "unchecked", snapshotId: null };
   const read = recent ?? capped(await deps.fetchPage(input.url));
   const snapshotId = recent
     ? recent.id
@@ -118,6 +130,33 @@ export async function resolveSourceQuote(
     check: checkAgainst(read, input.text, mode),
     snapshotId: read.kind === "read" ? snapshotId : null,
   };
+}
+
+/** Records one fetch for `userId`, or false when their budget is spent. */
+async function spendFetch(userId: string): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    await lock(tx, `debate-fetch:${userId}`);
+    const [used] = await tx
+      .select({
+        hour: sql<number>`count(*) filter (where ${DebateAiUsage.createdAt} > now() - interval '1 hour')::int`,
+        day: count(),
+      })
+      .from(DebateAiUsage)
+      .where(
+        and(
+          eq(DebateAiUsage.userId, userId),
+          eq(DebateAiUsage.purpose, "fetch"),
+          gt(DebateAiUsage.createdAt, sql`now() - interval '1 day'`),
+        ),
+      );
+    if (
+      (used?.hour ?? 0) >= SOURCE_FETCH_BUDGET.perHour ||
+      (used?.day ?? 0) >= SOURCE_FETCH_BUDGET.perDay
+    )
+      return false;
+    await tx.insert(DebateAiUsage).values({ userId, purpose: "fetch" });
+    return true;
+  });
 }
 
 async function capturedDocument(

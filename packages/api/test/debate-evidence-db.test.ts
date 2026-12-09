@@ -31,8 +31,15 @@ void test(
 
     const { and, eq, inArray } = await import("@acme/db");
     const { db } = await import("@acme/db/client");
-    const { CivicApiCache, Debate, DebateProfile, DebateSourceSnapshot, user } =
-      await import("@acme/db/schema");
+    const {
+      CivicApiCache,
+      Debate,
+      DebateAiUsage,
+      DebateProfile,
+      DebateSourceSnapshot,
+      user,
+    } = await import("@acme/db/schema");
+    const { SOURCE_FETCH_BUDGET } = await import("../src/lib/debate/evidence");
     const reads = await import("../src/lib/debate/reads");
     const writes = await import("../src/lib/debate/writes");
     const files = await import("../src/lib/debate/evidence-files");
@@ -94,7 +101,7 @@ void test(
     );
 
     const userIds: string[] = [];
-    const person = async (name: string) => {
+    const person = async (name: string, checked = true) => {
       const id = `evidence-test-${randomUUID()}`;
       userIds.push(id);
       await db.insert(user).values({
@@ -114,7 +121,7 @@ void test(
           wellArgued: false,
           frameworks: false,
         },
-        checkPassedAt: new Date(),
+        checkPassedAt: checked ? new Date() : null,
       });
       return id;
     };
@@ -377,6 +384,132 @@ void test(
           web,
         );
         assert.equal(proof.source?.check, "checked");
+      },
+    );
+
+    await t.test("a response the rules refuse fetches nothing", async () => {
+      const target = await post({
+        via: "pasted",
+        url: testUrl("article"),
+        text: "some of the wealthiest residents could move",
+      });
+      const newcomer = await person("Nia Brooks", false);
+      const ask = (n: number) =>
+        as(newcomer).then((w) =>
+          writes.respond(
+            {
+              targetPostId: target.id,
+              verb: "ask_proof",
+              quote: { start: 0, end: 9, text: "The money" },
+              body: "Where does that number come from?",
+              source: {
+                via: "pasted",
+                url: testUrl(`ask-${n}`),
+                text: "the tax would raise tens of billions",
+              },
+            },
+            w,
+            web,
+          ),
+        );
+      for (const n of [1, 2, 3]) {
+        snapshotUrls.push(testUrl(`ask-${n}`));
+        await ask(n);
+      }
+      const before = fetched.length;
+      await assert.rejects(ask(4), (e: Error) => e.message === "ASK_PROOF_CAP");
+      await assert.rejects(
+        as(priya).then((w) =>
+          writes.respond(
+            {
+              targetPostId: target.id,
+              verb: "back_up",
+              quote: { start: 0, end: 9, text: "Not there" },
+              body: "Backing my own words.",
+              source: {
+                via: "pasted",
+                url: testUrl("own"),
+                text: "the tax would raise tens of billions",
+              },
+            },
+            w,
+            web,
+          ),
+        ),
+        (e: Error) => e.message === "OWN_POST",
+      );
+      assert.equal(fetched.length, before);
+    });
+
+    await t.test(
+      "past a person's fetch budget, a link is stored unchecked and the post still goes up",
+      async () => {
+        const sam = await person("Sam Lee");
+        const usedFetches = () =>
+          db
+            .select()
+            .from(DebateAiUsage)
+            .where(
+              and(
+                eq(DebateAiUsage.userId, sam),
+                eq(DebateAiUsage.purpose, "fetch"),
+              ),
+            );
+        snapshotUrls.push(testUrl("budget-1"), testUrl("budget-2"));
+        const first = await post(
+          {
+            via: "pasted",
+            url: testUrl("budget-1"),
+            text: "the tax would raise tens of billions",
+          },
+          sam,
+        );
+        assert.equal(first.source?.check, "unchecked");
+        assert.equal((await usedFetches()).length, 1, "a fetch is counted");
+        await db.insert(DebateAiUsage).values(
+          Array.from({ length: SOURCE_FETCH_BUDGET.perHour - 1 }, () => ({
+            userId: sam,
+            purpose: "fetch" as const,
+          })),
+        );
+        const before = fetched.length;
+        const over = await post(
+          {
+            via: "pasted",
+            url: testUrl("budget-2"),
+            text: "the tax would raise tens of billions",
+          },
+          sam,
+        );
+        assert.equal(over.source?.check, "unchecked");
+        assert.equal(fetched.length, before, "no fetch past the hourly budget");
+        const reused = await post(
+          {
+            via: "pasted",
+            url: testUrl("article"),
+            text: "some of the wealthiest residents could move",
+          },
+          sam,
+        );
+        assert.equal(reused.source?.check, "checked", "a recent read is free");
+
+        await db.delete(DebateAiUsage).where(eq(DebateAiUsage.userId, sam));
+        await db.insert(DebateAiUsage).values(
+          Array.from({ length: SOURCE_FETCH_BUDGET.perDay }, () => ({
+            userId: sam,
+            purpose: "fetch" as const,
+            createdAt: new Date(Date.now() - 2 * 3_600_000),
+          })),
+        );
+        await post(
+          {
+            via: "pasted",
+            url: testUrl("budget-2"),
+            text: "the tax would raise tens of billions",
+          },
+          sam,
+        );
+        assert.equal(fetched.length, before, "no fetch past the daily budget");
       },
     );
 
