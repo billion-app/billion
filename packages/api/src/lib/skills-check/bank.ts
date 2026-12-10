@@ -139,6 +139,13 @@ export const FRAMEWORK_TEXT: Record<
   },
 };
 
+/** One of the two kinds of ballot question, with how to tell it and an example. */
+export interface QuestionKind {
+  name: Text;
+  test: Text;
+  example: Text;
+}
+
 export type LessonId = Skill | "policy_and_moral" | "right_and_wrong";
 
 export interface Lesson {
@@ -150,6 +157,8 @@ export interface Lesson {
   teaching: readonly Text[];
   /** Set on the right-and-wrong lesson only. */
   frameworks?: readonly Framework[];
+  /** Set on the policy-or-moral lesson only: two cards, then a closing line. */
+  kinds?: { cards: readonly QuestionKind[]; foot: Text };
   practice: {
     post: { author: string; text: Text };
     prompt: Text;
@@ -490,31 +499,46 @@ export const LESSONS: readonly Lesson[] = [
     ),
     teaching: [
       t(
-        "A policy question asks what a rule will do, and whether it works.",
-        "Una pregunta de política pregunta qué hará una regla y si funciona.",
-        "政策问题问的是：一条规则会带来什么，行不行得通。",
+        "Questions about a measure come in two kinds. Each is settled in a different way.",
+        "Las preguntas sobre una medida son de dos clases. Cada una se resuelve de forma distinta.",
+        "关于一项措施的问题有两类，解决的办法各不相同。",
       ),
-      t(
-        "You settle it with evidence about its effects. Did theft rise after Prop 47 made some theft a misdemeanor? Crime records can show that.",
-        "Se resuelve con pruebas sobre sus efectos. ¿Subieron los robos después de que la Prop 47 volvió algunos robos delitos menores? Los registros de delitos lo pueden mostrar.",
-        "要用它产生的效果来证明。47号提案把部分盗窃改为轻罪之后，盗窃增多了吗？犯罪记录能回答。",
-      ),
-      t(
-        "A moral question asks what is right. You settle it by reasoning from a framework, a way of judging right and wrong.",
-        "Una pregunta moral pregunta qué es lo correcto. Se resuelve razonando desde un marco, una forma de juzgar el bien y el mal.",
-        "道德问题问的是什么是对的。要从某个思路出发来推理，也就是一种判断对错的方式。",
-      ),
-      t(
-        "Prop 40 would tax billionaires’ wealth once. Is it fair to tax what people own, not what they earn? No data can answer that alone.",
-        "La Prop 40 cobraría una vez un impuesto sobre la riqueza de los multimillonarios. ¿Es justo gravar lo que la gente tiene, no lo que gana? Ningún dato lo responde por sí solo.",
-        "40号提案要对亿万富翁的财富一次性征税。对人们拥有的东西征税，而不是对收入征税，公平吗？光靠数据回答不了。",
-      ),
-      t(
+    ],
+    kinds: {
+      cards: [
+        {
+          name: t("Policy question", "Pregunta de política", "政策问题"),
+          test: t(
+            "Does it work? Evidence about what the rule does can settle it.",
+            "¿Funciona? Las pruebas sobre lo que hace la regla pueden resolverlo.",
+            "行得通吗？看这条规则带来的效果，就能回答。",
+          ),
+          example: t(
+            "Did theft rise after Prop 47 made some theft a misdemeanor? Crime records can show that.",
+            "¿Subieron los robos después de que la Prop 47 volvió algunos robos delitos menores? Los registros de delitos lo pueden mostrar.",
+            "47号提案把部分盗窃改为轻罪之后，盗窃增多了吗？犯罪记录能回答。",
+          ),
+        },
+        {
+          name: t("Moral question", "Pregunta moral", "道德问题"),
+          test: t(
+            "Is it right? You reason from a framework, a way of judging right and wrong.",
+            "¿Es lo correcto? Se razona desde un marco, una forma de juzgar el bien y el mal.",
+            "对吗？要从某个思路出发来推理，也就是一种判断对错的方式。",
+          ),
+          example: t(
+            "Prop 40 would tax billionaires’ wealth once. Is it fair to tax what people own, not what they earn? No data can answer that alone.",
+            "La Prop 40 cobraría una vez un impuesto sobre la riqueza de los multimillonarios. ¿Es justo gravar lo que la gente tiene, no lo que gana? Ningún dato lo responde por sí solo.",
+            "40号提案要对亿万富翁的财富一次性征税。对人们拥有的东西征税，而不是对收入征税，公平吗？光靠数据回答不了。",
+          ),
+        },
+      ],
+      foot: t(
         "Many ballot questions mix the two. Name which part you are arguing.",
         "Muchas preguntas de las boletas mezclan las dos. Di cuál de las partes estás argumentando.",
         "许多选票上的问题两者兼有。说清楚你在论证的是哪一部分。",
       ),
-    ],
+    },
     practice: {
       post: {
         author: "Ana P.",

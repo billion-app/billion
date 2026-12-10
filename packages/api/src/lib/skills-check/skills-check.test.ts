@@ -241,6 +241,17 @@ void test("only the moral question offers framework chips", () => {
   }
 });
 
+void test("the policy-or-moral lesson is two cards and a closing line, not paragraphs", () => {
+  const lesson = LESSONS.find((l) => l.id === "policy_and_moral");
+  assert.deepEqual(
+    lesson?.kinds?.cards.map((c) => c.name.en),
+    ["Policy question", "Moral question"],
+  );
+  assert.ok(lesson?.kinds?.cards.every((c) => c.test.en && c.example.en));
+  assert.ok(lesson?.kinds?.foot.en.startsWith("Many ballot questions mix"));
+  assert.ok((lesson?.teaching.length ?? 9) <= 1);
+});
+
 void test("scoring counts a written answer right only when it holds together, and explains the first miss", () => {
   const ids = ["atp-bike-lanes", "atp-four-day", "w-moral-murder"];
   const answers: Record<string, StoredAnswer> = {

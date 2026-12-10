@@ -106,9 +106,9 @@ export const skillsCheckStrings = {
     zh: "先学完课程，再重新测验",
   },
   "skillsCheck.skips.noneBody": {
-    en: "You’ve skipped the lessons twice. Taking a lesson on a skill you haven’t passed opens the check again.",
-    es: "Saltaste las lecciones dos veces. Una lección sobre una habilidad que aún no apruebas te devuelve la prueba.",
-    zh: "你已经两次跳过课程。学一课还没通过的技能，就能再次测验。",
+    en: "You’ve skipped the lessons twice. Take any lesson listed below and the check opens again.",
+    es: "Saltaste las lecciones dos veces. Haz cualquiera de las lecciones de abajo y la prueba se abre de nuevo.",
+    zh: "你已经两次跳过课程。学完下面任意一课，就能再次测验。",
   },
   "skillsCheck.skips.startLesson": {
     en: "Start the lesson {lesson}",
@@ -219,6 +219,11 @@ export const skillsCheckStrings = {
     en: "Try a question",
     es: "Prueba una pregunta",
     zh: "试一道题",
+  },
+  "skillsCheck.lesson.example": {
+    en: "Example: {text}",
+    es: "Ejemplo: {text}",
+    zh: "例如：{text}",
   },
   "skillsCheck.lesson.frameworksFoot": {
     en: "You don’t need the names. You do need each step to lead to the next.",

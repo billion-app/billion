@@ -544,7 +544,8 @@ export function SkillsCheckFlow({
         // A lesson with a list would push its question below the fold, so
         // the list gets a screen of its own.
         const twoScreens =
-          Boolean(lesson.frameworks) || lesson.teaching.length > 3;
+          Boolean(lesson.frameworks ?? lesson.kinds) ||
+          lesson.teaching.length > 3;
         const reading = twoScreens && !step.practising;
         const progress =
           step.lessonIds.length > 1 ? (
