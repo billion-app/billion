@@ -39,23 +39,30 @@ export function MissingOptionRow({
 }: {
   list: MissingList;
   targetId: string;
-  /** The ScrollView this row is a direct child of, so the opened field scrolls clear of the keyboard. */
+  /** The ScrollView holding this row, so the opened field scrolls clear of the keyboard. */
   scrollRef?: RefObject<ScrollView | null>;
 }) {
-  const top = useRef(0);
+  const box = useRef<View>(null);
   return (
-    <View onLayout={(event) => (top.current = event.nativeEvent.layout.y)}>
+    <View ref={box}>
       <MissingOptionBody
         list={list}
         targetId={targetId}
         onOpen={() => {
-          // The keyboard's inset must exist before the scroll, or it clamps short.
+          const reveal = () => {
+            const scroll = scrollRef?.current;
+            const content = scroll?.getNativeScrollRef();
+            if (scroll && content)
+              box.current?.measureLayout(content, (_x, y) =>
+                scroll.scrollTo({ y: Math.max(0, y - 16), animated: true }),
+              );
+          };
+          // The keyboard's inset must exist before the scroll, or it clamps
+          // short. When it is already up, no show event will come.
+          if (Keyboard.isVisible()) return void setTimeout(reveal, 100);
           const subscription = Keyboard.addListener("keyboardDidShow", () => {
             subscription.remove();
-            scrollRef?.current?.scrollTo({
-              y: Math.max(0, top.current - 16),
-              animated: true,
-            });
+            reveal();
           });
           setTimeout(() => subscription.remove(), 1500);
         }}

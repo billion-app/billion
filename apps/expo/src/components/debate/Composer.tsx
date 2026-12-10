@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import { useEffect, useReducer, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -131,6 +132,7 @@ export function Composer({
   );
   const [pickingVerb, setPickingVerb] = useState(false);
   const afterSent = useRef<{ movedTo: number; stepId: string } | null>(null);
+  const scrollRef = useRef<ScrollView>(null);
   const source = useEvidenceDraft(draftKey);
   const viewer = useQuery(trpc.debate.viewer.queryOptions()).data;
   const { target } = state;
@@ -380,6 +382,7 @@ export function Composer({
 
       <View style={styles.body}>
         <ScrollView
+          ref={scrollRef}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: 32 }}
         >
@@ -442,6 +445,7 @@ export function Composer({
             </View>
           ) : (
             <SideChoice
+              scrollRef={scrollRef}
               debateId={target.debateId}
               side={state.side}
               measure={debate.data?.measure ?? null}
@@ -513,6 +517,7 @@ export function Composer({
                 onRemove={(index) => dispatch({ type: "stepRemoved", index })}
               />
               <FrameworkChoice
+                scrollRef={scrollRef}
                 debateId={target.debateId}
                 framework={state.framework}
                 onChange={(framework) => {
@@ -656,11 +661,13 @@ function openQuoteSource(
 }
 
 function SideChoice({
+  scrollRef,
   debateId,
   side,
   measure,
   onChange,
 }: {
+  scrollRef: RefObject<ScrollView | null>;
   debateId: string;
   side: Side | null;
   measure: Parameters<ReturnType<typeof useSideLabel>>[1];
@@ -695,7 +702,7 @@ function SideChoice({
           role="radio"
         />
       </View>
-      <MissingOptionRow list="side" targetId={debateId} />
+      <MissingOptionRow list="side" targetId={debateId} scrollRef={scrollRef} />
     </View>
   );
 }
@@ -775,10 +782,12 @@ function StepsSection({
 }
 
 function FrameworkChoice({
+  scrollRef,
   debateId,
   framework,
   onChange,
 }: {
+  scrollRef: RefObject<ScrollView | null>;
   debateId: string;
   framework: Framework | null;
   onChange: (framework: Framework | null) => void;
@@ -802,7 +811,11 @@ function FrameworkChoice({
           />
         ))}
       </View>
-      <MissingOptionRow list="framework" targetId={debateId} />
+      <MissingOptionRow
+        list="framework"
+        targetId={debateId}
+        scrollRef={scrollRef}
+      />
     </View>
   );
 }
