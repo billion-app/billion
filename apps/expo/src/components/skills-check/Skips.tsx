@@ -69,14 +69,14 @@ export function NoSkips({
                   minWidth: 64,
                   paddingHorizontal: 16,
                   borderRadius: 22,
-                  backgroundColor: D.accent,
+                  backgroundColor: D.button,
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
                 <Text
                   style={{
-                    color: D.onAccent,
+                    color: D.text,
                     fontSize: 16,
                     fontWeight: "600",
                   }}

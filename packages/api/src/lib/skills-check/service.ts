@@ -109,6 +109,18 @@ export function publicLessons(language: CheckLanguage) {
           })),
         }
       : {}),
+    ...(lesson.kinds
+      ? {
+          kinds: {
+            cards: lesson.kinds.cards.map((card) => ({
+              name: card.name[language],
+              test: card.test[language],
+              example: card.example[language],
+            })),
+            foot: lesson.kinds.foot[language],
+          },
+        }
+      : {}),
     practice: {
       post: {
         author: lesson.practice.post.author,

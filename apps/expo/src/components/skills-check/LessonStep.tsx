@@ -43,6 +43,27 @@ export function FrameworksList({
   );
 }
 
+/** The two kinds of ballot question as two cards, then how they mix. */
+export function KindsCards({ kinds }: { kinds: NonNullable<Lesson["kinds"]> }) {
+  const { t } = useAppTranslation();
+  return (
+    <View style={{ gap: 12 }}>
+      {kinds.cards.map((card) => (
+        <Card key={card.name} style={{ gap: 6, paddingVertical: 14 }}>
+          <Text style={[s.body, { fontWeight: "600", fontSize: 17 }]}>
+            {card.name}
+          </Text>
+          <Text style={s.body}>{card.test}</Text>
+          <Text style={s.small}>
+            {t("skillsCheck.lesson.example", { text: card.example })}
+          </Text>
+        </Card>
+      ))}
+      <Text style={[s.lead, { marginTop: 4 }]}>{kinds.foot}</Text>
+    </View>
+  );
+}
+
 /** A lesson's teaching with its list, before the practice question. */
 export function LessonReading({ lesson }: { lesson: Lesson }) {
   return (
@@ -55,6 +76,7 @@ export function LessonReading({ lesson }: { lesson: Lesson }) {
       {lesson.frameworks ? (
         <FrameworksList frameworks={lesson.frameworks} />
       ) : null}
+      {lesson.kinds ? <KindsCards kinds={lesson.kinds} /> : null}
     </View>
   );
 }
