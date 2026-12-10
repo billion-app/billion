@@ -19,7 +19,7 @@ import { useWriteGate } from "./actions";
 import { D, DURATION, EASE_OUT, enterRow, listLayout } from "./kit";
 import { threadItems } from "./model/quiet";
 import { quietLines, threadRows } from "./model/thread";
-import { ReplyRow, WaitingHeader } from "./Post";
+import { OthersHeader, ReplyRow, WaitingHeader } from "./Post";
 import { DebateNavActions } from "./QuestionScreen";
 import { usePendingResolutions } from "./store";
 import {
@@ -178,7 +178,7 @@ export function ThreadScreen({
             ref={list}
             data={items}
             keyExtractor={(item) =>
-              item.type === "waiting" ? "waiting-on-you" : item.row.reply.id
+              item.type === "row" ? item.row.reply.id : item.type
             }
             itemLayoutAnimation={listLayout}
             contentContainerStyle={{ paddingBottom: 24, flexGrow: 1 }}
@@ -210,6 +210,7 @@ export function ThreadScreen({
             renderItem={({ item, index }) => {
               if (item.type === "waiting")
                 return <WaitingHeader count={item.count} />;
+              if (item.type === "others") return <OthersHeader />;
               const { reply, depth, answers } = item.row;
               return (
                 <Animated.View
@@ -219,7 +220,7 @@ export function ThreadScreen({
                       waiting header sits directly above its first reply. */}
                   {depth === 0 &&
                   index > 0 &&
-                  items[index - 1]?.type !== "waiting" ? (
+                  items[index - 1]?.type === "row" ? (
                     <View style={ui.hair} />
                   ) : null}
                   <ReplyRow

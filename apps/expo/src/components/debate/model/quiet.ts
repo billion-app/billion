@@ -44,6 +44,8 @@ export function settledSummary(lines: readonly QuietLine[]): Settled | null {
 
 export type ThreadItem<T> =
   | { type: "waiting"; count: number }
+  /** Ends the owed group: the replies below are ones you don't owe. */
+  | { type: "others" }
   | { type: "row"; row: ThreadRow<T> };
 
 interface Answerable {
@@ -83,5 +85,10 @@ export function threadItems<T extends Answerable>(
           : row,
       };
     });
-  return [{ type: "waiting", count: owed.length }, ...top, ...rest];
+  return [
+    { type: "waiting", count: owed.length },
+    ...top,
+    ...(rest.length ? [{ type: "others" } as const] : []),
+    ...rest,
+  ];
 }

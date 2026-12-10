@@ -327,7 +327,7 @@ export function LinkLine({
       accessibilityLabel={accessibilityLabel}
     >
       <View style={styles.linkLine}>
-        {children}
+        <View style={styles.linkText}>{children}</View>
         <DebateSymbol
           name={SYMBOL.chevron}
           size={11}
@@ -734,9 +734,11 @@ export const styles = StyleSheet.create({
   linkLine: {
     flexDirection: "row",
     alignItems: "center",
-    flexWrap: "wrap",
     paddingVertical: 3,
   },
+  // Shrinks with the text, so the chevron stays beside the last words instead
+  // of wrapping onto a line of its own at the largest text sizes.
+  linkText: { flexShrink: 1 },
   meta: { color: D.muted, fontSize: 13 },
   lineChevron: { marginLeft: 4 },
   chip: {

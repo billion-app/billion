@@ -53,12 +53,24 @@ void test("replies you owe sit under one header, the rest keep their order", () 
   const items = threadItems(rows, (r) => r.id === "a" || r.id === "d");
   assert.deepEqual(
     items.map((i) =>
-      i.type === "waiting" ? `waiting ${i.count}` : i.row.reply.id,
+      i.type === "waiting"
+        ? `waiting ${i.count}`
+        : i.type === "others"
+          ? "others"
+          : i.row.reply.id,
     ),
-    ["waiting 2", "a", "d", "b", "c"],
+    ["waiting 2", "a", "d", "others", "b", "c"],
   );
   const b = items.find((i) => i.type === "row" && i.row.reply.id === "b");
   assert.equal(b?.type === "row" && b.row.answers, "A");
+});
+
+void test("when everything is owed there is no header for the rest", () => {
+  const rows = threadRows([reply("a", "root", true)], "root");
+  assert.deepEqual(
+    threadItems(rows, () => true).map((i) => i.type),
+    ["waiting", "row"],
+  );
 });
 
 void test("with nothing owed the thread has no header", () => {

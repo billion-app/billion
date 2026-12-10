@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { StyleProp, TextStyle } from "react-native";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -8,13 +8,8 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
-import { useFocusEffect, useRouter } from "expo-router";
+import Animated, { useReducedMotion } from "react-native-reanimated";
+import { useRouter } from "expo-router";
 
 import type { PostKind, Resolution, Side } from "@acme/validators";
 
@@ -31,8 +26,6 @@ import {
   AFTER_SHEET_MS,
   D,
   DebateSymbol,
-  DURATION,
-  EASE_OUT,
   enterRow,
   fadeIn,
   haptic,
@@ -447,113 +440,62 @@ export function WaitingHeader({ count }: { count: number }) {
   );
 }
 
+/** Ends the owed group, so the replies below read as the ones you don't owe. */
+export function OthersHeader() {
+  const { t } = useAppTranslation();
+  return (
+    <Text style={styles.othersHeader} accessibilityRole="header">
+      {t("debate.otherReplies")}
+    </Text>
+  );
+}
+
 /**
- * "Changed my mind": answers the tap at once (the symbol turns over), opens
- * the sheet that asks which parts did it, and settles into "You changed your
- * mind" once that is recorded. `quiet` draws it as an outlined chip beside a
- * reply's primary "Respond", since few people use it on every reply.
+ * "Changed my mind": opens the sheet that asks which parts did it, and
+ * settles into "You changed your mind" once that is recorded. Always the same
+ * outlined chip, as tall as the "Respond" pill beside it, since few people use
+ * it on every reply.
  */
 export function MindButton({
   postId,
   done,
   name,
-  quiet,
 }: {
   postId: string;
   done: boolean;
   name: string;
-  quiet?: boolean;
 }) {
   const router = useRouter();
   const requireSignIn = useRequireSignIn();
   const { t } = useAppTranslation();
-  const [pressed, setPressed] = useState(false);
-  useFocusEffect(useCallback(() => setPressed(false), []));
   const [wasDone] = useState(done);
-  const open = () =>
+  const open = () => {
+    haptic.tap();
     requireSignIn(t("debate.signIn.mind"), () =>
       router.push({ pathname: "/debate/mind", params: { postId } }),
     );
-  // Once recorded it is a status, not the button again: an outlined chip that
-  // says so and opens the sheet to change what you picked.
-  if (done)
-    return (
-      <Animated.View entering={wasDone ? undefined : fadeIn}>
+  };
+  return (
+    <Animated.View entering={done && !wasDone ? fadeIn : undefined}>
+      {done ? (
         <Chip
           symbol="checkmark.circle.fill"
           symbolColor={D.accent}
           label={t("debate.mind.doneEdit")}
           accessibilityLabel={t("debate.mind.doneA11y", { name })}
-          onPress={() => {
-            haptic.tap();
-            open();
-          }}
+          style={styles.mindChip}
+          onPress={open}
         />
-      </Animated.View>
-    );
-  if (quiet)
-    return (
-      <Chip
-        symbol={SYMBOL.mindChanged}
-        label={t("debate.mind.button")}
-        accessibilityLabel={t("debate.mind.buttonA11y", { name })}
-        onPress={() => {
-          haptic.tap();
-          open();
-        }}
-      />
-    );
-  return (
-    <Pill
-      label={t("debate.mind.button")}
-      accessibilityLabel={t("debate.mind.buttonA11y", { name })}
-      onPress={() => {
-        haptic.tap();
-        setPressed(true);
-        open();
-      }}
-      symbolNode={<SymbolMorph on={pressed} />}
-    />
-  );
-}
-
-/** Two symbols in one place: the second turns in as the first turns out. */
-function SymbolMorph({ on }: { on: boolean }) {
-  const reduce = useReducedMotion();
-  const level = useSharedValue(on ? 1 : 0);
-  useEffect(() => {
-    level.value = withTiming(on ? 1 : 0, {
-      duration: reduce ? DURATION.small : DURATION.enter,
-      easing: EASE_OUT,
-    });
-  }, [on, reduce, level]);
-  const offStyle = useAnimatedStyle(() => ({
-    opacity: 1 - level.value,
-    transform: reduce
-      ? []
-      : [
-          { rotate: `${level.value * 180}deg` },
-          { scale: 1 - level.value * 0.4 },
-        ],
-  }));
-  const onStyle = useAnimatedStyle(() => ({
-    opacity: level.value,
-    transform: reduce
-      ? []
-      : [
-          { rotate: `${(level.value - 1) * 180}deg` },
-          { scale: 0.6 + level.value * 0.4 },
-        ],
-  }));
-  return (
-    <View style={styles.morph}>
-      <Animated.View style={[StyleSheet.absoluteFill, offStyle]}>
-        <DebateSymbol name={SYMBOL.mindChanged} size={15} color={D.text} />
-      </Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, onStyle]}>
-        <DebateSymbol name="checkmark.circle.fill" size={15} color={D.accent} />
-      </Animated.View>
-    </View>
+      ) : (
+        <Chip
+          symbol={SYMBOL.mindChanged}
+          label={t("debate.mind.button")}
+          accessibilityLabel={t("debate.mind.buttonA11y", { name })}
+          style={styles.mindChip}
+          onPress={open}
+        />
+      )}
+    </Animated.View>
   );
 }
 
@@ -810,7 +752,6 @@ export function ReplyRow({
                     postId={reply.id}
                     done={reply.viewer.mindChanged}
                     name={name}
-                    quiet
                   />
                 ) : null}
               </>
@@ -914,7 +855,7 @@ const styles = StyleSheet.create({
   signal: { color: D.secondary, fontSize: 13 },
   signals: { marginTop: 8, gap: 2 },
   quiet: { color: D.muted, fontSize: 13, paddingVertical: 2 },
-  morph: { width: 15, height: 15 },
+  mindChip: { minHeight: 34 },
   state: { color: D.muted, fontSize: 13, marginTop: 8 },
   reply: {
     flexDirection: "row",
@@ -939,6 +880,14 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     paddingHorizontal: 20,
     paddingTop: 16,
+    paddingBottom: 2,
+  },
+  othersHeader: {
+    color: D.muted,
+    fontSize: 13,
+    fontWeight: "600",
+    paddingHorizontal: 20,
+    paddingTop: 20,
     paddingBottom: 2,
   },
   moreDots: {
