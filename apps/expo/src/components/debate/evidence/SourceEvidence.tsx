@@ -8,15 +8,7 @@ import type { SourceQuote } from "@acme/validators";
 
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { getBaseUrl } from "~/utils/base-url";
-import {
-  D,
-  DebateSymbol,
-  haptic,
-  PressScale,
-  SYMBOL,
-  Unfold,
-  VERB,
-} from "../kit";
+import { D, DebateSymbol, haptic, PressScale, Unfold, VERB } from "../kit";
 import { Chip } from "../ui";
 import { evidenceView } from "./evidence-view";
 
@@ -42,17 +34,27 @@ export function SourceEvidence({ source }: { source: SourceQuote }) {
   const label =
     source.label || (source.url ? new URL(source.url).hostname : "");
   const when = view.when.at
-    ? t(view.when.text, { date: formatDate(view.when.at) })
+    ? // A date split across two lines reads as two facts.
+      t(view.when.text, { date: formatDate(view.when.at) }).replace(
+        / /g,
+        "\u00A0",
+      )
     : "";
   const hasLinks = [
     source.url,
     view.savedCopyPath,
     screenshotUrl && !showScreenshot,
   ].some(Boolean);
-  const rowText = [label, when].filter(Boolean).join(" · ");
+  const rowText = [
+    label,
+    when,
+    source.via === "screenshot" ? t("evidence.readFromScreenshot") : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <View style={[styles.card, view.verified && styles.cardChecked]}>
+    <View style={styles.card}>
       <Text style={styles.quote} selectable>
         “{source.text}”
       </Text>
@@ -61,7 +63,7 @@ export function SourceEvidence({ source }: { source: SourceQuote }) {
         <DebateSymbol
           name={view.symbol}
           color={view.verified ? VERB.back_up.color : D.muted}
-          size={15}
+          size={view.verified ? 16 : 15}
         />
         <Text style={styles.stateText}>{t(view.state)}</Text>
       </View>
@@ -118,6 +120,7 @@ export function SourceEvidence({ source }: { source: SourceQuote }) {
                 size={10}
                 weight="semibold"
                 color={D.secondary}
+                style={styles.chevron}
               />
             </PressScale>
           ) : (
@@ -155,13 +158,6 @@ export function SourceEvidence({ source }: { source: SourceQuote }) {
           </Unfold>
         ) : null}
       </View>
-
-      {source.via === "screenshot" ? (
-        <View style={styles.via}>
-          <DebateSymbol name={SYMBOL.source} color={D.faint} size={12} />
-          <Text style={styles.viaText}>{t("evidence.readFromScreenshot")}</Text>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -174,12 +170,8 @@ const styles = StyleSheet.create({
     backgroundColor: D.card,
     gap: 8,
   },
-  // A hairline of green is enough on black; a tinted card would shout.
-  cardChecked: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "rgba(48,209,88,0.3)",
-  },
-  sourceRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  sourceRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
+  chevron: { marginTop: 4 },
   quote: { color: D.text, fontSize: 15, lineHeight: 21 },
   state: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   stateText: { flex: 1, color: D.muted, fontSize: 13, lineHeight: 18 },
@@ -194,6 +186,4 @@ const styles = StyleSheet.create({
   shotFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 64 },
   label: { flexShrink: 1, color: D.secondary, fontSize: 13, lineHeight: 18 },
   links: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 8 },
-  via: { flexDirection: "row", alignItems: "center", gap: 4 },
-  viaText: { color: D.faint, fontSize: 12 },
 });

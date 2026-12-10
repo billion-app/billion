@@ -387,7 +387,7 @@ export default function QuoteSourceSheet() {
           {linkProblem ? (
             <Hint text={t(linkProblem)} />
           ) : !trimmedUrl ? (
-            <Hint text={t("quoteSource.linkNeeded")} />
+            <Hint text={t("quoteSource.linkNeeded")} needed />
           ) : null}
         </Field>
 
@@ -618,7 +618,20 @@ function Field({
   );
 }
 
-function Hint({ text }: { text: string }) {
+/** `needed` marks the one thing standing between you and Done. */
+function Hint({ text, needed }: { text: string; needed?: boolean }) {
+  if (needed)
+    return (
+      <View style={styles.needed} accessibilityLiveRegion="polite">
+        <DebateSymbol
+          name="link"
+          size={14}
+          weight="semibold"
+          color={D.accent}
+        />
+        <Text style={styles.neededText}>{text}</Text>
+      </View>
+    );
   return (
     <Text style={styles.hint} accessibilityLiveRegion="polite">
       {text}
@@ -731,6 +744,14 @@ const styles = StyleSheet.create({
   count: { color: D.faint, fontSize: 12 },
   countOver: { color: D.text },
   hint: { flexShrink: 1, color: D.muted, fontSize: 13, lineHeight: 18 },
+  needed: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
+  neededText: {
+    flex: 1,
+    color: D.accent,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "600",
+  },
   checkNote: { color: D.faint, fontSize: 13, lineHeight: 18, marginTop: 10 },
   donePill: {
     minWidth: 64,

@@ -27,7 +27,7 @@ const base: SourceQuote = {
 
 void test("each state says what Billion established, with its own symbol", () => {
   const cases: [Partial<SourceQuote>, string, string][] = [
-    [{}, "Billion found these words on the page.", "checkmark.circle"],
+    [{}, "Billion found these words on the page.", "checkmark.circle.fill"],
     [
       { check: "not_found" },
       "Billion didn’t find these words on the page.",
@@ -66,7 +66,7 @@ void test("only found words get the green check, and every state carries its dat
   assert.equal(evidenceView(base).when.text, "evidence.date.checked");
   const notFound = evidenceView({ ...base, check: "not_found" });
   assert.equal(notFound.verified, false);
-  assert.equal(notFound.when.text, "evidence.date.notFound");
+  assert.equal(notFound.when.text, "evidence.date.checked");
   const unchecked = evidenceView({
     ...base,
     check: "unchecked",
@@ -76,8 +76,8 @@ void test("only found words get the green check, and every state carries its dat
   assert.equal(unchecked.when.text, "evidence.date.added");
   assert.equal(unchecked.when.at, base.checkedAt);
   assert.equal(
-    translateApp("en", "evidence.date.notFound", { date: "Dec 9, 2026" }),
-    "Not found on the page Dec 9, 2026",
+    translateApp("en", "evidence.date.checked", { date: "Dec 9, 2026" }),
+    "Checked Dec 9, 2026",
   );
 });
 

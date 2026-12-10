@@ -12,7 +12,10 @@ import type { AppLanguage } from "~/i18n/language";
 
 export interface EvidenceView {
   state: AppStringKey;
-  symbol: "checkmark.circle" | "questionmark.circle" | "exclamationmark.circle";
+  symbol:
+    | "checkmark.circle.fill"
+    | "questionmark.circle"
+    | "exclamationmark.circle";
   /** Billion found the words on the page: the one state drawn in green. */
   verified: boolean;
   /** "Checked Dec 9" and its kin: when Billion read the page, or when the quote was added. */
@@ -23,7 +26,7 @@ export interface EvidenceView {
 }
 
 const SYMBOL: Record<SourceCheck, EvidenceView["symbol"]> = {
-  checked: "checkmark.circle",
+  checked: "checkmark.circle.fill",
   unchecked: "questionmark.circle",
   not_found: "exclamationmark.circle",
 };
@@ -43,11 +46,10 @@ export function evidenceView(source: SourceQuote): EvidenceView {
     verified: source.check === "checked",
     when: {
       text:
-        source.check === "checked"
-          ? "evidence.date.checked"
-          : source.check === "not_found"
-            ? "evidence.date.notFound"
-            : "evidence.date.added",
+        // The status line already says "didn't find"; the date only says when.
+        source.check === "unchecked"
+          ? "evidence.date.added"
+          : "evidence.date.checked",
       // Posts stored before read times existed arrive from the server dated
       // by the post itself, so a missing time only means a stale cache.
       at: source.checkedAt ?? null,

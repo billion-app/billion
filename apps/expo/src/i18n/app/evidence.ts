@@ -27,11 +27,6 @@ export const evidenceStrings = {
     es: "Comprobado el {date}",
     zh: "{date} 核对",
   },
-  "evidence.date.notFound": {
-    en: "Not found on the page {date}",
-    es: "No estaba en la página el {date}",
-    zh: "{date} 页面上未找到",
-  },
   "evidence.date.added": {
     en: "Added {date}",
     es: "Añadido el {date}",
