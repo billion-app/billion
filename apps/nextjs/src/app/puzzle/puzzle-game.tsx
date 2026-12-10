@@ -33,6 +33,7 @@ type Action = PuzzleEvent | { type: "restore"; play: PuzzlePlay };
 const INK = "#F3F5F7";
 const MUTED = "#8E8E93";
 const FAINT = "#636366";
+const SECONDARY = "#AEAEB2";
 const TILE = "#1C1C1E";
 const BUTTON = "#2C2C2E";
 const ACCENT = "#FFD60A";
@@ -259,7 +260,7 @@ export function PuzzleGame({
           >
             {slotText ? (
               <span
-                key={`${play.phase}:${slotText}`}
+                key={slotText}
                 className="animate-in fade-in text-[17px] leading-[23px] font-semibold duration-200 motion-reduce:animate-none"
                 style={{ color: outcome ? INK : ACCENT }}
               >
@@ -280,13 +281,23 @@ export function PuzzleGame({
 
       {outcome ? (
         <div className="mt-6" aria-live="polite">
-          <Squares squares={outcomeSquares(outcome, puzzle.tries)} />
-          <p className="mt-3 text-[20px] leading-[26px] font-bold">
+          <p className="text-[22px] leading-[28px] font-bold">
             {outcome.solved
               ? fill(t("You found it on try {n}."), { n: outcome.tries })
               : t("Here is the missing step.")}
           </p>
+          <div className="mt-[14px]">
+            <Squares squares={outcomeSquares(outcome, puzzle.tries)} />
+          </div>
           <StreakLine streak={streak} solved={outcome.solved} t={t} />
+          <button
+            type="button"
+            onClick={() => void share()}
+            className="mt-5 w-full rounded-full py-[15px] text-[17px] font-semibold"
+            style={{ backgroundColor: INK, color: "#000" }}
+          >
+            {copied ? t("Copied") : t("Share your result")}
+          </button>
           {(play.phase === "solved" || play.phase === "missed") && play.why ? (
             <div
               className="mt-4 rounded-[14px] p-[14px]"
@@ -309,14 +320,6 @@ export function PuzzleGame({
               label={t("Each step")}
             />
           ) : null}
-          <button
-            type="button"
-            onClick={() => void share()}
-            className="mt-6 w-full rounded-full py-[15px] text-[17px] font-semibold"
-            style={{ backgroundColor: INK, color: "#000" }}
-          >
-            {copied ? t("Copied") : t("Share your result")}
-          </button>
           <p className="mt-3 text-center text-[13px]" style={{ color: FAINT }}>
             {t("A new puzzle comes at midnight, California time.")}
           </p>
@@ -431,14 +434,29 @@ function StreakLine({
         ? t("Solve a puzzle to start a streak.")
         : fill(t("Best: {n}"), { n: streak.best });
   return (
-    <p className="mt-4 text-[16px] font-semibold" aria-live="polite">
-      {streak.current > 0 ? (
-        <span aria-hidden style={{ color: ACCENT }}>
-          ●{" "}
-        </span>
-      ) : null}
+    <p
+      className="mt-[14px] flex items-center gap-2 text-[17px] font-bold"
+      aria-live="polite"
+    >
+      {streak.current > 0 ? <Flame /> : null}
       {text}
     </p>
+  );
+}
+
+/** The app's streak flame (SF Symbols' flame.fill), so both read the same. */
+function Flame() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill={ACCENT}
+      className="shrink-0"
+    >
+      <path d="M12.6 1.5c.4 3.2-1.3 5.1-2.9 6.9C8.2 10.1 6.5 12.1 6.5 15c0 3.9 2.6 7 5.5 7s5.5-3.1 5.5-7c0-2.3-1-4-2.3-5.5-.2 1.3-.8 2.2-1.8 2.7.5-3.4-.5-7.3-2.8-10.7z" />
+    </svg>
   );
 }
 
@@ -455,19 +473,26 @@ function Notes({
 }) {
   if (notes.length === 0) return null;
   return (
-    <div
-      className="mt-4 rounded-[14px] p-[14px]"
-      style={{ backgroundColor: TILE }}
-    >
-      <p className="mb-1 text-[13px] font-semibold" style={{ color: MUTED }}>
+    <details className="group mt-2">
+      <summary
+        className="flex cursor-pointer list-none items-center justify-between py-[14px] text-[16px] font-semibold [&::-webkit-details-marker]:hidden"
+        style={{ color: SECONDARY }}
+      >
         {label}
-      </p>
-      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+        <span
+          aria-hidden
+          className="text-[14px] transition-transform group-open:rotate-180"
+          style={{ color: MUTED }}
+        >
+          ⌄
+        </span>
+      </summary>
+      <ul className="m-0 flex list-none flex-col gap-3 p-0 pb-2">
         {notes.map((note) => (
-          <li key={note.id} className="flex gap-[10px]">
+          <li key={note.id} className="grid grid-cols-[14px_1fr] gap-x-[10px]">
             <span
               aria-hidden
-              className="mt-[2px] w-[14px] text-[13px] font-bold"
+              className="text-center text-[13px] leading-[21px] font-bold"
               style={{ color: note.id === answerId ? ACCENT : FAINT }}
             >
               {note.id === answerId ? "✓" : "✕"}
@@ -486,7 +511,7 @@ function Notes({
           </li>
         ))}
       </ul>
-    </div>
+    </details>
   );
 }
 
@@ -517,18 +542,19 @@ function Squares({ squares }: { squares: ("solved" | "wrong" | "unused")[] }) {
       {squares.map((square, index) => (
         <span
           key={index}
-          className="flex h-[26px] w-[26px] items-center justify-center rounded-[6px] text-[12px] font-bold"
+          className="flex h-[26px] w-[26px] items-center justify-center rounded-[7px] text-[13px] font-bold"
           style={{
             backgroundColor:
               square === "solved"
                 ? ACCENT
                 : square === "wrong"
-                  ? FAINT
-                  : BUTTON,
-            color: TILE,
+                  ? SECONDARY
+                  : undefined,
+            border: square === "unused" ? `2px solid ${FAINT}` : undefined,
+            color: "#000",
           }}
         >
-          {square === "wrong" ? "✕" : ""}
+          {square === "solved" ? "✓" : square === "wrong" ? "✕" : ""}
         </span>
       ))}
     </span>
