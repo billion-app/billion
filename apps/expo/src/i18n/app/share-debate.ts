@@ -22,40 +22,15 @@ export const shareDebateStrings = {
     es: "Publica esta tarjeta en tu historia de Instagram o comparte la imagen.",
     zh: "把这张卡片发到你的 Instagram 快拍，或分享这张图片。",
   },
-  "shareDebate.messages": {
-    en: "Messages",
-    es: "Mensajes",
-    zh: "信息",
+  "shareDebate.share": {
+    en: "Share…",
+    es: "Compartir…",
+    zh: "分享…",
   },
-  "shareDebate.messagesHint": {
-    en: "Sends the link in a text message.",
-    es: "Envía el enlace en un mensaje de texto.",
-    zh: "用短信发送链接。",
-  },
-  "shareDebate.copy": {
-    en: "Copy link",
-    es: "Copiar enlace",
-    zh: "复制链接",
-  },
-  "shareDebate.copied": {
-    en: "Copied",
-    es: "Copiado",
-    zh: "已复制",
-  },
-  "shareDebate.copiedAnnouncement": {
-    en: "Link copied.",
-    es: "Enlace copiado.",
-    zh: "链接已复制。",
-  },
-  "shareDebate.more": {
-    en: "More",
-    es: "Más",
-    zh: "更多",
-  },
-  "shareDebate.moreHint": {
-    en: "Opens other ways to share the link.",
-    es: "Abre otras formas de compartir el enlace.",
-    zh: "打开其他分享链接的方式。",
+  "shareDebate.shareHint": {
+    en: "Opens your phone’s share sheet with the card and the link.",
+    es: "Abre la hoja de compartir del teléfono con la tarjeta y el enlace.",
+    zh: "打开手机的分享面板，附上卡片和链接。",
   },
   "shareDebate.dialogTitle": {
     en: "Share this card",
@@ -98,14 +73,19 @@ export const shareDebateStrings = {
     zh: "我在这件事上改变了想法。你会吗？",
   },
   "shareDebate.message.puzzleSolved": {
-    en: "I found today’s missing step on try {n} of {tries}. Can you?",
-    es: "Encontré el paso que falta de hoy en el intento {n} de {tries}. ¿Y tú?",
-    zh: "我在第 {n} 次（共 {tries} 次）找到了今天缺少的一步。你能吗？",
+    en: "Billion puzzle No. {number} {marks} Found the missing step on try {n} of {tries}. Can you?",
+    es: "Acertijo de Billion n.º {number} {marks} Encontré el paso que falta en el intento {n} de {tries}. ¿Y tú?",
+    zh: "Billion 谜题第 {number} 期 {marks} 第 {n} 次（共 {tries} 次）找到了缺少的一步。你能吗？",
   },
   "shareDebate.message.puzzleMissed": {
-    en: "Today’s missing step beat me. Can you find it?",
-    es: "El paso que falta de hoy me ganó. ¿Puedes encontrarlo?",
-    zh: "今天缺少的那一步把我难住了。你能找到吗？",
+    en: "Billion puzzle No. {number} {marks} The missing step beat me. Can you find it?",
+    es: "Acertijo de Billion n.º {number} {marks} El paso que falta me ganó. ¿Puedes encontrarlo?",
+    zh: "Billion 谜题第 {number} 期 {marks} 缺少的那一步把我难住了。你能找到吗？",
+  },
+  "shareDebate.message.streak": {
+    en: "{n}-day streak.",
+    es: "Racha de {n} días.",
+    zh: "已连续 {n} 天。",
   },
   "shareDebate.card.prop": {
     en: "Prop {number}",
@@ -203,9 +183,9 @@ export const shareDebateStrings = {
     zh: "快拍卡片。我在这个问题上改变了想法：{question} 后来我读到：{read} 你会改变想法吗？",
   },
   "shareDebate.card.label.puzzle": {
-    en: "Story card. The missing step. {given} Then a missing step. So: {conclusion} {result}",
-    es: "Tarjeta para historia. El paso que falta. {given} Luego falta un paso. Así que: {conclusion} {result}",
-    zh: "快拍卡片。缺少的一步。{given} 中间缺了一步。所以：{conclusion} {result}",
+    en: "Story card. The missing step, No. {number}. {given} Then a missing step. So: {conclusion} {result}",
+    es: "Tarjeta para historia. El paso que falta, n.º {number}. {given} Luego falta un paso. Así que: {conclusion} {result}",
+    zh: "快拍卡片。缺少的一步，第 {number} 期。{given} 中间缺了一步。所以：{conclusion} {result}",
   },
   "puzzle.title": {
     en: "The missing step",
@@ -296,6 +276,56 @@ export const shareDebateStrings = {
     en: "Couldn’t check that. Your try wasn’t used.",
     es: "No se pudo comprobar. No se gastó tu intento.",
     zh: "没能检查。这次不算。",
+  },
+  "puzzle.number": {
+    en: "No. {n}",
+    es: "N.º {n}",
+    zh: "第 {n} 期",
+  },
+  "puzzle.streak": {
+    en: "{n}-day streak",
+    es: "Racha de {n} días",
+    zh: "连续 {n} 天",
+  },
+  "puzzle.streakBest": {
+    en: "Best: {n}",
+    es: "Mejor: {n}",
+    zh: "最长：{n} 天",
+  },
+  "puzzle.streakStart": {
+    en: "Solve a puzzle to start a streak.",
+    es: "Resuelve un acertijo para empezar una racha.",
+    zh: "解出一道谜题，开始你的连续记录。",
+  },
+  "puzzle.notes": {
+    en: "Each step",
+    es: "Cada paso",
+    zh: "每一步",
+  },
+  "puzzle.entry.title": {
+    en: "Daily puzzle",
+    es: "Acertijo del día",
+    zh: "每日谜题",
+  },
+  "puzzle.entry.open": {
+    en: "Find the missing step",
+    es: "Encuentra el paso que falta",
+    zh: "找出缺少的一步",
+  },
+  "puzzle.entry.solved": {
+    en: "Solved on try {n}",
+    es: "Resuelto en el intento {n}",
+    zh: "第 {n} 次解出",
+  },
+  "puzzle.entry.missed": {
+    en: "Not this time. A new one comes tomorrow.",
+    es: "Esta vez no. Mañana llega uno nuevo.",
+    zh: "这次没解出。明天有新的。",
+  },
+  "puzzle.entry.hint": {
+    en: "Opens today’s puzzle.",
+    es: "Abre el acertijo de hoy.",
+    zh: "打开今天的谜题。",
   },
   "shareDebate.shareMind": {
     en: "Share",

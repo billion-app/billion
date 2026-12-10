@@ -19,7 +19,7 @@ import { useNetworkState } from "expo-network";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
-import type { PuzzlePlay } from "@acme/validators";
+import type { PuzzlePlay, PuzzleStreak } from "@acme/validators";
 import { outcomeSquares, puzzleOutcome, puzzleTry } from "@acme/validators";
 
 import type { RouterOutputs } from "~/utils/api";
@@ -33,6 +33,7 @@ import {
   SYMBOL,
   useFlash,
 } from "~/components/debate/kit";
+import { usePop, useShake } from "~/components/puzzle/motion";
 import { openSharePuzzle } from "~/components/share/navigation";
 import { usePuzzlePlay } from "~/components/share/usePuzzlePlay";
 import { Option } from "~/components/skills-check/parts";
@@ -64,6 +65,8 @@ export default function PuzzleRoute() {
         </PressScale>
         {puzzle.data ? (
           <Text style={s.date} maxFontSizeMultiplier={1.6}>
+            {t("puzzle.number", { n: puzzle.data.number })}
+            {" · "}
             {formatDate(puzzle.data.date, { month: "short", day: "numeric" })}
           </Text>
         ) : null}
@@ -85,8 +88,8 @@ export default function PuzzleRoute() {
           key={puzzle.data.date}
           puzzle={puzzle.data}
           bottomInset={insets.bottom}
-          onShare={(outcome) =>
-            openSharePuzzle(router, puzzle.data.date, outcome)
+          onShare={(outcome, streak) =>
+            openSharePuzzle(router, puzzle.data.date, outcome, streak)
           }
         />
       )}
@@ -101,17 +104,26 @@ function PuzzleBoard({
 }: {
   puzzle: Puzzle;
   bottomInset: number;
-  onShare: (outcome: NonNullable<ReturnType<typeof puzzleOutcome>>) => void;
+  onShare: (
+    outcome: NonNullable<ReturnType<typeof puzzleOutcome>>,
+    streak: number,
+  ) => void;
 }) {
   const { t, language } = useAppTranslation();
   const reduce = useReducedMotion();
-  const { play, pick, submit } = usePuzzlePlay(
+  const { play, pick, submit, streak, ready } = usePuzzlePlay(
     puzzle.date,
     puzzle.tries,
     language,
   );
   const [notice, setNotice] = useState<"wrong" | "checkError" | null>(null);
-  const flash = useFlash(play.wrong.length, D.muted);
+  // Counted by what just happened, not by the saved day coming back, so a
+  // reopened puzzle doesn't replay its shake or pop.
+  const [wrongTries, setWrongTries] = useState(0);
+  const [solves, setSolves] = useState(0);
+  const flash = useFlash(wrongTries, D.muted);
+  const shake = useShake(wrongTries);
+  const pop = usePop(solves);
   const outcome = puzzleOutcome(play);
   const optionText = (id: string | null) =>
     puzzle.options.find((o) => o.id === id)?.text ?? null;
@@ -129,6 +141,7 @@ function PuzzleBoard({
       setNotice("checkError");
       AccessibilityInfo.announceForAccessibility(t("puzzle.checkError"));
     } else if (event.correct) {
+      setSolves((n) => n + 1);
       AccessibilityInfo.announceForAccessibility(
         t("puzzle.solved", { n: play.wrong.length + 1 }),
       );
@@ -136,9 +149,12 @@ function PuzzleBoard({
       AccessibilityInfo.announceForAccessibility(t("puzzle.missed"));
     } else {
       setNotice("wrong");
+      setWrongTries((n) => n + 1);
       AccessibilityInfo.announceForAccessibility(t("puzzle.wrong"));
     }
   };
+
+  if (!ready) return <PuzzleSkeleton />;
 
   return (
     <ScrollView
@@ -153,7 +169,7 @@ function PuzzleBoard({
         <StepRow badge="1" text={puzzle.given} />
         <View style={s.row}>
           <Badge label="2" color={D.accent} />
-          <Animated.View style={[s.slot, outcome && s.slotFilled]}>
+          <Animated.View style={[s.slot, outcome && s.slotFilled, shake, pop]}>
             <Animated.View
               style={[StyleSheet.absoluteFill, s.slotFlash, flash]}
               pointerEvents="none"
@@ -193,9 +209,17 @@ function PuzzleBoard({
               <Text style={s.whyText}>{play.why}</Text>
             </View>
           ) : null}
+          <StreakLine streak={streak} solved={outcome.solved} />
+          {play.phase === "solved" || play.phase === "missed" ? (
+            <Notes
+              notes={play.notes}
+              answerId={play.answerId}
+              puzzle={puzzle}
+            />
+          ) : null}
           <PressScale
             style={s.primary}
-            onPress={() => onShare(outcome)}
+            onPress={() => onShare(outcome, streak?.current ?? 0)}
             accessibilityRole="button"
             accessibilityLabel={t("puzzle.share")}
             accessibilityHint={t("puzzle.shareHint")}
@@ -302,6 +326,72 @@ function PuzzleOption({
         ruledOut ? t("puzzle.ruledOut", { text }) : t("puzzle.option", { text })
       }
     />
+  );
+}
+
+function StreakLine({
+  streak,
+  solved,
+}: {
+  streak: PuzzleStreak | null;
+  solved: boolean;
+}) {
+  const { t } = useAppTranslation();
+  if (!streak) return null;
+  const text =
+    streak.current > 0
+      ? streak.best > streak.current
+        ? `${t("puzzle.streak", { n: streak.current })} · ${t("puzzle.streakBest", { n: streak.best })}`
+        : t("puzzle.streak", { n: streak.current })
+      : solved || streak.best === 0
+        ? t("puzzle.streakStart")
+        : t("puzzle.streakBest", { n: streak.best });
+  return (
+    <View style={s.streak}>
+      {streak.current > 0 ? (
+        <DebateSymbol name="flame.fill" size={17} color={D.accent} />
+      ) : null}
+      <Text style={s.streakText} accessibilityLiveRegion="polite">
+        {text}
+      </Text>
+    </View>
+  );
+}
+
+/** Why each step does or doesn't work, once the day is over. */
+function Notes({
+  notes,
+  answerId,
+  puzzle,
+}: {
+  notes: readonly { id: string; text: string }[];
+  answerId: string | null;
+  puzzle: Puzzle;
+}) {
+  const { t } = useAppTranslation();
+  if (notes.length === 0) return null;
+  return (
+    <View style={s.why}>
+      <Text style={s.whyLabel}>{t("puzzle.notes")}</Text>
+      {notes.map((note) => {
+        const text = puzzle.options.find((o) => o.id === note.id)?.text;
+        return (
+          <View key={note.id} style={s.note}>
+            <DebateSymbol
+              name={note.id === answerId ? SYMBOL.check : SYMBOL.cross}
+              size={13}
+              weight="bold"
+              color={note.id === answerId ? D.accent : D.faint}
+              style={s.noteMark}
+            />
+            <View style={s.noteBody}>
+              <Text style={s.noteStep}>{text}</Text>
+              <Text style={s.noteText}>{note.text}</Text>
+            </View>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -537,6 +627,18 @@ const s = StyleSheet.create({
     textAlign: "center",
     marginTop: 14,
   },
+  streak: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 14,
+  },
+  streakText: { color: D.text, fontSize: 16, fontWeight: "600" },
+  note: { flexDirection: "row", gap: 10, marginTop: 12 },
+  noteMark: { marginTop: 4 },
+  noteBody: { flex: 1 },
+  noteStep: { color: D.text, fontSize: 15, lineHeight: 21, fontWeight: "600" },
+  noteText: { color: D.secondary, fontSize: 15, lineHeight: 21, marginTop: 2 },
   gap: { marginTop: 14 },
   noticeBox: {
     flex: 1,

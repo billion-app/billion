@@ -10,8 +10,18 @@ void test("every request survives the trip through route params", () => {
   const requests: ShareRequest[] = [
     { kind: "debate", debateId: ID },
     { kind: "mind", postId: ID },
-    { kind: "puzzle", date: "2026-12-09", outcome: { solved: true, tries: 2 } },
-    { kind: "puzzle", date: "2026-12-09", outcome: { solved: false } },
+    {
+      kind: "puzzle",
+      date: "2026-12-09",
+      outcome: { solved: true, tries: 2 },
+      streak: 5,
+    },
+    {
+      kind: "puzzle",
+      date: "2026-12-09",
+      outcome: { solved: false },
+      streak: 0,
+    },
   ];
   for (const request of requests)
     assert.deepEqual(parseShareParams(shareParams(request)), request);

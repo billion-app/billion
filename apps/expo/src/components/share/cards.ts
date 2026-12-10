@@ -57,6 +57,9 @@ export interface MindCard {
 export interface PuzzleCard {
   kind: "puzzle";
   date: string;
+  number: number;
+  /** Consecutive solved days ending with this one. */
+  streak: number;
   tries: number;
   given: string;
   conclusion: string;
@@ -166,10 +169,13 @@ export function mindCard(thread: ThreadView, why: WhyView): MindCard | null {
 export function puzzleCard(
   puzzle: PuzzleView,
   outcome: PuzzleOutcome,
+  streak: number,
 ): PuzzleCard {
   return {
     kind: "puzzle",
     date: puzzle.date,
+    number: puzzle.number,
+    streak,
     tries: puzzle.tries,
     given: puzzle.given,
     conclusion: puzzle.conclusion,

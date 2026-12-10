@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { SKILLS } from "@acme/validators";
+import { shiftDate, SKILLS } from "@acme/validators";
 
 import type { GradeInput } from "./grader";
 import type { StoredAnswer } from "./sitting";
@@ -10,7 +10,6 @@ import {
   CHECK_LANGUAGES,
   FRAMEWORK_TEXT,
   LESSONS,
-  PUZZLES,
   questionById,
   QUESTIONS,
   WRITTEN_KINDS,
@@ -23,6 +22,7 @@ import {
   puzzleDate,
   puzzleFor,
 } from "./puzzle";
+import { PUZZLES } from "./puzzles";
 import {
   missedQuestion,
   nextSkill,
@@ -375,11 +375,11 @@ void test("the grading prompt asks for notes in the reader's language", () => {
 
 void test("the daily puzzle is the same all day and changes the next day", () => {
   assert.equal(puzzleFor("2026-12-09").id, puzzleFor("2026-12-09").id);
-  const week = Array.from(
+  const cycle = Array.from(
     { length: PUZZLES.length },
-    (_, i) => puzzleFor(`2026-12-${String(10 + i).padStart(2, "0")}`).id,
+    (_, i) => puzzleFor(shiftDate("2026-12-10", i)).id,
   );
-  assert.equal(new Set(week).size, PUZZLES.length);
+  assert.equal(new Set(cycle).size, PUZZLES.length);
   assert.deepEqual(
     publicPuzzle("2026-12-09", "en"),
     publicPuzzle("2026-12-09", "en"),
@@ -395,15 +395,15 @@ void test("a wrong puzzle try reveals nothing until the last try", () => {
   const date = "2026-12-09";
   const puzzle = puzzleFor(date);
   const wrong = puzzle.options.find((o) => o.id !== puzzle.answerId)?.id ?? "";
-  assert.ok(!JSON.stringify(publicPuzzle(date, "en")).includes("answerId"));
+  const shown = JSON.stringify(publicPuzzle(date, "en"));
+  assert.ok(!shown.includes("answerId") && !shown.includes("feedback"));
   assert.deepEqual(checkPuzzle(date, wrong, 1, "en"), { correct: false });
-  assert.deepEqual(checkPuzzle(date, wrong, PUZZLE_TRIES, "en"), {
-    correct: false,
-    why: puzzle.why.en,
-    answerId: puzzle.answerId,
-  });
-  assert.deepEqual(checkPuzzle(date, puzzle.answerId, 1, "zh"), {
-    correct: true,
-    why: puzzle.why.zh,
-  });
+  const last = checkPuzzle(date, wrong, PUZZLE_TRIES, "en");
+  assert.equal(last.correct, false);
+  assert.equal(last.why, puzzle.why.en);
+  assert.equal(last.answerId, puzzle.answerId);
+  assert.equal(last.notes?.length, puzzle.options.length);
+  const solved = checkPuzzle(date, puzzle.answerId, 1, "zh");
+  assert.equal(solved.correct, true);
+  assert.equal(solved.why, puzzle.why.zh);
 });

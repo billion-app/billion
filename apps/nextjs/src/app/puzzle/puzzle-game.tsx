@@ -1,16 +1,24 @@
 "use client";
 
-import { useEffect, useReducer, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useEffect, useReducer, useRef, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
 import type { RouterOutputs } from "@acme/api";
-import type { PuzzleEvent, PuzzlePlay } from "@acme/validators";
+import type {
+  PuzzleDays,
+  PuzzleEvent,
+  PuzzlePlay,
+  PuzzleStreak,
+} from "@acme/validators";
 import {
   outcomeSquares,
   playPuzzle,
   PUZZLE_START,
   puzzleOutcome,
+  puzzlePlayFromServer,
+  puzzleStreak,
   puzzleTry,
+  restorePuzzleDays,
   restorePuzzlePlay,
 } from "@acme/validators";
 
@@ -31,7 +39,18 @@ const ACCENT = "#FFD60A";
 
 const storageKey = (date: string) => `billion.puzzle.${date}`;
 
-function fill(text: string, values: Record<string, number>) {
+const DAYS_KEY = "billion.puzzle.days";
+
+function readDays(): PuzzleDays {
+  try {
+    const raw = window.localStorage.getItem(DAYS_KEY);
+    return raw ? restorePuzzleDays(JSON.parse(raw)) : {};
+  } catch {
+    return {};
+  }
+}
+
+function fill(text: string, values: Record<string, number | string>) {
   return text.replace(/\{(\w+)\}/g, (match, key: string) =>
     key in values ? String(values[key]) : match,
   );
@@ -57,6 +76,7 @@ export function PuzzleGame({
   const t = (text: string) => readerText(language, text);
   const trpc = useTRPC();
   const check = useMutation(trpc.puzzle.check.mutationOptions());
+  const mine = useQuery(trpc.puzzle.mine.queryOptions({ language }));
   const [play, dispatch] = useReducer(
     (state: PuzzlePlay, action: Action) =>
       action.type === "restore"
@@ -66,23 +86,59 @@ export function PuzzleGame({
   );
   const [notice, setNotice] = useState<"wrong" | "checkError" | null>(null);
   const [copied, setCopied] = useState(false);
+  const [wrongTries, setWrongTries] = useState(0);
+  const [days, setDays] = useState<PuzzleDays | null>(null);
+  const [serverStreak, setServerStreak] = useState<PuzzleStreak | null>(null);
+  const restored = useRef(false);
 
-  useEffect(() => {
-    const saved = readSaved(puzzle.date);
-    if (saved) dispatch({ type: "restore", play: saved });
-  }, [puzzle.date]);
+  // Signed in: the server holds the day and the streak. Signed out (or the
+  // server unreachable): this browser does.
+  const signedIn = mine.data != null;
+  const ready = !mine.isPending;
 
+  const settled = mine.isSuccess || mine.isError;
   useEffect(() => {
-    if (play.phase !== "solved" && play.phase !== "missed") return;
+    if (restored.current || !settled) return;
+    restored.current = true;
+    // Storage is read after the effect, so what it finds arrives as an update
+    // rather than a synchronous state change inside the effect.
+    void Promise.resolve().then(() => {
+      if (mine.data) {
+        dispatch({ type: "restore", play: puzzlePlayFromServer(mine.data) });
+        setServerStreak(mine.data.streak);
+        return;
+      }
+      const saved = readSaved(puzzle.date);
+      if (saved) dispatch({ type: "restore", play: saved });
+      setDays(readDays());
+    });
+  }, [settled, mine.data, puzzle.date]);
+
+  /** A signed-out day's end is kept in this browser, with the days so far. */
+  const keepLocally = (finished: PuzzlePlay) => {
+    const result = puzzleOutcome(finished);
+    if (!result) return;
     try {
       window.localStorage.setItem(
         storageKey(puzzle.date),
-        JSON.stringify(play),
+        JSON.stringify(finished),
       );
+      const next = {
+        ...readDays(),
+        [puzzle.date]: result.solved ? result.tries : 0,
+      };
+      window.localStorage.setItem(DAYS_KEY, JSON.stringify(next));
+      setDays(next);
     } catch {
       // Private browsing: the result just isn't remembered.
     }
-  }, [play, puzzle.date]);
+  };
+
+  const streak: PuzzleStreak | null = signedIn
+    ? serverStreak
+    : days
+      ? puzzleStreak(days, puzzle.date)
+      : null;
 
   const outcome = puzzleOutcome(play);
   const optionText = (id: string | null) =>
@@ -108,10 +164,23 @@ export function PuzzleGame({
         try: puzzleTry(play),
         language,
       });
-      dispatch({ type: "checked", ...result });
+      const { streak: next, ...graded } = result;
+      if (next) setServerStreak(next);
+      const checked = { type: "checked", ...graded } as const;
+      dispatch(checked);
+      if (!next)
+        keepLocally(
+          playPuzzle(
+            playPuzzle(play, { type: "submit" }, puzzle.tries),
+            checked,
+            puzzle.tries,
+          ),
+        );
       const last = play.wrong.length + 1 >= puzzle.tries;
-      if (!result.correct && !last && result.answerId === undefined)
+      if (!result.correct && !last && result.answerId === undefined) {
         setNotice("wrong");
+        setWrongTries((n) => n + 1);
+      }
     } catch {
       dispatch({ type: "failed" });
       setNotice("checkError");
@@ -120,15 +189,32 @@ export function PuzzleGame({
 
   const share = async () => {
     if (!outcome) return;
-    const text = outcome.solved
+    const marks = outcomeSquares(outcome, puzzle.tries)
+      .filter((square) => square !== "unused")
+      .map((square) => (square === "solved" ? "✓" : "✗"))
+      .join(" ");
+    const base = outcome.solved
       ? fill(
-          t("I found today’s missing step on try {n} of {tries}. Can you?"),
+          t(
+            "Billion puzzle No. {number} {marks} Found the missing step on try {n} of {tries}. Can you?",
+          ),
           {
+            number: puzzle.number,
+            marks,
             n: outcome.tries,
             tries: puzzle.tries,
           },
         )
-      : t("Today’s missing step beat me. Can you find it?");
+      : fill(
+          t(
+            "Billion puzzle No. {number} {marks} The missing step beat me. Can you find it?",
+          ),
+          { number: puzzle.number, marks },
+        );
+    const text =
+      streak && streak.current >= 2
+        ? `${base} ${fill(t("{n}-day streak"), { n: streak.current })}.`
+        : base;
     const url = `${window.location.origin}/puzzle${language === "en" ? "" : `?lang=${language}`}`;
     try {
       if (typeof navigator.share === "function") {
@@ -145,6 +231,10 @@ export function PuzzleGame({
 
   return (
     <section>
+      <style>{`@media (prefers-reduced-motion: no-preference) { .puzzle-shake { animation: puzzle-shake 280ms ease-out; } } @keyframes puzzle-shake { 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }`}</style>
+      <p className="text-[13px] font-semibold" style={{ color: MUTED }}>
+        {fill(t("No. {n}"), { n: puzzle.number })}
+      </p>
       <h1 className="[font-family:inherit] text-[30px] leading-[35px] font-extrabold tracking-[-0.02em]">
         {t("The missing step")}
       </h1>
@@ -159,7 +249,8 @@ export function PuzzleGame({
         <li className="grid grid-cols-[36px_1fr] items-start gap-x-[14px] py-[9px]">
           <Badge label="2" color={ACCENT} />
           <div
-            className="flex min-h-[46px] items-center rounded-[12px] px-3 py-2"
+            key={wrongTries}
+            className={`flex min-h-[46px] items-center rounded-[12px] px-3 py-2${wrongTries > 0 ? "puzzle-shake" : ""}`}
             style={{
               border: `2px ${outcome ? "solid" : "dashed"} ${ACCENT}`,
               backgroundColor: outcome ? "rgba(255,214,10,0.08)" : undefined,
@@ -195,6 +286,7 @@ export function PuzzleGame({
               ? fill(t("You found it on try {n}."), { n: outcome.tries })
               : t("Here is the missing step.")}
           </p>
+          <StreakLine streak={streak} solved={outcome.solved} t={t} />
           {(play.phase === "solved" || play.phase === "missed") && play.why ? (
             <div
               className="mt-4 rounded-[14px] p-[14px]"
@@ -208,6 +300,14 @@ export function PuzzleGame({
               </p>
               <p className="text-[16px] leading-[22px]">{play.why}</p>
             </div>
+          ) : null}
+          {play.phase === "solved" || play.phase === "missed" ? (
+            <Notes
+              notes={play.notes}
+              answerId={play.answerId}
+              puzzle={puzzle}
+              label={t("Each step")}
+            />
           ) : null}
           <button
             type="button"
@@ -229,6 +329,10 @@ export function PuzzleGame({
             {t("Open in Billion")} ›
           </OpenInApp>
         </div>
+      ) : !ready ? (
+        <p className="mt-6 text-[15px]" style={{ color: MUTED }} aria-busy>
+          …
+        </p>
       ) : (
         <>
           <div
@@ -305,6 +409,84 @@ export function PuzzleGame({
         </>
       )}
     </section>
+  );
+}
+
+function StreakLine({
+  streak,
+  solved,
+  t,
+}: {
+  streak: PuzzleStreak | null;
+  solved: boolean;
+  t: (text: string) => string;
+}) {
+  if (!streak) return null;
+  const text =
+    streak.current > 0
+      ? streak.best > streak.current
+        ? `${fill(t("{n}-day streak"), { n: streak.current })} · ${fill(t("Best: {n}"), { n: streak.best })}`
+        : fill(t("{n}-day streak"), { n: streak.current })
+      : solved || streak.best === 0
+        ? t("Solve a puzzle to start a streak.")
+        : fill(t("Best: {n}"), { n: streak.best });
+  return (
+    <p className="mt-4 text-[16px] font-semibold" aria-live="polite">
+      {streak.current > 0 ? (
+        <span aria-hidden style={{ color: ACCENT }}>
+          ●{" "}
+        </span>
+      ) : null}
+      {text}
+    </p>
+  );
+}
+
+function Notes({
+  notes,
+  answerId,
+  puzzle,
+  label,
+}: {
+  notes: readonly { id: string; text: string }[];
+  answerId: string | null;
+  puzzle: Puzzle;
+  label: string;
+}) {
+  if (notes.length === 0) return null;
+  return (
+    <div
+      className="mt-4 rounded-[14px] p-[14px]"
+      style={{ backgroundColor: TILE }}
+    >
+      <p className="mb-1 text-[13px] font-semibold" style={{ color: MUTED }}>
+        {label}
+      </p>
+      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+        {notes.map((note) => (
+          <li key={note.id} className="flex gap-[10px]">
+            <span
+              aria-hidden
+              className="mt-[2px] w-[14px] text-[13px] font-bold"
+              style={{ color: note.id === answerId ? ACCENT : FAINT }}
+            >
+              {note.id === answerId ? "✓" : "✕"}
+            </span>
+            <span>
+              <span className="block text-[15px] leading-[21px] font-semibold">
+                {puzzle.options.find((o) => o.id === note.id)?.text}
+              </span>
+              <span
+                className="block text-[15px] leading-[21px]"
+                style={{ color: MUTED }}
+              >
+                {note.text}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

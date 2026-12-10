@@ -31,3 +31,4 @@ export * from "./campaign-acquisition";
 export * from "./debate";
 
 export * from "./puzzle-play";
+export * from "./puzzle-streak";

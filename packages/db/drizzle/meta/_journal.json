@@ -295,6 +295,13 @@
       "when": 1796882437933,
       "tag": "0041_skills_check_tries",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796883430816,
+      "tag": "0042_daily_puzzle_play",
+      "breakpoints": true
     }
   ]
 }
