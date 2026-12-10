@@ -9,9 +9,12 @@ export interface TranslatableCard {
   id: string;
   type: "bill" | "government_content" | "court_case" | "general";
   title: string;
+  headline?: string | null;
   description: string;
   featureTakeaway?: string | null;
 }
+
+const CARD_FIELDS = ["title", "headline", "description", "featureTakeaway"];
 
 export function cardTranslationRequest(
   card: TranslatableCard,
@@ -28,11 +31,7 @@ export function cardTranslationRequest(
     contentType:
       card.type === "general" ? ("government_content" as const) : card.type,
     language,
-    segments: collectSegments(
-      card,
-      ["title", "description", "featureTakeaway"],
-      "card",
-    ),
+    segments: collectSegments(card, CARD_FIELDS, "card"),
   };
 }
 
@@ -42,14 +41,19 @@ export function applyCardTranslation<T extends TranslatableCard>(
 ) {
   const complete =
     payload &&
-    collectSegments(
-      card,
-      ["title", "description", "featureTakeaway"],
-      "card",
-    ).every(({ key }) => !!payload[key]?.trim());
+    collectSegments(card, CARD_FIELDS, "card").every(
+      ({ key }) => !!payload[key]?.trim(),
+    );
   return {
     ...card,
     title: complete ? (payload["card.title"] ?? card.title) : card.title,
+    ...(card.headline
+      ? {
+          headline: complete
+            ? (payload["card.headline"] ?? card.headline)
+            : card.headline,
+        }
+      : {}),
     description: complete
       ? (payload["card.description"] ?? card.description)
       : card.description,
@@ -96,6 +100,7 @@ export async function localizeContentCards<T extends TranslatableCard>(
                 fields: (
                   [
                     "card.title",
+                    "card.headline",
                     "card.description",
                     "card.featureTakeaway",
                   ] as const

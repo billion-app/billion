@@ -10,6 +10,10 @@ import { buildAISummaryPrompt } from "./text-generation";
 void test("every writer is given the plain-language rules", () => {
   assert.match(READER_RULES, /person filing a claim/u);
   assert.match(READER_RULES, /one idea in each sentence/u);
+  assert.match(READER_RULES, /20 words or fewer/u);
+  assert.match(READER_RULES, /Never spend a sentence on legal status/u);
+  assert.match(READER_RULES, /keep who does what to whom/u);
+  assert.match(READER_RULES, /by one name everywhere/u);
   const summary = buildAISummaryPrompt("Wildfire", "Fire relief text");
   assert.match(summary, /Never start with "This bill"/u);
   assert.match(summary, /person filing a claim/u);

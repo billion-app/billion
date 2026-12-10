@@ -116,7 +116,7 @@ pnpm format
 
 The deployment guard regression runs the production Zsh wrapper. `pnpm test` requires `/bin/zsh`; macOS supplies it, and Linux development environments need the `zsh` package. CI installs it before the suite.
 
-CI also runs workspace dependency lint, a separate Expo tab-visibility test, and iOS/Android bundle exports. Its exact commands live in [.github/workflows/ci.yml](.github/workflows/ci.yml). Run `pnpm onboard:test` when changing onboarding; the root test script does not include it.
+CI also runs workspace dependency lint, a separate Expo tab-visibility test, browser tests of the Trillion reader (`pnpm --filter @acme/expo test:reader`, which needs Google Chrome installed), and iOS/Android bundle exports. Its exact commands live in [.github/workflows/ci.yml](.github/workflows/ci.yml). Run `pnpm onboard:test` when changing onboarding; the root test script does not include it.
 
 For documentation-only changes, check links, command names, and formatting on the edited files. The root `pnpm format` delegates to package scripts and does not cover root documentation. For example:
 
@@ -182,9 +182,26 @@ database. These checks verify card fields, search matches, Featured ranking,
 reader source hashes, and archive translation invalidation without paid generation.
 
 ```bash
-CONTENT_PROJECTION_TEST_DATABASE_URL=postgresql://localhost/billion_content_test pnpm --filter @acme/api exec tsx --test --test-concurrency=1 test/content-projection-db.test.ts test/featured-bills-db.test.ts
+CONTENT_PROJECTION_TEST_DATABASE_URL=postgresql://localhost/billion_content_test pnpm --filter @acme/api exec tsx --test --test-concurrency=1 test/content-projection-db.test.ts test/featured-bills-db.test.ts test/bill-text-detail-db.test.ts
 READER_TRANSLATIONS_TEST_DATABASE_URL=postgresql://localhost/billion_content_test pnpm --filter @acme/api exec tsx --test test/pretranslate-readers-db.test.ts
 ```
+
+### Bill text storage integration test
+
+Use an empty, migrated local database whose name starts with
+`billion_bill_sections` and ends in `_test`:
+
+```bash
+createdb billion_bill_sections_test
+POSTGRES_URL=postgresql://localhost/billion_bill_sections_test pnpm db:migrate
+BILL_TEXT_TEST_DATABASE_URL=postgresql://localhost/billion_bill_sections_test pnpm --filter @acme/scraper exec tsx --test src/bill-text/store.integration.test.ts
+```
+
+This test writes real bill XML fixtures through `writeBillText` and reads them
+back. It checks the round trip, that rewriting unchanged text changes nothing,
+that a re-published version replaces its sections, and that a failed caller
+transaction stores nothing. It skips unless `BILL_TEXT_TEST_DATABASE_URL` is
+set.
 
 ### Local decision integration test
 

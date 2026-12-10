@@ -243,29 +243,22 @@
     {
       "idx": 34,
       "version": "7",
-      "when": 1796096797534,
-      "tag": "0034_debate_maps",
+      "when": 1796522957677,
+      "tag": "0034_chilly_master_mold",
       "breakpoints": true
     },
     {
       "idx": 35,
       "version": "7",
-      "when": 1796102761077,
-      "tag": "0035_debate_attachments",
+      "when": 1796538751963,
+      "tag": "0035_glossy_gabe_jones",
       "breakpoints": true
     },
     {
       "idx": 36,
       "version": "7",
-      "when": 1796134790301,
-      "tag": "0036_debate_mascot",
-      "breakpoints": true
-    },
-    {
-      "idx": 37,
-      "version": "7",
-      "when": 1796136185413,
-      "tag": "0037_debate_proof",
+      "when": 1796922132528,
+      "tag": "0036_debate_maps",
       "breakpoints": true
     }
   ]

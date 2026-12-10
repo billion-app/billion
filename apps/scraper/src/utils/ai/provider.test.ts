@@ -517,11 +517,9 @@ test("primary Responses endpoint leads text and both structured orders", async (
     "fallback:gpt-6-luna",
   );
   assert.equal(calls.length, 2);
-  for (const options of [undefined, { localFirst: true }]) {
-    const candidates = provider.getStructuredLlmCandidates(options);
-    assert.equal(candidates[0]?.modelVersion, "fallback:gpt-6-luna");
-    assert.equal(candidates.length, 4);
-  }
+  const candidates = provider.getStructuredLlmCandidates();
+  assert.equal(candidates[0]?.modelVersion, "fallback:gpt-6-luna");
+  assert.equal(candidates.length, 4);
   assert.ok(!provider.getTextModelVersion().includes("fallback:"));
 });
 

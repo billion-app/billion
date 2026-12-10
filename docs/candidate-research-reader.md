@@ -5,6 +5,25 @@ campaign promises, campaign finance, and source passages. Elections → Candidat
 research opens the catalog. A race is a reviewed candidate list, not an
 address-matched ballot; the reader must still confirm it against the official ballot.
 
+## The roster list
+
+The [catalog](../apps/expo/src/components/candidate-research/CandidateCatalog.tsx)
+shows everyone on the roster in one list, grouped by kind of job and then by
+race, so the people who want the same job sit together. Each kind of job opens
+with a plain sentence about what it does. Statewide races appear as portraits,
+using the official voter guide's photos and the credited ones in
+[candidate-photos](../apps/expo/src/utils/candidate-photos.ts). Other candidates
+have names only. A state district is a circled number beside its race; courts and
+local offices keep their published names as headings.
+
+[candidate-roster](../apps/expo/src/utils/candidate-roster.ts) reads every API
+page before grouping, and starts over if the roster snapshot changes between
+pages. The list refreshes every five minutes. Search (every typed word, ignoring
+accents) and the office tabs filter on the device, and the `q` and
+`officeFamily` route parameters hold them. Reviewed research is marked beside a
+person. Its absence is stated once at the top rather than on each row. The
+sheet behind that statement carries the source, retrieval time, scope and counts.
+
 ## Reading and evidence
 
 The [reader](../apps/expo/src/components/candidate-research/ResearchScreen.tsx)

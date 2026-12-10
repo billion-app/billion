@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildOpenStatesUrl, leginfoTextFallbackUrl } from "./open-states.js";
+import { buildOpenStatesUrl, silentRunFailure } from "./open-states.js";
 
 test("Open States include filters use repeated query parameters", () => {
   const url = buildOpenStatesUrl("/bills", {
@@ -19,15 +19,48 @@ test("Open States include filters use repeated query parameters", () => {
   assert.equal(url.searchParams.get("per_page"), "20");
 });
 
-test("California PDF trampolines fall back to the official HTML text page", () => {
+const created = { status: "written", id: "new", created: true } as const;
+const refreshed = { status: "written", id: "old", created: false } as const;
+const deferred = (reason: string, count: number) =>
+  Array.from(
+    { length: count },
+    () => ({ status: "deferred", reason }) as const,
+  );
+
+test("a run that stores no new bill while ten defer for one reason is silent", () => {
+  assert.deepEqual(
+    silentRunFailure([refreshed, ...deferred("no usable bill text yet", 10)]),
+    { reason: "no usable bill text yet", count: 10 },
+  );
+});
+
+test("one new bill stored, or nine of a kind deferred, is a working run", () => {
   assert.equal(
-    leginfoTextFallbackUrl(
-      "https://leginfo.legislature.ca.gov/faces/billPdf.xhtml?bill_id=202520260AB2047&version=20250AB204796AMD",
-    ),
-    "https://leginfo.legislature.ca.gov/faces/billTextClient.xhtml?bill_id=202520260AB2047",
+    silentRunFailure([created, ...deferred("no usable bill text yet", 40)]),
+    undefined,
   );
   assert.equal(
-    leginfoTextFallbackUrl("https://example.com/billPdf.xhtml?bill_id=nope"),
+    silentRunFailure([
+      ...deferred("no usable bill text yet", 9),
+      ...deferred("brief generation failed", 9),
+    ]),
+    undefined,
+  );
+});
+
+test("the new-item budget and per-item skips never make a run silent", () => {
+  assert.equal(
+    silentRunFailure([
+      ...deferred("run budget reached", 75),
+      ...Array.from(
+        { length: 20 },
+        () =>
+          ({
+            status: "skipped",
+            reason: "no summary source published",
+          }) as const,
+      ),
+    ]),
     undefined,
   );
 });

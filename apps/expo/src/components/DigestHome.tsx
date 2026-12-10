@@ -59,7 +59,7 @@ import { DigestPalette as P, sf, TAB_BAR_CLEARANCE } from "~/styles";
 import { queryClient, trpc } from "~/utils/api";
 import { translateCardMetadata } from "~/utils/card-metadata";
 import { PUBLIC_CONTENT_STALE_TIME } from "~/utils/card-translation";
-import { cardWords, headingTitle, sharedWords } from "~/utils/card-words";
+import { cardWords, sharedWords } from "~/utils/card-words";
 import { contentImageSource } from "~/utils/editorial-visuals";
 import {
   isStateJurisdiction,
@@ -106,15 +106,20 @@ function cardKicker(item: DigestCard, language: AppLanguage): string {
   return place;
 }
 
-function cardDek(item: DigestCard): string {
-  if (
-    "featureTakeaway" in item &&
-    typeof item.featureTakeaway === "string" &&
-    item.featureTakeaway.trim()
-  ) {
-    return item.featureTakeaway.trim();
-  }
-  return item.description.trim() || "";
+/** An editor's takeaway, else the generated headline, else the description. */
+function leadWords(item: DigestCard) {
+  const takeaway =
+    "featureTakeaway" in item && typeof item.featureTakeaway === "string"
+      ? item.featureTakeaway.trim()
+      : "";
+  return cardWords({
+    title: item.title,
+    headline: takeaway || item.headline,
+    description: item.description,
+    enacted:
+      "billStatus" in item &&
+      lawJourney(item.billStatus, item.jurisdiction).outcome === "enacted",
+  });
 }
 
 /** "CA SB 492 (2025-2026)" reads as "SB 492" where space is tight. */
@@ -360,9 +365,13 @@ export function DigestHome() {
   }, [alsoCards, localCards]);
 
   const twins = sharedWords(
-    alsoCards.map((card) => ({ id: card.id, description: cardDek(card) })),
+    alsoCards.map((card) => ({
+      id: card.id,
+      headline: leadWords(card).headline,
+    })),
   );
   const [hero, ...more] = localCards;
+  const heroWords = hero ? leadWords(hero) : undefined;
   const explored = bills.find((bill) => bill.card.id === ringBill);
   const ringWidth = ringSlot(Math.min(bills.length, RINGS_MOST));
 
@@ -565,7 +574,13 @@ export function DigestHome() {
               art={renderArt(hero, s.previewArt)}
               frame={s.heroFrame}
               style={s.hero}
-              accessibilityLabel={`${cardKicker(hero, language)}. ${hero.title}`}
+              accessibilityLabel={[
+                cardKicker(hero, language),
+                heroWords?.headline,
+                heroWords?.official,
+              ]
+                .filter(Boolean)
+                .join(". ")}
             >
               {renderArt(hero, s.heroArt)}
               <View style={{ height: leadArtHeight }} />
@@ -580,9 +595,9 @@ export function DigestHome() {
                 <Text
                   maxFontSizeMultiplier={1.4}
                   style={s.heroTitle}
-                  numberOfLines={2}
+                  numberOfLines={3}
                 >
-                  {headingTitle(hero.title)}
+                  {heroWords?.headline}
                 </Text>
                 <BillProgressRail
                   status={"billStatus" in hero ? hero.billStatus : undefined}
@@ -597,6 +612,7 @@ export function DigestHome() {
                 const wide =
                   columns === 2 && more.length % 2 === 1 && index === 0;
                 const width = wide ? windowWidth - GRID_INSET * 2 : tileWidth;
+                const words = leadWords(card);
                 return (
                   <StoryLink
                     key={card.id}
@@ -607,7 +623,14 @@ export function DigestHome() {
                     art={renderArt(card, s.previewArt)}
                     frame={{ width }}
                     style={s.tile}
-                    accessibilityLabel={`${cardKicker(card, language)}. ${card.title}. ${statusOf(card) ?? ""}`}
+                    accessibilityLabel={[
+                      cardKicker(card, language),
+                      words.headline,
+                      words.official,
+                      statusOf(card),
+                    ]
+                      .filter(Boolean)
+                      .join(". ")}
                   >
                     {/* A second sheet behind, as in a stack of magazines. */}
                     <View style={s.sheet} />
@@ -641,7 +664,7 @@ export function DigestHome() {
                           style={[s.tileTitle, wide && s.tileTitleWide]}
                           numberOfLines={4}
                         >
-                          {headingTitle(card.title)}
+                          {words.headline}
                         </Text>
                         <BillProgressRail
                           status={
@@ -697,14 +720,7 @@ export function DigestHome() {
               const connection = savedIdSet.has(item.id)
                 ? changeConnection(asChangeItem(item), changeContext, language)
                 : undefined;
-              const words = cardWords({
-                title: item.title,
-                description: cardDek(item),
-                enacted:
-                  "billStatus" in item &&
-                  lawJourney(item.billStatus, item.jurisdiction).outcome ===
-                    "enacted",
-              });
+              const words = leadWords(item);
               const status = "billStatus" in item ? item.billStatus : undefined;
               // The section is national news, so only another place is named.
               const place =

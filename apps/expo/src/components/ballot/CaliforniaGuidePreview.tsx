@@ -64,6 +64,7 @@ import { guideListStamp, resultsReported } from "./guide-list-stamp";
 import { FaceOff, QuestionPrint, VoteTide } from "./GuideDrawings";
 import { GuidePollResult } from "./GuidePollResult";
 import { GuideListStampLine, useGuideVoteLabel } from "./GuideVoteResult";
+import { PhotoCredits } from "./PhotoCredits";
 
 type Guide = NonNullable<RouterOutputs["civic"]["getCaliforniaGuide"]>;
 type Candidate = Guide["candidates"][number];
@@ -196,22 +197,6 @@ function MeasureRow({
         <GuidePollResult poll={standing.poll} compact />
       )}
     </View>
-  );
-}
-
-/** Everyone whose photo appears above, with the licence holder named. */
-function PhotoCredits({ candidates }: { candidates: Candidate[] }) {
-  const { t } = useAppTranslation();
-  const lent = candidates.flatMap((candidate) => {
-    const photo = candidate.photoUrl ? undefined : candidatePhoto(candidate);
-    return photo ? [`${candidate.name}: ${photo.credit}`] : [];
-  });
-  return (
-    <Text style={s.credits}>
-      {t("Photos: California voter guide. {others}", {
-        others: lent.join(" · "),
-      })}
-    </Text>
   );
 }
 
@@ -795,7 +780,6 @@ const s = StyleSheet.create({
     letterSpacing: -0.3,
     color: P.inkOnNight,
   },
-  credits: { ...sf.regular, fontSize: 13, lineHeight: 18, color: P.quiet },
   pollToggle: {
     flexDirection: "row",
     alignItems: "center",

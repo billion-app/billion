@@ -108,7 +108,7 @@ wrong, so a reply can point at either:
   evidence others have answered cannot change under them. Bill quotes get the
   same word-for-word check as new claims. Challenges can then dispute the source.
 
-Requests live in `debate_proof_request` (migration `0037`). Each asked claim is listed once
+Requests live in `debate_proof_request` (migration `0036`). Each asked claim is listed once
 in the writer's **Your turn**, without saying who asked or how many.
 
 ## Charts and polls
@@ -119,7 +119,7 @@ a reader sees shares only after choosing, never counts. Neither changes a
 claim's standing, order or a writer's record. The shapes are validated by
 `DebateAttachmentSchema` in
 [`debate.ts`](../packages/validators/src/debate.ts), and votes live in
-`debate_poll_vote` (migration `0035`).
+`debate_poll_vote` (migration `0036`).
 
 ## What decides the order
 
@@ -191,7 +191,7 @@ private positions.
 
 | Part                        | File                                                                                                               |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Tables                      | `Debate*` in [`schema.ts`](../packages/db/src/schema.ts), migration `0034`                                         |
+| Tables                      | `Debate*` in [`schema.ts`](../packages/db/src/schema.ts), migration `0036`                                         |
 | Rules and database reads    | [`lib/debate.ts`](../packages/api/src/lib/debate.ts), [`debate-store.ts`](../packages/api/src/lib/debate-store.ts) |
 | API                         | [`router/debate.ts`](../packages/api/src/router/debate.ts)                                                         |
 | Email-code sign-in          | [`auth`](../packages/auth/src/index.ts), [`sign-in-code.ts`](../apps/nextjs/src/auth/sign-in-code.ts)              |
@@ -233,6 +233,6 @@ None of these is done.
   Both need paging or caching before large debates.
 - **Translation.** Interface text is in all three languages; readers' claims are
   shown as written.
-- **Other branches.** Two unmerged branches also use migration number `0034`;
-  whichever merges later must regenerate.
+- **Other branches.** If another branch merges a migration first, regenerate
+  `0036` on top of it.
 - **Web.** The website has no debate pages.

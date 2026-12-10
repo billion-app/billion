@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import type { BillBrief } from "@acme/validators";
 import {
+  BILL_ANALYSIS_VERSION,
   BILL_BRIEF_VERSION,
   BillBriefSchema,
   isCurrentBillBrief,
@@ -10,23 +12,49 @@ import {
   parseBillBriefRecord,
 } from "@acme/validators";
 
+import { parseFlatText } from "../../bill-text/index.js";
+import { parseBillXml } from "../../bill-text/parse.js";
 import {
+  BEFORE_NOT_COVERED,
   coerceAffectedDirections,
   deriveLegalStatus,
+  dropContradictedClaims,
   dropUncitedContextPoints,
   dropUnrecognisedChangeKinds,
+  findAbsenceClaims,
   findLoadedLanguage,
+  findNameDrift,
   findOveremphasis,
   findUnexplainedJargon,
+  findWordiness,
   GeneratedBriefQuoteSchema,
-  isQuoteGrounded,
-  normalizeForQuoteMatch,
+  GeneratedDeepDiveSchema,
+  giveTakeawaysASubject,
+  locateBriefQuotes,
   parseBriefWithSectionRecovery,
+  trimAnswerBold,
   truncateOverlongLists,
+  unifyRoleNames,
   verifyBriefContext,
-  verifyBriefQuotes,
   verifyBriefReading,
 } from "./bill-brief.js";
+
+const meta = {
+  bill: { congress: 119, billType: "hr", billNumber: "7008" },
+  version: {
+    code: "eh",
+    label: "Engrossed in House",
+    date: "2026-07-22",
+    url: "https://example.test/BILLS-119hr7008eh.xml",
+  },
+};
+const hr7008 = parseBillXml(
+  readFileSync(
+    new URL("../../bill-text/__fixtures__/hr_7008.xml", import.meta.url),
+    "utf8",
+  ),
+  meta,
+);
 
 const SOURCE = `
 SEC. 4. WAIVER OF ENVIRONMENTAL REVIEW.
@@ -40,6 +68,8 @@ necessary to meet an operational deadline.
 appropriated $1,200,000,000 for fiscal year 2027 to carry out this
 section.
 `;
+
+const flat = parseFlatText(SOURCE, meta);
 
 function brief(overrides: Partial<BillBrief> = {}): BillBrief {
   return {
@@ -90,7 +120,10 @@ void test("article headlines stay separate from provision labels and remain opti
   const authored = brief({ headline });
   const parsed = parseBriefWithSectionRecovery(authored, "TEST 1");
   assert.equal(parsed.headline, headline);
-  assert.equal(verifyBriefQuotes(parsed, SOURCE).brief.headline, headline);
+  assert.equal(
+    locateBriefQuotes(parsed, flat.sections).brief.headline,
+    headline,
+  );
   assert.equal(parsed.changes[0]?.title, legacy.changes[0]?.title);
 });
 
@@ -125,7 +158,7 @@ void test("reader introductions survive validation without being invented for ol
   };
   const current = brief({ changes: [{ ...change, reader }] });
   assert.deepEqual(BillBriefSchema.parse(current).changes[0]?.reader, reader);
-  const verified = verifyBriefQuotes(current, SOURCE);
+  const verified = locateBriefQuotes(current, flat.sections);
   assert.deepEqual(verified.brief.changes[0]?.reader, reader);
 });
 
@@ -152,7 +185,17 @@ void test("reader summaries, questions and answers cannot bypass editorial check
   assert.ok(findOveremphasis(current).includes("changes[0].reader.answer"));
 });
 
-void test("older brief records stay renderable but are not current cache hits", () => {
+const briefSource = {
+  versionCode: "eh",
+  versionLabel: "Engrossed in House",
+  textHash: "0".repeat(64),
+  sections: 3,
+  mode: "full" as const,
+  analysisVersion: BILL_ANALYSIS_VERSION,
+  unanalysed: [],
+};
+
+void test("older brief records stay renderable, keep their own version and are not current cache hits", () => {
   const metadata = {
     legalStatus: "proposed" as const,
     verifiedQuotes: 0,
@@ -160,27 +203,64 @@ void test("older brief records stay renderable but are not current cache hits", 
     modelVersion: "legacy-model",
   };
   const { summary: _summary, ...legacyBrief } = brief();
-  const v5 = { ...legacyBrief, ...metadata, version: 5 };
-  const v6 = { ...legacyBrief, ...metadata, version: 6 };
-  const v7 = { ...legacyBrief, ...metadata, version: 7 };
+  for (const version of [5, 6, 7]) {
+    const row = { ...legacyBrief, ...metadata, version };
+    assert.equal(isUsableBillBrief(row), true);
+    assert.equal(isCurrentBillBrief(row), false);
+    const served = parseBillBriefRecord(row);
+    assert.equal(served?.version, version);
+    assert.match(served?.summary ?? "", /Secretary/);
+  }
 
-  assert.equal(isUsableBillBrief(v5), true);
-  assert.equal(isCurrentBillBrief(v5), false);
-  assert.equal(parseBillBriefRecord(v5)?.version, BILL_BRIEF_VERSION);
-  assert.equal(isUsableBillBrief(v6), true);
-  assert.equal(isCurrentBillBrief(v6), false);
-  assert.equal(parseBillBriefRecord(v6)?.version, BILL_BRIEF_VERSION);
-  assert.equal(isUsableBillBrief(v7), true);
-  assert.equal(isCurrentBillBrief(v7), false);
-  assert.equal(parseBillBriefRecord(v7)?.version, BILL_BRIEF_VERSION);
-  assert.match(parseBillBriefRecord(v7)?.summary ?? "", /Secretary/);
+  const v8 = { ...brief(), ...metadata, version: 8 };
+  const served = parseBillBriefRecord(v8);
+  assert.equal(served?.version, 8, "a served v8 brief is not restamped");
+  assert.equal(served?.source, undefined);
+  assert.equal(served?.summary, brief().summary);
+  assert.equal(isCurrentBillBrief(v8), false);
+  assert.equal(
+    isCurrentBillBrief(served),
+    false,
+    "a brief normalized for serving is never a cache hit",
+  );
+  assert.equal(
+    isCurrentBillBrief({ ...v8, version: BILL_BRIEF_VERSION }),
+    false,
+    "version 9 without its source is not a brief",
+  );
+});
 
-  const current = {
-    ...v5,
+void test("a brief is current only at version 9 under the current section analysis", () => {
+  const row = {
+    ...brief(),
     version: BILL_BRIEF_VERSION,
-    summary: brief().summary,
+    source: briefSource,
+    legalStatus: "proposed" as const,
+    verifiedQuotes: 0,
+    generatedAt: "2026-12-05T00:00:00.000Z",
+    modelVersion: "model",
   };
-  assert.equal(isCurrentBillBrief(current), true);
+  assert.equal(BILL_BRIEF_VERSION, 9);
+  assert.equal(isCurrentBillBrief(row), true);
+  assert.deepEqual(parseBillBriefRecord(row)?.source, briefSource);
+  assert.equal(
+    isCurrentBillBrief({
+      ...row,
+      source: {
+        ...briefSource,
+        analysisVersion: BILL_ANALYSIS_VERSION + 1,
+      },
+    }),
+    false,
+  );
+  assert.equal(
+    isCurrentBillBrief({
+      ...row,
+      source: { ...briefSource, unanalysed: ["Sec. 3 (part 2 of 4)"] },
+    }),
+    false,
+    "a brief written around unread parts is retried until they are read",
+  );
 });
 
 void test("v1 briefs receive client defaults at the API boundary", () => {
@@ -201,7 +281,7 @@ void test("v1 briefs receive client defaults at the API boundary", () => {
   };
   const normalized = parseBillBriefRecord(v1);
 
-  assert.equal(normalized?.version, BILL_BRIEF_VERSION);
+  assert.equal(normalized?.version, 1);
   assert.deepEqual(normalized?.reading, []);
   assert.match(normalized?.summary ?? "", /Secretary/);
   assert.equal(normalized?.affected[0]?.takeaway, current.affected[0]?.effect);
@@ -228,6 +308,295 @@ void test("plain editorial copy is valid and excess emphasis is bounded", () => 
     "hook",
     "changes[0].before",
   ]);
+});
+
+void test("short, one-idea copy passes the wordiness check", () => {
+  assert.deepEqual(findWordiness(brief()), []);
+});
+
+void test("a crammed hook, a long change and a status-only sentence are each named", () => {
+  const wordy = findWordiness(
+    brief({
+      hook: "Companies developing powerful AI systems in California would need to give safety reports, notify regulators within **24 hours** of serious incidents, and could face fines up to $1 million per violation per day. The proposal also embeds government inspectors inside these companies. It is a proposal only and has not become law.",
+      changes: [
+        {
+          ...brief().changes[0]!,
+          after:
+            "The proposal would expand whistleblower protections, require large AI companies to offer anonymous internal reporting with monthly updates, and let courts award attorney fees to workers who win retaliation lawsuits.",
+        },
+      ],
+    }),
+  );
+  assert.deepEqual(wordy, [
+    "hook has 52 words (limit 50)",
+    "hook has a 33-word sentence (limit 20)",
+    'hook spends a sentence on legal status: "It is a proposal only and has not become law."',
+    "changes[0].after has 30 words (limit 25)",
+    "changes[0].after has a 30-word sentence (limit 20)",
+  ]);
+});
+
+void test("a sentence that mentions status alongside a real change is not filler", () => {
+  assert.deepEqual(
+    findWordiness(
+      brief({
+        hook: "The bill passed the House but has not become law. It would let the Secretary skip some reviews.",
+      }),
+    ),
+    [],
+  );
+  assert.equal(
+    findWordiness(
+      brief({ hook: "It would skip reviews. It has not become law." }),
+    ).length,
+    1,
+  );
+});
+
+void test("an answer bolds its answering phrase, not a whole list", () => {
+  const answering = (answer: string) =>
+    findWordiness(
+      brief({
+        changes: [
+          {
+            ...brief().changes[0]!,
+            reader: {
+              summary: "The Secretary could skip some environmental reviews.",
+              question: "Which deadlines count?",
+              answer,
+            },
+          },
+        ],
+      }),
+    );
+  assert.deepEqual(
+    answering("Only **deadlines set by an emergency order** would count."),
+    [],
+  );
+  assert.deepEqual(
+    answering(
+      "**Deadlines for flood repair, wildfire recovery, bridge safety work and power restoration** would count.",
+    ),
+    [
+      "changes[0].reader.answer bolds 12 words (limit 8): bold only the answering phrase",
+    ],
+  );
+});
+
+// AB 1's shape: one role the bill names often, a separate group it names
+// twice, and "monitor" only as a verb.
+const evaluatorBill = parseFlatText(
+  `SEC. 1. EMBEDDED EVALUATORS.
+
+  (a) The office shall assign an embedded evaluator to each large developer.
+${Array.from(
+  { length: 10 },
+  (_, i) =>
+    `  (${i + 1}) The evaluator shall review the developer's tests and the evaluators shall report.`,
+).join("\n")}
+  (b) The developer shall monitor its models. Registered AI auditors shall
+certify the report, and an auditor may not be an employee.
+`,
+  meta,
+);
+
+function roles(summary: string, hook: string, answer?: string): BillBrief {
+  const base = brief({ summary, hook });
+  return answer
+    ? {
+        ...base,
+        changes: [
+          {
+            ...base.changes[0]!,
+            reader: { summary, question: "What would they do?", answer },
+          },
+        ],
+      }
+    : base;
+}
+
+void test("one role named two ways is flagged, one name is not", () => {
+  assert.deepEqual(
+    findNameDrift(
+      roles(
+        "State evaluators would work inside large AI companies.",
+        "Evaluators would check safety tests. Companies would monitor nothing.",
+      ),
+      evaluatorBill,
+    ),
+    [],
+  );
+  assert.deepEqual(
+    findNameDrift(
+      roles(
+        "State monitors would work inside large AI companies.",
+        "Evaluators would check safety tests.",
+      ),
+      evaluatorBill,
+    ),
+    [
+      'the brief calls one role "evaluator" and "monitor": use one plain name in every field, including before, after, answers and the deepDive',
+    ],
+  );
+});
+
+void test("a group the bill names separately is not drift", () => {
+  assert.deepEqual(
+    findNameDrift(
+      roles(
+        "State evaluators would work inside large AI companies.",
+        "Registered auditors would certify the evaluators' reports.",
+      ),
+      evaluatorBill,
+    ),
+    [],
+  );
+});
+
+void test("a role named two ways takes the bill's word, and other groups keep theirs", () => {
+  const unified = unifyRoleNames(
+    roles(
+      "A monitor would work inside each large AI company.",
+      "Safety Monitors would check tests. Evaluators would report. Auditors would certify.",
+      "Monitors would see the models. The company must let them monitor its work.",
+    ),
+    evaluatorBill,
+  );
+  assert.equal(
+    unified.summary,
+    "An evaluator would work inside each large AI company.",
+  );
+  assert.equal(
+    unified.hook,
+    "Safety Evaluators would check tests. Evaluators would report. Auditors would certify.",
+  );
+  assert.equal(
+    unified.changes[0]!.reader!.answer,
+    "Evaluators would see the models. The company must let them monitor its work.",
+  );
+  assert.deepEqual(findNameDrift(unified, evaluatorBill), []);
+});
+
+void test("without a clear word in the bill, the brief's names are left alone", () => {
+  const drifting = roles(
+    "State monitors would work inside large AI companies.",
+    "Evaluators would check safety tests.",
+  );
+  assert.equal(unifyRoleNames(drifting, flat), drifting);
+});
+
+void test("a bolded list in an answer loses its bold, a key phrase keeps it", () => {
+  const trimmed = trimAnswerBold(
+    roles(
+      "State evaluators would work inside large AI companies.",
+      "Evaluators would check safety tests.",
+      "They would get **access to information, staff, computers, buildings and every model**. Reports are due in **15 days**.",
+    ),
+  );
+  assert.equal(
+    trimmed.changes[0]!.reader!.answer,
+    "They would get access to information, staff, computers, buildings and every model. Reports are due in **15 days**.",
+  );
+});
+
+void test("a loaded word the bill itself uses, or inside a hyphenated description, is not flagged", () => {
+  const hook =
+    "Companies would report dangerous incidents. A dangerous-disease exception would remain.";
+  assert.deepEqual(findLoadedLanguage(brief({ hook })), ["dangerous"]);
+  assert.deepEqual(
+    findLoadedLanguage(
+      brief({ hook }),
+      parseFlatText(
+        "SEC. 1. A developer shall report a dangerous capability.",
+        meta,
+      ),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    findLoadedLanguage(
+      brief({ hook: "A dangerous-disease exception would remain." }),
+    ),
+    [],
+  );
+});
+
+void test("a takeaway without a subject gets the pronoun for its group", () => {
+  const base = brief();
+  const fixed = giveTakeawaysASubject({
+    ...base,
+    affected: [
+      {
+        ...base.affected[0]!,
+        group: "Large AI companies",
+        takeaway: "Would need to publish monthly reports.",
+      },
+      {
+        ...base.affected[0]!,
+        group: "State emergency office",
+        takeaway: "Could fine AI companies.",
+      },
+      {
+        ...base.affected[0]!,
+        group: "Workers",
+        takeaway: "Workers would gain new protections.",
+      },
+      {
+        ...base.affected[0]!,
+        group: "Death-row prisoners in state custody",
+        takeaway: "Would lose most access to federal courts.",
+      },
+      {
+        ...base.affected[0]!,
+        group: "California's Office of Emergency Services",
+        takeaway: "Would gain power to adjust the limit.",
+      },
+    ],
+  });
+  assert.deepEqual(
+    fixed.affected.map((group) => group.takeaway),
+    [
+      "They would need to publish monthly reports.",
+      "It could fine AI companies.",
+      "Workers would gain new protections.",
+      "They would lose most access to federal courts.",
+      "It would gain power to adjust the limit.",
+    ],
+  );
+});
+
+void test("a sentence that opens on its verb is named", () => {
+  assert.deepEqual(
+    findWordiness(
+      brief({
+        affected: [
+          {
+            ...brief().affected[0]!,
+            takeaway: "Would face the same trading ban.",
+          },
+        ],
+      }),
+    ),
+    [
+      'affected[0].takeaway starts a sentence without saying who: "Would face the…"',
+    ],
+  );
+});
+
+void test("a deep dive written as paragraphs is stored with blank lines between them", () => {
+  const parsed = GeneratedDeepDiveSchema.parse({
+    title: "Inspectors inside AI companies",
+    dek: "What the state's evaluators could see, and how often they would report.",
+    paragraphs: [
+      "## What changes",
+      "State evaluators would work inside large AI companies.",
+    ],
+  });
+  assert.equal(
+    parsed.body,
+    "## What changes\n\nState evaluators would work inside large AI companies.",
+  );
+  assert.equal("paragraphs" in parsed, false);
 });
 
 void test("further reading keeps only URLs found by the research loop", () => {
@@ -348,43 +717,79 @@ void test("historical context requires two opened research sources", () => {
   assert.equal(underSourced.whyNotBefore, undefined);
 });
 
-void test("quote matching ignores whitespace, case, and smart punctuation", () => {
-  const normalized = normalizeForQuoteMatch(SOURCE);
-  assert.equal(
-    isQuoteGrounded(
-      "The Secretary may waive the requirements of section 102(2)(C)",
-      normalized,
-    ),
-    true,
+void test("a located quote is stored as the bill's own words, with its section and a computed locator", () => {
+  const fees = hr7008.sections.find((section) => section.key === "sec-2");
+  assert.ok(fees);
+  const input = brief({
+    facts: [
+      {
+        label: "Fee for a violation",
+        value: "Set by formula",
+        // Retyped in lower case with straight punctuation, cited to the wrong
+        // section, and carrying a locator the model made up.
+        quote: {
+          text: "any amounts collected in fees authorized by this section shall be deposited in the general fund of the treasury",
+          sectionKey: "sec-3",
+          locator: "Sec. 9(z)",
+        },
+      },
+    ],
+  });
+
+  const { brief: located, verified } = locateBriefQuotes(
+    input,
+    hr7008.sections,
   );
-  // Wrapped across a newline in the source, and re-typed with curly quotes.
-  assert.equal(
-    isQuoteGrounded(
-      "if the Secretary determines that the waiver is necessary",
-      normalized,
-    ),
-    true,
+  const quote = located.facts[0]?.quote;
+
+  assert.equal(verified, 1);
+  assert.equal(quote?.sectionKey, "sec-2");
+  assert.match(quote?.locator ?? "", /^Sec\. 2\(/);
+  assert.ok(quote && fees.text.includes(quote.text), "official span");
+  assert.match(quote.text, /^Any amounts collected in fees/);
+});
+
+void test("a claim that the bill is silent is flagged when its text addresses the topic", () => {
+  const silent = "The bill does not specify a deadline for the new rules.";
+  const open = "The text does not define what counts as a covered investment.";
+  const baseline = findAbsenceClaims(brief({ unknowns: [open] }), hr7008);
+  assert.ok(!baseline.some((claim) => open.includes(claim)));
+
+  const flagged = brief({ unknowns: [silent, open] });
+  assert.equal(findAbsenceClaims(flagged, hr7008).length, baseline.length + 1);
+  assert.deepEqual(dropContradictedClaims(flagged, hr7008).unknowns, [open]);
+
+  const only = brief({ unknowns: [silent] });
+  assert.deepEqual(
+    dropContradictedClaims(only, hr7008).unknowns,
+    [silent],
+    "a brief keeps its last unknown",
   );
 });
 
-void test("quote matching rejects paraphrase and reordered words", () => {
-  const normalized = normalizeForQuoteMatch(SOURCE);
-  assert.equal(
-    isQuoteGrounded(
-      "The Secretary is allowed to waive environmental review requirements",
-      normalized,
-    ),
-    false,
+void test("a contradicted claim is cut from prose, and a before that is only the claim says it is not covered", () => {
+  const silent = "The bill does not specify a deadline for the new rules.";
+  const base = brief();
+  const repaired = dropContradictedClaims(
+    {
+      ...base,
+      hook: `The Secretary could skip some reviews. ${silent}`,
+      changes: [{ ...base.changes[0]!, before: silent }],
+      deepDive: {
+        title: "How the waiver would work",
+        dek: "The Secretary could skip reviews to meet a deadline.",
+        body: `## The waiver\n\nThe Secretary could skip a review. ${silent}\n\n${silent}`,
+      },
+    },
+    hr7008,
   );
+  assert.equal(repaired.hook, "The Secretary could skip some reviews.");
+  assert.equal(repaired.changes[0]!.before, BEFORE_NOT_COVERED);
   assert.equal(
-    isQuoteGrounded(
-      "may waive the requirements of the National Environmental Policy Act of 1969",
-      normalized,
-    ),
-    false,
+    repaired.deepDive?.body,
+    `## The waiver\n\nThe Secretary could skip a review.\n\n${silent}`,
+    "a one-sentence paragraph is kept; the caller's warning records it",
   );
-  // Too short to be meaningful once normalized.
-  assert.equal(isQuoteGrounded("the Secretary", normalized), false);
 });
 
 void test("verification strips unverified quotes but keeps the claim", () => {
@@ -414,7 +819,7 @@ void test("verification strips unverified quotes but keeps the claim", () => {
     brief: cleaned,
     verified,
     dropped,
-  } = verifyBriefQuotes(input, SOURCE);
+  } = locateBriefQuotes(input, flat.sections);
   assert.equal(verified, 1);
   assert.equal(dropped, 1);
   assert.ok(cleaned.facts[0]?.quote, "grounded quote is kept");
@@ -561,14 +966,15 @@ test("a quote sent as a bare string is accepted and wrapped", () => {
   });
 });
 
-test("a quote sent as an object still parses, locator and all", () => {
+test("a quote's cited section is kept as the search hint and its locator discarded", () => {
   const parsed = GeneratedBriefQuoteSchema.parse({
     text: "shall waive the requirement described in paragraph (1)",
+    section: "sec-3",
     locator: "SEC. 3(a)(2)",
   });
   assert.deepEqual(parsed, {
     text: "shall waive the requirement described in paragraph (1)",
-    locator: "SEC. 3(a)(2)",
+    sectionKey: "sec-3",
   });
 });
 
@@ -822,5 +1228,59 @@ test("a failure in required content still rejects the brief", () => {
   // The backstop must not quietly manufacture a brief with no changes.
   assert.throws(() =>
     parseBriefWithSectionRecovery({ ...validBrief(), changes: [] }, "S. 3"),
+  );
+});
+
+void test("an absence claim is caught in running prose and in subject-first form", () => {
+  const hook =
+    "The bill sets no penalties for anyone who trades in violation of the rules.";
+  assert.ok(
+    findAbsenceClaims(brief({ hook }), hr7008).some((c) => /penalt/.test(c)),
+  );
+  for (const unknown of [
+    "Penalties are not specified in the text.",
+    "Penalties are not set out in the bill.",
+  ]) {
+    assert.ok(
+      findAbsenceClaims(brief({ unknowns: [unknown] }), hr7008).some((c) =>
+        /penalt/i.test(c),
+      ),
+      unknown,
+    );
+  }
+  const fact = {
+    label: "Penalties",
+    value: "None",
+    note: "no penalty is specified in the bill",
+  };
+  const kept = dropContradictedClaims(brief({ facts: [fact] }), hr7008);
+  assert.deepEqual(kept.facts, []);
+});
+
+void test("the absence check reads common phrasings and does not treat a fee as funding", () => {
+  for (const claim of [
+    "The bill doesn\u2019t specify any penalties.",
+    "Nothing in the bill sets a penalty.",
+    "The bill leaves penalties unspecified.",
+    "Penalties aren\u2019t spelled out.",
+  ]) {
+    assert.ok(
+      findAbsenceClaims(brief({ unknowns: [claim] }), hr7008).some((phrase) =>
+        /penalt/i.test(phrase),
+      ),
+      claim,
+    );
+  }
+  const tile = { label: "Penalties", value: "None" };
+  assert.deepEqual(
+    dropContradictedClaims(brief({ facts: [tile] }), hr7008).facts,
+    [],
+  );
+  assert.deepEqual(
+    findAbsenceClaims(
+      brief({ unknowns: ["The bill does not appropriate any money."] }),
+      hr7008,
+    ).filter((c) => /appropriate any money/.test(c)),
+    [],
   );
 });

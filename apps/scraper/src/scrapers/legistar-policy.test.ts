@@ -149,8 +149,16 @@ test("PDF extraction keeps blank page positions and hashes the original bytes", 
   const texts = [
     "Council staff report supports the recommended city budget. ".repeat(5),
     "",
-    "The recommended appropriation funds city services. ".repeat(5),
+    // The font maps "~" to U+0000, as some embedded fonts in San Jose
+    // attachments do. Postgres text columns reject that character.
+    "The recommended appropriation~ funds city services. ".repeat(5),
   ];
+  const toUnicode = [
+    "/CIDInit /ProcSet findresource begin 12 dict begin begincmap",
+    "1 begincodespacerange <00> <FF> endcodespacerange",
+    "1 beginbfchar <7E> <0000> endbfchar",
+    "endcmap CMapName currentdict /CMap defineresource pop end end",
+  ].join("\n");
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R 5 0 R 7 0 R] /Count 3 >>",
@@ -161,7 +169,8 @@ test("PDF extraction keeps blank page positions and hashes the original bytes", 
         `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
       ];
     }),
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 10 0 R >>",
+    `<< /Length ${toUnicode.length} >>\nstream\n${toUnicode}\nendstream`,
   ];
   let pdf = "%PDF-1.4\n";
   const offsets = [0];
@@ -203,6 +212,8 @@ test("PDF extraction keeps blank page positions and hashes the original bytes", 
     assert.equal(result.pages?.[1], "");
     assert.match(result.pages?.[0] ?? "", /Council staff report/);
     assert.match(result.pages?.[2] ?? "", /recommended appropriation/);
+    assert.doesNotMatch(result.text ?? "", /\0/);
+    assert.ok(result.pages?.every((page) => !page.includes("\0")));
   } finally {
     server.closeAllConnections();
     await new Promise<void>((resolve, reject) =>

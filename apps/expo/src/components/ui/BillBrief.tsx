@@ -76,6 +76,8 @@ export type BriefChangeKind =
 export interface BriefQuote {
   text: string;
   locator?: string;
+  /** The bill section the quote was found in. Absent before brief version 9. */
+  sectionKey?: string;
   /** Court briefs use this to disambiguate separately published documents. */
   documentId?: string;
 }

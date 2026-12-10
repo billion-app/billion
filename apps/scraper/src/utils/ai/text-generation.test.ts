@@ -5,6 +5,7 @@ import { deriveBillLifecycle } from "@acme/validators";
 
 import {
   buildAISummaryPrompt,
+  buildBillHeadlinePrompt,
   invalidBillSummaryReason,
   needsBillSummaryRegeneration,
 } from "./text-generation.js";
@@ -190,4 +191,17 @@ test("stale descriptions are retried after a lifecycle change", () => {
     ),
     false,
   );
+});
+
+test("headline prompts ask for a short line in the bill's real tense", () => {
+  const prompt = buildBillHeadlinePrompt(
+    "A joint resolution providing for congressional disapproval",
+    "The text would block a proposed sale.",
+    referred,
+  );
+
+  assert.match(prompt, /60 to 70 characters/);
+  assert.match(prompt, /Never go over 80/);
+  assert.match(prompt, /Official legislative status: Referred to committee/);
+  assert.match(prompt, /would/);
 });

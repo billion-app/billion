@@ -1,1 +1,0 @@
-ALTER TABLE "debate_profile" ADD COLUMN "mascot" varchar(16);

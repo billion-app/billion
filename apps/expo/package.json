@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "build:ios": "expo prebuild --platform ios --clean",
     "build:android": "expo prebuild --platform android --clean",
-    "test": "tsx --test \"src/**/*.test.ts\""
+    "test": "tsx --test \"src/**/*.test.ts\"",
+    "test:reader": "node --test \"tests/reader/*.test.mjs\""
   },
   "dependencies": {
     "@acme/ui": "workspace:*",
@@ -87,7 +88,9 @@
     "@tailwindcss/postcss": "catalog:",
     "@types/d3-force": "3.0.10",
     "@types/react": "^19.2.14",
+    "esbuild": "^0.28.2",
     "eslint": "catalog:",
+    "playwright": "1.58.2",
     "prettier": "catalog:",
     "tailwindcss": "catalog:",
     "tsx": "^4.23.15",

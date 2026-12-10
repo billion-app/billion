@@ -122,7 +122,21 @@ export function jurisdictionName(jurisdiction: ContentJurisdiction): string {
     : "United States";
 }
 
-export function officialSourceLabel(jurisdiction: ContentJurisdiction): string {
+/**
+ * Names where a bill's text comes from. A discussion draft has no record in
+ * the legislature's system yet, so it names the site that published it.
+ */
+export function officialSourceLabel(
+  jurisdiction: ContentJurisdiction,
+  sourceWebsite?: string,
+): string {
+  if (
+    sourceWebsite &&
+    sourceWebsite !== "congress.gov" &&
+    sourceWebsite !== "openstates.org"
+  ) {
+    return sourceWebsite;
+  }
   return isStateJurisdiction(jurisdiction)
     ? STATE_JURISDICTIONS[jurisdiction].legislature
     : "congress.gov";

@@ -253,9 +253,12 @@ export interface Contender {
 /** One job: the people who want it, face to face, the one in front first. */
 export function FaceOff({
   office,
+  note,
   people,
 }: {
   office: string;
+  /** What the job is, for a list that explains it. */
+  note?: string;
   people: readonly Contender[];
 }) {
   const { t } = useAppTranslation();
@@ -265,6 +268,7 @@ export function FaceOff({
       <Text accessibilityRole="header" style={s.office}>
         {office}
       </Text>
+      {note ? <Text style={s.officeNote}>{note}</Text> : null}
       <View style={s.faces}>
         {people.map((person) => (
           <TouchableOpacity
@@ -337,6 +341,14 @@ const s = StyleSheet.create({
     letterSpacing: -0.6,
     textAlign: "center",
     color: P.inkOnNight,
+  },
+  officeNote: {
+    ...sf.regular,
+    marginTop: -8,
+    fontSize: 17,
+    lineHeight: 23,
+    textAlign: "center",
+    color: P.quiet,
   },
   faces: {
     flexDirection: "row",

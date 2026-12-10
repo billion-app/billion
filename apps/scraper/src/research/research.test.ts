@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type { ResearchStore, SourceDocument } from "./store.js";
+import { windowedExcerpt } from "../utils/ai/source-excerpt.js";
 import { createResearchLibrary } from "./library.js";
+import { canonicalSourceUrl } from "./pages.js";
 import { createSharedResearch, researchKey } from "./shared.js";
 
 const fixed = new Date("2026-10-07T12:00:00Z");
@@ -167,7 +169,7 @@ test("a revision produces one shared collection; snippets and failed pages never
   const input = {
     title: "Housing bill",
     type: "bill",
-    fullText: "Original legislation",
+    grounding: windowedExcerpt("Original legislation"),
     sourceUrl: "https://example.gov/bill",
   };
   const shared = createSharedResearch({
@@ -194,7 +196,10 @@ test("a revision produces one shared collection; snippets and failed pages never
   });
   assert.deepEqual(await restarted(input), context);
   assert.equal(runs, 1);
-  await restarted({ ...input, fullText: "Amended legislation" });
+  await restarted({
+    ...input,
+    grounding: windowedExcerpt("Amended legislation"),
+  });
   assert.equal(runs, 2);
   assert.equal(
     searches,
@@ -203,7 +208,10 @@ test("a revision produces one shared collection; snippets and failed pages never
   );
   assert.notEqual(
     researchKey(input),
-    researchKey({ ...input, fullText: "Amended legislation" }),
+    researchKey({
+      ...input,
+      grounding: windowedExcerpt("Amended legislation"),
+    }),
   );
 });
 
@@ -223,8 +231,54 @@ test("empty research and unopened search results do not poison the revision cach
       return "Unsupported notes";
     },
   });
-  const input = { title: "Bill", type: "bill", fullText: "Source" };
+  const input = {
+    title: "Bill",
+    type: "bill",
+    grounding: windowedExcerpt("Source"),
+  };
   assert.deepEqual(await research(input), { notes: "", sources: [] });
   await research(input);
   assert.equal(runs, 2);
+});
+
+test("a bill digest is never stored in the library as the official document", async () => {
+  const store = memoryStore();
+  const library = createResearchLibrary({
+    store,
+    namespace: "test",
+    discover: async () => discovered,
+    retrieve: async () => {
+      throw new Error("offline");
+    },
+  });
+  const research = createSharedResearch({
+    store,
+    library,
+    run: async () => "Notes",
+  });
+  const url = "https://www.congress.gov/bill/119th-congress/house-bill/8800";
+  const digest = {
+    kind: "bill-digest" as const,
+    text: "Notes on every section of a long bill.",
+    key: "digest-key",
+  };
+  await research({
+    title: "Long bill",
+    type: "bill",
+    grounding: digest,
+    sourceUrl: url,
+  });
+  assert.equal(await store.document(canonicalSourceUrl(url)), undefined);
+
+  const full = { kind: "bill-full" as const, text: "SEC. 1. Text.", key: "k" };
+  await research({
+    title: "Short bill",
+    type: "bill",
+    grounding: full,
+    sourceUrl: url,
+  });
+  assert.equal(
+    (await store.document(canonicalSourceUrl(url)))?.body,
+    "SEC. 1. Text.",
+  );
 });

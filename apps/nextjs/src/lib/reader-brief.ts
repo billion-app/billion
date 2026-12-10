@@ -1,13 +1,13 @@
-import type { BillBriefRecord, CourtBriefRecord } from "@acme/validators";
+import type { CourtBriefRecord, ServedBillBrief } from "@acme/validators";
 
 export type ReaderStructuredBrief =
-  | { kind: "bill"; brief: BillBriefRecord }
+  | { kind: "bill"; brief: ServedBillBrief }
   | { kind: "court"; brief: CourtBriefRecord };
 
 /** Keep record-specific briefs discriminated so one renderer cannot consume another's schema. */
 export function selectReaderBrief(content: {
   type: string;
-  brief?: BillBriefRecord | null;
+  brief?: ServedBillBrief | null;
   courtBrief?: CourtBriefRecord | null;
 }): ReaderStructuredBrief | null {
   if (content.type === "court_case" && content.courtBrief)

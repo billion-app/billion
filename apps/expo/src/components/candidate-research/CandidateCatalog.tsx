@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+/**
+ * Everyone on California's candidate roster. People are shown beside whoever
+ * wants the same job: the statewide races as photographs, the rest as names
+ * under a district number. One scrolling list holds all of them.
+ */
+import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
+  FlatList,
   StyleSheet,
+  TouchableOpacity,
   View,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -12,27 +17,68 @@ import { useQuery } from "@tanstack/react-query";
 
 import { californiaOfficeFamilySchema } from "@acme/validators";
 
-import type { RouterOutputs } from "~/utils/api";
+import type {
+  RosterGroup,
+  RosterKind,
+  RosterPerson,
+} from "~/utils/candidate-roster";
 import { SourceLink } from "~/components/ballot-evidence/BallotEvidence";
 import { BallotText as Text } from "~/components/ballot-evidence/BallotText";
-import { NavHeader, SearchInput } from "~/components/ui";
+import { FaceOff } from "~/components/ballot/GuideDrawings";
+import { PhotoCredits } from "~/components/ballot/PhotoCredits";
+import {
+  NavHeader,
+  Pill,
+  Pills,
+  PrimaryButton,
+  SearchInput,
+} from "~/components/ui";
+import { Icon } from "~/components/ui/Icon";
+import { InkRule } from "~/components/viz/Ink";
+import { PlaceFlag } from "~/components/viz/PlaceFlag";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { translateAppLabel } from "~/i18n/app-strings";
-import { DigestPalette as P, planes } from "~/styles";
-import { trpc } from "~/utils/api";
-import { ELECTION_DATE } from "~/utils/candidate-explainer";
+import { DigestSpace, DigestPalette as P, sf } from "~/styles";
+import { trpc, trpcClient } from "~/utils/api";
+import {
+  candidateKey,
+  ELECTION_DATE,
+  statewideOfficeSlug,
+} from "~/utils/candidate-explainer";
+import { candidatePhoto } from "~/utils/candidate-photos";
 import { researchCandidateRoute } from "~/utils/candidate-research-route";
-import { choiceA11y } from "~/utils/choice-a11y";
-import { Action, ChoiceCard, focusControl, Panel, s } from "./ResearchUI";
+import {
+  districtNumber,
+  matchesSearch,
+  readWholeRoster,
+  ROSTER_KINDS,
+  ROSTER_PAGE,
+  rosterKinds,
+} from "~/utils/candidate-roster";
+import { daysUntil } from "~/utils/dates";
+import { focusControl } from "./ResearchUI";
+import { officialRosterUrl, RosterCoverage } from "./RosterCoverage";
+import {
+  KIND_TITLES,
+  KindHeading,
+  RosterRace,
+  useOfficeNote,
+  usePersonLines,
+} from "./RosterRows";
 
-export const officialRosterUrl = "https://media.sos.ca.gov/media/C26GG.txt";
+type Kind = RosterKind["kind"];
+type Row =
+  | { type: "kinds"; key: string }
+  | { type: "heading"; key: string; kind: Kind }
+  | { type: "race"; key: string; group: RosterGroup }
+  | { type: "faces"; key: string; group: RosterGroup };
+
 export function CandidateCatalog() {
-  const { t: tx, locale, language } = useAppTranslation();
+  const { t: tx, language, formatDate } = useAppTranslation();
   const router = useRouter();
   const params = useLocalSearchParams<{
     q?: string;
     officeFamily?: string;
-    cursors?: string;
   }>();
   const [searchState, setSearchState] = useState({
     route: params.q ?? "",
@@ -43,475 +89,454 @@ export function CandidateCatalog() {
   const search = searchState.value;
   const setSearch = (value: string) =>
     setSearchState({ route: params.q ?? "", value });
-  const [sheet, setSheet] = useState<"office" | "coverage" | null>(null);
-  const officeRef = useRef<View>(null);
-  const coverageRef = useRef<View>(null);
-  const doneRef = useRef<View>(null);
-  const headingRef = useRef<View>(null);
-  const scrollRef = useRef<ScrollView>(null);
-  let cursors: string[] = [];
-  try {
-    const raw: unknown = JSON.parse(params.cursors ?? "[]");
-    if (
-      Array.isArray(raw) &&
-      raw.length < 1000 &&
-      raw.every((v) => typeof v === "string" && v.length <= 2000)
-    )
-      cursors = raw as string[];
-  } catch {
-    cursors = [];
-  }
-  const cursor = cursors.at(-1);
-  const officeFamily = californiaOfficeFamilySchema.safeParse(
-    params.officeFamily,
-  ).data;
-  const filterKey = JSON.stringify([params.q ?? "", officeFamily ?? ""]);
-  const [previousPage, setPreviousPage] = useState<{
-    data: RouterOutputs["candidateBriefs"]["catalog"];
-    filterKey: string;
-    cursors: string[];
-  } | null>(null);
-  const query = useQuery({
-    ...trpc.candidateBriefs.catalog.queryOptions({
-      electionDate: ELECTION_DATE,
-      query: params.q ?? undefined,
-      officeFamily,
-      cursor,
-      limit: 20,
-    }),
-    staleTime: 30_000,
-    refetchInterval: 30_000,
-  });
   useEffect(() => {
     const timer = setTimeout(() => {
       if (search.trim() !== (params.q ?? ""))
-        router.setParams({ q: search.trim(), cursors: "" });
+        router.setParams({ q: search.trim() });
     }, 300);
     return () => clearTimeout(timer);
   }, [search, params.q, router]);
-  const previous =
-    query.isError && previousPage?.filterKey === filterKey
-      ? previousPage
-      : null;
-  const data = query.data ?? previous?.data;
-  const displayedPage =
-    previous && !query.data ? previous.cursors.length : cursors.length;
-  const activeOffice = data?.families.find(
-    (family) => family.value === params.officeFamily,
-  );
-  const officeLabel = activeOffice
-    ? translateAppLabel(language, activeOffice.label)
-    : officeFamily
-      ? tx("Loading candidates")
-      : tx("All offices");
-  const dismiss = () => {
-    const previous = sheet;
-    setSheet(null);
-    requestAnimationFrame(() =>
-      focusControl(
-        previous === "office" ? officeRef.current : coverageRef.current,
+  const query = useDeferredValue(search.trim());
+  const chosen = californiaOfficeFamilySchema.safeParse(
+    params.officeFamily,
+  ).data;
+
+  const roster = useQuery({
+    queryKey: ["candidate-roster", ELECTION_DATE],
+    queryFn: () =>
+      readWholeRoster((cursor) =>
+        trpcClient.candidateBriefs.catalog.query({
+          electionDate: ELECTION_DATE,
+          limit: ROSTER_PAGE,
+          cursor,
+        }),
       ),
-    );
+    staleTime: 5 * 60_000,
+    refetchInterval: 5 * 60_000,
+  });
+  const data = roster.data?.snapshotId ? roster.data : undefined;
+  const guideQuery = useQuery(trpc.civic.getCaliforniaGuide.queryOptions());
+  const guide =
+    guideQuery.data?.electionDate === ELECTION_DATE
+      ? guideQuery.data
+      : undefined;
+  const officeNote = useOfficeNote();
+  const personLines = usePersonLines();
+
+  const matches = useMemo(
+    () =>
+      (data?.items ?? []).filter((person) => {
+        if (!query) return true;
+        // The roster prints offices in English; the district is also
+        // searchable the way the reader's language writes it.
+        const district = districtNumber(person);
+        return matchesSearch(
+          [
+            person.name,
+            person.office,
+            person.jurisdictionLabel,
+            translateAppLabel(language, person.office),
+            translateAppLabel(language, KIND_TITLES[person.officeFamily]),
+            district ? tx("address.district", { district }) : "",
+          ].join(" "),
+          query,
+        );
+      }),
+    [data, query, language, tx],
+  );
+  const shown = chosen
+    ? matches.filter((person) => person.officeFamily === chosen)
+    : matches;
+  const rows: Row[] = data
+    ? [
+        { type: "kinds", key: "kinds" },
+        ...rosterKinds(shown).flatMap(({ kind, groups }): Row[] => [
+          { type: "heading", key: kind, kind },
+          ...groups.map(
+            (group): Row => ({
+              type: kind === "statewide" ? "faces" : "race",
+              key: `${kind}:${group.id}`,
+              group,
+            }),
+          ),
+        ]),
+      ]
+    : [];
+
+  // Choosing another office, or searching, starts its list at the top.
+  const list = useRef<FlatList<Row>>(null);
+  const offset = useRef(0);
+  const headerHeight = useRef(0);
+  const searchTop = useRef(0);
+  const choose = (kind?: Kind) => {
+    router.setParams({ officeFamily: kind ?? "" });
+    if (offset.current > headerHeight.current)
+      list.current?.scrollToOffset({
+        offset: headerHeight.current,
+        animated: false,
+      });
   };
   const reset = () => {
     setSearch("");
-    router.setParams({ q: "", officeFamily: "", cursors: "" });
+    router.setParams({ q: "", officeFamily: "" });
   };
-  useEffect(() => {
-    if (query.data && cursor)
-      requestAnimationFrame(() => focusControl(headingRef.current));
-  }, [query.data, cursor]);
-  const page = (next: string[]) => {
-    if (query.data && !query.isError)
-      setPreviousPage({ data: query.data, filterKey, cursors });
-    router.setParams({ cursors: JSON.stringify(next) });
-    scrollRef.current?.scrollTo({ y: 0, animated: false });
-    requestAnimationFrame(() => focusControl(headingRef.current));
+
+  const [coverageOpen, setCoverageOpen] = useState(false);
+  const coverageRef = useRef<View>(null);
+  const closeCoverage = () => {
+    setCoverageOpen(false);
+    requestAnimationFrame(() => focusControl(coverageRef.current));
   };
-  const date = new Date(
-    `${data?.coverage.electionDate ?? ELECTION_DATE}T12:00:00Z`,
-  ).toLocaleDateString(locale, {
+
+  const open = (person: RosterPerson) =>
+    router.push(researchCandidateRoute(person));
+  const over = daysUntil(ELECTION_DATE) < 0;
+  const day = formatDate(ELECTION_DATE, {
     month: "long",
     day: "numeric",
     year: "numeric",
-    timeZone: "UTC",
   });
+  const published = data?.coverage.publishedCandidates ?? 0;
+  const localNote =
+    data?.coverage.localCoverage?.scope === "san_jose"
+      ? tx(
+          "Only races in the San José area are listed. SD means school district, HSD high school district, CCD community college district, and TA trustee area.",
+        )
+      : tx("Local coverage is partial. Check your official ballot.");
+
+  const header = (
+    <View
+      style={s.header}
+      onLayout={(event) => {
+        headerHeight.current = event.nativeEvent.layout.height;
+      }}
+    >
+      <PlaceFlag place="ca" width={76} />
+      <Text
+        accessibilityRole="header"
+        maxFontSizeMultiplier={1.4}
+        style={s.title}
+      >
+        {over ? tx("Who ran in California") : tx("Who’s running in California")}
+      </Text>
+      {data ? (
+        <>
+          <Text style={s.lead}>
+            {over
+              ? tx("{count} candidates. Election Day was {date}.", {
+                  count: data.coverage.expectedCandidates,
+                  date: day,
+                })
+              : tx("{count} candidates. Election Day is {date}.", {
+                  count: data.coverage.expectedCandidates,
+                  date: day,
+                })}
+          </Text>
+          <TouchableOpacity
+            ref={coverageRef}
+            accessibilityRole="button"
+            accessibilityHint={tx("What this list covers")}
+            activeOpacity={0.7}
+            onPress={() => setCoverageOpen(true)}
+            style={s.coverage}
+          >
+            <Text style={s.coverageText}>
+              {published
+                ? tx(
+                    "Names come from the official list. {count} have research Billion has reviewed.",
+                    { count: published },
+                  )
+                : tx(
+                    "Names come from the official list. Billion hasn’t reviewed research on them yet.",
+                  )}
+            </Text>
+            <Icon name="info" size={24} color={P.spark} />
+          </TouchableOpacity>
+          <View
+            style={s.search}
+            onLayout={(event) => {
+              searchTop.current = event.nativeEvent.layout.y;
+            }}
+          >
+            <SearchInput
+              style={s.searchField}
+              accessibilityLabel={tx("Search candidates")}
+              placeholder={tx("Name, office or district")}
+              value={search}
+              onChangeText={setSearch}
+              onFocus={() =>
+                list.current?.scrollToOffset({
+                  offset: Math.max(0, searchTop.current - 8),
+                  animated: true,
+                })
+              }
+              autoCorrect={false}
+              returnKeyType="search"
+              maxLength={200}
+            />
+            {search ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={tx("Clear search")}
+                onPress={() => setSearch("")}
+                style={s.clear}
+              >
+                <Icon name="close" size={16} color={P.inkOnNight} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        </>
+      ) : null}
+    </View>
+  );
+
+  const renderRow = ({ item }: { item: Row }) => {
+    if (item.type === "kinds")
+      return (
+        <View style={s.kinds}>
+          <Pills>
+            {[undefined, ...ROSTER_KINDS].map((kind) => (
+              <Pill
+                key={kind ?? "all"}
+                label={
+                  kind === undefined
+                    ? tx("All offices")
+                    : kind === "statewide"
+                      ? tx("elections.results.statewide")
+                      : kind === "local"
+                        ? tx("Local")
+                        : tx(KIND_TITLES[kind])
+                }
+                active={chosen === kind}
+                onPress={() => choose(kind)}
+              />
+            ))}
+          </Pills>
+        </View>
+      );
+    if (item.type === "heading")
+      return (
+        <KindHeading
+          kind={item.kind}
+          explain={!query}
+          localNote={item.kind === "local" ? localNote : undefined}
+        />
+      );
+    if (item.type === "race")
+      return <RosterRace group={item.group} onOpen={open} />;
+    return (
+      <View style={s.faces}>
+        <InkRule seed={item.group.id} flush />
+        <FaceOff
+          office={translateAppLabel(language, item.group.office)}
+          note={query ? undefined : officeNote(item.group.office)}
+          people={item.group.people.map((person) => {
+            const { about, ballot, reviewed } = personLines(person);
+            const lines = [about, ballot, reviewed].filter(Boolean);
+            const lent = guide?.candidates.find(
+              (candidate) =>
+                candidateKey(candidate.name, candidate.officeSlug) ===
+                candidateKey(
+                  person.name,
+                  statewideOfficeSlug(person.office) ?? "",
+                ),
+            );
+            return {
+              name: person.name,
+              party: lines.join(" · ") || undefined,
+              photoUrl: lent && candidatePhoto(lent)?.url,
+              leading: false,
+              label: [person.name, ...lines].join(", "),
+              onOpen: () => open(person),
+            };
+          })}
+        />
+      </View>
+    );
+  };
+
+  const facesShown = rows.flatMap((row) =>
+    row.type === "faces" ? row.group.people.map((person) => person.name) : [],
+  );
+  const credited = guide?.candidates.filter((candidate) =>
+    facesShown.includes(candidate.name),
+  );
+
   return (
     <View style={s.screen}>
       <NavHeader
         title={tx("Candidates")}
-        tone="dark"
+        compact
         onBack={() =>
           router.canGoBack()
             ? router.back()
             : router.replace("/(tabs)/elections")
         }
       />
-      <ScrollView
-        ref={scrollRef}
-        contentContainerStyle={[s.content, { gap: 12 }]}
+      <FlatList
+        ref={list}
+        data={rows}
+        keyExtractor={(row) => row.key}
+        renderItem={renderRow}
+        // The header is the first cell, so the office row is the second.
+        stickyHeaderIndices={data ? [1] : undefined}
+        initialNumToRender={8}
+        onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
+          offset.current = event.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={32}
         keyboardShouldPersistTaps="handled"
-      >
-        <Text accessibilityRole="header" style={[s.title, { fontSize: 28 }]}>
-          {tx("California candidates")}
-        </Text>
-        <Text style={s.muted}>{date}</Text>
-        {data?.snapshotId ? (
-          <Text style={s.muted}>
-            {tx("{listed} listed · {published} with reviewed research", {
-              listed: data.coverage.expectedCandidates,
-              published: data.coverage.publishedCandidates,
-            })}
-          </Text>
-        ) : null}
-        <Pressable
-          ref={coverageRef}
-          accessibilityRole="button"
-          onPress={() => setSheet("coverage")}
-          style={styles.control}
-        >
-          <Text style={s.link}>{tx("Coverage details")}</Text>
-        </Pressable>
-        <Text style={s.label}>{tx("Search candidates")}</Text>
-        <SearchInput
-          accessibilityLabel={tx("Search candidates")}
-          placeholder={tx("Name, office or district")}
-          value={search}
-          onChangeText={setSearch}
-          autoCorrect={false}
-          maxLength={200}
-        />
-        <View style={styles.toolbar}>
-          <Pressable
-            ref={officeRef}
-            accessibilityRole="button"
-            accessibilityLabel={tx("Office: {office}", { office: officeLabel })}
-            onPress={() => setSheet("office")}
-            style={[styles.control, styles.filter]}
-          >
-            <Text style={s.link}>
-              {tx("Office: {office}", { office: officeLabel })}
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={s.content}
+        ListHeaderComponent={header}
+        ListFooterComponent={
+          <View style={s.footer}>
+            {roster.isPending ? (
+              <ActivityIndicator
+                accessibilityLabel={tx("Loading candidates")}
+                color={P.spark}
+              />
+            ) : !data ? (
+              <>
+                <Text accessibilityRole="header" style={s.stateTitle}>
+                  {tx("Candidate catalog unavailable")}
+                </Text>
+                <Text style={s.lead}>{tx("Please try again.")}</Text>
+                <PrimaryButton
+                  label={tx("Try again")}
+                  onPress={() => void roster.refetch()}
+                />
+              </>
+            ) : !shown.length ? (
+              <View accessibilityLiveRegion="polite" style={s.state}>
+                <Text accessibilityRole="header" style={s.stateTitle}>
+                  {tx("No candidates match these filters.")}
+                </Text>
+                {matches.length ? (
+                  <PrimaryButton
+                    label={tx("See {count} matches in all offices", {
+                      count: matches.length,
+                    })}
+                    onPress={() => choose()}
+                  />
+                ) : (
+                  <>
+                    <Text style={s.lead}>
+                      {tx("Try another name, office or district.")}
+                    </Text>
+                    <PrimaryButton
+                      label={tx("Clear search and filters")}
+                      onPress={reset}
+                    />
+                  </>
+                )}
+              </View>
+            ) : null}
+            {credited?.length ? <PhotoCredits candidates={credited} /> : null}
+            <Text style={s.note}>
+              {tx(
+                "Check your official ballot for the contests you can vote in.",
+              )}
             </Text>
-          </Pressable>
-          {search || params.officeFamily ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={reset}
-              style={styles.control}
-            >
-              <Text style={s.link}>{tx("Clear search and filters")}</Text>
-            </Pressable>
-          ) : null}
-        </View>
-        {query.isError && data ? (
-          <Panel title={tx("Couldn’t load this page.")}>
-            <Text style={s.body}>{tx("Showing the last loaded results.")}</Text>
-            <Action
-              label={tx("Try again")}
-              onPress={() => void query.refetch()}
-            />
-            <Action
-              label={tx("Return to first page")}
-              onPress={() => page([])}
-            />
-          </Panel>
-        ) : null}
-        {query.isPending ? (
-          <ActivityIndicator
-            accessibilityLabel={tx("Loading candidates")}
-            color={P.primary}
-          />
-        ) : !data?.snapshotId ? (
-          <Panel title={tx("Candidate catalog unavailable")}>
-            <Text style={s.body}>{tx("Please try again.")}</Text>
-            <Action
-              label={tx("Try again")}
-              onPress={() => void query.refetch()}
-            />
             <SourceLink
               label={tx("Official candidate list")}
               url={data?.coverage.sourceUrl ?? officialRosterUrl}
             />
-            {cursor ? (
-              <Action
-                label={tx("Return to first page")}
-                onPress={() => page([])}
-              />
-            ) : null}
-          </Panel>
-        ) : (
-          <>
-            <View
-              ref={headingRef}
-              accessible
-              accessibilityRole="header"
-              accessibilityLiveRegion="polite"
-            >
-              <Text style={s.muted}>
-                {tx("Candidates {start}–{end} of {total}", {
-                  start: data.totalMatches ? displayedPage * 20 + 1 : 0,
-                  end: displayedPage * 20 + data.items.length,
-                  total: data.totalMatches,
-                })}
-              </Text>
-              <Text style={s.muted}>{tx("Alphabetical by name")}</Text>
-            </View>
-            {data.items.length ? (
-              data.items.map((item) => (
-                <ChoiceCard
-                  key={`${item.identity.contestId}:${item.identity.candidateId}`}
-                  title={item.name}
-                  meta={`${translateAppLabel(language, item.office)} · ${item.jurisdictionLabel}`}
-                  note={[
-                    item.party ? translateAppLabel(language, item.party) : "",
-                    item.ballotStatus === "qualified_write_in"
-                      ? tx("Qualified write-in")
-                      : "",
-                    tx(
-                      item.status === "published"
-                        ? "Reviewed research"
-                        : "Official roster only",
-                    ),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                  accessibilityLabel={`${item.name}. ${item.office}. ${item.jurisdictionLabel}. ${item.ballotStatus === "qualified_write_in" ? tx("Qualified write-in") + ". " : ""}${tx(item.status === "published" ? "Reviewed research" : "Official roster only")}`}
-                  onPress={() => router.push(researchCandidateRoute(item))}
-                />
-              ))
-            ) : (
-              <Panel title={tx("No candidates match these filters.")}>
-                <Text style={s.body}>
-                  {tx("Try another name, office or district.")}
-                </Text>
-                <Action
-                  label={tx("Clear search and filters")}
-                  onPress={reset}
-                />
-              </Panel>
-            )}
-            <View style={styles.toolbar}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ disabled: !cursor || query.isError }}
-                disabled={!cursor || query.isError}
-                onPress={() => page(cursors.slice(0, -1))}
-                style={[
-                  styles.control,
-                  styles.filter,
-                  (!cursor || query.isError) && { opacity: 0.4 },
-                ]}
-              >
-                <Text style={s.link}>{tx("Previous")}</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{
-                  disabled: !data.nextCursor || query.isError,
-                }}
-                disabled={!data.nextCursor || query.isError}
-                onPress={() => {
-                  if (data.nextCursor) page([...cursors, data.nextCursor]);
-                }}
-                style={[
-                  styles.control,
-                  styles.filter,
-                  (!data.nextCursor || query.isError) && { opacity: 0.4 },
-                ]}
-              >
-                <Text style={s.link}>{tx("Next")}</Text>
-              </Pressable>
-            </View>
-          </>
-        )}
-        <Text style={s.muted}>
-          {tx("Check your official ballot for the contests you can vote in.")}
-        </Text>
-      </ScrollView>
-      {sheet ? (
-        <Modal
-          visible
-          transparent
-          animationType="slide"
-          onRequestClose={dismiss}
-          onDismiss={() =>
-            focusControl(
-              sheet === "office" ? officeRef.current : coverageRef.current,
-            )
-          }
-          onShow={() => focusControl(doneRef.current)}
-        >
-          <View style={styles.overlay}>
-            <Pressable
-              accessible={false}
-              style={StyleSheet.absoluteFill}
-              onPress={dismiss}
-            />
-            <View accessibilityViewIsModal style={styles.sheet}>
-              <View style={styles.toolbar}>
-                <Text accessibilityRole="header" style={[s.heading, s.grow]}>
-                  {tx(
-                    sheet === "office"
-                      ? "Filter by office"
-                      : "What this catalog covers",
-                  )}
-                </Text>
-                <Pressable
-                  ref={doneRef}
-                  accessibilityRole="button"
-                  onPress={dismiss}
-                  style={styles.control}
-                >
-                  <Text style={s.link}>{tx("Done")}</Text>
-                </Pressable>
-              </View>
-              <ScrollView contentContainerStyle={{ gap: 12 }}>
-                {sheet === "office" ? (
-                  <>
-                    <Text style={s.muted}>
-                      {tx("Number of candidates in each office group.")}
-                    </Text>
-                    {[
-                      {
-                        value: "",
-                        label: tx("All offices"),
-                        count: data?.families.reduce(
-                          (count, family) => count + family.count,
-                          0,
-                        ),
-                      },
-                      ...(data?.families ?? []),
-                    ].map((family) => (
-                      <Pressable
-                        key={family.value}
-                        {...choiceA11y(
-                          "radio",
-                          (params.officeFamily ?? "") === family.value,
-                        )}
-                        onPress={() => {
-                          router.setParams({
-                            officeFamily: family.value,
-                            cursors: "",
-                          });
-                          dismiss();
-                        }}
-                        style={[
-                          styles.control,
-                          styles.filter,
-                          (params.officeFamily ?? "") === family.value && {
-                            borderColor: P.primary,
-                          },
-                        ]}
-                      >
-                        <Text style={s.link}>
-                          {(params.officeFamily ?? "") === family.value
-                            ? "✓ "
-                            : ""}
-                          {translateAppLabel(language, family.label)}
-                          {family.count === undefined
-                            ? ""
-                            : ` (${family.count})`}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </>
-                ) : (
-                  <>
-                    <Text style={s.body}>{date}</Text>
-                    {data?.coverage.sourceName ? (
-                      <Text style={s.muted}>{data.coverage.sourceName}</Text>
-                    ) : null}
-                    {data?.coverage.fetchedAt ? (
-                      <Text style={s.muted}>
-                        {tx("Roster retrieved {date}", {
-                          date: new Date(
-                            data.coverage.fetchedAt,
-                          ).toLocaleString(locale, { timeZone: "UTC" }),
-                        })}{" "}
-                        UTC
-                      </Text>
-                    ) : null}
-                    <Text style={s.body}>
-                      {data?.scopeLabel ?? tx("Candidate catalog unavailable")}
-                    </Text>
-                    {data?.snapshotId ? (
-                      <>
-                        <Text style={s.body}>
-                          {tx("{candidates} candidates · {contests} contests", {
-                            candidates: data.coverage.expectedCandidates,
-                            contests: data.coverage.expectedRaces,
-                          })}
-                        </Text>
-                        <Text style={s.body}>
-                          {tx("{count} candidates with reviewed research", {
-                            count: data.coverage.publishedCandidates,
-                          })}
-                        </Text>
-                        <Text style={s.muted}>
-                          {tx("Office counts follow the current search.")}
-                        </Text>
-                        {data.families.map((family) => (
-                          <Text key={family.value} style={s.muted}>
-                            {translateAppLabel(language, family.label)} ·{" "}
-                            {family.count}
-                          </Text>
-                        ))}
-                      </>
-                    ) : null}
-                    <Text style={s.muted}>
-                      {tx(
-                        "Local coverage is partial. Check your official ballot.",
-                      )}
-                    </Text>
-                    <SourceLink
-                      label={tx("Official candidate list")}
-                      url={data?.coverage.sourceUrl ?? officialRosterUrl}
-                    />
-                    <SourceLink
-                      label={tx("Find your election office")}
-                      url="https://www.sos.ca.gov/elections/voting-resources/county-elections-offices"
-                    />
-                  </>
-                )}
-              </ScrollView>
-            </View>
           </View>
-        </Modal>
+        }
+      />
+      {roster.isError && data ? (
+        <View style={s.stale} accessibilityLiveRegion="polite">
+          <Text style={s.note}>{tx("Showing the last loaded results.")}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => void roster.refetch()}
+            style={s.retry}
+          >
+            <Text style={s.retryText}>{tx("Try again")}</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+      {data ? (
+        <RosterCoverage
+          visible={coverageOpen}
+          onClose={closeCoverage}
+          roster={data}
+        />
       ) : null}
     </View>
   );
 }
-const styles = StyleSheet.create({
-  control: { minHeight: 44, justifyContent: "center", paddingVertical: 8 },
-  toolbar: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: 12,
-  },
-  filter: {
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: P.quiet,
-    backgroundColor: planes.slate,
-  },
-  overlay: {
-    flex: 1,
-    justifyContent: "flex-end",
-    backgroundColor: "rgba(0,0,0,0.6)",
-    paddingTop: 60,
-  },
-  sheet: {
-    backgroundColor: P.canvas,
-    padding: 20,
-    paddingBottom: 36,
-    gap: 16,
-    maxHeight: "90%",
+
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: P.canvas },
+  content: {
     width: "100%",
     maxWidth: 700,
     alignSelf: "center",
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    paddingBottom: 60,
   },
+  header: {
+    gap: 14,
+    paddingHorizontal: DigestSpace.screenPadX,
+    paddingTop: 8,
+    paddingBottom: 12,
+  },
+  title: {
+    ...sf.heavy,
+    fontSize: 38,
+    lineHeight: 43,
+    letterSpacing: -1.2,
+    color: P.inkOnNight,
+  },
+  lead: { ...sf.regular, fontSize: 19, lineHeight: 26, color: "#E5E5E5" },
+  coverage: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    minHeight: 48,
+  },
+  coverageText: {
+    ...sf.regular,
+    flex: 1,
+    fontSize: 16,
+    lineHeight: 22,
+    color: P.quiet,
+  },
+  search: { flexDirection: "row", alignItems: "center", gap: 4 },
+  searchField: { flex: 1 },
+  clear: {
+    width: 44,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  kinds: { backgroundColor: P.canvas, paddingTop: 4 },
+  faces: { paddingHorizontal: DigestSpace.screenPadX },
+  footer: {
+    gap: 18,
+    paddingHorizontal: DigestSpace.screenPadX,
+    paddingTop: 28,
+  },
+  state: { gap: 14 },
+  stateTitle: {
+    ...sf.heavy,
+    fontSize: 26,
+    lineHeight: 32,
+    letterSpacing: -0.6,
+    color: P.inkOnNight,
+  },
+  note: { ...sf.regular, fontSize: 15, lineHeight: 21, color: P.quiet },
+  stale: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingHorizontal: DigestSpace.screenPadX,
+    paddingTop: 8,
+    paddingBottom: 28,
+  },
+  retry: { minHeight: 44, justifyContent: "center" },
+  retryText: { ...sf.bold, fontSize: 16, color: P.spark },
 });

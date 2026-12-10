@@ -1,6 +1,6 @@
 {
-  "id": "c53c51c1-5033-41ef-b174-52a5650b0216",
-  "prevId": "21ddaa91-93f6-4923-9339-0aae167716a1",
+  "id": "99b79cfc-3f2d-4b0e-96b1-26ce287f3f59",
+  "prevId": "974a7ff4-8a69-44d2-a16c-a9ad3db3a51b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -30,6 +30,18 @@
         "description": {
           "name": "description",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "headline": {
+          "name": "headline",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "headline_content_hash": {
+          "name": "headline_content_hash",
+          "type": "varchar(64)",
           "primaryKey": false,
           "notNull": false
         },
@@ -78,6 +90,12 @@
         "full_text": {
           "name": "full_text",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "text_version_id": {
+          "name": "text_version_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
@@ -151,7 +169,7 @@
           "primaryKey": false,
           "notNull": false,
           "generated": {
-            "as": "(\n        setweight(to_tsvector('english', coalesce(bill_number, '')), 'A') ||\n        setweight(to_tsvector('english', coalesce(title, '')), 'A') ||\n        setweight(to_tsvector('english', coalesce(sponsor, '')), 'B') ||\n        setweight(to_tsvector('english', coalesce(summary, '') || ' ' || coalesce(description, '')), 'B') ||\n        setweight(to_tsvector('english', coalesce(full_text, '')), 'C')\n      )",
+            "as": "(\n        setweight(to_tsvector('english', coalesce(bill_number, '')), 'A') ||\n        setweight(to_tsvector('english', coalesce(title, '')), 'A') ||\n        setweight(to_tsvector('english', coalesce(sponsor, '')), 'B') ||\n        setweight(to_tsvector('english', left(coalesce(summary, '') || ' ' || coalesce(description, ''), 250000)), 'B') ||\n        setweight(to_tsvector('english', left(coalesce(full_text, ''), 250000)), 'C')\n      )",
             "type": "stored"
           }
         }
@@ -189,13 +207,30 @@
           "with": {}
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "bill_text_version_id_bill_text_version_id_fk": {
+          "name": "bill_text_version_id_bill_text_version_id_fk",
+          "tableFrom": "bill",
+          "tableTo": "bill_text_version",
+          "columnsFrom": [
+            "text_version_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "bill_billNumber_sourceWebsite_unique": {
           "name": "bill_billNumber_sourceWebsite_unique",
           "nullsNotDistinct": false,
-          "columns": ["bill_number", "source_website"]
+          "columns": [
+            "bill_number",
+            "source_website"
+          ]
         }
       },
       "policies": {},
@@ -203,8 +238,56 @@
         "bill_description_max_100_chars": {
           "name": "bill_description_max_100_chars",
           "value": "\"bill\".\"description\" is null or char_length(\"bill\".\"description\") <= 100"
+        },
+        "bill_headline_max_80_chars": {
+          "name": "bill_headline_max_80_chars",
+          "value": "\"bill\".\"headline\" is null or char_length(\"bill\".\"headline\") <= 80"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.bill_analysis_cache": {
+      "name": "bill_analysis_cache",
+      "schema": "",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "varchar(64)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "varchar(8)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "output": {
+          "name": "output",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "model_version": {
+          "name": "model_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.bill_interest": {
@@ -320,8 +403,12 @@
           "name": "bill_interest_bill_id_bill_id_fk",
           "tableFrom": "bill_interest",
           "tableTo": "bill",
-          "columnsFrom": ["bill_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "bill_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -343,6 +430,220 @@
           "value": "\"bill_interest\".\"attention_score\" between 0 and 100"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.bill_text_section": {
+      "name": "bill_text_section",
+      "schema": "",
+      "columns": {
+        "version_id": {
+          "name": "version_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ordinal": {
+          "name": "ordinal",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "path": {
+          "name": "path",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enum": {
+          "name": "enum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "heading": {
+          "name": "heading",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "locator": {
+          "name": "locator",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text_hash": {
+          "name": "text_hash",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "anchors": {
+          "name": "anchors",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "bill_text_section_version_id_bill_text_version_id_fk": {
+          "name": "bill_text_section_version_id_bill_text_version_id_fk",
+          "tableFrom": "bill_text_section",
+          "tableTo": "bill_text_version",
+          "columnsFrom": [
+            "version_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "bill_text_section_version_id_ordinal_pk": {
+          "name": "bill_text_section_version_id_ordinal_pk",
+          "columns": [
+            "version_id",
+            "ordinal"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "bill_text_section_versionId_key_unique": {
+          "name": "bill_text_section_versionId_key_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "version_id",
+            "key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.bill_text_version": {
+      "name": "bill_text_version",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "bill_id": {
+          "name": "bill_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code": {
+          "name": "code",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_date": {
+          "name": "version_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "structure": {
+          "name": "structure",
+          "type": "varchar(8)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text_hash": {
+          "name": "text_hash",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "section_count": {
+          "name": "section_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "char_count": {
+          "name": "char_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fetched_at": {
+          "name": "fetched_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "bill_text_version_bill_id_bill_id_fk": {
+          "name": "bill_text_version_bill_id_bill_id_fk",
+          "tableFrom": "bill_text_version",
+          "tableTo": "bill",
+          "columnsFrom": [
+            "bill_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "bill_text_version_billId_code_unique": {
+          "name": "bill_text_version_billId_code_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "bill_id",
+            "code"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.blocked_content": {
@@ -405,7 +706,11 @@
         "blocked_content_userId_name_type_unique": {
           "name": "blocked_content_userId_name_type_unique",
           "nullsNotDistinct": false,
-          "columns": ["user_id", "name", "type"]
+          "columns": [
+            "user_id",
+            "name",
+            "type"
+          ]
         }
       },
       "policies": {},
@@ -507,8 +812,12 @@
           "name": "brief_change_image_content_brief_id_content_brief_id_fk",
           "tableFrom": "brief_change_image",
           "tableTo": "content_brief",
-          "columnsFrom": ["content_brief_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "content_brief_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -518,7 +827,10 @@
         "brief_change_image_contentBriefId_changeIndex_unique": {
           "name": "brief_change_image_contentBriefId_changeIndex_unique",
           "nullsNotDistinct": false,
-          "columns": ["content_brief_id", "change_index"]
+          "columns": [
+            "content_brief_id",
+            "change_index"
+          ]
         }
       },
       "policies": {},
@@ -640,8 +952,12 @@
           "name": "california_race_work_snapshot_id_california_roster_id_fk",
           "tableFrom": "california_race_work",
           "tableTo": "california_roster",
-          "columnsFrom": ["snapshot_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "snapshot_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -823,8 +1139,12 @@
           "name": "candidate_brief_review_event_revision_id_candidate_brief_revision_id_fk",
           "tableFrom": "candidate_brief_review_event",
           "tableTo": "candidate_brief_revision",
-          "columnsFrom": ["revision_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "revision_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -878,7 +1198,9 @@
         "candidate_brief_revision_revisionDigest_unique": {
           "name": "candidate_brief_revision_revisionDigest_unique",
           "nullsNotDistinct": false,
-          "columns": ["revision_digest"]
+          "columns": [
+            "revision_digest"
+          ]
         }
       },
       "policies": {},
@@ -1269,7 +1591,11 @@
         "civic_api_cache_addressHash_endpoint_params_unique": {
           "name": "civic_api_cache_addressHash_endpoint_params_unique",
           "nullsNotDistinct": false,
-          "columns": ["address_hash", "endpoint", "params"]
+          "columns": [
+            "address_hash",
+            "endpoint",
+            "params"
+          ]
         }
       },
       "policies": {},
@@ -1354,7 +1680,10 @@
         "content_brief_contentType_contentId_unique": {
           "name": "content_brief_contentType_contentId_unique",
           "nullsNotDistinct": false,
-          "columns": ["content_type", "content_id"]
+          "columns": [
+            "content_type",
+            "content_id"
+          ]
         }
       },
       "policies": {},
@@ -1457,7 +1786,10 @@
         "content_image_content_type_content_id_unique": {
           "name": "content_image_content_type_content_id_unique",
           "nullsNotDistinct": false,
-          "columns": ["content_type", "content_id"]
+          "columns": [
+            "content_type",
+            "content_id"
+          ]
         }
       },
       "policies": {},
@@ -1574,7 +1906,10 @@
         "content_image_review_content_type_content_id_unique": {
           "name": "content_image_review_content_type_content_id_unique",
           "nullsNotDistinct": false,
-          "columns": ["content_type", "content_id"]
+          "columns": [
+            "content_type",
+            "content_id"
+          ]
         }
       },
       "policies": {},
@@ -1659,7 +1994,10 @@
         "content_lens_contentType_contentId_unique": {
           "name": "content_lens_contentType_contentId_unique",
           "nullsNotDistinct": false,
-          "columns": ["content_type", "content_id"]
+          "columns": [
+            "content_type",
+            "content_id"
+          ]
         }
       },
       "policies": {},
@@ -1734,7 +2072,10 @@
         "content_translation_contentId_language_unique": {
           "name": "content_translation_contentId_language_unique",
           "nullsNotDistinct": false,
-          "columns": ["content_id", "language"]
+          "columns": [
+            "content_id",
+            "language"
+          ]
         }
       },
       "policies": {},
@@ -1833,7 +2174,10 @@
         "content_translation_request_contentId_language_unique": {
           "name": "content_translation_request_contentId_language_unique",
           "nullsNotDistinct": false,
-          "columns": ["content_id", "language"]
+          "columns": [
+            "content_id",
+            "language"
+          ]
         }
       },
       "policies": {},
@@ -2142,7 +2486,10 @@
         "court_case_caseNumber_court_unique": {
           "name": "court_case_caseNumber_court_unique",
           "nullsNotDistinct": false,
-          "columns": ["case_number", "court"]
+          "columns": [
+            "case_number",
+            "court"
+          ]
         }
       },
       "policies": {},
@@ -2201,8 +2548,12 @@
           "name": "debate_answer_bill_id_bill_id_fk",
           "tableFrom": "debate_answer",
           "tableTo": "bill",
-          "columnsFrom": ["bill_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "bill_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2210,8 +2561,12 @@
           "name": "debate_answer_user_id_user_id_fk",
           "tableFrom": "debate_answer",
           "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2219,7 +2574,10 @@
       "compositePrimaryKeys": {
         "debate_answer_bill_id_user_id_pk": {
           "name": "debate_answer_bill_id_user_id_pk",
-          "columns": ["bill_id", "user_id"]
+          "columns": [
+            "bill_id",
+            "user_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -2285,8 +2643,12 @@
           "name": "debate_block_blocker_id_user_id_fk",
           "tableFrom": "debate_block",
           "tableTo": "user",
-          "columnsFrom": ["blocker_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "blocker_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2294,8 +2656,12 @@
           "name": "debate_block_blocked_id_user_id_fk",
           "tableFrom": "debate_block",
           "tableTo": "user",
-          "columnsFrom": ["blocked_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "blocked_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2305,7 +2671,10 @@
         "debate_block_pair": {
           "name": "debate_block_pair",
           "nullsNotDistinct": false,
-          "columns": ["blocker_id", "blocked_id"]
+          "columns": [
+            "blocker_id",
+            "blocked_id"
+          ]
         }
       },
       "policies": {},
@@ -2460,8 +2829,12 @@
           "name": "debate_claim_author_id_user_id_fk",
           "tableFrom": "debate_claim",
           "tableTo": "user",
-          "columnsFrom": ["author_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "author_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2469,8 +2842,12 @@
           "name": "debate_claim_origin_bill_id_bill_id_fk",
           "tableFrom": "debate_claim",
           "tableTo": "bill",
-          "columnsFrom": ["origin_bill_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "origin_bill_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2478,8 +2855,12 @@
           "name": "debate_claim_withdrawn_for_id_debate_claim_id_fk",
           "tableFrom": "debate_claim",
           "tableTo": "debate_claim",
-          "columnsFrom": ["withdrawn_for_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "withdrawn_for_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2535,8 +2916,12 @@
           "name": "debate_explanation_user_id_user_id_fk",
           "tableFrom": "debate_explanation",
           "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2544,7 +2929,10 @@
       "compositePrimaryKeys": {
         "debate_explanation_user_id_clash_key_pk": {
           "name": "debate_explanation_user_id_clash_key_pk",
-          "columns": ["user_id", "clash_key"]
+          "columns": [
+            "user_id",
+            "clash_key"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -2714,8 +3102,12 @@
           "name": "debate_link_bill_id_bill_id_fk",
           "tableFrom": "debate_link",
           "tableTo": "bill",
-          "columnsFrom": ["bill_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "bill_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2723,8 +3115,12 @@
           "name": "debate_link_from_id_debate_claim_id_fk",
           "tableFrom": "debate_link",
           "tableTo": "debate_claim",
-          "columnsFrom": ["from_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "from_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2732,8 +3128,12 @@
           "name": "debate_link_to_id_debate_claim_id_fk",
           "tableFrom": "debate_link",
           "tableTo": "debate_claim",
-          "columnsFrom": ["to_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "to_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2741,8 +3141,12 @@
           "name": "debate_link_author_id_user_id_fk",
           "tableFrom": "debate_link",
           "tableTo": "user",
-          "columnsFrom": ["author_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "author_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2753,7 +3157,7 @@
       "checkConstraints": {
         "debate_link_shape": {
           "name": "debate_link_shape",
-          "value": "(\"debate_link\".\"to_id\" is null and \"debate_link\".\"relation\" in ('yes', 'no') and \"debate_link\".\"aim\" is null) or (\"debate_link\".\"to_id\" is not null and \"debate_link\".\"to_id\" <> \"debate_link\".\"from_id\" and ((\"debate_link\".\"relation\" = 'supports' and \"debate_link\".\"aim\" is null) or (\"debate_link\".\"relation\" = 'challenges' and \"debate_link\".\"aim\" in ('truth', 'step', 'source'))))"
+          "value": "(\"debate_link\".\"to_id\" is null and \"debate_link\".\"relation\" in ('yes', 'no') and \"debate_link\".\"aim\" is null) or (\"debate_link\".\"to_id\" is not null and \"debate_link\".\"to_id\" <> \"debate_link\".\"from_id\" and ((\"debate_link\".\"relation\" = 'supports' and \"debate_link\".\"aim\" is null) or (\"debate_link\".\"relation\" = 'challenges' and \"debate_link\".\"aim\" in ('truth', 'step', 'source', 'assumes'))))"
         }
       },
       "isRLSEnabled": true
@@ -2794,8 +3198,12 @@
           "name": "debate_poll_vote_claim_id_debate_claim_id_fk",
           "tableFrom": "debate_poll_vote",
           "tableTo": "debate_claim",
-          "columnsFrom": ["claim_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "claim_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2803,8 +3211,12 @@
           "name": "debate_poll_vote_user_id_user_id_fk",
           "tableFrom": "debate_poll_vote",
           "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2812,7 +3224,10 @@
       "compositePrimaryKeys": {
         "debate_poll_vote_claim_id_user_id_pk": {
           "name": "debate_poll_vote_claim_id_user_id_pk",
-          "columns": ["claim_id", "user_id"]
+          "columns": [
+            "claim_id",
+            "user_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -2872,8 +3287,12 @@
           "name": "debate_position_claim_id_debate_claim_id_fk",
           "tableFrom": "debate_position",
           "tableTo": "debate_claim",
-          "columnsFrom": ["claim_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "claim_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2881,8 +3300,12 @@
           "name": "debate_position_user_id_user_id_fk",
           "tableFrom": "debate_position",
           "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2890,7 +3313,10 @@
       "compositePrimaryKeys": {
         "debate_position_claim_id_user_id_pk": {
           "name": "debate_position_claim_id_user_id_pk",
-          "columns": ["claim_id", "user_id"]
+          "columns": [
+            "claim_id",
+            "user_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -2956,13 +3382,84 @@
           "name": "debate_profile_user_id_user_id_fk",
           "tableFrom": "debate_profile",
           "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.debate_proof_request": {
+      "name": "debate_proof_request",
+      "schema": "",
+      "columns": {
+        "claim_id": {
+          "name": "claim_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "debate_proof_request_claim_id_debate_claim_id_fk": {
+          "name": "debate_proof_request_claim_id_debate_claim_id_fk",
+          "tableFrom": "debate_proof_request",
+          "tableTo": "debate_claim",
+          "columnsFrom": [
+            "claim_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "debate_proof_request_user_id_user_id_fk": {
+          "name": "debate_proof_request_user_id_user_id_fk",
+          "tableFrom": "debate_proof_request",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "debate_proof_request_claim_id_user_id_pk": {
+          "name": "debate_proof_request_claim_id_user_id_pk",
+          "columns": [
+            "claim_id",
+            "user_id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -3020,8 +3517,12 @@
           "name": "debate_report_claim_id_debate_claim_id_fk",
           "tableFrom": "debate_report",
           "tableTo": "debate_claim",
-          "columnsFrom": ["claim_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "claim_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3029,8 +3530,12 @@
           "name": "debate_report_reporter_id_user_id_fk",
           "tableFrom": "debate_report",
           "tableTo": "user",
-          "columnsFrom": ["reporter_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "reporter_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3038,7 +3543,10 @@
       "compositePrimaryKeys": {
         "debate_report_claim_id_reporter_id_pk": {
           "name": "debate_report_claim_id_reporter_id_pk",
-          "columns": ["claim_id", "reporter_id"]
+          "columns": [
+            "claim_id",
+            "reporter_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -3132,8 +3640,12 @@
           "name": "device_follow_device_id_push_device_id_fk",
           "tableFrom": "device_follow",
           "tableTo": "push_device",
-          "columnsFrom": ["device_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "device_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3143,7 +3655,10 @@
         "device_follow_device_id_content_id_unique": {
           "name": "device_follow_device_id_content_id_unique",
           "nullsNotDistinct": false,
-          "columns": ["device_id", "content_id"]
+          "columns": [
+            "device_id",
+            "content_id"
+          ]
         }
       },
       "policies": {},
@@ -3225,7 +3740,10 @@
         "election_externalId_source_unique": {
           "name": "election_externalId_source_unique",
           "nullsNotDistinct": false,
-          "columns": ["external_id", "source"]
+          "columns": [
+            "external_id",
+            "source"
+          ]
         }
       },
       "policies": {},
@@ -3323,8 +3841,12 @@
           "name": "featured_bill_bill_id_bill_id_fk",
           "tableFrom": "featured_bill",
           "tableTo": "bill",
-          "columnsFrom": ["bill_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "bill_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3501,17 +4023,23 @@
         "government_content_url_unique": {
           "name": "government_content_url_unique",
           "nullsNotDistinct": false,
-          "columns": ["url"]
+          "columns": [
+            "url"
+          ]
         },
         "government_content_federalRegisterUrl_unique": {
           "name": "government_content_federalRegisterUrl_unique",
           "nullsNotDistinct": false,
-          "columns": ["federal_register_url"]
+          "columns": [
+            "federal_register_url"
+          ]
         },
         "government_content_federalRegisterDocumentNumber_unique": {
           "name": "government_content_federalRegisterDocumentNumber_unique",
           "nullsNotDistinct": false,
-          "columns": ["federal_register_document_number"]
+          "columns": [
+            "federal_register_document_number"
+          ]
         }
       },
       "policies": {},
@@ -3678,8 +4206,12 @@
           "name": "local_body_jurisdiction_key_local_jurisdiction_key_fk",
           "tableFrom": "local_body",
           "tableTo": "local_jurisdiction",
-          "columnsFrom": ["jurisdiction_key"],
-          "columnsTo": ["key"],
+          "columnsFrom": [
+            "jurisdiction_key"
+          ],
+          "columnsTo": [
+            "key"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3689,7 +4221,10 @@
         "local_body_jurisdictionKey_sourceBodyId_unique": {
           "name": "local_body_jurisdictionKey_sourceBodyId_unique",
           "nullsNotDistinct": false,
-          "columns": ["jurisdiction_key", "source_body_id"]
+          "columns": [
+            "jurisdiction_key",
+            "source_body_id"
+          ]
         }
       },
       "policies": {},
@@ -3949,8 +4484,12 @@
           "name": "local_decision_jurisdiction_key_local_jurisdiction_key_fk",
           "tableFrom": "local_decision",
           "tableTo": "local_jurisdiction",
-          "columnsFrom": ["jurisdiction_key"],
-          "columnsTo": ["key"],
+          "columnsFrom": [
+            "jurisdiction_key"
+          ],
+          "columnsTo": [
+            "key"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3958,8 +4497,12 @@
           "name": "local_decision_primary_body_id_local_body_id_fk",
           "tableFrom": "local_decision",
           "tableTo": "local_body",
-          "columnsFrom": ["primary_body_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "primary_body_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3969,7 +4512,10 @@
         "local_decision_jurisdictionKey_sourceMatterId_unique": {
           "name": "local_decision_jurisdictionKey_sourceMatterId_unique",
           "nullsNotDistinct": false,
-          "columns": ["jurisdiction_key", "source_matter_id"]
+          "columns": [
+            "jurisdiction_key",
+            "source_matter_id"
+          ]
         }
       },
       "policies": {},
@@ -4206,8 +4752,12 @@
           "name": "local_decision_document_jurisdiction_key_local_jurisdiction_key_fk",
           "tableFrom": "local_decision_document",
           "tableTo": "local_jurisdiction",
-          "columnsFrom": ["jurisdiction_key"],
-          "columnsTo": ["key"],
+          "columnsFrom": [
+            "jurisdiction_key"
+          ],
+          "columnsTo": [
+            "key"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4215,8 +4765,12 @@
           "name": "local_decision_document_decision_id_local_decision_id_fk",
           "tableFrom": "local_decision_document",
           "tableTo": "local_decision",
-          "columnsFrom": ["decision_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "decision_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4226,7 +4780,10 @@
         "local_decision_document_jurisdictionKey_sourceAttachmentId_unique": {
           "name": "local_decision_document_jurisdictionKey_sourceAttachmentId_unique",
           "nullsNotDistinct": false,
-          "columns": ["jurisdiction_key", "source_attachment_id"]
+          "columns": [
+            "jurisdiction_key",
+            "source_attachment_id"
+          ]
         }
       },
       "policies": {},
@@ -4347,8 +4904,12 @@
           "name": "local_decision_history_decision_id_local_decision_id_fk",
           "tableFrom": "local_decision_history",
           "tableTo": "local_decision",
-          "columnsFrom": ["decision_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "decision_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4358,7 +4919,10 @@
         "local_decision_history_decisionId_sourceHistoryId_unique": {
           "name": "local_decision_history_decisionId_sourceHistoryId_unique",
           "nullsNotDistinct": false,
-          "columns": ["decision_id", "source_history_id"]
+          "columns": [
+            "decision_id",
+            "source_history_id"
+          ]
         }
       },
       "policies": {},
@@ -4476,8 +5040,12 @@
           "name": "local_decision_vote_meeting_item_id_local_meeting_item_id_fk",
           "tableFrom": "local_decision_vote",
           "tableTo": "local_meeting_item",
-          "columnsFrom": ["meeting_item_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "meeting_item_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4487,7 +5055,10 @@
         "local_decision_vote_meetingItemId_sourceVoteId_unique": {
           "name": "local_decision_vote_meetingItemId_sourceVoteId_unique",
           "nullsNotDistinct": false,
-          "columns": ["meeting_item_id", "source_vote_id"]
+          "columns": [
+            "meeting_item_id",
+            "source_vote_id"
+          ]
         }
       },
       "policies": {},
@@ -4584,8 +5155,12 @@
           "name": "local_ingestion_run_jurisdiction_key_local_jurisdiction_key_fk",
           "tableFrom": "local_ingestion_run",
           "tableTo": "local_jurisdiction",
-          "columnsFrom": ["jurisdiction_key"],
-          "columnsTo": ["key"],
+          "columnsFrom": [
+            "jurisdiction_key"
+          ],
+          "columnsTo": [
+            "key"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4882,8 +5457,12 @@
           "name": "local_meeting_jurisdiction_key_local_jurisdiction_key_fk",
           "tableFrom": "local_meeting",
           "tableTo": "local_jurisdiction",
-          "columnsFrom": ["jurisdiction_key"],
-          "columnsTo": ["key"],
+          "columnsFrom": [
+            "jurisdiction_key"
+          ],
+          "columnsTo": [
+            "key"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4891,8 +5470,12 @@
           "name": "local_meeting_body_id_local_body_id_fk",
           "tableFrom": "local_meeting",
           "tableTo": "local_body",
-          "columnsFrom": ["body_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "body_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4902,7 +5485,10 @@
         "local_meeting_jurisdictionKey_sourceEventId_unique": {
           "name": "local_meeting_jurisdictionKey_sourceEventId_unique",
           "nullsNotDistinct": false,
-          "columns": ["jurisdiction_key", "source_event_id"]
+          "columns": [
+            "jurisdiction_key",
+            "source_event_id"
+          ]
         }
       },
       "policies": {},
@@ -5119,8 +5705,12 @@
           "name": "local_meeting_item_meeting_id_local_meeting_id_fk",
           "tableFrom": "local_meeting_item",
           "tableTo": "local_meeting",
-          "columnsFrom": ["meeting_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "meeting_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5128,8 +5718,12 @@
           "name": "local_meeting_item_decision_id_local_decision_id_fk",
           "tableFrom": "local_meeting_item",
           "tableTo": "local_decision",
-          "columnsFrom": ["decision_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "decision_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -5139,7 +5733,10 @@
         "local_meeting_item_meetingId_sourceEventItemId_unique": {
           "name": "local_meeting_item_meetingId_sourceEventItemId_unique",
           "nullsNotDistinct": false,
-          "columns": ["meeting_id", "source_event_item_id"]
+          "columns": [
+            "meeting_id",
+            "source_event_item_id"
+          ]
         }
       },
       "policies": {},
@@ -5319,8 +5916,12 @@
           "name": "notification_outbox_device_id_push_device_id_fk",
           "tableFrom": "notification_outbox",
           "tableTo": "push_device",
-          "columnsFrom": ["device_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "device_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5658,7 +6259,9 @@
         "push_device_expo_push_token_unique": {
           "name": "push_device_expo_push_token_unique",
           "nullsNotDistinct": false,
-          "columns": ["expo_push_token"]
+          "columns": [
+            "expo_push_token"
+          ]
         }
       },
       "policies": {},
@@ -5849,7 +6452,10 @@
         "role_description_role_level_unique": {
           "name": "role_description_role_level_unique",
           "nullsNotDistinct": false,
-          "columns": ["role", "level"]
+          "columns": [
+            "role",
+            "level"
+          ]
         }
       },
       "policies": {},
@@ -5916,7 +6522,10 @@
         "saved_article_userId_contentId_unique": {
           "name": "saved_article_userId_contentId_unique",
           "nullsNotDistinct": false,
-          "columns": ["user_id", "content_id"]
+          "columns": [
+            "user_id",
+            "content_id"
+          ]
         }
       },
       "policies": {},
@@ -6032,7 +6641,10 @@
       "compositePrimaryKeys": {
         "scraper_retry_scraper_key_item_key_pk": {
           "name": "scraper_retry_scraper_key_item_key_pk",
-          "columns": ["scraper_key", "item_key"]
+          "columns": [
+            "scraper_key",
+            "item_key"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -6092,7 +6704,9 @@
         "user_preference_userId_unique": {
           "name": "user_preference_userId_unique",
           "nullsNotDistinct": false,
-          "columns": ["user_id"]
+          "columns": [
+            "user_id"
+          ]
         }
       },
       "policies": {},
@@ -6172,7 +6786,9 @@
         "user_settings_userId_unique": {
           "name": "user_settings_userId_unique",
           "nullsNotDistinct": false,
-          "columns": ["user_id"]
+          "columns": [
+            "user_id"
+          ]
         }
       },
       "policies": {},
@@ -6268,8 +6884,12 @@
           "name": "account_user_id_user_id_fk",
           "tableFrom": "account",
           "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6339,8 +6959,12 @@
           "name": "session_user_id_user_id_fk",
           "tableFrom": "session",
           "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6350,7 +6974,9 @@
         "session_token_unique": {
           "name": "session_token_unique",
           "nullsNotDistinct": false,
-          "columns": ["token"]
+          "columns": [
+            "token"
+          ]
         }
       },
       "policies": {},
@@ -6411,7 +7037,9 @@
         "user_email_unique": {
           "name": "user_email_unique",
           "nullsNotDistinct": false,
-          "columns": ["email"]
+          "columns": [
+            "email"
+          ]
         }
       },
       "policies": {},

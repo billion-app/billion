@@ -299,7 +299,15 @@ export const labels: Record<string, { zh: string; es: string }> = {
     zh: "取决于法院及其他提案",
     es: "Depende de tribunales y otras propuestas",
   },
-  "Few arguments yet": { zh: "目前论点较少", es: "Aún hay pocos argumentos" },
+  "One side so far": {
+    zh: "目前只有一方的论点",
+    es: "Por ahora, solo un lado",
+  },
+  "Neither side argued yet": {
+    zh: "尚无支持任何一方的论点",
+    es: "Aún nadie defiende un lado",
+  },
+  "No arguments yet": { zh: "尚无论点", es: "Aún no hay argumentos" },
   "Everything here has at least one response.": {
     zh: "这里每项内容都至少有一条回应。",
     es: "Todo aquí tiene al menos una respuesta.",

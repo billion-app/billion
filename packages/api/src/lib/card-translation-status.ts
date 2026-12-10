@@ -10,8 +10,15 @@ export const cardTranslationLookupSchema = z.object({
   contentId: z.uuid(),
   sourceHash: z.string().regex(/^[a-f0-9]{64}$/),
   fields: z
-    .array(z.enum(["card.title", "card.description", "card.featureTakeaway"]))
-    .max(3),
+    .array(
+      z.enum([
+        "card.title",
+        "card.headline",
+        "card.description",
+        "card.featureTakeaway",
+      ]),
+    )
+    .max(4),
 });
 
 export type CardTranslationLookup = z.infer<typeof cardTranslationLookupSchema>;
