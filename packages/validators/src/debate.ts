@@ -135,18 +135,18 @@ export function quoteMatches(text: string, quote: QuotedWords): boolean {
  * A source quoted inside a post: a link plus the exact words, either pasted
  * or read from a screenshot on the device and confirmed by the person.
  * Billion fetches the link, keeps a copy, and looks for the words.
- * A source never blocks a post: missing evidence is shown as missing.
+ * The link is required; whether the words turn up on it never blocks a post.
  */
 export const sourceQuoteInputSchema = z
   .object({
-    /** Required for pasted words. A screenshot from an app may have none. */
-    url: z.url({ protocol: /^https?$/ }).optional(),
+    /** Required for both ways in: Billion checks the words against this page. */
+    url: z.url({ protocol: /^https?$/ }),
     text: z.string().trim().min(8).max(600),
     via: z.enum(["pasted", "screenshot"]),
     screenshotId: z.uuid().optional(),
   })
-  .refine((s) => (s.via === "pasted" ? !!s.url : !!s.screenshotId), {
-    message: "Pasted words need a link; read words need their screenshot",
+  .refine((s) => s.via === "pasted" || !!s.screenshotId, {
+    message: "Words read from a screenshot need their screenshot",
   });
 export type SourceQuoteInput = z.infer<typeof sourceQuoteInputSchema>;
 
@@ -164,8 +164,15 @@ export interface SourceQuote {
   text: string;
   /** Plain label, such as "Prop 40's text, §50306(a)" or "latimes.com". */
   label: string;
+  /** Null only on posts stored before a link was required. */
   url: string | null;
   check: SourceCheck;
+  /**
+   * When Billion read the page (ISO time), or null when it never did. Views
+   * fill the post's own time in for a source with none, so a reader always
+   * sees a date.
+   */
+  checkedAt: string | null;
   via: "pasted" | "screenshot" | "official";
   /** Billion's saved copy of the page, when it fetched one. */
   snapshotId: string | null;

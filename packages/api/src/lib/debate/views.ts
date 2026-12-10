@@ -196,6 +196,16 @@ export function hasCross(checks: Partial<Record<ReviewCheck, boolean | null>>) {
   return Object.values(checks).some((v) => v === false);
 }
 
+/** A source with the date it shows: when Billion read the page, else when the post went up. */
+export function datedSource(
+  source: SourceQuote | null,
+  postedAt: Date,
+): SourceQuote | null {
+  return source
+    ? { ...source, checkedAt: source.checkedAt ?? postedAt.toISOString() }
+    : null;
+}
+
 export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
   const posts = new Map(snapshot.posts.map((p) => [p.id, p]));
   const steps = new Map(snapshot.steps.map((s) => [s.id, s]));
@@ -290,7 +300,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       author: author(post),
       side: post.side,
       body: gone ? "" : post.body,
-      source: gone ? null : post.source,
+      source: gone ? null : datedSource(post.source, post.createdAt),
       framework: post.framework,
       responseCount: under.filter((p) => !removed(p)).length,
       waitingOnYou: waiting(under),
@@ -310,7 +320,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       author: author(post),
       body: gone ? "" : post.body,
       quote: quoteOf(post),
-      source: gone ? null : post.source,
+      source: gone ? null : datedSource(post.source, post.createdAt),
       framework: post.framework,
       target: {
         postId: target?.id ?? "",
