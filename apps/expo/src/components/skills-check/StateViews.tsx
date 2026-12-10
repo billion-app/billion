@@ -21,7 +21,6 @@ const PROBLEM_SYMBOL: Record<
   unreachable: SYMBOL.unreachable,
   grading_unavailable: SYMBOL.error,
   grading_limit: SYMBOL.error,
-  retry_limit: SYMBOL.error,
   unknown: SYMBOL.error,
 };
 

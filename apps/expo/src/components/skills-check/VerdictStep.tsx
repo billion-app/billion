@@ -1,4 +1,5 @@
 /** Passing is the app's one celebration; `pass-timeline.ts` paces it. */
+import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, Text, View } from "react-native";
 import Animated, {
@@ -168,13 +169,13 @@ function UnlockedRow({
     : reduce
       ? settle
       : FadeInDown.withInitialValues({
-        opacity: 0,
-        transform: [{ translateY: 14 }],
-      })
-        .delay(PASS_CLEAR_MS + arriveAt)
-        .duration(460)
-        .easing(EASE_OUT)
-        .reduceMotion(ReduceMotion.Never);
+          opacity: 0,
+          transform: [{ translateY: 14 }],
+        })
+          .delay(PASS_CLEAR_MS + arriveAt)
+          .duration(460)
+          .easing(EASE_OUT)
+          .reduceMotion(ReduceMotion.Never);
   return (
     <Animated.View
       entering={entering}
@@ -261,10 +262,12 @@ export function NotYetBody({
   skill,
   skillsPassed,
   missed,
+  children,
 }: {
   skill: Skill;
   skillsPassed: readonly Skill[];
   missed?: Missed;
+  children?: ReactNode;
 }) {
   const { t } = useAppTranslation();
   const left = SKILLS.length - skillsPassed.length;
@@ -317,6 +320,7 @@ export function NotYetBody({
         </Card>
       ) : null}
       <Text style={s.secondary}>{t("skillsCheck.notYet.kept")}</Text>
+      {children}
     </View>
   );
 }

@@ -57,10 +57,11 @@ import { Button, Header, Kicker, ProgressBar, s, SIDE_MARGIN } from "./parts";
 import { PROBLEM_COPY, PROBLEM_RETRYABLE, problemOf } from "./problem";
 import { QuestionBody } from "./QuestionStep";
 import { ProblemBanner, ProblemBody, WaitingBody } from "./StateViews";
+import { NoTries, TriesLeft } from "./Tries";
 import {
+  jump,
   NotYetBody,
   PASS_CLEAR_MS,
-  jump,
   PassedBody,
   passFooterIn,
 } from "./VerdictStep";
@@ -276,12 +277,10 @@ export function SkillsCheckFlow({
         void refreshStatus();
       },
       (error: unknown) => {
-        if (live) {
-          send({
-            type: "requestFailed",
-            problem: problemOf(error, offlineNow.current),
-          });
-        }
+        if (!live) return;
+        const problem = problemOf(error, offlineNow.current);
+        if (problem === "no_tries") void refreshStatus();
+        send({ type: "requestFailed", problem });
       },
     );
     return () => {
@@ -406,6 +405,15 @@ export function SkillsCheckFlow({
     else void submitNow.current();
   }, [offline, failedOffline, step.kind, send]);
 
+  // The server counts a lesson once its practice question is answered.
+  const recordLesson = (lessonId: string, optionId: string) => {
+    if (!signedIn) return;
+    trpcClient.skillsCheck.answerLesson.mutate({ lessonId, optionId }).then(
+      () => void refreshStatus(),
+      () => undefined,
+    );
+  };
+
   const guarded = (event: FlowEvent) =>
     requireSignIn(t("skillsCheck.lock.signIn"), () => send(event));
 
@@ -444,6 +452,8 @@ export function SkillsCheckFlow({
             ),
           };
         }
+        const tries = status.data?.tries;
+        const noTries = !resume && tries?.left === 0;
         const learnAll = () =>
           lessons &&
           send({
@@ -456,6 +466,21 @@ export function SkillsCheckFlow({
           body: (
             <>
               <IntroBody lessons={lessons} />
+              {noTries && lessons ? (
+                <View style={{ marginTop: 28 }}>
+                  <NoTries
+                    tries={tries}
+                    lessons={lessons}
+                    onStart={(lessonId) =>
+                      guarded({
+                        type: "learn",
+                        lessonIds: [lessonId],
+                        then: "full",
+                      })
+                    }
+                  />
+                </View>
+              ) : null}
               {status.data?.gradingAvailable === false ? (
                 <Text style={[s.small, { marginTop: 12 }]}>
                   {t(PROBLEM_COPY.grading_unavailable)}
@@ -480,8 +505,9 @@ export function SkillsCheckFlow({
                 onPress={learnAll}
               />
             </>
-          ) : (
+          ) : noTries ? undefined : (
             <>
+              {tries ? <TriesLeft left={tries.left} /> : null}
               <Button
                 tone="accent"
                 label={t("skillsCheck.intro.start")}
@@ -504,7 +530,8 @@ export function SkillsCheckFlow({
         const last = !nextLesson;
         // A lesson with a list would push its question below the fold, so
         // the list gets a screen of its own.
-        const twoScreens = Boolean(lesson.frameworks);
+        const twoScreens =
+          Boolean(lesson.frameworks) || lesson.teaching.length > 3;
         const reading = twoScreens && !step.practising;
         const progress =
           step.lessonIds.length > 1 ? (
@@ -567,7 +594,10 @@ export function SkillsCheckFlow({
             ) : (
               <Button
                 label={t("skillsCheck.lesson.check")}
-                onPress={() => send({ type: "checkPractice" })}
+                onPress={() => {
+                  send({ type: "checkPractice" });
+                  recordLesson(lesson.id, step.pick ?? "");
+                }}
               />
             )
           ) : (
@@ -779,7 +809,9 @@ export function SkillsCheckFlow({
             />
           ),
         };
-      case "notYet":
+      case "notYet": {
+        const tries = status.data?.tries;
+        const noTries = tries?.left === 0;
         return {
           close: true,
           // With no missed question to explain, the verdict is two lines;
@@ -790,23 +822,41 @@ export function SkillsCheckFlow({
               skill={step.skill}
               skillsPassed={step.skillsPassed}
               {...(step.missed ? { missed: step.missed } : {})}
-            />
+            >
+              {noTries && lessons ? (
+                <NoTries
+                  tries={tries}
+                  lessons={lessons}
+                  onStart={(lessonId) =>
+                    send({
+                      type: "learn",
+                      lessonIds: [lessonId],
+                      then: "retry",
+                    })
+                  }
+                />
+              ) : null}
+            </NotYetBody>
           ),
-          footer: (
-            <Button
-              label={t("skillsCheck.notYet.practice")}
-              disabled={!lessons}
-              onPress={() =>
-                lessons &&
-                send({
-                  type: "learn",
-                  lessonIds: lessonIdsFor(lessons, step.skill),
-                  then: "retry",
-                })
-              }
-            />
+          footer: noTries ? undefined : (
+            <>
+              {tries ? <TriesLeft left={tries.left} /> : null}
+              <Button
+                label={t("skillsCheck.notYet.practice")}
+                disabled={!lessons}
+                onPress={() =>
+                  lessons &&
+                  send({
+                    type: "learn",
+                    lessonIds: lessonIdsFor(lessons, step.skill),
+                    then: "retry",
+                  })
+                }
+              />
+            </>
           ),
         };
+      }
       case "failed":
         return {
           title: t("skillsCheck.title"),
@@ -882,7 +932,9 @@ export function SkillsCheckFlow({
                   view.centered && styles.centered,
                 ]}
                 onTouchStart={
-                  step.kind === "passed" ? () => setPassSkipped(true) : undefined
+                  step.kind === "passed"
+                    ? () => setPassSkipped(true)
+                    : undefined
                 }
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode={answering ? "interactive" : "none"}
