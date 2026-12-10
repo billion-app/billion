@@ -10,21 +10,22 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
+import type { ProfileStat } from "@acme/validators";
+
 import type { RouterOutputs } from "~/utils/api";
 import { ActivityRow } from "~/components/debate/karma/ActivityRow";
-import { KarmaTotal } from "~/components/debate/karma/KarmaTotal";
-import {
-  Initials,
-  LoadFailed,
-  PostSkeleton,
-} from "~/components/debate/karma/parts";
+import { LoadFailed, PostSkeleton } from "~/components/debate/karma/parts";
 import {
   activity,
   firstName,
-  frameworkRows,
-  shownCounts,
   showsNoCounts,
 } from "~/components/debate/karma/profile-view";
+import {
+  ProfileIdentity,
+  ProfileSections,
+  SkillBadges,
+  TILE_RADIUS,
+} from "~/components/debate/karma/sections";
 import {
   D,
   DebateSymbol,
@@ -32,9 +33,7 @@ import {
   haptic,
   listLayout,
   PressScale,
-  RollingCount,
   SkeletonBlock,
-  SYMBOL,
 } from "~/components/debate/kit";
 import { NavBar } from "~/components/debate/ui";
 import { ShareMindButton } from "~/components/share/ShareMindButton";
@@ -73,49 +72,44 @@ export default function ProfileScreen() {
 }
 
 function ProfileBody({ profile }: { profile: Profile }) {
-  const { t, formatDate } = useAppTranslation();
+  const { t } = useAppTranslation();
   const router = useRouter();
   const first = firstName(profile.name);
-  const counts = shownCounts(profile.stats);
-  const frameworks = frameworkRows(profile.frameworks);
   const recent = activity(profile.recent);
+  const settings = profile.settings;
+  const hidden = (stat: ProfileStat) =>
+    settings !== undefined && !settings[stat];
 
   return (
-    <Animated.View entering={fadeIn}>
-      <View style={styles.identity}>
-        <Initials name={profile.name} size={60} />
-        <View style={styles.identityText}>
-          <Text style={styles.name} accessibilityRole="header">
-            {profile.name}
-          </Text>
-        </View>
-        {profile.isYou ? (
-          <PressScale
-            style={styles.edit}
-            onPress={() => {
-              haptic.tap();
-              router.push("/settings/public-profile");
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={t("karma.profile.edit")}
-            accessibilityHint={t("karma.profile.editHint")}
-            hitSlop={8}
-          >
-            <Text style={styles.editText}>{t("karma.profile.edit")}</Text>
-          </PressScale>
-        ) : null}
-      </View>
-      {profile.checkPassedAt ? (
-        // Its own line, so the date never wraps beside Edit.
-        <Text style={styles.passed}>
-          {t("karma.profile.passed", {
-            date: formatDate(
-              profile.checkPassedAt,
-              { month: "short", year: "numeric" },
-              { calendar: false },
-            ),
-          })}
-        </Text>
+    <View>
+      <ProfileIdentity
+        name={profile.name}
+        right={
+          profile.isYou ? (
+            <PressScale
+              style={styles.edit}
+              onPress={() => {
+                haptic.tap();
+                router.push("/settings/public-profile");
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t("karma.profile.edit")}
+              accessibilityHint={t("karma.profile.editHint")}
+              hitSlop={8}
+            >
+              <Text style={styles.editText} maxFontSizeMultiplier={1.6}>
+                {t("karma.profile.edit")}
+              </Text>
+            </PressScale>
+          ) : null
+        }
+      />
+      {profile.skillsPassed.length > 0 ? (
+        <SkillBadges
+          passed={profile.skillsPassed}
+          passedAt={profile.checkPassedAt}
+          entrance
+        />
       ) : null}
 
       {showsNoCounts(profile) ? (
@@ -124,88 +118,34 @@ function ProfileBody({ profile }: { profile: Profile }) {
         </Text>
       ) : null}
 
-      {profile.stats.karma !== undefined ? (
-        <View style={styles.karma}>
-          <KarmaTotal value={profile.stats.karma} />
+      {showsNoCounts(profile) ? null : (
+        <View style={styles.sections}>
+          <ProfileSections
+            stats={profile.stats}
+            frameworks={profile.frameworks}
+            frameworksTitle={
+              profile.isYou
+                ? t("karma.profile.frameworksYours")
+                : t("karma.profile.frameworksOf", { name: first })
+            }
+            entrance
+            marker={(stat) => (hidden(stat) ? "hidden" : undefined)}
+            spokenNote={(stat) =>
+              hidden(stat) ? t("karma.profile.hiddenFromOthers") : undefined
+            }
+          />
         </View>
-      ) : null}
-
-      {counts.length > 0 ? (
-        <View style={styles.counts}>
-          {counts.map(({ stat, value }) => {
-            const label = t(`karma.profile.count.${stat}`, {
-              count: value,
-            });
-            return (
-              <View
-                key={stat}
-                style={styles.count}
-                accessible
-                accessibilityLabel={`${value}, ${label}`}
-              >
-                <RollingCount value={value} style={styles.countNumber} />
-                <Text style={styles.countLabel}>{label}</Text>
-              </View>
-            );
-          })}
-        </View>
-      ) : null}
-
-      {profile.frameworks ? (
-        <Animated.View layout={listLayout} style={styles.frameworks}>
-          <Text style={styles.sectionLabel} accessibilityRole="header">
-            {profile.isYou
-              ? t("karma.profile.frameworksYours")
-              : t("karma.profile.frameworksOf", { name: first })}
-          </Text>
-          {frameworks.length > 0 ? (
-            <View style={styles.card}>
-              {frameworks.map(({ framework, posts }, i) => {
-                const label = t(`karma.framework.${framework}`);
-                const count = t("karma.profile.frameworkPosts", {
-                  count: posts,
-                });
-                return (
-                  <PressScale
-                    key={framework}
-                    style={[styles.cardRow, i > 0 && styles.cardDivider]}
-                    scaleTo={0.99}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/debate/framework/[framework]",
-                        params: { framework },
-                      })
-                    }
-                    accessibilityRole="link"
-                    accessibilityLabel={`${label}, ${count}. ${t("karma.profile.frameworkOpen")}`}
-                  >
-                    <Text style={styles.cardLabel}>{label}</Text>
-                    <Text style={styles.cardValue}>{count}</Text>
-                    <DebateSymbol
-                      name={SYMBOL.chevron}
-                      size={14}
-                      color={D.faint}
-                    />
-                  </PressScale>
-                );
-              })}
-            </View>
-          ) : (
-            <Text style={styles.note}>{t("karma.profile.frameworksNone")}</Text>
-          )}
-          {profile.isYou ? null : (
-            <Text style={styles.note}>
-              {t("karma.profile.chose", { name: first })}
-            </Text>
-          )}
-        </Animated.View>
-      ) : null}
+      )}
 
       {profile.isYou ? (
         <Animated.Text layout={listLayout} style={styles.note}>
           {t("karma.profile.ownNote")}
         </Animated.Text>
-      ) : null}
+      ) : showsNoCounts(profile) ? null : (
+        <Animated.Text layout={listLayout} style={styles.note}>
+          {t("karma.profile.chose", { name: first })}
+        </Animated.Text>
+      )}
 
       <Animated.View layout={listLayout} style={styles.recent}>
         {recent.length === 0 ? (
@@ -231,7 +171,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
           ))
         )}
       </Animated.View>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -255,21 +195,16 @@ function Gone() {
 function ProfileSkeleton() {
   return (
     <View accessibilityElementsHidden>
-      <View style={styles.identity}>
+      <View style={styles.skeletonIdentity}>
         <SkeletonBlock width={60} height={60} radius={30} />
-        <View style={styles.identityText}>
-          <SkeletonBlock width="50%" height={22} />
-          <SkeletonBlock width="75%" />
-        </View>
+        <SkeletonBlock width="45%" height={24} />
       </View>
-      <SkeletonBlock width={140} height={44} radius={10} style={styles.karma} />
-      <View style={styles.counts}>
-        {[0, 1, 2].map((i) => (
-          <View key={i} style={styles.count}>
-            <SkeletonBlock width={28} height={20} />
-            <SkeletonBlock width="80%" />
-          </View>
-        ))}
+      <View style={styles.sections}>
+        <SkeletonBlock width="100%" height={110} radius={TILE_RADIUS} />
+        <View style={styles.skeletonRow}>
+          <SkeletonBlock width="53%" height={172} radius={TILE_RADIUS} />
+          <SkeletonBlock width="44%" height={172} radius={TILE_RADIUS} />
+        </View>
       </View>
       <View style={styles.recent}>
         <PostSkeleton />
@@ -282,10 +217,6 @@ function ProfileSkeleton() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: D.bg },
   content: { paddingHorizontal: 20, paddingTop: 12 },
-  identity: { flexDirection: "row", alignItems: "center", gap: 16 },
-  identityText: { flex: 1, gap: 4 },
-  name: { color: D.text, fontSize: 26, fontWeight: "800" },
-  passed: { color: D.muted, fontSize: 15, lineHeight: 20, marginTop: 12 },
   edit: {
     minHeight: 36,
     paddingHorizontal: 14,
@@ -294,39 +225,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   editText: { color: D.text, fontSize: 15, fontWeight: "600" },
-  karma: { marginTop: 24 },
-  counts: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    rowGap: 12,
-    columnGap: 16,
-    marginTop: 16,
-  },
-  // Equal columns, so the labels wrap evenly; narrow screens wrap the row.
-  count: { flexGrow: 1, flexBasis: 0, minWidth: 90, gap: 4 },
-  countNumber: { color: D.text, fontSize: 20, fontWeight: "800" },
-  countLabel: { color: D.muted, fontSize: 15, lineHeight: 20 },
-  frameworks: { marginTop: 24, gap: 10 },
-  sectionLabel: { color: D.muted, fontSize: 15 },
-  card: { backgroundColor: D.card, borderRadius: 14, overflow: "hidden" },
-  cardRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    minHeight: 52,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  cardDivider: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: D.hair,
-  },
-  cardLabel: { flex: 1, color: D.text, fontSize: 16 },
-  cardValue: { color: D.text, fontSize: 16, fontVariant: ["tabular-nums"] },
+  sections: { marginTop: 20, gap: 10 },
   note: { color: D.muted, fontSize: 15, lineHeight: 20, marginTop: 12 },
   recent: { marginTop: 24 },
   shareOwn: { paddingLeft: 48, marginTop: -8, paddingBottom: 16 },
   empty: { color: D.muted, fontSize: 16, lineHeight: 22, paddingVertical: 16 },
+  skeletonIdentity: { flexDirection: "row", alignItems: "center", gap: 16 },
+  skeletonRow: { flexDirection: "row", justifyContent: "space-between" },
   gone: { alignItems: "center", gap: 10, paddingVertical: 64 },
   goneTitle: { color: D.text, fontSize: 18, fontWeight: "700" },
   goneBody: {

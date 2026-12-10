@@ -6,6 +6,7 @@ import { reviewInputSchema } from "@acme/validators";
 import {
   activity,
   age,
+  countTiles,
   firstName,
   frameworkRows,
   shownCounts,
@@ -110,6 +111,21 @@ void test("a profile shows only the counts its owner chose", () => {
     showsNoCounts({ isYou: false, stats: {}, frameworks: {} }),
     false,
   );
+});
+
+void test("minds changed leads the count tiles only when another count sits beside it", () => {
+  assert.deepEqual(countTiles({ mindsChanged: 3, wellArgued: 1 }), {
+    lead: { stat: "mindsChanged", value: 3 },
+    rest: [{ stat: "wellArgued", value: 1 }],
+  });
+  assert.deepEqual(countTiles({ mindsChanged: 3, karma: 9 }), {
+    lead: null,
+    rest: [{ stat: "mindsChanged", value: 3 }],
+  });
+  assert.deepEqual(countTiles({ ownMindChanges: 2 }), {
+    lead: null,
+    rest: [{ stat: "ownMindChanges", value: 2 }],
+  });
 });
 
 void test("frameworks list the most cited first and drop the ones never cited", () => {

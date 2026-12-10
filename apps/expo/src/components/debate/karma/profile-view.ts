@@ -23,6 +23,17 @@ export function shownCounts(stats: ProfileStats) {
   });
 }
 
+/**
+ * How the count tiles sit: minds changed leads on the left when another
+ * count is shown beside it, and the rest stack in a column on the right.
+ */
+export function countTiles(stats: ProfileStats) {
+  const counts = shownCounts(stats);
+  const lead = counts.find((count) => count.stat === "mindsChanged");
+  if (!lead || counts.length === 1) return { lead: null, rest: counts };
+  return { lead, rest: counts.filter((count) => count !== lead) };
+}
+
 /** Most-cited framework first; ties keep the frameworks' own order. */
 export function frameworkRows(
   frameworks: Partial<Record<Framework, number>> | null,
