@@ -1,6 +1,6 @@
 /**
  * The daily "find the missing step" puzzle: one a day for everyone, no
- * account, up to three tries. Its questions never appear in a graded sitting,
+ * account, up to two tries, so a day can be missed. Its questions never appear in a graded sitting,
  * because anyone can try every option.
  */
 import { puzzleNumber } from "@acme/validators";
@@ -9,7 +9,7 @@ import type { CheckLanguage, Puzzle } from "./bank";
 import { PUZZLES } from "./puzzles";
 import { shuffled } from "./sitting";
 
-export const PUZZLE_TRIES = 3;
+export const PUZZLE_TRIES = 2;
 
 /** The puzzle day turns over at midnight in California, where Billion started. */
 export const PUZZLE_TIME_ZONE = "America/Los_Angeles";

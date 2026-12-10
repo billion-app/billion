@@ -1,6 +1,6 @@
 /**
  * The daily missing-step puzzle: an argument with one step
- * gone, a few candidate steps, three tries. A wrong try only says it's wrong;
+ * gone, a few candidate steps, two tries. A wrong try only says it's wrong;
  * the third try reveals the answer calmly, with why it works. No account.
  * When the day is done, the result can be shared as a story card that never
  * shows the answer.
