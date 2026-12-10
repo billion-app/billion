@@ -60,6 +60,7 @@ import { ProblemBanner, ProblemBody, WaitingBody } from "./StateViews";
 import {
   NotYetBody,
   PASS_CLEAR_MS,
+  jump,
   PassedBody,
   passFooterIn,
 } from "./VerdictStep";
@@ -238,6 +239,7 @@ export function SkillsCheckFlow({
   const lessons = lessonsQuery.data ?? null;
 
   const { state, send, direction, change } = useFlow();
+  const [passSkipped, setPassSkipped] = useState(false);
   const { step, sitting } = state;
   const slide = useSlide(direction, change, reduce);
   const scroll = useRef<ScrollView>(null);
@@ -760,7 +762,7 @@ export function SkillsCheckFlow({
         return {
           close: false,
           centered: true,
-          body: <PassedBody />,
+          body: <PassedBody skipped={passSkipped} />,
           footer: (
             <Button
               tone="accent"
@@ -838,7 +840,13 @@ export function SkillsCheckFlow({
   // The buttons stay put while steps slide under them; a verdict replaces
   // them, so they cross-fade with the rest of the screen.
   const footerKey =
-    step.kind === "passed" || step.kind === "notYet" ? step.kind : "flow";
+    step.kind === "passed"
+      ? passSkipped
+        ? "passed:skipped"
+        : "passed"
+      : step.kind === "notYet"
+        ? step.kind
+        : "flow";
   const answering =
     shown.kind === "question" &&
     sitting?.questions[shown.index]?.type === "written";
@@ -873,6 +881,9 @@ export function SkillsCheckFlow({
                   styles.content,
                   view.centered && styles.centered,
                 ]}
+                onTouchStart={
+                  step.kind === "passed" ? () => setPassSkipped(true) : undefined
+                }
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode={answering ? "interactive" : "none"}
               >
@@ -898,7 +909,11 @@ export function SkillsCheckFlow({
             <Animated.View
               key={footerKey}
               entering={
-                footerKey === "passed" && !reduce ? passFooterIn : footerIn
+                footerKey === "passed" && !reduce
+                  ? passFooterIn
+                  : footerKey === "passed:skipped"
+                    ? jump
+                    : footerIn
               }
               exiting={footerOut}
               style={[
