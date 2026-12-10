@@ -8,7 +8,7 @@ import type { AppStringKey } from "~/i18n/app-strings";
 export const CHECK_ERROR_CODES = [
   "grading_unavailable",
   "grading_limit",
-  "no_tries",
+  "no_skips",
   "all_skills_passed",
   "attempt_finished",
   "questions_unanswered",
@@ -20,7 +20,7 @@ export type Problem = CheckErrorCode | "offline" | "unreachable" | "unknown";
 /** Problems the flow recovers from by moving on, so the person never sees them. */
 export type HandledProblem =
   | "all_skills_passed"
-  | "no_tries"
+  | "no_skips"
   | "attempt_finished"
   | "questions_unanswered";
 
@@ -42,7 +42,7 @@ export function problemOf(error: unknown, offline: boolean): Problem {
 export function isShown(problem: Problem): problem is ShownProblem {
   return (
     problem !== "all_skills_passed" &&
-    problem !== "no_tries" &&
+    problem !== "no_skips" &&
     problem !== "attempt_finished" &&
     problem !== "questions_unanswered"
   );

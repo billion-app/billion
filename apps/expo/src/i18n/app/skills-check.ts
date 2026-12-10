@@ -92,25 +92,25 @@ export const skillsCheckStrings = {
     es: "Billion no puede calificar respuestas escritas ahora. Tus respuestas hasta ahora están guardadas. Vuelve más tarde para terminar.",
     zh: "Billion 目前无法批改书面回答。你目前的答案已保存。请稍后回来完成。",
   },
-  "skillsCheck.tries.left": {
-    en: { one: "{count} try left", other: "{count} tries left" },
+  "skillsCheck.skips.left": {
+    en: { one: "{count} skip left", other: "{count} skips left" },
     es: {
-      one: "Te queda {count} intento",
-      other: "Te quedan {count} intentos",
+      one: "Te queda {count} salto",
+      other: "Te quedan {count} saltos",
     },
-    zh: { one: "还剩 {count} 次机会", other: "还剩 {count} 次机会" },
+    zh: { one: "还可跳过 {count} 次", other: "还可跳过 {count} 次" },
   },
-  "skillsCheck.tries.noneTitle": {
-    en: "Take a lesson to get {count} more tries",
-    es: "Haz una lección para recuperar {count} intentos",
-    zh: "学一课，再得 {count} 次机会",
+  "skillsCheck.skips.noneTitle": {
+    en: "Take the lessons to take the check again",
+    es: "Haz las lecciones para repetir la prueba",
+    zh: "先学完课程，再重新测验",
   },
-  "skillsCheck.tries.noneBody": {
-    en: "You’ve used your tries. A lesson on a skill you haven’t passed gives them back.",
-    es: "Usaste tus intentos. Una lección sobre una habilidad que aún no apruebas te los devuelve.",
-    zh: "你的机会用完了。学一课还没通过的技能，就能拿回机会。",
+  "skillsCheck.skips.noneBody": {
+    en: "You’ve skipped the lessons twice. Taking a lesson on a skill you haven’t passed opens the check again.",
+    es: "Saltaste las lecciones dos veces. Una lección sobre una habilidad que aún no apruebas te devuelve la prueba.",
+    zh: "你已经两次跳过课程。学一课还没通过的技能，就能再次测验。",
   },
-  "skillsCheck.tries.startLesson": {
+  "skillsCheck.skips.startLesson": {
     en: "Start the lesson {lesson}",
     es: "Empezar la lección {lesson}",
     zh: "开始课程：{lesson}",

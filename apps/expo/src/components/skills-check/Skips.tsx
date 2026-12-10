@@ -1,4 +1,4 @@
-/** How many tries are left, and what to do when none are. */
+/** How many skips of the lessons are left, and what to do when none are. */
 import { Fragment } from "react";
 import { Text, View } from "react-native";
 
@@ -7,36 +7,37 @@ import { D, PressScale } from "~/components/debate/kit";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { s } from "./parts";
 
-export interface Tries {
+export interface Skips {
   left: number;
   max: number;
-  refillLessons: readonly string[];
+  lessonsToDo: readonly string[];
 }
 
-export function TriesLeft({ left }: { left: number }) {
+/** Quiet note under the skip button; the check itself is never limited. */
+export function SkipsLeft({ left }: { left: number }) {
   const { t } = useAppTranslation();
   return (
     <Text
-      style={[s.small, { textAlign: "center", marginBottom: 6 }]}
+      style={[s.small, { textAlign: "center", marginTop: 2 }]}
       accessibilityLiveRegion="polite"
     >
-      {t("skillsCheck.tries.left", { count: left })}
+      {t("skillsCheck.skips.left", { count: left })}
     </Text>
   );
 }
 
-/** Lessons that give the tries back, each with its own Start. */
-export function NoTries({
-  tries,
+/** The lessons that open the check again, each with its own Start. */
+export function NoSkips({
+  skips,
   lessons,
   onStart,
 }: {
-  tries: Tries;
+  skips: Skips;
   lessons: readonly Lesson[];
   onStart: (lessonId: string) => void;
 }) {
   const { t } = useAppTranslation();
-  const refills = tries.refillLessons.flatMap((id) => {
+  const todo = skips.lessonsToDo.flatMap((id) => {
     const lesson = lessons.find((l) => l.id === id);
     return lesson ? [lesson] : [];
   });
@@ -44,12 +45,12 @@ export function NoTries({
     <View style={{ gap: 14 }}>
       <View style={{ gap: 4 }}>
         <Text style={s.h1} accessibilityRole="header">
-          {t("skillsCheck.tries.noneTitle", { count: tries.max })}
+          {t("skillsCheck.skips.noneTitle")}
         </Text>
-        <Text style={s.muted}>{t("skillsCheck.tries.noneBody")}</Text>
+        <Text style={s.muted}>{t("skillsCheck.skips.noneBody")}</Text>
       </View>
       <View style={s.list}>
-        {refills.map((lesson, i) => (
+        {todo.map((lesson, i) => (
           <Fragment key={lesson.id}>
             {i > 0 ? <View style={s.hairline} /> : null}
             <View style={[s.listRow, { alignItems: "center" }]}>
@@ -60,7 +61,7 @@ export function NoTries({
               <PressScale
                 onPress={() => onStart(lesson.id)}
                 accessibilityRole="button"
-                accessibilityLabel={t("skillsCheck.tries.startLesson", {
+                accessibilityLabel={t("skillsCheck.skips.startLesson", {
                   lesson: lesson.title,
                 })}
                 style={{

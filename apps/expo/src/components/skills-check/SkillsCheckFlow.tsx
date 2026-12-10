@@ -56,8 +56,8 @@ import { NotesBody } from "./NotesStep";
 import { Button, Header, Kicker, ProgressBar, s, SIDE_MARGIN } from "./parts";
 import { PROBLEM_COPY, PROBLEM_RETRYABLE, problemOf } from "./problem";
 import { QuestionBody } from "./QuestionStep";
+import { NoSkips, SkipsLeft } from "./Skips";
 import { ProblemBanner, ProblemBody, WaitingBody } from "./StateViews";
-import { NoTries, TriesLeft } from "./Tries";
 import {
   jump,
   NotYetBody,
@@ -279,7 +279,7 @@ export function SkillsCheckFlow({
       (error: unknown) => {
         if (!live) return;
         const problem = problemOf(error, offlineNow.current);
-        if (problem === "no_tries") void refreshStatus();
+        if (problem === "no_skips") void refreshStatus();
         send({ type: "requestFailed", problem });
       },
     );
@@ -452,8 +452,8 @@ export function SkillsCheckFlow({
             ),
           };
         }
-        const tries = status.data?.tries;
-        const noTries = !resume && tries?.left === 0;
+        const skips = status.data?.skips;
+        const noSkips = !resume && skips?.left === 0;
         const learnAll = () =>
           lessons &&
           send({
@@ -466,10 +466,10 @@ export function SkillsCheckFlow({
           body: (
             <>
               <IntroBody lessons={lessons} />
-              {noTries && lessons ? (
+              {noSkips && lessons ? (
                 <View style={{ marginTop: 28 }}>
-                  <NoTries
-                    tries={tries}
+                  <NoSkips
+                    skips={skips}
                     lessons={lessons}
                     onStart={(lessonId) =>
                       guarded({
@@ -505,20 +505,24 @@ export function SkillsCheckFlow({
                 onPress={learnAll}
               />
             </>
-          ) : noTries ? undefined : (
+          ) : (
             <>
-              {tries ? <TriesLeft left={tries.left} /> : null}
               <Button
                 tone="accent"
                 label={t("skillsCheck.intro.start")}
                 disabled={!lessons}
                 onPress={learnAll}
               />
-              <Button
-                tone="secondary"
-                label={t("skillsCheck.intro.skip")}
-                onPress={() => guarded({ type: "start", mode: "full" })}
-              />
+              {noSkips ? null : (
+                <>
+                  <Button
+                    tone="secondary"
+                    label={t("skillsCheck.intro.skip")}
+                    onPress={() => guarded({ type: "start", mode: "full" })}
+                  />
+                  {skips ? <SkipsLeft left={skips.left} /> : null}
+                </>
+              )}
             </>
           ),
         };
@@ -810,8 +814,6 @@ export function SkillsCheckFlow({
           ),
         };
       case "notYet": {
-        const tries = status.data?.tries;
-        const noTries = tries?.left === 0;
         return {
           close: true,
           // With no missed question to explain, the verdict is two lines;
@@ -822,38 +824,21 @@ export function SkillsCheckFlow({
               skill={step.skill}
               skillsPassed={step.skillsPassed}
               {...(step.missed ? { missed: step.missed } : {})}
-            >
-              {noTries && lessons ? (
-                <NoTries
-                  tries={tries}
-                  lessons={lessons}
-                  onStart={(lessonId) =>
-                    send({
-                      type: "learn",
-                      lessonIds: [lessonId],
-                      then: "retry",
-                    })
-                  }
-                />
-              ) : null}
-            </NotYetBody>
+            />
           ),
-          footer: noTries ? undefined : (
-            <>
-              {tries ? <TriesLeft left={tries.left} /> : null}
-              <Button
-                label={t("skillsCheck.notYet.practice")}
-                disabled={!lessons}
-                onPress={() =>
-                  lessons &&
-                  send({
-                    type: "learn",
-                    lessonIds: lessonIdsFor(lessons, step.skill),
-                    then: "retry",
-                  })
-                }
-              />
-            </>
+          footer: (
+            <Button
+              label={t("skillsCheck.notYet.practice")}
+              disabled={!lessons}
+              onPress={() =>
+                lessons &&
+                send({
+                  type: "learn",
+                  lessonIds: lessonIdsFor(lessons, step.skill),
+                  then: "retry",
+                })
+              }
+            />
           ),
         };
       }

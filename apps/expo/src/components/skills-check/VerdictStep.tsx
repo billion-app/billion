@@ -1,5 +1,4 @@
 /** Passing is the app's one celebration; `pass-timeline.ts` paces it. */
-import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, Text, View } from "react-native";
 import Animated, {
@@ -262,12 +261,10 @@ export function NotYetBody({
   skill,
   skillsPassed,
   missed,
-  children,
 }: {
   skill: Skill;
   skillsPassed: readonly Skill[];
   missed?: Missed;
-  children?: ReactNode;
 }) {
   const { t } = useAppTranslation();
   const left = SKILLS.length - skillsPassed.length;
@@ -320,7 +317,6 @@ export function NotYetBody({
         </Card>
       ) : null}
       <Text style={s.secondary}>{t("skillsCheck.notYet.kept")}</Text>
-      {children}
     </View>
   );
 }

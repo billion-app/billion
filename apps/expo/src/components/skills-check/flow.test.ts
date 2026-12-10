@@ -445,10 +445,10 @@ void test("a failed request can be retried by re-entering its step", () => {
   assert.equal(passed.step.kind, "passed");
 });
 
-void test("a start refused for no tries returns to the intro, which lists the lessons", () => {
+void test("a start refused for no skips returns to the intro, which lists the lessons", () => {
   const starting = run([{ type: "start", mode: "retry" }]);
   const refused = run(
-    [{ type: "requestFailed", problem: "no_tries" }],
+    [{ type: "requestFailed", problem: "no_skips" }],
     starting,
   );
   assert.deepEqual(refused.step, { kind: "intro" });

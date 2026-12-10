@@ -553,8 +553,8 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
       if (event.problem === "all_skills_passed") {
         return { ...state, direction: 1, step: { kind: "passed" } };
       }
-      if (event.problem === "no_tries" && step.kind === "starting") {
-        // The intro lists the lessons that give tries back.
+      if (event.problem === "no_skips" && step.kind === "starting") {
+        // The intro lists the lessons that give skips back.
         return { ...state, direction: -1, step: { kind: "intro" } };
       }
       if (
