@@ -16,6 +16,7 @@ import { DigestPalette as P } from "~/styles";
 import { trpc } from "~/utils/api";
 import { D, DebateSymbol, enterRow, PressScale, SYMBOL } from "../debate/kit";
 import { loadLocalPuzzle } from "./puzzle-days";
+import { TryMarks } from "./TryMarks";
 
 interface Local {
   play: PuzzlePlay | null;
@@ -110,33 +111,21 @@ export function PuzzleEntry() {
           {status}
         </Text>
         <View style={s.bottom}>
-          <View style={s.squares} accessibilityElementsHidden>
-            {squares.map((square, index) => (
-              <View
-                key={index}
-                style={[
-                  s.square,
-                  square === "solved" && s.squareSolved,
-                  square === "wrong" && s.squareWrong,
-                ]}
-              >
-                {square === "wrong" ? (
-                  <DebateSymbol
-                    name={SYMBOL.cross}
-                    size={10}
-                    weight="bold"
-                    color={P.card}
-                  />
-                ) : null}
-              </View>
-            ))}
-          </View>
-          <DebateSymbol
-            name={SYMBOL.chevron}
-            size={15}
-            weight="semibold"
-            color={D.muted}
-          />
+          <TryMarks marks={squares} size={24} />
+          {outcome ? (
+            <DebateSymbol
+              name={SYMBOL.chevron}
+              size={15}
+              weight="semibold"
+              color={D.muted}
+            />
+          ) : (
+            <View style={s.play} accessibilityElementsHidden>
+              <Text style={s.playText} maxFontSizeMultiplier={1.5}>
+                {t("puzzle.play")}
+              </Text>
+            </View>
+          )}
         </View>
       </PressScale>
     </Animated.View>
@@ -168,15 +157,11 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  squares: { flexDirection: "row", gap: 5 },
-  square: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    backgroundColor: D.button,
-    alignItems: "center",
-    justifyContent: "center",
+  play: {
+    backgroundColor: D.accent,
+    borderRadius: 999,
+    paddingHorizontal: 20,
+    paddingVertical: 8,
   },
-  squareSolved: { backgroundColor: D.accent },
-  squareWrong: { backgroundColor: D.faint },
+  playText: { color: D.onAccent, fontSize: 16, fontWeight: "700" },
 });

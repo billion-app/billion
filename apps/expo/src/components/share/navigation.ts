@@ -1,7 +1,5 @@
 import type { useRouter } from "expo-router";
 
-import type { PuzzleOutcome } from "@acme/validators";
-
 import { D } from "../debate/kit";
 import { shareParams } from "./share-request";
 
@@ -16,18 +14,6 @@ export function openShareMindChange(router: Router, postId: string) {
   router.push({
     pathname: "/debate/share",
     params: shareParams({ kind: "mind", postId }),
-  });
-}
-
-export function openSharePuzzle(
-  router: Router,
-  date: string,
-  outcome: PuzzleOutcome,
-  streak: number,
-) {
-  router.push({
-    pathname: "/puzzle-share",
-    params: shareParams({ kind: "puzzle", date, outcome, streak }),
   });
 }
 

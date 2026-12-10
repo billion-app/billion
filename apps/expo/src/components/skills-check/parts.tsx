@@ -141,7 +141,14 @@ export function ProgressBar({
  * practice answer is part of the lesson; the graded check uses only
  * `idle` and `selected`.
  */
-export type OptionLook = "idle" | "selected" | "right" | "wrong" | "dimmed";
+export type OptionLook =
+  | "idle"
+  | "selected"
+  | "right"
+  | "wrong"
+  | "dimmed"
+  /** Eliminated by an earlier try: faded and struck through, never ringed like a pick. */
+  | "ruledOut";
 
 export function Option({
   text,
@@ -161,12 +168,13 @@ export function Option({
   const reduce = useReducedMotion();
   const marked = look === "selected" || look === "right" || look === "wrong";
   const level = useSharedValue(marked ? 1 : 0);
-  const fade = useSharedValue(look === "dimmed" ? 0.45 : 1);
+  const faded = look === "dimmed" || look === "ruledOut";
+  const fade = useSharedValue(faded ? 0.45 : 1);
   useEffect(() => {
     const timing = { duration: DURATION.small, easing: EASE_OUT };
     level.value = withTiming(marked ? 1 : 0, timing);
-    fade.value = withTiming(look === "dimmed" ? 0.45 : 1, timing);
-  }, [marked, look, level, fade]);
+    fade.value = withTiming(faded ? 0.45 : 1, timing);
+  }, [marked, faded, level, fade]);
   const ring = look === "wrong" ? WRONG : D.text;
   const card = useAnimatedStyle(() => ({
     borderColor: interpolateColor(level.value, [0, 1], ["rgba(0,0,0,0)", ring]),
@@ -193,6 +201,14 @@ export function Option({
     >
       <Animated.View style={[s.option, card]}>
         <View style={[s.dot, { borderColor: marked ? ring : IDLE_RING }]}>
+          {look === "ruledOut" ? (
+            <DebateSymbol
+              name={SYMBOL.cross}
+              color={D.muted}
+              size={11}
+              weight="bold"
+            />
+          ) : null}
           <Animated.View
             style={[
               s.dotFill,
@@ -211,7 +227,9 @@ export function Option({
           </Animated.View>
         </View>
         <View style={s.optionBody}>
-          <Text style={s.optionText}>{text}</Text>
+          <Text style={[s.optionText, look === "ruledOut" && s.optionRuledOut]}>
+            {text}
+          </Text>
           {note ? <Text style={s.optionNote}>{note}</Text> : null}
         </View>
       </Animated.View>
@@ -373,6 +391,7 @@ export const s = StyleSheet.create({
   },
   optionBody: { flex: 1, gap: 6 },
   optionText: { color: D.text, fontSize: 16, lineHeight: 22 },
+  optionRuledOut: { color: D.muted, textDecorationLine: "line-through" },
   optionNote: { color: SECONDARY, fontSize: 14, lineHeight: 20 },
   button: {
     minHeight: 52,

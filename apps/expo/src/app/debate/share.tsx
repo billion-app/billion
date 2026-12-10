@@ -1,18 +1,20 @@
 /**
- * The share sheet: a 9:16 card preview that builds in once the sheet has
- * opened, and four targets under it. The preview is the card itself, scaled down, and Stories captures that same view, so what the
- * person sees is exactly the image that goes out.
+ * The share sheet for debate cards: a 9:16 card preview that builds in once
+ * the sheet has opened, and the ways to send it. The preview is the card
+ * itself, scaled down, and the capture is that same view, so what the person
+ * sees is exactly the image that goes out. The sheet exists so a person can
+ * pick between the question card and their own mind change; the puzzle has one
+ * card and shares straight to the system sheet instead.
  *
- * Params: `debateId` (the question card), `mindChangeOn` (your own mind change
- * on that post), or `puzzleDate` + `solvedOn` (today's puzzle result).
+ * Params: `debateId` (the question card) or `mindChangeOn` (your own mind
+ * change on that post).
  */
 import type { NativeStackNavigationProp } from "expo-router";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PixelRatio, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { captureRef } from "react-native-view-shot";
 import { useNetworkState } from "expo-network";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 
@@ -25,6 +27,7 @@ import {
   SkeletonBlock,
   SYMBOL,
 } from "~/components/debate/kit";
+import { captureStoryCard } from "~/components/share/capture";
 import { parseShareParams } from "~/components/share/share-request";
 import { ShareTargets } from "~/components/share/ShareTargets";
 import {
@@ -36,9 +39,6 @@ import { useShareCard } from "~/components/share/useShareCard";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { appShareUrl, shareBaseUrl } from "~/utils/share";
 import { shareHost } from "~/utils/share-url";
-
-/** Instagram's story size, whatever the device's pixel density. */
-const STORY_PX = { width: 1080, height: 1920 } as const;
 
 /** If the sheet never reports that it finished rising, start anyway. */
 const SETTLE_FALLBACK_MS = 700;
@@ -113,8 +113,8 @@ function ShareBody({
   request: ShareRequest;
   shownAt: number | null;
 }) {
-  const { t, language } = useAppTranslation();
-  const state = useShareCard(request, t, language);
+  const { t } = useAppTranslation();
+  const state = useShareCard(request, t);
   const network = useNetworkState();
   const offline =
     network.isConnected === false || network.isInternetReachable === false;
@@ -157,7 +157,7 @@ function ReadyBody({
   /** When the card began building in; null while the sheet is still rising. */
   shownAt: number | null;
 }) {
-  const { t, language, formatDate } = useAppTranslation();
+  const { t, language } = useAppTranslation();
   const reduce = useReducedMotion();
   const cardRef = useRef<View>(null);
   const base = shareBaseUrl();
@@ -170,12 +170,7 @@ function ReadyBody({
       buildInMs(share.card.kind, reduce) -
       Date.now();
     if (settle > 0) await new Promise((done) => setTimeout(done, settle));
-    return captureRef(cardRef, {
-      format: "png",
-      result: "tmpfile",
-      width: STORY_PX.width / PixelRatio.get(),
-      height: STORY_PX.height / PixelRatio.get(),
-    });
+    return captureStoryCard(cardRef);
   }, [shownAt, share.card.kind, reduce]);
 
   if (!base || !url) return <Message text={t("shareDebate.loadError")} />;
@@ -203,14 +198,6 @@ function ReadyBody({
                   play
                   reduce={reduce}
                   t={t}
-                  dateLabel={
-                    share.card.kind === "puzzle"
-                      ? formatDate(share.card.date, {
-                          month: "short",
-                          day: "numeric",
-                        })
-                      : undefined
-                  }
                   captureRef={cardRef}
                 />
               </View>
@@ -221,6 +208,11 @@ function ReadyBody({
       <ShareTargets
         url={url}
         message={share.message}
+        fileName={t(
+          share.surface === "mind_change"
+            ? "shareDebate.fileName.mind"
+            : "shareDebate.fileName.question",
+        )}
         event={{
           content_id: share.contentId,
           content_type: share.surface,
