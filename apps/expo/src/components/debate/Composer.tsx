@@ -353,9 +353,16 @@ export function Composer({
           accessibilityRole="button"
           style={styles.topSide}
         >
-          <Text style={styles.cancel}>{t("debate.compose.cancel")}</Text>
+          <Text style={styles.cancel} maxFontSizeMultiplier={1.3}>
+            {t("debate.compose.cancel")}
+          </Text>
         </Pressable>
-        <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
+        <Text
+          style={styles.title}
+          accessibilityRole="header"
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.3}
+        >
           {title}
         </Text>
         <View style={[styles.topSide, { alignItems: "flex-end" }]}>
@@ -372,7 +379,9 @@ export function Composer({
             {sending ? (
               <ActivityIndicator color="#000" size="small" />
             ) : (
-              <Text style={styles.postText}>{t("debate.compose.post")}</Text>
+              <Text style={styles.postText} maxFontSizeMultiplier={1.3}>
+                {t("debate.compose.post")}
+              </Text>
             )}
           </PressScale>
         </View>
