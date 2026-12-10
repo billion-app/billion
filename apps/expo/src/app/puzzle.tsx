@@ -181,7 +181,11 @@ function PuzzleBoard({
       <ScrollView
         contentContainerStyle={[s.content, { paddingBottom: bottomInset + 32 }]}
       >
-        <Text style={s.title} accessibilityRole="header">
+        <Text
+          style={s.title}
+          accessibilityRole="header"
+          maxFontSizeMultiplier={1.6}
+        >
           {t("puzzle.title")}
         </Text>
         {outcome ? null : <Text style={s.intro}>{t("puzzle.intro")}</Text>}

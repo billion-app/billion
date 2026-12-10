@@ -4,7 +4,7 @@
  * have filled in, so the day visibly adds to the streak.
  */
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { PixelRatio, StyleSheet, Text, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 
 import type { PuzzleStreak } from "@acme/validators";
@@ -75,9 +75,26 @@ export function StreakLine({
   );
 }
 
+/**
+ * The count is a row of separate texts, so it can't wrap. This scales the
+ * sizes so the system text size grows them by at most 1.5x, enough to read
+ * and still fit "1-day streak" on one line.
+ */
+const CAP = Math.min(1, 1.5 / PixelRatio.getFontScale());
+
 const s = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   count: { flexDirection: "row", alignItems: "center", flexShrink: 1 },
-  text: { color: D.text, fontSize: 17, lineHeight: 22, fontWeight: "700" },
-  best: { color: D.muted, fontSize: 15, lineHeight: 22, fontWeight: "600" },
+  text: {
+    color: D.text,
+    fontSize: 17 * CAP,
+    lineHeight: 22 * CAP,
+    fontWeight: "700",
+  },
+  best: {
+    color: D.muted,
+    fontSize: 15 * CAP,
+    lineHeight: 22 * CAP,
+    fontWeight: "600",
+  },
 });
