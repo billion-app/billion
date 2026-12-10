@@ -426,6 +426,16 @@ export const envRegistry = [
     schema: string,
   }),
   define({
+    key: "REVADDRESS_API_KEY",
+    description:
+      "RevAddress districts key, used only as the elected-officials fallback when the Google Civic divisions call fails; leave unset to keep the lookup on Google alone.",
+    group: "Civic data",
+    secret: true,
+    setupUrl: "https://revaddress.com/districts/",
+    requirements: { nextjs: "optional" },
+    schema: string,
+  }),
+  define({
     key: "OPEN_STATES_API_KEY",
     description:
       "Open States key for state bills, legislators, and voting records.",
