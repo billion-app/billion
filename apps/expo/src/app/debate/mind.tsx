@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -33,6 +33,7 @@ export default function MindRoute() {
   const authorName = useAuthorName();
   const thread = useQuery(trpc.debate.thread.queryOptions({ postId }));
   const post = thread.data?.post;
+  const scroll = useRef<ScrollView>(null);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [note, setNote] = useState("");
   const choices = useMemo(
@@ -95,7 +96,9 @@ export default function MindRoute() {
       <View style={styles.hair} />
       {post ? (
         <ScrollView
+          ref={scroll}
           keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
           contentContainerStyle={{ padding: M }}
         >
           <Text style={styles.whose}>{whose}</Text>
@@ -114,7 +117,7 @@ export default function MindRoute() {
               />
             ))}
           </View>
-          <MissingOptionRow list="mind" targetId={postId} />
+          <MissingOptionRow list="mind" targetId={postId} scrollRef={scroll} />
           <TextInput
             value={note}
             onChangeText={setNote}

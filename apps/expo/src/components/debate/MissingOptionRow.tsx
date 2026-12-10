@@ -1,9 +1,12 @@
-import { useState } from "react";
+import type { RefObject } from "react";
+import { useRef, useState } from "react";
 import {
   AccessibilityInfo,
   ActivityIndicator,
+  Keyboard,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -32,9 +35,43 @@ import { getAppBuildNumber, getAppVersion } from "~/utils/app-version";
 export function MissingOptionRow({
   list,
   targetId,
+  scrollRef,
 }: {
   list: MissingList;
   targetId: string;
+  /** The ScrollView this row is a direct child of, so the opened field scrolls clear of the keyboard. */
+  scrollRef?: RefObject<ScrollView | null>;
+}) {
+  const top = useRef(0);
+  return (
+    <View onLayout={(event) => (top.current = event.nativeEvent.layout.y)}>
+      <MissingOptionBody
+        list={list}
+        targetId={targetId}
+        onOpen={() => {
+          // The keyboard's inset must exist before the scroll, or it clamps short.
+          const subscription = Keyboard.addListener("keyboardDidShow", () => {
+            subscription.remove();
+            scrollRef?.current?.scrollTo({
+              y: Math.max(0, top.current - 16),
+              animated: true,
+            });
+          });
+          setTimeout(() => subscription.remove(), 1500);
+        }}
+      />
+    </View>
+  );
+}
+
+function MissingOptionBody({
+  list,
+  targetId,
+  onOpen,
+}: {
+  list: MissingList;
+  targetId: string;
+  onOpen: () => void;
 }) {
   const { t } = useAppTranslation();
   const [open, setOpen] = useState(false);
@@ -67,6 +104,7 @@ export function MissingOptionRow({
         onPress={() => {
           haptic.tap();
           setOpen(true);
+          onOpen();
         }}
         hitSlop={6}
         style={styles.row}
