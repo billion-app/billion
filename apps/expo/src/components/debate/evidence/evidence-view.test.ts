@@ -19,6 +19,7 @@ const base: SourceQuote = {
   label: "lao.ca.gov",
   url: "https://lao.ca.gov/ballot/2026/40",
   check: "checked",
+  checkedAt: "2026-12-09T18:30:00.000Z",
   via: "pasted",
   snapshotId: "11111111-1111-4111-8111-111111111111",
   screenshotId: null,
@@ -58,6 +59,26 @@ void test("each state says what Billion established, with its own symbol", () =>
       assert.notEqual(translateApp(language, view.state), words, language);
   }
   assert.equal(symbols.size, 3, "every state is told apart without colour");
+});
+
+void test("only found words get the green check, and every state carries its date", () => {
+  assert.equal(evidenceView(base).verified, true);
+  assert.equal(evidenceView(base).when.text, "evidence.date.checked");
+  const notFound = evidenceView({ ...base, check: "not_found" });
+  assert.equal(notFound.verified, false);
+  assert.equal(notFound.when.text, "evidence.date.notFound");
+  const unchecked = evidenceView({
+    ...base,
+    check: "unchecked",
+    snapshotId: null,
+  });
+  assert.equal(unchecked.verified, false);
+  assert.equal(unchecked.when.text, "evidence.date.added");
+  assert.equal(unchecked.when.at, base.checkedAt);
+  assert.equal(
+    translateApp("en", "evidence.date.notFound", { date: "Dec 9, 2026" }),
+    "Not found on the page Dec 9, 2026",
+  );
 });
 
 void test("readers can open what Billion saw and the screenshot", () => {

@@ -85,19 +85,19 @@ export async function resolveSourceQuote(
   const mode: MatchMode = input.via === "screenshot" ? "ocr" : "exact";
   const quote = {
     text: input.text,
-    label: input.url ? new URL(input.url).hostname.replace(/^www\./, "") : "",
-    url: input.url ?? null,
+    label: new URL(input.url).hostname.replace(/^www\./, ""),
+    url: input.url,
     via: input.via,
     screenshotId: input.screenshotId ?? null,
   };
-  if (!input.url || !checkableQuote(input.text))
-    return { ...quote, check: "unchecked", snapshotId: null };
+  if (!checkableQuote(input.text))
+    return { ...quote, check: "unchecked", checkedAt: null, snapshotId: null };
 
   const captured = await capturedDocument(input.url, debate);
   if (captured) {
     const { graph, source } = captured;
     const text = readingOrderText(source.snapshot).slice(0, MAX_SNAPSHOT_CHARS);
-    const snapshotId = await saveRead(input.url, {
+    const saved = await saveRead(input.url, {
       kind: "read",
       finalUrl: source.url,
       httpStatus: 200,
@@ -112,23 +112,26 @@ export async function resolveSourceQuote(
         capturedSourceQuote(graph, source.id, input.text)?.label ??
         baseLabel(source),
       check: found ? "checked" : "not_found",
-      snapshotId,
+      checkedAt: saved.fetchedAt.toISOString(),
+      snapshotId: saved.id,
     };
   }
 
   const recent = await recentRead(input.url);
   if (!recent && !(await spendFetch(writer.userId)))
-    return { ...quote, check: "unchecked", snapshotId: null };
+    return { ...quote, check: "unchecked", checkedAt: null, snapshotId: null };
   const read = recent ?? capped(await deps.fetchPage(input.url));
-  const snapshotId = recent
-    ? recent.id
+  const saved = recent
+    ? { id: recent.id, fetchedAt: recent.fetchedAt }
     : read.kind === "read"
       ? await saveRead(input.url, read)
       : await saveUnread(input.url, read);
+  const check = checkAgainst(read, input.text, mode);
   return {
     ...quote,
-    check: checkAgainst(read, input.text, mode),
-    snapshotId: read.kind === "read" ? snapshotId : null,
+    check,
+    checkedAt: check === "unchecked" ? null : saved.fetchedAt.toISOString(),
+    snapshotId: read.kind === "read" ? saved.id : null,
   };
 }
 
@@ -197,6 +200,7 @@ async function recentRead(url: string) {
   if (!row?.text) return null;
   return {
     id: row.id,
+    fetchedAt: row.fetchedAt,
     kind: "read" as const,
     finalUrl: row.finalUrl,
     httpStatus: row.httpStatus ?? 200,
@@ -207,11 +211,16 @@ async function recentRead(url: string) {
   };
 }
 
+interface SavedRead {
+  id: string;
+  fetchedAt: Date;
+}
+
 /** Saves the page's words once per distinct text, refreshing when it was seen. */
 async function saveRead(
   url: string,
   read: Extract<PageRead, { kind: "read" }>,
-): Promise<string> {
+): Promise<SavedRead> {
   const values = {
     url,
     finalUrl: read.finalUrl,
@@ -232,15 +241,18 @@ async function saveRead(
         httpStatus: values.httpStatus,
       },
     })
-    .returning({ id: DebateSourceSnapshot.id });
+    .returning({
+      id: DebateSourceSnapshot.id,
+      fetchedAt: DebateSourceSnapshot.fetchedAt,
+    });
   if (!row) throw new Error("snapshot insert returned nothing");
-  return row.id;
+  return row;
 }
 
 async function saveUnread(
   url: string,
   read: Extract<PageRead, { kind: "unread" }>,
-): Promise<string> {
+): Promise<SavedRead> {
   const [row] = await db
     .insert(DebateSourceSnapshot)
     .values({
@@ -251,7 +263,10 @@ async function saveUnread(
       httpStatus: read.httpStatus,
       contentType: read.contentType,
     })
-    .returning({ id: DebateSourceSnapshot.id });
+    .returning({
+      id: DebateSourceSnapshot.id,
+      fetchedAt: DebateSourceSnapshot.fetchedAt,
+    });
   if (!row) throw new Error("snapshot insert returned nothing");
-  return row.id;
+  return row;
 }

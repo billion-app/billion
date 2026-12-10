@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import type { ResponseVerb } from "@acme/validators";
 
+import type { ThreadItem } from "./model/quiet";
 import type { Reply, WordsFlash } from "./Post";
 import type { BarTarget } from "./VerbBar";
 import { personName } from "~/components/skills-check/navigation";
@@ -16,8 +17,9 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 import { useWriteGate } from "./actions";
 import { D, DURATION, EASE_OUT, enterRow, listLayout } from "./kit";
+import { threadItems } from "./model/quiet";
 import { quietLines, threadRows } from "./model/thread";
-import { ReplyRow } from "./Post";
+import { ReplyRow, WaitingHeader } from "./Post";
 import { DebateNavActions } from "./QuestionScreen";
 import { usePendingResolutions } from "./store";
 import {
@@ -83,16 +85,21 @@ export function ThreadScreen({
   const authorName = useAuthorName();
   const viewer = useQuery(trpc.debate.viewer.queryOptions()).data;
   const pending = usePendingResolutions();
-  const list =
-    useRef<FlatList<ReturnType<typeof threadRows<Reply>>[number]>>(null);
+  const list = useRef<FlatList<ThreadItem<Reply>>>(null);
   const [aimed, setAimed] = useState<Reply | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const entering = useCrossFade(!!data);
 
   const replies = data?.replies;
-  const rows = useMemo(
-    () => (data ? threadRows(data.replies, data.rootId) : []),
-    [data],
+  const items = useMemo(
+    () =>
+      data
+        ? threadItems<Reply>(
+            threadRows(data.replies, data.rootId),
+            (r) => r.owedByYou && !pending.has(r.id),
+          )
+        : [],
+    [data, pending],
   );
   const arrivals = useArrivals(replies?.map((r) => r.id));
   const newest = arrivals.latest
@@ -105,10 +112,12 @@ export function ThreadScreen({
 
   useEffect(() => {
     if (newest?.author.kind !== "person" || !newest.author.isYou) return;
-    const index = rows.findIndex((r) => r.reply.id === newest.id);
+    const index = items.findIndex(
+      (item) => item.type === "row" && item.row.reply.id === newest.id,
+    );
     if (index >= 0)
       list.current?.scrollToIndex({ index, viewPosition: 0.3, animated: true });
-  }, [newest, rows]);
+  }, [newest, items]);
 
   const yours = useMemo(() => {
     const set = new Set<string>();
@@ -167,8 +176,10 @@ export function ThreadScreen({
         <Animated.View entering={entering} style={styles.fill}>
           <Animated.FlatList
             ref={list}
-            data={rows}
-            keyExtractor={(row) => row.reply.id}
+            data={items}
+            keyExtractor={(item) =>
+              item.type === "waiting" ? "waiting-on-you" : item.row.reply.id
+            }
             itemLayoutAnimation={listLayout}
             contentContainerStyle={{ paddingBottom: 24, flexGrow: 1 }}
             onScrollToIndexFailed={({ averageItemLength, index }) =>
@@ -196,36 +207,43 @@ export function ThreadScreen({
             ListEmptyComponent={
               <EmptyState title={emptyTitle} body={emptyBody} under />
             }
-            renderItem={({ item, index }) => (
-              <Animated.View
-                entering={arrivals.isNew(item.reply.id) ? enterRow : undefined}
-              >
-                {/* The list header ends with a line already; a second one
-                    under it reads as a double divider. */}
-                {item.depth === 0 && index > 0 ? (
-                  <View style={ui.hair} />
-                ) : null}
-                <ReplyRow
-                  reply={item.reply}
-                  depth={item.depth}
-                  answers={item.answers}
-                  debateId={data.debateId}
-                  targeted={aimed?.id === item.reply.id}
-                  onRespond={(reply) =>
-                    setAimed((current) =>
-                      current?.id === reply.id ? null : reply,
-                    )
-                  }
-                  quietLines={quietLines(
-                    item.reply.id,
-                    data.replies,
-                    resolutionOf,
-                  )}
-                  flash={flashFor(item.reply.id)}
-                  targetIsYours={yours.has(item.reply.target.postId)}
-                />
-              </Animated.View>
-            )}
+            renderItem={({ item, index }) => {
+              if (item.type === "waiting")
+                return <WaitingHeader count={item.count} />;
+              const { reply, depth, answers } = item.row;
+              return (
+                <Animated.View
+                  entering={arrivals.isNew(reply.id) ? enterRow : undefined}
+                >
+                  {/* The list header ends with a line already, and the
+                      waiting header sits directly above its first reply. */}
+                  {depth === 0 &&
+                  index > 0 &&
+                  items[index - 1]?.type !== "waiting" ? (
+                    <View style={ui.hair} />
+                  ) : null}
+                  <ReplyRow
+                    reply={reply}
+                    depth={depth}
+                    answers={answers}
+                    debateId={data.debateId}
+                    targeted={aimed?.id === reply.id}
+                    onRespond={(target) =>
+                      setAimed((current) =>
+                        current?.id === target.id ? null : target,
+                      )
+                    }
+                    quietLines={quietLines(
+                      reply.id,
+                      data.replies,
+                      resolutionOf,
+                    )}
+                    flash={flashFor(reply.id)}
+                    targetIsYours={yours.has(reply.target.postId)}
+                  />
+                </Animated.View>
+              );
+            }}
           />
           {target ? (
             // A line cut by the verb bar softens into it instead of slicing.

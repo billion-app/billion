@@ -213,6 +213,11 @@ void test(
         });
         assert.equal(card.source?.check, "checked");
         assert.equal(card.source.label, "evidence-test.example");
+        assert.ok(
+          card.source.checkedAt &&
+            Date.now() - new Date(card.source.checkedAt).getTime() < 60_000,
+          "a checked quote says when Billion read the page",
+        );
         assert.ok(card.source.snapshotId);
         const copy = await files.readSnapshot(card.source.snapshotId);
         assert.equal(copy?.text, ARTICLE);
@@ -291,17 +296,22 @@ void test(
     });
 
     await t.test(
-      "a screenshot with no link is posted unchecked, with the screenshot as evidence",
+      "a screenshot of a page that can't be read is posted unchecked, with the screenshot as evidence, dated by the post",
       async () => {
         const screenshotId = await upload(priya);
         const card = await post({
           via: "screenshot",
+          url: testUrl("screenshot-only"),
           screenshotId,
           text: "Residents worth more than one billion dollars would pay once.",
         });
         assert.deepEqual(
           [card.source?.check, card.source?.screenshotId, card.source?.url],
-          ["unchecked", screenshotId, null],
+          ["unchecked", screenshotId, testUrl("screenshot-only")],
+        );
+        assert.ok(
+          card.source?.checkedAt,
+          "an unchecked source still shows when it was added",
         );
         const image = await files.readScreenshot(screenshotId);
         assert.equal(image?.contentType, "image/jpeg");
@@ -518,6 +528,7 @@ void test(
       await assert.rejects(
         post({
           via: "screenshot",
+          url: testUrl("article"),
           screenshotId: devons,
           text: "Words someone else captured.",
         }),

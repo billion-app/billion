@@ -224,6 +224,7 @@ export function capturedSourceQuote(
     label: located?.label ?? baseLabel(source),
     url: source.url,
     check: "checked",
+    checkedAt: null,
     via: "pasted",
     snapshotId: null,
     screenshotId: null,

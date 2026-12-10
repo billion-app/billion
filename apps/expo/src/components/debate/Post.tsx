@@ -39,6 +39,7 @@ import {
   VERB,
 } from "./kit";
 import { clampForMore } from "./model/format";
+import { settledSummary, shownSignals } from "./model/quiet";
 import { usePendingResolutions } from "./store";
 import {
   AgeText,
@@ -328,7 +329,10 @@ function CountedLine({
   );
 }
 
-/** The two grey lines under a post; each opens who and why. */
+/**
+ * The one grey line of signals under a post, "1 changed their mind · 1 well
+ * argued ›", that opens who and why. A part at zero is left out.
+ */
 export function SignalLines({
   postId,
   signals,
@@ -345,74 +349,108 @@ export function SignalLines({
   const mindChanges = useSeenValue(signals.mindChanges, AFTER_SHEET_MS);
   const { wellArgued } = signals;
   const [hadMind] = useState(mindChanges > 0);
-  if (!mindChanges && !wellArgued.yes) return null;
+  const shown = shownSignals({ mindChanges, wellArgued });
+  if (!shown) return null;
+  const label = [
+    shown.mindChanges
+      ? t("debate.signal.mind", {
+          count: shown.mindChanges,
+          n: String(shown.mindChanges),
+        })
+      : null,
+    shown.wellArguedYes
+      ? t("debate.signal.wellArgued", {
+          count: shown.wellArguedYes,
+          n: String(shown.wellArguedYes),
+          of: wellArgued.of,
+        })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(". ");
   return (
     <View style={styles.signals}>
-      {mindChanges ? (
-        <Animated.View entering={hadMind ? undefined : enterRow}>
-          <LinkLine
-            onPress={open}
-            accessibilityLabel={t("debate.signal.mind", {
-              count: mindChanges,
-              n: String(mindChanges),
-            })}
-          >
-            <CountedLine phrase="debate.signal.mind" count={mindChanges} />
-          </LinkLine>
-        </Animated.View>
-      ) : null}
-      {wellArgued.yes ? (
-        <LinkLine
-          onPress={open}
-          accessibilityLabel={t("debate.signal.wellArgued", {
-            count: wellArgued.yes,
-            n: String(wellArgued.yes),
-            of: wellArgued.of,
-          })}
-        >
-          <CountedLine
-            phrase="debate.signal.wellArgued"
-            count={wellArgued.yes}
-            vars={{ of: wellArgued.of }}
-          />
+      <Animated.View entering={hadMind ? undefined : enterRow}>
+        <LinkLine onPress={open} accessibilityLabel={label}>
+          <View style={styles.signalParts}>
+            {shown.mindChanges ? (
+              <CountedLine
+                phrase="debate.signal.mind"
+                count={shown.mindChanges}
+              />
+            ) : null}
+            {shown.mindChanges && shown.wellArguedYes ? (
+              <Text style={styles.signal}> · </Text>
+            ) : null}
+            {shown.wellArguedYes ? (
+              <CountedLine
+                phrase="debate.signal.argued"
+                count={shown.wellArguedYes}
+              />
+            ) : null}
+          </View>
         </LinkLine>
-      ) : null}
+      </Animated.View>
     </View>
   );
 }
 
-/** What a post's settled requests add to it: "Only if courts keep that date · accepted". */
+/**
+ * What a post's settled requests add to it, in one line a reader sees without
+ * a tap: "Proof asked for, none given · 1 condition accepted".
+ */
 export function QuietLines({ lines }: { lines: QuietLine[] }) {
   const { t } = useAppTranslation();
-  if (!lines.length) return null;
+  const settled = settledSummary(lines);
+  if (!settled) return null;
+  const parts = [
+    settled.noProof ? t("debate.quiet.noProof") : null,
+    settled.conditions
+      ? t("debate.quiet.conditionAccepted", {
+          count: settled.conditions,
+          n: String(settled.conditions),
+        })
+      : null,
+    settled.challenges
+      ? t("debate.quiet.challengeAccepted", {
+          count: settled.challenges,
+          n: String(settled.challenges),
+        })
+      : null,
+  ].filter(Boolean);
   return (
     <View style={styles.signals}>
-      {lines.map((line) => (
-        <Text key={line.id} style={styles.quiet}>
-          {line.kind === "conditionAccepted"
-            ? t("debate.quiet.conditionAccepted", { text: line.text })
-            : line.kind === "challengeAccepted"
-              ? t("debate.quiet.challengeAccepted", { name: line.name })
-              : t("debate.quiet.noProof")}
-        </Text>
-      ))}
+      <Text style={styles.quiet}>{parts.join(" · ")}</Text>
     </View>
+  );
+}
+
+/** Once above the replies you owe: "Waiting on you · 3". */
+export function WaitingHeader({ count }: { count: number }) {
+  const { t } = useAppTranslation();
+  return (
+    <Text style={styles.waitingHeader} accessibilityRole="header">
+      {t("debate.waitingOnYou", { count })}
+    </Text>
   );
 }
 
 /**
  * "Changed my mind": answers the tap at once (the symbol turns over), opens
  * the sheet that asks which parts did it, and settles into "You changed your
- * mind" once that is recorded.
+ * mind" once that is recorded. `quiet` draws it as an outlined chip beside a
+ * reply's primary "Respond", since few people use it on every reply.
  */
 export function MindButton({
   postId,
   done,
   name,
+  quiet,
 }: {
   postId: string;
   done: boolean;
   name: string;
+  quiet?: boolean;
 }) {
   const router = useRouter();
   const requireSignIn = useRequireSignIn();
@@ -440,6 +478,18 @@ export function MindButton({
           }}
         />
       </Animated.View>
+    );
+  if (quiet)
+    return (
+      <Chip
+        symbol={SYMBOL.mindChanged}
+        label={t("debate.mind.button")}
+        accessibilityLabel={t("debate.mind.buttonA11y", { name })}
+        onPress={() => {
+          haptic.tap();
+          open();
+        }}
+      />
     );
   return (
     <Pill
@@ -700,11 +750,7 @@ export function ReplyRow({
             ) : null}
           </Text>
           <View style={styles.headRight}>
-            {owed ? (
-              <Text style={styles.owed}>{t("debate.waitingOnYou")}</Text>
-            ) : (
-              <AgeText when={reply.createdAt} />
-            )}
+            <AgeText when={reply.createdAt} />
             {!reply.removed ? (
               <MoreButton postId={reply.id} mine={isYou} name={name} />
             ) : null}
@@ -752,6 +798,7 @@ export function ReplyRow({
                     postId={reply.id}
                     done={reply.viewer.mindChanged}
                     name={name}
+                    quiet
                   />
                 ) : null}
               </>
@@ -849,6 +896,7 @@ const styles = StyleSheet.create({
   quoteStep: { color: D.faint },
   flash: { borderRadius: 4 },
   countedLine: { flexDirection: "row", alignItems: "center" },
+  signalParts: { flexDirection: "row", flexWrap: "wrap", alignItems: "center" },
   signal: { color: D.secondary, fontSize: 13 },
   signals: { marginTop: 8, gap: 2 },
   quiet: { color: D.muted, fontSize: 13, paddingVertical: 2 },
@@ -871,7 +919,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
   },
-  owed: { color: D.owed, fontSize: 13 },
+  waitingHeader: {
+    color: D.owed,
+    fontSize: 13,
+    fontWeight: "600",
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 2,
+  },
   moreDots: {
     width: 32,
     height: 20,
