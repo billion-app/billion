@@ -1,29 +1,36 @@
 /**
  * When each part of the pass celebration happens, in ms after the verdict
- * screen starts to show (the screen before it has faded out by then). The
- * whole thing runs about 3.2 s, slow enough to watch each lock give way.
+ * screen starts to show (the screen before it has faded out by then). Each
+ * beat finishes before the next begins: the title lands and holds alone, then
+ * each verb's row rises, rests, squeezes its lock and pops it open, one verb
+ * at a time. Done arrives last, with the success haptic. About 3.9 s in all.
  */
 
 /** "You passed" lands alone for this long before anything else moves. */
-export const TITLE_HOLD_MS = 700;
+export const TITLE_HOLD_MS = 800;
+/** The line under the title arrives with it, not as a beat of its own. */
+export const SUBTITLE_AT = 300;
 
+/** One verb's whole beat, from its row starting to rise to the next row's. */
+export const BEAT_MS = 640;
 /** The four verbs, top to bottom: when each row starts to rise. */
-export const ROW_AT = [800, 1130, 1500, 1860] as const;
+export const ROW_AT = [0, 1, 2, 3].map((i) => TITLE_HOLD_MS + i * BEAT_MS);
 
+/** The row rises and settles, then rests a moment before its lock moves. */
+export const ROW_RISE_MS = 280;
+const ROW_REST_MS = 100;
 /** How long after its row starts a lock begins to squeeze. */
-export const SQUEEZE_AFTER = 360;
+export const SQUEEZE_AFTER = ROW_RISE_MS + ROW_REST_MS;
 /** The squeeze: the lock visibly resists before it opens. */
-export const SQUEEZE_MS = 200;
+export const SQUEEZE_MS = 220;
 
 /** When each lock opens: the tick, then the verb's symbol settles in. */
 export const OPEN_AT = ROW_AT.map((at) => at + SQUEEZE_AFTER + SQUEEZE_MS);
 
 /** How long an opened lock takes to settle into the verb's symbol. */
-export const SETTLE_MS = 300;
+export const SETTLE_MS = 240;
 
-/** The one success haptic: after the last lock has opened. */
-export const SUCCESS_AT = (OPEN_AT[OPEN_AT.length - 1] ?? 0) + 250;
-
-/** The Done button arrives last. */
-export const DONE_AT = SUCCESS_AT + 150;
+/** The one success haptic, as Done arrives: after the last lock has settled. */
+export const SUCCESS_AT = (OPEN_AT[OPEN_AT.length - 1] ?? 0) + SETTLE_MS;
+export const DONE_AT = SUCCESS_AT;
 export const DONE_MS = 240;

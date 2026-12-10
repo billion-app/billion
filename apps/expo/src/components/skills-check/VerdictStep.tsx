@@ -36,8 +36,10 @@ import {
   DONE_MS,
   OPEN_AT,
   ROW_AT,
+  ROW_RISE_MS,
   SETTLE_MS,
   SQUEEZE_MS,
+  SUBTITLE_AT,
   SUCCESS_AT,
 } from "./pass-timeline";
 
@@ -56,6 +58,8 @@ export const PASS_CLEAR_MS = 140;
 
 /** A heavy, slightly damped spring: the title lands with weight, not snap. */
 const HEAVY = { mass: 1.6, stiffness: 110, damping: 23 } as const;
+/** A 21pt lock needs to shrink this far for the squeeze to read. */
+const SQUEEZE_TO = 0.55;
 /** Critically damped, for the verb symbol settling once its lock opens. */
 const SETTLE = {
   duration: SETTLE_MS,
@@ -77,8 +81,8 @@ const subtitleIn = FadeInDown.withInitialValues({
   opacity: 0,
   transform: [{ translateY: 12 }],
 })
-  .delay(PASS_CLEAR_MS + 600)
-  .duration(480)
+  .delay(PASS_CLEAR_MS + SUBTITLE_AT)
+  .duration(420)
   .easing(EASE_OUT)
   .reduceMotion(ReduceMotion.Never);
 const settle = FadeIn.delay(PASS_CLEAR_MS)
@@ -88,17 +92,15 @@ const settle = FadeIn.delay(PASS_CLEAR_MS)
 export const jump = FadeIn.duration(120).reduceMotion(ReduceMotion.Never);
 
 /**
- * The pass's Done button. It shows quietly as the title lands, so a tap can
- * close the check without waiting (iOS ignores touches on a view that is
- * fully transparent), then lifts to full strength last, as the success lands.
+ * The pass's Done button stays out of sight until the last lock has opened,
+ * then arrives with the success haptic. Until then a tap anywhere skips to
+ * this end state, so nothing waits on it.
  */
-const QUIET = { opacity: 0.4, transform: [{ translateY: 8 }] };
+const HIDDEN = { opacity: 0, transform: [{ translateY: 8 }] };
 const doneTotal = DONE_AT + DONE_MS;
-const at = (ms: number) => Math.round((ms / doneTotal) * 100);
 export const passFooterIn = new Keyframe({
-  0: { opacity: 0, transform: [{ translateY: 8 }] },
-  [at(240)]: { ...QUIET, easing: EASE_OUT },
-  [at(DONE_AT)]: QUIET,
+  0: HIDDEN,
+  [Math.round((DONE_AT / doneTotal) * 100)]: HIDDEN,
   100: { opacity: 1, transform: [{ translateY: 0 }], easing: EASE_OUT },
 })
   .delay(PASS_CLEAR_MS)
@@ -129,7 +131,7 @@ function UnlockedRow({
     // The lock gives a little first, so opening it takes a moment of effort.
     const press = setTimeout(
       () => {
-        squeeze.value = withTiming(0.84, {
+        squeeze.value = withTiming(SQUEEZE_TO, {
           duration: SQUEEZE_MS,
           easing: Easing.out(Easing.quad),
           reduceMotion: ReduceMotion.Never,
@@ -172,7 +174,7 @@ function UnlockedRow({
           transform: [{ translateY: 14 }],
         })
           .delay(PASS_CLEAR_MS + arriveAt)
-          .duration(460)
+          .duration(ROW_RISE_MS)
           .easing(EASE_OUT)
           .reduceMotion(ReduceMotion.Never);
   return (
