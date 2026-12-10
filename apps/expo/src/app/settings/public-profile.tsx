@@ -152,6 +152,7 @@ function Preview({ userId }: { userId: string }) {
           frameworks={frameworks}
           frameworksTitle={t("karma.profile.frameworksYours")}
           interactive={false}
+          markerLabels
           marker={(stat) => (current[stat] ? "shown" : undefined)}
           frame={(stat, tile) => (
             <VisibilityTile

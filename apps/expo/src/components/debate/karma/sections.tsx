@@ -4,9 +4,9 @@
  * public-profile settings both draw these, so the settings preview is the
  * profile. Nothing here compares one person with another.
  */
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   FadeIn,
@@ -53,6 +53,14 @@ const MARKER_SYMBOL: Record<TileMarker, SymbolName> = {
   shown: "eye",
   hidden: "eye.slash",
 };
+
+interface MarkerControls {
+  /** Spells the marker out ("Shown", "Hidden") beside its eye. */
+  labelled: boolean;
+  /** Makes a hidden marker a button, as it is on your own profile. */
+  onPress?: () => void;
+}
+const MarkerContext = createContext<MarkerControls>({ labelled: false });
 
 /** How long after the first tile each later part starts to arrive. */
 const ARRIVE_MS = {
@@ -102,16 +110,49 @@ function Tile({
   return (
     <View style={[styles.tile, accent && styles.tileAccent, style]}>
       {children}
-      {marker ? (
-        <DebateSymbol
-          name={MARKER_SYMBOL[marker]}
-          size={15}
-          color={accent ? D.onAccent : D.muted}
-          style={styles.marker}
-        />
-      ) : null}
+      {marker ? <Marker marker={marker} accent={accent} /> : null}
     </View>
   );
+}
+
+function Marker({ marker, accent }: { marker: TileMarker; accent: boolean }) {
+  const { t } = useAppTranslation();
+  const { labelled, onPress } = useContext(MarkerContext);
+  const color = accent ? D.onAccent : D.muted;
+  const content = (
+    <>
+      <DebateSymbol name={MARKER_SYMBOL[marker]} size={15} color={color} />
+      {labelled ? (
+        <Text
+          style={[styles.markerText, { color }]}
+          maxFontSizeMultiplier={1.6}
+        >
+          {t(
+            marker === "shown"
+              ? "karma.settings.markerShown"
+              : "karma.settings.markerHidden",
+          )}
+        </Text>
+      ) : null}
+    </>
+  );
+  if (marker === "hidden" && onPress)
+    return (
+      <PressScale
+        style={styles.marker}
+        hitSlop={12}
+        onPress={() => {
+          haptic.tap();
+          onPress();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={t("karma.profile.hiddenFromOthers")}
+        accessibilityHint={t("karma.profile.editHint")}
+      >
+        {content}
+      </PressScale>
+    );
+  return <View style={styles.marker}>{content}</View>;
 }
 
 const SKILL_SYMBOL: Record<Skill, SymbolName> = {
@@ -457,6 +498,7 @@ function FrameworksTile({
   const { t } = useAppTranslation();
   const router = useRouter();
   const largeText = useLargeText();
+  const { labelled } = useContext(MarkerContext);
   const rows = frameworkRows(frameworks);
   const drawn = useSharedValue(grow ? 0 : 1);
   useEffect(() => {
@@ -475,7 +517,7 @@ function FrameworksTile({
   return (
     <Tile marker={marker}>
       <Text
-        style={styles.tileTitle}
+        style={[styles.tileTitle, { marginRight: labelled ? 84 : 24 }]}
         accessibilityRole="header"
         accessibilityLabel={[title, spokenNote].filter(Boolean).join(". ")}
       >
@@ -568,6 +610,25 @@ function FrameworksTile({
  * leading, the frameworks across the bottom.
  */
 export function ProfileSections({
+  markerLabels = false,
+  onMarkerPress,
+  ...rest
+}: ComponentProps<typeof ProfileSectionsBody> & {
+  /** Spells each marker out beside its eye. */
+  markerLabels?: boolean;
+  /** Makes hidden markers buttons that run this. */
+  onMarkerPress?: () => void;
+}) {
+  return (
+    <MarkerContext.Provider
+      value={{ labelled: markerLabels, onPress: onMarkerPress }}
+    >
+      <ProfileSectionsBody {...rest} />
+    </MarkerContext.Provider>
+  );
+}
+
+function ProfileSectionsBody({
   stats,
   frameworks,
   frameworksTitle,
@@ -716,8 +777,16 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   tileAccent: { backgroundColor: D.accent },
-  marker: { position: "absolute", top: 14, right: 14 },
-  tileTitle: { color: D.muted, fontSize: 15, lineHeight: 20, marginRight: 24 },
+  marker: {
+    position: "absolute",
+    top: 14,
+    right: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  markerText: { fontSize: 13, fontWeight: "600" },
+  tileTitle: { color: D.muted, fontSize: 15, lineHeight: 20 },
 
   karmaRow: {
     flexDirection: "row",

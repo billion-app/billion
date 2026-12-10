@@ -3,6 +3,7 @@
  * its place. On a profile's first open the strips start at zero, so the
  * total counts up once. Under Reduce Motion the digits are simply there.
  */
+import type { StyleProp, TextStyle } from "react-native";
 import { useEffect, useRef } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
@@ -20,20 +21,42 @@ const ROLL_MS = 900;
 /** Later digits start a beat after the first, so the number settles left to right. */
 const DIGIT_STAGGER_MS = 70;
 
+/**
+ * Places above the ones stay clear until the roll begins, so a count that
+ * climbs to 29 reads "0" and then "29", never "00".
+ */
+function useLate(late: boolean, delay: number) {
+  const seen = useSharedValue(late ? 0 : 1);
+  useEffect(() => {
+    if (!late) return;
+    seen.value = withDelay(
+      delay,
+      withTiming(1, {
+        duration: 160,
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
+  }, [late, delay, seen]);
+  return useAnimatedStyle(() => ({ opacity: seen.value }));
+}
+
 function Digit({
   digit,
   size,
   color,
   fromZero,
+  late,
   delay,
 }: {
   digit: number;
   size: number;
   color: string;
   fromZero: boolean;
+  late: boolean;
   delay: number;
 }) {
   const height = Math.round(size * 1.08);
+  const arrive = useLate(late, delay);
   const at = useSharedValue(fromZero ? 0 : digit);
   const rolled = useRef(false);
   useEffect(() => {
@@ -60,13 +83,16 @@ function Digit({
   // rolling through would lose its edges.
   const reach = Math.round(size * 0.2);
   return (
-    <View
-      style={{
-        height,
-        overflow: "hidden",
-        marginHorizontal: -reach,
-        paddingHorizontal: reach,
-      }}
+    <Animated.View
+      style={[
+        {
+          height,
+          overflow: "hidden",
+          marginHorizontal: -reach,
+          paddingHorizontal: reach,
+        },
+        arrive,
+      ]}
     >
       <Text style={[face, styles.sizer]} allowFontScaling={false}>
         {digit}
@@ -78,7 +104,26 @@ function Digit({
           </Text>
         ))}
       </Animated.View>
-    </View>
+    </Animated.View>
+  );
+}
+
+function Mark({
+  char,
+  face,
+  late,
+  delay,
+}: {
+  char: string;
+  face: StyleProp<TextStyle>;
+  late: boolean;
+  delay: number;
+}) {
+  const arrive = useLate(late, delay);
+  return (
+    <Animated.Text style={[face, arrive]} allowFontScaling={false}>
+      {char}
+    </Animated.Text>
   );
 }
 
@@ -104,6 +149,10 @@ export function RollUp({
   );
   const chars = [...text];
   const height = Math.round(size * 1.08);
+  const lastDigit = chars.reduce(
+    (last, char, i) => (/\d/.test(char) ? i : last),
+    -1,
+  );
   return (
     <View
       style={styles.row}
@@ -115,17 +164,18 @@ export function RollUp({
         // when the number gains a digit.
         const key = chars.length - i;
         const digit = /\d/.test(char) ? Number(char) : null;
+        const late = fromZero && i < lastDigit;
         return digit === null ? (
-          <Text
+          <Mark
             key={key}
-            style={[
+            char={char}
+            face={[
               styles.digit,
               { color, fontSize: size, height, lineHeight: height },
             ]}
-            allowFontScaling={false}
-          >
-            {char}
-          </Text>
+            late={late}
+            delay={delay}
+          />
         ) : (
           <Digit
             key={key}
@@ -133,6 +183,7 @@ export function RollUp({
             size={size}
             color={color}
             fromZero={fromZero}
+            late={late}
             delay={delay + i * DIGIT_STAGGER_MS}
           />
         );

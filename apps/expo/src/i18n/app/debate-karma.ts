@@ -501,7 +501,11 @@ export const debateKarmaStrings = {
     es: "Tú ves todos los números. Los demás solo ven los que elijas.",
     zh: "你能看到所有数字。别人只能看到你选择公开的。",
   },
-  "karma.profile.edit": { en: "Edit", es: "Editar", zh: "编辑" },
+  "karma.profile.edit": {
+    en: "Choose what others see",
+    es: "Elige lo que ven los demás",
+    zh: "选择别人能看到什么",
+  },
   "karma.profile.editHint": {
     en: "Choose what others see on your profile",
     es: "Elige lo que los demás ven en tu perfil",
@@ -657,6 +661,8 @@ export const debateKarmaStrings = {
     es: "{name}, oculto para los demás",
     zh: "{name}，对他人隐藏",
   },
+  "karma.settings.markerShown": { en: "Shown", es: "Visible", zh: "公开" },
+  "karma.settings.markerHidden": { en: "Hidden", es: "Oculto", zh: "隐藏" },
   "karma.settings.tapToHide": {
     en: "Double-tap to hide.",
     es: "Toca dos veces para ocultar.",

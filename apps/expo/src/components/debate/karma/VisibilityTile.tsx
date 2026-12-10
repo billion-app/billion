@@ -5,8 +5,10 @@
  */
 import type { ReactNode } from "react";
 import { useEffect } from "react";
-import { StyleSheet, Text } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, {
+  Extrapolation,
+  interpolate,
   ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
@@ -57,11 +59,15 @@ export function VisibilityTile({
       reduceMotion: ReduceMotion.System,
     });
   }, [shown, level, lift]);
+  // One state leaves in the first half and the other arrives in the second,
+  // so the dashed outline and the real tile are never both legible at once.
   const real = useAnimatedStyle(() => ({
-    opacity: level.value,
+    opacity: interpolate(level.value, [0.5, 1], [0, 1], Extrapolation.CLAMP),
     transform: [{ scale: 0.93 + 0.07 * lift.value }],
   }));
-  const outline = useAnimatedStyle(() => ({ opacity: 1 - level.value }));
+  const outline = useAnimatedStyle(() => ({
+    opacity: interpolate(level.value, [0, 0.5], [1, 0], Extrapolation.CLAMP),
+  }));
 
   return (
     <PressScale
@@ -82,7 +88,12 @@ export function VisibilityTile({
       accessibilityState={{ selected: shown }}
     >
       <Animated.View style={[styles.outline, outline]}>
-        <DebateSymbol name="eye.slash" size={20} color={D.muted} />
+        <View style={styles.hiddenMark}>
+          <DebateSymbol name="eye.slash" size={20} color={D.muted} />
+          <Text style={styles.hiddenMarkText} maxFontSizeMultiplier={1.6}>
+            {t("karma.settings.markerHidden")}
+          </Text>
+        </View>
         <Text style={styles.hiddenLabel} numberOfLines={3}>
           {hiddenLabel}
         </Text>
@@ -111,5 +122,7 @@ const styles = StyleSheet.create({
     gap: 8,
     justifyContent: "center",
   },
+  hiddenMark: { flexDirection: "row", alignItems: "center", gap: 6 },
+  hiddenMarkText: { color: D.muted, fontSize: 13, fontWeight: "600" },
   hiddenLabel: { color: D.muted, fontSize: 15, lineHeight: 20 },
 });

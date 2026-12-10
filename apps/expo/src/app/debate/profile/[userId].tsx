@@ -77,33 +77,30 @@ function ProfileBody({ profile }: { profile: Profile }) {
   const first = firstName(profile.name);
   const recent = activity(profile.recent);
   const settings = profile.settings;
+  const editVisibility = () => {
+    haptic.tap();
+    router.push("/settings/public-profile");
+  };
   const hidden = (stat: ProfileStat) =>
     settings !== undefined && !settings[stat];
 
   return (
     <View>
-      <ProfileIdentity
-        name={profile.name}
-        right={
-          profile.isYou ? (
-            <PressScale
-              style={styles.edit}
-              onPress={() => {
-                haptic.tap();
-                router.push("/settings/public-profile");
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t("karma.profile.edit")}
-              accessibilityHint={t("karma.profile.editHint")}
-              hitSlop={8}
-            >
-              <Text style={styles.editText} maxFontSizeMultiplier={1.6}>
-                {t("karma.profile.edit")}
-              </Text>
-            </PressScale>
-          ) : null
-        }
-      />
+      <ProfileIdentity name={profile.name} />
+      {profile.isYou ? (
+        <PressScale
+          style={styles.edit}
+          onPress={editVisibility}
+          accessibilityRole="button"
+          accessibilityLabel={t("karma.profile.edit")}
+          hitSlop={8}
+        >
+          <DebateSymbol name="eye" size={15} color={D.text} />
+          <Text style={styles.editText} maxFontSizeMultiplier={1.6}>
+            {t("karma.profile.edit")}
+          </Text>
+        </PressScale>
+      ) : null}
       {profile.skillsPassed.length > 0 ? (
         <SkillBadges
           passed={profile.skillsPassed}
@@ -129,6 +126,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
                 : t("karma.profile.frameworksOf", { name: first })
             }
             entrance
+            onMarkerPress={editVisibility}
             marker={(stat) => (hidden(stat) ? "hidden" : undefined)}
             spokenNote={(stat) =>
               hidden(stat) ? t("karma.profile.hiddenFromOthers") : undefined
@@ -218,13 +216,18 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: D.bg },
   content: { paddingHorizontal: 20, paddingTop: 12 },
   edit: {
+    alignSelf: "flex-start",
+    marginTop: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     minHeight: 36,
     paddingHorizontal: 14,
+    paddingVertical: 6,
     borderRadius: 18,
     backgroundColor: D.button,
-    justifyContent: "center",
   },
-  editText: { color: D.text, fontSize: 15, fontWeight: "600" },
+  editText: { flexShrink: 1, color: D.text, fontSize: 15, fontWeight: "600" },
   sections: { marginTop: 20, gap: 10 },
   note: { color: D.muted, fontSize: 15, lineHeight: 20, marginTop: 12 },
   recent: { marginTop: 24 },
