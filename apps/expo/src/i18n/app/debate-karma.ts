@@ -344,6 +344,36 @@ export const debateKarmaStrings = {
     },
     zh: { one: "已通过 {count}/5 项技能", other: "已通过 {count}/5 项技能" },
   },
+  "karma.profile.skillName.answer_the_point": {
+    en: "Answer the point",
+    es: "Responde al argumento",
+    zh: "回应论点",
+  },
+  "karma.profile.skillName.check_the_source": {
+    en: "Check the source",
+    es: "Revisa la fuente",
+    zh: "核对来源",
+  },
+  "karma.profile.skillName.find_the_missing_step": {
+    en: "Find the missing step",
+    es: "Encuentra el paso que falta",
+    zh: "找出缺失的一步",
+  },
+  "karma.profile.skillName.facts_or_values": {
+    en: "Facts or values",
+    es: "Hechos o valores",
+    zh: "事实还是价值",
+  },
+  "karma.profile.skillName.describe_fairly": {
+    en: "Describe fairly",
+    es: "Describe con justicia",
+    zh: "公正地描述对方",
+  },
+  "karma.profile.skill.notYetShort": {
+    en: "{skill} · not yet",
+    es: "{skill} · aún no",
+    zh: "{skill} · 尚未通过",
+  },
   "karma.profile.skill.passed": {
     en: "Passed: {skill}",
     es: "Aprobada: {skill}",

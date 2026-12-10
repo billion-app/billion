@@ -125,16 +125,12 @@ const SKILL_SYMBOL: Record<Skill, SymbolName> = {
 function SkillBadge({
   skill,
   passed,
-  picked,
   lightAfter,
-  onPress,
 }: {
   skill: Skill;
   passed: boolean;
-  picked: boolean;
   /** Milliseconds before this badge lights, or null to start lit. */
   lightAfter: number | null;
-  onPress: () => void;
 }) {
   const { t } = useAppTranslation();
   const lit = useSharedValue(passed && lightAfter === null ? 1 : 0);
@@ -152,40 +148,36 @@ function SkillBadge({
     opacity: lit.value,
     transform: [{ scale: 0.8 + 0.2 * lit.value }],
   }));
-  const name = t(`skillsCheck.skill.${skill}`);
+  const name = t(`karma.profile.skillName.${skill}`);
   return (
-    <PressScale
-      style={[styles.badge, picked && styles.badgePicked]}
-      scaleTo={0.9}
-      hitSlop={4}
-      onPress={() => {
-        haptic.tap();
-        onPress();
-      }}
-      accessibilityRole="button"
+    <View
+      style={styles.badge}
+      accessible
       accessibilityLabel={t(
         passed ? "karma.profile.skill.passed" : "karma.profile.skill.notYet",
         { skill: name },
       )}
-      accessibilityState={{ selected: picked }}
     >
-      <DebateSymbol name={SKILL_SYMBOL[skill]} size={18} color={D.faint} />
-      <Animated.View style={[styles.badgeLit, glow]}>
-        <DebateSymbol
-          name={SKILL_SYMBOL[skill]}
-          size={18}
-          weight="semibold"
-          color={D.accent}
-        />
-      </Animated.View>
-    </PressScale>
+      <View>
+        <DebateSymbol name={SKILL_SYMBOL[skill]} size={15} color={D.faint} />
+        <Animated.View style={[styles.badgeLit, glow]}>
+          <DebateSymbol
+            name={SKILL_SYMBOL[skill]}
+            size={15}
+            weight="semibold"
+            color={D.accent}
+          />
+        </Animated.View>
+      </View>
+      {/* The words carry the meaning; the icon and its colour only echo them. */}
+      <Text style={[styles.badgeName, !passed && styles.badgeNameNotYet]}>
+        {passed ? name : t("karma.profile.skill.notYetShort", { skill: name })}
+      </Text>
+    </View>
   );
 }
 
-/**
- * The five skills as badges that light up once passed. Tapping one names it
- * in the line below.
- */
+/** The five skills, each named, with the ones passed lit in the accent. */
 export function SkillBadges({
   passed,
   passedAt,
@@ -206,32 +198,19 @@ export function SkillBadges({
         ),
       })
     : t("karma.profile.skillsProgress", { count: passed.length });
-  const [picked, setPicked] = useState<Skill | null>(null);
-  const pickedLine = picked
-    ? t(
-        passed.includes(picked)
-          ? "karma.profile.skill.passed"
-          : "karma.profile.skill.notYet",
-        { skill: t(`skillsCheck.skill.${picked}`) },
-      )
-    : null;
   return (
     <View style={styles.skills}>
+      <Text style={styles.caption}>{caption}</Text>
       <View style={styles.badges}>
         {SKILLS.map((skill, i) => (
           <SkillBadge
             key={skill}
             skill={skill}
             passed={passed.includes(skill)}
-            picked={picked === skill}
             lightAfter={entrance ? ARRIVE_MS.skills + i * 80 : null}
-            onPress={() => setPicked(picked === skill ? null : skill)}
           />
         ))}
       </View>
-      <Text style={styles.caption} accessibilityLiveRegion="polite">
-        {pickedLine ?? caption}
-      </Text>
     </View>
   );
 }
@@ -711,23 +690,22 @@ const styles = StyleSheet.create({
   skills: { marginTop: 16, gap: 10 },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   badge: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    minHeight: 34,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 17,
     backgroundColor: D.card,
-    alignItems: "center",
-    justifyContent: "center",
+    // A long name at a large text size wraps inside the badge rather than
+    // running off the screen.
+    maxWidth: "100%",
   },
-  badgePicked: { backgroundColor: D.button },
-  badgeLit: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  badgeLit: { position: "absolute", top: 0, left: 0 },
+  badgeName: { flexShrink: 1, color: D.text, fontSize: 15, lineHeight: 20 },
+  badgeNameNotYet: { color: D.muted },
+
   caption: { color: D.muted, fontSize: 15, lineHeight: 20 },
 
   sections: { gap: GAP },
