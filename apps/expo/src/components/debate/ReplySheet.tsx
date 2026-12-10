@@ -63,7 +63,6 @@ export function ReplySheet({
   claim,
   onSupport,
   onChallenge,
-  onAssumption,
   onCondition,
   onAskProof,
   onAddProof,
@@ -72,7 +71,6 @@ export function ReplySheet({
   claim: DebateClaim;
   onSupport: () => void;
   onChallenge: () => void;
-  onAssumption: () => void;
   onCondition: () => void;
   onAskProof: () => void;
   onAddProof: () => void;
@@ -136,24 +134,14 @@ export function ReplySheet({
           />
           {/* A writer cannot challenge their own claim. */}
           {claim.mine ? null : (
-            <>
-              <Choice
-                symbol="exclamationmark.bubble.fill"
-                color={D.no}
-                title={t("debate.reply.challenge")}
-                hint={t("debate.reply.challengeHint")}
-                onPress={onChallenge}
-                testID="debate-reply-challenge"
-              />
-              <Choice
-                symbol="questionmark.bubble.fill"
-                color={D.text}
-                title={t("debate.reply.assumption")}
-                hint={t("debate.reply.assumptionHint")}
-                onPress={onAssumption}
-                testID="debate-reply-assumption"
-              />
-            </>
+            <Choice
+              symbol="exclamationmark.bubble.fill"
+              color={D.no}
+              title={t("debate.reply.challenge")}
+              hint={t("debate.reply.challengeHint")}
+              onPress={onChallenge}
+              testID="debate-reply-challenge"
+            />
           )}
           {claim.canProve ? (
             <Choice

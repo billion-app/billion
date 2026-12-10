@@ -343,7 +343,6 @@ function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
           onClose={() => setReplying(null)}
           onSupport={() => answer("support", replying.id)}
           onChallenge={() => answer("challenge", replying.id)}
-          onAssumption={() => answer("assumption", replying.id)}
           onCondition={() => answer("condition", replying.id)}
           onAskProof={() =>
             afterReply(() =>

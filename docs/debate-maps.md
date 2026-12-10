@@ -104,7 +104,8 @@ Writers may add one to their own claim.
 Hidden assumptions and missing evidence are where arguments online tend to go
 wrong, so a reply can point at either:
 
-- **Name an assumption** writes a challenge with the aim `assumes`. Like any
+- **Challenge this** can aim at an assumption (`assumes`): what the claim takes
+  for granted. Like any
   challenge, it stands until answered or the claim is given up. A writer can
   also state one up front with **This assumes…**, which adds a reusable
   [belief](#clashes) the claim rests on.

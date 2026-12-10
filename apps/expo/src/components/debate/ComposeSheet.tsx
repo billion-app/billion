@@ -8,7 +8,9 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
 import type { DebateMascot } from "@acme/validators/debate";
+import type { DebateAim } from "@acme/validators/debate";
 import {
+  DEBATE_AIMS,
   DEBATE_CLAIM_MAX,
   DebateAttachmentSchema,
 } from "@acme/validators/debate";
@@ -30,8 +32,7 @@ import { Choice, D, Face, Field, Glyph, Sheet, TextButton } from "./parts";
 import { citationInput, emptyCitation, QuoteFields } from "./QuoteFields";
 
 export interface Draft {
-  /** An assumption is a challenge that names what the claim takes for granted. */
-  mode: "reason" | "challenge" | "support" | "assumption" | "condition";
+  mode: "reason" | "challenge" | "support" | "condition";
   /** `null` argues an answer to the question. */
   toId: string | null;
   side?: "yes" | "no";
@@ -44,7 +45,6 @@ const TITLES = {
   challenge: "debate.newChallenge",
   support: "debate.newBacking",
   condition: "debate.reply.condition",
-  assumption: "debate.reply.assumption",
 } as const;
 
 const PLACEHOLDERS = {
@@ -52,7 +52,6 @@ const PLACEHOLDERS = {
   challenge: "debate.placeholder.challenge",
   support: "debate.placeholder.backing",
   condition: "debate.placeholder.condition",
-  assumption: "debate.placeholder.assumption",
 } as const;
 
 export function ComposeSheet({
@@ -72,7 +71,7 @@ export function ComposeSheet({
   const target = map.claims.find((claim) => claim.id === draft.toId);
   const [body, setBody] = useState("");
   const [side, setSide] = useState(draft.side);
-  const [aim, setAim] = useState<"truth" | "step" | "source">("truth");
+  const [aim, setAim] = useState<DebateAim>("truth");
   const [quoting, setQuoting] = useState(false);
   const [citation, setCitation] = useState(emptyCitation(map.bill.hasText));
   const [believing, setBelieving] = useState(false);
@@ -110,14 +109,14 @@ export function ComposeSheet({
         billId: map.bill.id,
         toId: draft.toId,
         relation,
-        aim:
-          draft.mode === "assumption"
-            ? ("assumes" as const)
-            : draft.mode === "challenge"
-              ? aim
-              : undefined,
+        aim: draft.mode === "challenge" ? aim : undefined,
       }
     : null;
+  // Naming what a claim takes for granted is one kind of challenge.
+  const naming = draft.mode === "challenge" && aim === "assumes";
+  const placeholder = t(
+    naming ? "debate.placeholder.assumption" : PLACEHOLDERS[draft.mode],
+  );
   const length = Array.from(body.trim()).length;
   // A chart or poll that has been started has to be finished or removed.
   const attached = DebateAttachmentSchema.safeParse(toAttachment(extra));
@@ -200,9 +199,9 @@ export function ComposeSheet({
             multiline
             value={body}
             onChangeText={setBody}
-            placeholder={t(PLACEHOLDERS[draft.mode])}
+            placeholder={placeholder}
             style={s.input}
-            accessibilityLabel={t(PLACEHOLDERS[draft.mode])}
+            accessibilityLabel={placeholder}
             testID="debate-body"
           />
           {length > DEBATE_CLAIM_MAX - 80 ? (
@@ -248,7 +247,7 @@ export function ComposeSheet({
               </Pressable>
             ))}
             {/* Worded, because no symbol says "this takes something for granted". */}
-            {draft.mode === "assumption" ? null : (
+            {naming ? null : (
               <Pressable
                 style={[s.assumes, believing && s.assumesOn]}
                 onPress={() => {
@@ -293,21 +292,20 @@ export function ComposeSheet({
             <View style={s.block}>
               <Text style={s.label}>{t("debate.pickAim")}</Text>
               <View style={s.choices}>
-                {(["truth", "step", "source"] as const)
-                  .filter(
-                    (value) =>
-                      value !== "source" ||
-                      !!(target?.quote ?? target?.sourceUrl),
-                  )
-                  .map((value) => (
-                    <Choice
-                      key={value}
-                      small
-                      label={t(`debate.aim.${value}`)}
-                      selected={aim === value}
-                      onPress={() => setAim(value)}
-                    />
-                  ))}
+                {DEBATE_AIMS.filter(
+                  (value) =>
+                    value !== "source" ||
+                    !!(target?.quote ?? target?.sourceUrl),
+                ).map((value) => (
+                  <Choice
+                    key={value}
+                    small
+                    label={t(`debate.aim.${value}`)}
+                    selected={aim === value}
+                    onPress={() => setAim(value)}
+                    testID={`debate-aim-${value}`}
+                  />
+                ))}
               </View>
             </View>
           ) : null}

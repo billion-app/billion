@@ -1140,16 +1140,6 @@ export const debateStrings = {
     es: "Da por hecho que…",
     zh: "它默认……",
   },
-  "debate.reply.assumption": {
-    en: "Name an assumption",
-    es: "Señalar un supuesto",
-    zh: "指出一个假设",
-  },
-  "debate.reply.assumptionHint": {
-    en: "Say what it takes for granted",
-    es: "Diga qué da por hecho",
-    zh: "说出它默认了什么",
-  },
   "debate.reply.condition": {
     en: "Add a condition",
     es: "Añadir una condición",
