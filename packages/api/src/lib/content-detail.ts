@@ -407,7 +407,7 @@ export async function loadContentDetail(input: {
           jurisdiction,
           stateIdentity?.sessionLabel,
         ),
-        sourceLabel: officialSourceLabel(jurisdiction),
+        sourceLabel: officialSourceLabel(jurisdiction, b.sourceWebsite),
         sponsor,
         articleContent:
           b.aiGeneratedArticle ?? originalContent ?? "No content available",
