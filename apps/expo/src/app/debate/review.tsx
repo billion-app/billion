@@ -42,6 +42,7 @@ import {
   SYMBOL,
   VERB,
 } from "~/components/debate/kit";
+import { MissingOptionRow } from "~/components/debate/MissingOptionRow";
 import { Avatar } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
@@ -176,6 +177,7 @@ function ReviewForm({
             />
           ))}
         </View>
+        <MissingOptionRow list="review" targetId={post.id} />
         {post.viewer.reviewed ? (
           <Text style={styles.footer}>{t("karma.review.again")}</Text>
         ) : null}

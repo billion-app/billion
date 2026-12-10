@@ -14,6 +14,7 @@ import { MAX_NOTE_CHARS } from "@acme/validators";
 
 import { recordMindChange } from "~/components/debate/actions";
 import { D, haptic, PressScale } from "~/components/debate/kit";
+import { MissingOptionRow } from "~/components/debate/MissingOptionRow";
 import {
   chosenParts,
   mindChoices,
@@ -113,6 +114,7 @@ export default function MindRoute() {
               />
             ))}
           </View>
+          <MissingOptionRow list="mind" targetId={postId} />
           <TextInput
             value={note}
             onChangeText={setNote}

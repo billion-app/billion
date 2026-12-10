@@ -27,6 +27,7 @@ import { voteGuideStrings } from "./app/how-to-vote-guide";
 import { howToVoteLookupStrings } from "./app/how-to-vote-lookup";
 import { localDetailStrings } from "./app/local-detail";
 import { localGovernmentStrings } from "./app/local-government";
+import { missingOptionStrings } from "./app/missing-option";
 import { onboardingStrings } from "./app/onboarding";
 import { pageStrings } from "./app/pages";
 import { settingsStrings } from "./app/settings";
@@ -57,6 +58,7 @@ export const CATALOG = {
   ...debateKarmaStrings,
   ...shareDebateStrings,
   ...debateStrings,
+  ...missingOptionStrings,
   ...evidenceStrings,
 } satisfies Catalog;
 

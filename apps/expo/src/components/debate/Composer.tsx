@@ -58,6 +58,7 @@ import {
   SIDE_COLOR,
   SYMBOL,
 } from "./kit";
+import { MissingOptionRow } from "./MissingOptionRow";
 import {
   argumentInput,
   canPost,
@@ -441,6 +442,7 @@ export function Composer({
             </View>
           ) : (
             <SideChoice
+              debateId={target.debateId}
               side={state.side}
               measure={debate.data?.measure ?? null}
               onChange={(side) => {
@@ -511,6 +513,7 @@ export function Composer({
                 onRemove={(index) => dispatch({ type: "stepRemoved", index })}
               />
               <FrameworkChoice
+                debateId={target.debateId}
                 framework={state.framework}
                 onChange={(framework) => {
                   haptic.tap();
@@ -653,10 +656,12 @@ function openQuoteSource(
 }
 
 function SideChoice({
+  debateId,
   side,
   measure,
   onChange,
 }: {
+  debateId: string;
   side: Side | null;
   measure: Parameters<ReturnType<typeof useSideLabel>>[1];
   onChange: (side: Side | null) => void;
@@ -690,6 +695,7 @@ function SideChoice({
           role="radio"
         />
       </View>
+      <MissingOptionRow list="side" targetId={debateId} />
     </View>
   );
 }
@@ -769,9 +775,11 @@ function StepsSection({
 }
 
 function FrameworkChoice({
+  debateId,
   framework,
   onChange,
 }: {
+  debateId: string;
   framework: Framework | null;
   onChange: (framework: Framework | null) => void;
 }) {
@@ -794,6 +802,7 @@ function FrameworkChoice({
           />
         ))}
       </View>
+      <MissingOptionRow list="framework" targetId={debateId} />
     </View>
   );
 }

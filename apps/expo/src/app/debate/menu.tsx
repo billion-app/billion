@@ -21,6 +21,7 @@ import {
   haptic,
   SYMBOL,
 } from "~/components/debate/kit";
+import { MissingOptionRow } from "~/components/debate/MissingOptionRow";
 import { useFitSheetStyle } from "~/components/debate/sheet-fit";
 import { toast } from "~/components/debate/store";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
@@ -125,6 +126,7 @@ export default function PostMenuRoute() {
               onPress={remove}
             />
           ) : null}
+          {!isMine ? <MissingOptionRow list="menu" targetId={postId} /> : null}
         </Animated.View>
       ) : stage === "report" ? (
         <Animated.View entering={fadeIn}>
@@ -142,6 +144,7 @@ export default function PostMenuRoute() {
               />
             ))}
           </View>
+          <MissingOptionRow list="report" targetId={postId} />
         </Animated.View>
       ) : (
         <Animated.View

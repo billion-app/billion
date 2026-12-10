@@ -15,6 +15,8 @@ const CATEGORY_LABEL: Record<"bug" | "idea" | "content", string> = {
 const FeedbackInputSchema = z.object({
   category: z.enum(["bug", "idea", "content"]),
   message: z.string().trim().min(5).max(4000),
+  /** Where in the app this came from, e.g. "missing-option:review:<postId>". */
+  context: z.string().trim().max(200).optional(),
   appVersion: z.string().max(80).optional(),
   buildNumber: z.string().max(80).nullable().optional(),
   platform: z.string().max(80).optional(),
@@ -67,6 +69,7 @@ async function sendFeedbackEmail(input: FeedbackEmailInput) {
 
   const metadata = [
     ["Category", category],
+    ["Context", input.context],
     ["App version", input.appVersion],
     ["Build", input.buildNumber ?? undefined],
     ["Platform", input.platform],
