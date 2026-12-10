@@ -1150,6 +1150,31 @@ export const debateStrings = {
     es: "Diga qué da por hecho",
     zh: "说出它默认了什么",
   },
+  "debate.reply.condition": {
+    en: "Add a condition",
+    es: "Añadir una condición",
+    zh: "添加一个条件",
+  },
+  "debate.reply.conditionHint": {
+    en: "Say when this holds",
+    es: "Diga cuándo vale",
+    zh: "说明它在什么情况下成立",
+  },
+  "debate.placeholder.condition": {
+    en: "This holds only if…",
+    es: "Esto vale solo si…",
+    zh: "只有当……时才成立",
+  },
+  "debate.conditions": {
+    en: "Conditions",
+    es: "Condiciones",
+    zh: "条件",
+  },
+  "debate.limits": {
+    en: "Condition on",
+    es: "Condición sobre",
+    zh: "条件针对",
+  },
   "debate.reply.proof": {
     en: "Ask for proof",
     es: "Pedir pruebas",

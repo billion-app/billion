@@ -11,12 +11,17 @@ import { z } from "zod/v4";
 export const DEBATE_CLAIM_KINDS = ["point", "belief"] as const;
 export type DebateClaimKind = (typeof DEBATE_CLAIM_KINDS)[number];
 
-/** Links to the question argue an answer; links between claims back or dispute. */
+/**
+ * Links to the question argue an answer; links between claims back, dispute, or
+ * say when the claim holds. A condition changes nothing about where either
+ * claim stands.
+ */
 export const DEBATE_RELATIONS = [
   "yes",
   "no",
   "supports",
   "challenges",
+  "condition",
 ] as const;
 export const DebateRelationSchema = z.enum(DEBATE_RELATIONS);
 export type DebateRelation = z.infer<typeof DebateRelationSchema>;

@@ -51,6 +51,21 @@ void test("an unanswered challenge stands until it is answered", () => {
   assert.equal(openChallenges("b", links, answered), 1);
 });
 
+void test("a condition leaves both claims where they stood", () => {
+  const claims = [claim("a"), claim("b"), claim("c")];
+  const condition: MapLink = { fromId: "b", toId: "a", relation: "condition" };
+  const links = [condition];
+  const statuses = claimStatuses(claims.slice(0, 2), links);
+  assert.equal(statuses.get("a"), "untested");
+  assert.equal(statuses.get("b"), "untested");
+  assert.equal(openChallenges("a", links, statuses), 0);
+  assert.deepEqual(waitingOn(new Set(["a"]), links, statuses), []);
+
+  const challenged = claimStatuses(claims, [condition, challenge("c", "b")]);
+  assert.equal(challenged.get("a"), "untested");
+  assert.equal(challenged.get("b"), "unanswered");
+});
+
 void test("repeating a challenge changes nothing once each copy is answered", () => {
   const claims = ["a", "b1", "b2", "b3", "c"].map((id) => claim(id));
   const links = ["b1", "b2", "b3"].flatMap((id) => [

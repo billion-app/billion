@@ -1,5 +1,5 @@
 {
-  "id": "99b79cfc-3f2d-4b0e-96b1-26ce287f3f59",
+  "id": "9e5e7c45-46e1-4688-aeda-9d6510505029",
   "prevId": "974a7ff4-8a69-44d2-a16c-a9ad3db3a51b",
   "version": "7",
   "dialect": "postgresql",
@@ -3157,7 +3157,7 @@
       "checkConstraints": {
         "debate_link_shape": {
           "name": "debate_link_shape",
-          "value": "(\"debate_link\".\"to_id\" is null and \"debate_link\".\"relation\" in ('yes', 'no') and \"debate_link\".\"aim\" is null) or (\"debate_link\".\"to_id\" is not null and \"debate_link\".\"to_id\" <> \"debate_link\".\"from_id\" and ((\"debate_link\".\"relation\" = 'supports' and \"debate_link\".\"aim\" is null) or (\"debate_link\".\"relation\" = 'challenges' and \"debate_link\".\"aim\" in ('truth', 'step', 'source', 'assumes'))))"
+          "value": "(\"debate_link\".\"to_id\" is null and \"debate_link\".\"relation\" in ('yes', 'no') and \"debate_link\".\"aim\" is null) or (\"debate_link\".\"to_id\" is not null and \"debate_link\".\"to_id\" <> \"debate_link\".\"from_id\" and ((\"debate_link\".\"relation\" in ('supports', 'condition') and \"debate_link\".\"aim\" is null) or (\"debate_link\".\"relation\" = 'challenges' and \"debate_link\".\"aim\" in ('truth', 'step', 'source', 'assumes'))))"
         }
       },
       "isRLSEnabled": true

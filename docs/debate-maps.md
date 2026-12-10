@@ -91,6 +91,14 @@ agreement are public:
   which is also what the writer's "minds changed" record counts. Persuading is
   the one thing credited by name.
 
+## Conditions
+
+**Add a condition** says when a claim holds: “only if small companies get longer
+to comply.” It is neither a challenge nor backing, so it changes no standing and
+counts towards no record or clash. It is a claim of its own, listed under
+**Conditions** on the claim it narrows, and can be challenged like any other.
+Writers may add one to their own claim.
+
 ## Assumptions and proof
 
 Hidden assumptions and missing evidence are where arguments online tend to go

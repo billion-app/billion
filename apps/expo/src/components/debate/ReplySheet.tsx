@@ -64,6 +64,7 @@ export function ReplySheet({
   onSupport,
   onChallenge,
   onAssumption,
+  onCondition,
   onAskProof,
   onAddProof,
   onClose,
@@ -72,6 +73,7 @@ export function ReplySheet({
   onSupport: () => void;
   onChallenge: () => void;
   onAssumption: () => void;
+  onCondition: () => void;
   onAskProof: () => void;
   onAddProof: () => void;
   onClose: () => void;
@@ -123,6 +125,14 @@ export function ReplySheet({
             hint={t("debate.reply.supportHint")}
             onPress={onSupport}
             testID="debate-reply-support"
+          />
+          <Choice
+            symbol="plus.forwardslash.minus"
+            color={D.text}
+            title={t("debate.reply.condition")}
+            hint={t("debate.reply.conditionHint")}
+            onPress={onCondition}
+            testID="debate-reply-condition"
           />
           {/* A writer cannot challenge their own claim. */}
           {claim.mine ? null : (

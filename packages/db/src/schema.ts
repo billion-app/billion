@@ -1807,7 +1807,7 @@ export const DebateLink = pgTable(
       .where(sql`${table.toId} is not null`),
     check(
       "debate_link_shape",
-      sql`(${table.toId} is null and ${table.relation} in ('yes', 'no') and ${table.aim} is null) or (${table.toId} is not null and ${table.toId} <> ${table.fromId} and ((${table.relation} = 'supports' and ${table.aim} is null) or (${table.relation} = 'challenges' and ${table.aim} in ('truth', 'step', 'source', 'assumes'))))`,
+      sql`(${table.toId} is null and ${table.relation} in ('yes', 'no') and ${table.aim} is null) or (${table.toId} is not null and ${table.toId} <> ${table.fromId} and ((${table.relation} in ('supports', 'condition') and ${table.aim} is null) or (${table.relation} = 'challenges' and ${table.aim} in ('truth', 'step', 'source', 'assumes'))))`,
     ),
   ],
 ).enableRLS();

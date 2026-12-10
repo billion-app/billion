@@ -57,7 +57,7 @@ CREATE TABLE "debate_link" (
 	"aim" varchar(8),
 	"author_id" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "debate_link_shape" CHECK (("debate_link"."to_id" is null and "debate_link"."relation" in ('yes', 'no') and "debate_link"."aim" is null) or ("debate_link"."to_id" is not null and "debate_link"."to_id" <> "debate_link"."from_id" and (("debate_link"."relation" = 'supports' and "debate_link"."aim" is null) or ("debate_link"."relation" = 'challenges' and "debate_link"."aim" in ('truth', 'step', 'source', 'assumes')))))
+	CONSTRAINT "debate_link_shape" CHECK (("debate_link"."to_id" is null and "debate_link"."relation" in ('yes', 'no') and "debate_link"."aim" is null) or ("debate_link"."to_id" is not null and "debate_link"."to_id" <> "debate_link"."from_id" and (("debate_link"."relation" in ('supports', 'condition') and "debate_link"."aim" is null) or ("debate_link"."relation" = 'challenges' and "debate_link"."aim" in ('truth', 'step', 'source', 'assumes')))))
 );
 --> statement-breakpoint
 ALTER TABLE "debate_link" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint

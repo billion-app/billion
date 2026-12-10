@@ -344,6 +344,7 @@ function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
           onSupport={() => answer("support", replying.id)}
           onChallenge={() => answer("challenge", replying.id)}
           onAssumption={() => answer("assumption", replying.id)}
+          onCondition={() => answer("condition", replying.id)}
           onAskProof={() =>
             afterReply(() =>
               membership.asMember(() =>
@@ -514,6 +515,7 @@ function Focus({
   const uses = linksFrom(map.links, claim.id);
   const challenges = linksInto(map.links, map.claims, claim.id, ["challenges"]);
   const supports = linksInto(map.links, map.claims, claim.id, ["supports"]);
+  const conditions = linksInto(map.links, map.claims, claim.id, ["condition"]);
   const isBelief = (link: DebateLink) =>
     map.claims.find((item) => item.id === link.fromId)?.kind === "belief";
   const backing = supports.filter((link) => !isBelief(link));
@@ -534,7 +536,9 @@ function Focus({
               : t(
                   link.relation === "challenges"
                     ? "debate.disputes"
-                    : "debate.backs",
+                    : link.relation === "condition"
+                      ? "debate.limits"
+                      : "debate.backs",
                 );
             return (
               <Pressable
@@ -640,6 +644,12 @@ function Focus({
       )}
       {!challenges.length ? (
         <Text style={s.none}>{t("debate.noChallenges")}</Text>
+      ) : null}
+      {conditions.length ? (
+        <>
+          <Text style={s.section}>{t("debate.conditions")}</Text>
+          {conditions.map((link) => post(link))}
+        </>
       ) : null}
       {backing.length ? (
         <>

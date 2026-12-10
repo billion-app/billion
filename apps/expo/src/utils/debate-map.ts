@@ -4,7 +4,7 @@
  * already say what a writer is typing. Pure, so it is tested without a device.
  */
 
-export type Relation = "yes" | "no" | "supports" | "challenges";
+export type Relation = "yes" | "no" | "supports" | "challenges" | "condition";
 
 export interface LinkShape {
   id: string;

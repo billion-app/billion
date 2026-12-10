@@ -31,7 +31,7 @@ import { citationInput, emptyCitation, QuoteFields } from "./QuoteFields";
 
 export interface Draft {
   /** An assumption is a challenge that names what the claim takes for granted. */
-  mode: "reason" | "challenge" | "support" | "assumption";
+  mode: "reason" | "challenge" | "support" | "assumption" | "condition";
   /** `null` argues an answer to the question. */
   toId: string | null;
   side?: "yes" | "no";
@@ -43,6 +43,7 @@ const TITLES = {
   reason: "debate.newReason",
   challenge: "debate.newChallenge",
   support: "debate.newBacking",
+  condition: "debate.reply.condition",
   assumption: "debate.reply.assumption",
 } as const;
 
@@ -50,6 +51,7 @@ const PLACEHOLDERS = {
   reason: "debate.placeholder.reason",
   challenge: "debate.placeholder.challenge",
   support: "debate.placeholder.backing",
+  condition: "debate.placeholder.condition",
   assumption: "debate.placeholder.assumption",
 } as const;
 
@@ -100,7 +102,9 @@ export function ComposeSheet({
       ? side
       : draft.mode === "support"
         ? ("supports" as const)
-        : ("challenges" as const);
+        : draft.mode === "condition"
+          ? ("condition" as const)
+          : ("challenges" as const);
   const placement = relation
     ? {
         billId: map.bill.id,

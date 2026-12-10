@@ -294,6 +294,7 @@ const placement = z
     (value) =>
       value.toId
         ? value.relation === "supports" ||
+          value.relation === "condition" ||
           (value.relation === "challenges" && !!value.aim)
         : value.relation === "yes" || value.relation === "no",
     "That link does not fit its target.",
