@@ -99,7 +99,17 @@ export default function MissingOptionSheet() {
         <Pressable
           disabled={disabled}
           onPress={submit}
-          style={[styles.side, styles.send, disabled && styles.idle]}
+          style={[
+            styles.side,
+            styles.send,
+            disabled && styles.idle,
+            // Sent: nothing left to press, but keep the title where it was.
+            send.isSuccess && styles.gone,
+          ]}
+          accessibilityElementsHidden={send.isSuccess}
+          importantForAccessibility={
+            send.isSuccess ? "no-hide-descendants" : "auto"
+          }
           accessibilityRole="button"
           accessibilityState={{ disabled, busy: send.isPending }}
           accessibilityLabel={
@@ -193,6 +203,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   idle: { opacity: 0.35 },
+  gone: { opacity: 0 },
   sendText: { color: D.onAccent, fontSize: 15, fontWeight: "700" },
   body: { paddingHorizontal: 16, gap: 10 },
   input: {
