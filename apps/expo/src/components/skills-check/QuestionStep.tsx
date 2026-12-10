@@ -193,13 +193,8 @@ export function QuestionBody({
               frameworks={question.frameworks}
               chosen={draft?.framework}
               locked={locked}
+              questionId={question.id}
               onChoose={onFrame}
-            />
-          ) : null}
-          {question.frameworks && !locked ? (
-            <MissingOptionRow
-              list="framework"
-              targetId={`skills-check:${question.id}`}
             />
           ) : null}
           <Text style={s.secondary}>{t("skillsCheck.question.graded")}</Text>
@@ -213,11 +208,13 @@ function FrameworkChips({
   frameworks,
   chosen,
   locked,
+  questionId,
   onChoose,
 }: {
   frameworks: NonNullable<Question["frameworks"]>;
   chosen: Framework | undefined;
   locked: boolean;
+  questionId: string;
   onChoose: (framework: Framework | undefined) => void;
 }) {
   const { t } = useAppTranslation();
@@ -242,6 +239,13 @@ function FrameworkChips({
             />
           );
         })}
+        {locked ? null : (
+          <MissingOptionRow
+            list="framework"
+            targetId={`skills-check:${questionId}`}
+            variant="chip"
+          />
+        )}
       </View>
     </View>
   );

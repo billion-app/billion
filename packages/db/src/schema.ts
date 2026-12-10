@@ -1892,7 +1892,12 @@ export const DebateReport = pgTable(
       .uuid()
       .notNull()
       .references(() => DebatePost.id, { onDelete: "cascade" }),
-    reason: t.text().$type<"abuse" | "private_info" | "spam">().notNull(),
+    reason: t
+      .text()
+      .$type<"abuse" | "private_info" | "spam" | "other">()
+      .notNull(),
+    /** What the reporter wrote under "Another reason". */
+    note: t.text(),
     createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
   }),
   (table) => [

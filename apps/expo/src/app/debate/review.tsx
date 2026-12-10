@@ -5,7 +5,7 @@
  */
 import type { Href } from "expo-router";
 import type { ComponentProps, ReactNode } from "react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
   AccessibilityInfo,
   ScrollView,
@@ -137,7 +137,6 @@ function ReviewForm({
   const router = useRouter();
   const queryClient = useQueryClient();
   const { post } = thread;
-  const scroll = useRef<ScrollView>(null);
   const [choices, setChoices] = useState<ReviewChoices>({});
   const payload = reviewPayload(post.id, choices);
   const challenged = viewerChallenged(thread.replies, post.id);
@@ -159,12 +158,7 @@ function ReviewForm({
 
   return (
     <>
-      <ScrollView
-        ref={scroll}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-      >
+      <ScrollView contentContainerStyle={styles.content}>
         {preview}
         <Text style={styles.heading} accessibilityRole="header">
           {t("karma.review.heading")}
@@ -183,7 +177,7 @@ function ReviewForm({
             />
           ))}
         </View>
-        <MissingOptionRow list="review" targetId={post.id} scrollRef={scroll} />
+        <MissingOptionRow list="review" targetId={post.id} variant="button" />
         {post.viewer.reviewed ? (
           <Text style={styles.footer}>{t("karma.review.again")}</Text>
         ) : null}

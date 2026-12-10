@@ -285,7 +285,11 @@ export async function review(
 }
 
 export async function report(
-  input: { postId: string; reason: "abuse" | "private_info" | "spam" },
+  input: {
+    postId: string;
+    reason: "abuse" | "private_info" | "spam" | "other";
+    note?: string;
+  },
   writer: Writer,
 ) {
   await viewsOfPost(input.postId, writer);

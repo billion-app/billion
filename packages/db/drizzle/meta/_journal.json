@@ -309,6 +309,13 @@
       "when": 1796886357066,
       "tag": "0043_skills_check_skips",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796889107040,
+      "tag": "0044_debate_report_note",
+      "breakpoints": true
     }
   ]
 }

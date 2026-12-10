@@ -1,4 +1,3 @@
-import type { RefObject } from "react";
 import { useEffect, useReducer, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -445,8 +444,6 @@ export function Composer({
             </View>
           ) : (
             <SideChoice
-              scrollRef={scrollRef}
-              debateId={target.debateId}
               side={state.side}
               measure={debate.data?.measure ?? null}
               onChange={(side) => {
@@ -517,7 +514,6 @@ export function Composer({
                 onRemove={(index) => dispatch({ type: "stepRemoved", index })}
               />
               <FrameworkChoice
-                scrollRef={scrollRef}
                 debateId={target.debateId}
                 framework={state.framework}
                 onChange={(framework) => {
@@ -661,14 +657,10 @@ function openQuoteSource(
 }
 
 function SideChoice({
-  scrollRef,
-  debateId,
   side,
   measure,
   onChange,
 }: {
-  scrollRef: RefObject<ScrollView | null>;
-  debateId: string;
   side: Side | null;
   measure: Parameters<ReturnType<typeof useSideLabel>>[1];
   onChange: (side: Side | null) => void;
@@ -702,7 +694,6 @@ function SideChoice({
           role="radio"
         />
       </View>
-      <MissingOptionRow list="side" targetId={debateId} scrollRef={scrollRef} />
     </View>
   );
 }
@@ -782,12 +773,10 @@ function StepsSection({
 }
 
 function FrameworkChoice({
-  scrollRef,
   debateId,
   framework,
   onChange,
 }: {
-  scrollRef: RefObject<ScrollView | null>;
   debateId: string;
   framework: Framework | null;
   onChange: (framework: Framework | null) => void;
@@ -810,12 +799,8 @@ function FrameworkChoice({
             onPress={() => onChange(framework === f ? null : f)}
           />
         ))}
+        <MissingOptionRow list="framework" targetId={debateId} variant="chip" />
       </View>
-      <MissingOptionRow
-        list="framework"
-        targetId={debateId}
-        scrollRef={scrollRef}
-      />
     </View>
   );
 }
