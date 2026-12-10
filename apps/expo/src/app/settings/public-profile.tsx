@@ -1,7 +1,8 @@
 /**
- * What others see on your debate profile. Every count starts
- * hidden; each toggle saves on its own and rolls back if the save fails.
- * It wears the debate screens' nav bar, since it's reached from a profile.
+ * What others see on your debate profile, as the profile itself: tap a
+ * part to show or hide it. Every count starts hidden; each tap saves on its
+ * own and rolls back if the save fails. It wears the debate screens' nav
+ * bar, since it's reached from a profile.
  */
 import {
   AccessibilityInfo,
@@ -16,16 +17,24 @@ import { useRouter } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { ProfileStat } from "@acme/validators";
-import { PROFILE_STATS } from "@acme/validators";
 
 import { useRequireSignIn } from "~/components/account/SignInRequest";
-import { LoadFailed, Toggle } from "~/components/debate/karma/parts";
+import { LoadFailed } from "~/components/debate/karma/parts";
+import {
+  ProfileIdentity,
+  ProfileSections,
+  SkillBadges,
+  TILE_RADIUS,
+} from "~/components/debate/karma/sections";
+import { VisibilityTile } from "~/components/debate/karma/VisibilityTile";
 import {
   D,
+  DebateSymbol,
   fadeIn,
   haptic,
   PressScale,
   SkeletonBlock,
+  SYMBOL,
 } from "~/components/debate/kit";
 import { Chip, NavBar } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
@@ -49,9 +58,9 @@ export default function PublicProfileSettings() {
       >
         <Text style={styles.intro}>{t("karma.settings.intro")}</Text>
         {isPending ? (
-          <ToggleSkeleton />
+          <PreviewSkeleton />
         ) : session ? (
-          <Toggles userId={session.user.id} />
+          <Preview userId={session.user.id} />
         ) : (
           <SignInFirst />
         )}
@@ -60,12 +69,15 @@ export default function PublicProfileSettings() {
   );
 }
 
-function Toggles({ userId }: { userId: string }) {
+function Preview({ userId }: { userId: string }) {
   const { t } = useAppTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
   const key = trpc.debate.profileSettings.queryKey();
   const settings = useQuery(trpc.debate.profileSettings.queryOptions());
+  // Your own profile carries every count, so a hidden part can be drawn
+  // the moment it is shown again.
+  const profile = useQuery(trpc.debate.profile.queryOptions({ userId }));
   const save = useMutation(
     trpc.debate.setProfileSettings.mutationOptions({
       onMutate: async (next) => {
@@ -82,7 +94,7 @@ function Toggles({ userId }: { userId: string }) {
         );
       },
       onSettled: () => {
-        // Later toggles already wrote what they want; only the last settles.
+        // Later taps already wrote what they want; only the last settles.
         const mutationKey = trpc.debate.setProfileSettings.mutationKey();
         if (queryClient.isMutating({ mutationKey }) > 1) return;
         void queryClient.invalidateQueries({ queryKey: key });
@@ -93,29 +105,67 @@ function Toggles({ userId }: { userId: string }) {
     }),
   );
 
-  if (settings.isError)
-    return <LoadFailed onRetry={() => void settings.refetch()} />;
-  if (!settings.data) return <ToggleSkeleton />;
+  if (settings.isError || profile.isError)
+    return (
+      <LoadFailed
+        onRetry={() => {
+          void settings.refetch();
+          void profile.refetch();
+        }}
+      />
+    );
+  if (!settings.data || !profile.data) return <PreviewSkeleton />;
   const current = settings.data;
+  const { name, stats, frameworks, skillsPassed, checkPassedAt } = profile.data;
+
+  const hiddenLabel = (stat: ProfileStat) => {
+    if (stat === "karma") return t("karma.profile.karma");
+    if (stat === "frameworks") return t("karma.profile.frameworksYours");
+    return t(`karma.profile.count.${stat}`, { count: stats[stat] ?? 0 });
+  };
 
   return (
     <Animated.View entering={fadeIn}>
-      <View style={styles.card}>
-        {PROFILE_STATS.map((stat, i) => {
-          const label = t(`karma.settings.stat.${stat}`);
-          return (
-            <View key={stat} style={[styles.row, i > 0 && styles.divider]}>
-              <Text style={styles.label}>{label}</Text>
-              <Toggle
-                value={current[stat]}
-                onValueChange={(value) =>
-                  save.mutate({ ...current, [stat]: value })
-                }
-                accessibilityLabel={label}
-              />
+      <View
+        accessible
+        accessibilityLabel={t("karma.settings.alwaysShownSpoken", { name })}
+      >
+        <ProfileIdentity
+          name={name}
+          right={
+            <View style={styles.lock}>
+              <DebateSymbol name={SYMBOL.lock} size={12} color={D.muted} />
+              <Text style={styles.lockText} maxFontSizeMultiplier={1.6}>
+                {t("karma.settings.alwaysShown")}
+              </Text>
             </View>
-          );
-        })}
+          }
+        />
+      </View>
+      {skillsPassed.length > 0 ? (
+        <SkillBadges passed={skillsPassed} passedAt={checkPassedAt} />
+      ) : null}
+
+      <View style={styles.sections}>
+        <ProfileSections
+          stats={stats}
+          frameworks={frameworks}
+          frameworksTitle={t("karma.profile.frameworksYours")}
+          interactive={false}
+          marker={(stat) => (current[stat] ? "shown" : undefined)}
+          frame={(stat, tile) => (
+            <VisibilityTile
+              shown={current[stat]}
+              name={t(`karma.settings.stat.${stat}`)}
+              hiddenLabel={hiddenLabel(stat)}
+              onToggle={() =>
+                save.mutate({ ...current, [stat]: !current[stat] })
+              }
+            >
+              {tile}
+            </VisibilityTile>
+          )}
+        />
       </View>
       {save.isError ? (
         <Animated.Text
@@ -163,15 +213,20 @@ function SignInFirst() {
   );
 }
 
-function ToggleSkeleton() {
+function PreviewSkeleton() {
   return (
-    <View style={styles.card} accessibilityElementsHidden>
-      {PROFILE_STATS.map((stat, i) => (
-        <View key={stat} style={[styles.row, i > 0 && styles.divider]}>
-          <SkeletonBlock width="55%" />
-          <SkeletonBlock width={51} height={31} radius={16} />
+    <View accessibilityElementsHidden>
+      <View style={styles.skeletonIdentity}>
+        <SkeletonBlock width={60} height={60} radius={30} />
+        <SkeletonBlock width="45%" height={24} />
+      </View>
+      <View style={styles.sections}>
+        <SkeletonBlock width="100%" height={110} radius={TILE_RADIUS} />
+        <View style={styles.skeletonRow}>
+          <SkeletonBlock width="53%" height={172} radius={TILE_RADIUS} />
+          <SkeletonBlock width="44%" height={172} radius={TILE_RADIUS} />
         </View>
-      ))}
+      </View>
     </View>
   );
 }
@@ -179,21 +234,18 @@ function ToggleSkeleton() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: D.bg },
   content: { paddingHorizontal: 20, paddingTop: 16 },
-  intro: { color: D.muted, fontSize: 16, lineHeight: 22, marginBottom: 16 },
-  card: { backgroundColor: D.card, borderRadius: 14, overflow: "hidden" },
-  row: {
+  intro: { color: D.muted, fontSize: 16, lineHeight: 22, marginBottom: 20 },
+  lock: { flexDirection: "row", alignItems: "center", gap: 5 },
+  lockText: { color: D.muted, fontSize: 13 },
+  sections: { marginTop: 20 },
+  skeletonIdentity: { flexDirection: "row", alignItems: "center", gap: 16 },
+  skeletonRow: {
     flexDirection: "row",
-    alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
-    minHeight: 58,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    marginTop: 10,
   },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: D.hair },
-  label: { flex: 1, color: D.text, fontSize: 16, lineHeight: 21 },
   error: { color: D.danger, fontSize: 15, lineHeight: 20, marginTop: 12 },
-  footer: { color: D.muted, fontSize: 15, lineHeight: 20, marginTop: 12 },
+  footer: { color: D.muted, fontSize: 15, lineHeight: 20, marginTop: 16 },
   link: { marginTop: 20 },
   signIn: { alignItems: "flex-start", gap: 12 },
   signInButton: {
