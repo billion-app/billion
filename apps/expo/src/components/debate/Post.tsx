@@ -1,7 +1,13 @@
 import type { ReactNode } from "react";
 import type { StyleProp, TextStyle } from "react-native";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -40,6 +46,7 @@ import {
 } from "./kit";
 import { clampForMore } from "./model/format";
 import { settledSummary, shownSignals } from "./model/quiet";
+import { isAccessibilitySize } from "./model/text-size";
 import { usePendingResolutions } from "./store";
 import {
   AgeText,
@@ -324,7 +331,7 @@ function CountedLine({
       />
       {before ? <Text style={styles.signal}>{before}</Text> : null}
       <RollingCount value={count} style={styles.signal} />
-      <Text style={styles.signal}>{after}</Text>
+      <Text style={[styles.signal, styles.signalAfter]}>{after}</Text>
     </View>
   );
 }
@@ -342,6 +349,9 @@ export function SignalLines({
 }) {
   const router = useRouter();
   const { t } = useAppTranslation();
+  // At accessibility sizes the two parts wrap mid-phrase when run together,
+  // so each takes its own line.
+  const stacked = isAccessibilitySize(useWindowDimensions().fontScale);
   const open = () =>
     router.push({ pathname: "/debate/why", params: { postId } });
   // A mind change is recorded from a sheet over this screen; the count waits
@@ -372,14 +382,16 @@ export function SignalLines({
     <View style={styles.signals}>
       <Animated.View entering={hadMind ? undefined : enterRow}>
         <LinkLine onPress={open} accessibilityLabel={label}>
-          <View style={styles.signalParts}>
+          <View
+            style={[styles.signalParts, stacked && styles.signalPartsStacked]}
+          >
             {shown.mindChanges ? (
               <CountedLine
                 phrase="debate.signal.mind"
                 count={shown.mindChanges}
               />
             ) : null}
-            {shown.mindChanges && shown.wellArguedYes ? (
+            {shown.mindChanges && shown.wellArguedYes && !stacked ? (
               <Text style={styles.signal}> · </Text>
             ) : null}
             {shown.wellArguedYes ? (
@@ -895,8 +907,10 @@ const styles = StyleSheet.create({
   quoteText: { color: D.muted, fontSize: 14, lineHeight: 19 },
   quoteStep: { color: D.faint },
   flash: { borderRadius: 4 },
-  countedLine: { flexDirection: "row", alignItems: "center" },
+  countedLine: { flexDirection: "row", alignItems: "flex-start" },
   signalParts: { flexDirection: "row", flexWrap: "wrap", alignItems: "center" },
+  signalPartsStacked: { flexDirection: "column", alignItems: "flex-start" },
+  signalAfter: { flexShrink: 1 },
   signal: { color: D.secondary, fontSize: 13 },
   signals: { marginTop: 8, gap: 2 },
   quiet: { color: D.muted, fontSize: 13, paddingVertical: 2 },

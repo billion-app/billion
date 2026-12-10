@@ -62,9 +62,9 @@ export const debateStrings = {
     zh: "更多",
   },
   "debate.waitingOnYou": {
-    en: "Waiting on you · {count}",
-    es: "Te toca · {count}",
-    zh: "等你回应 · {count}",
+    en: "Waiting on you\u00A0·\u00A0{count}",
+    es: "Te toca\u00A0·\u00A0{count}",
+    zh: "等你回应\u00A0·\u00A0{count}",
   },
   "debate.waiting": {
     en: { one: "{count} waiting on you", other: "{count} waiting on you" },
