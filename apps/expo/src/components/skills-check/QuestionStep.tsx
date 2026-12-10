@@ -11,6 +11,7 @@ import { MAX_POST_CHARS } from "@acme/validators";
 
 import type { Draft, Question } from "./flow";
 import { D, haptic } from "~/components/debate/kit";
+import { MissingOptionRow } from "~/components/debate/MissingOptionRow";
 import { spoken } from "~/components/debate/model/format";
 import { Chip, Pill } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
@@ -193,6 +194,12 @@ export function QuestionBody({
               chosen={draft?.framework}
               locked={locked}
               onChoose={onFrame}
+            />
+          ) : null}
+          {question.frameworks && !locked ? (
+            <MissingOptionRow
+              list="framework"
+              targetId={`skills-check:${question.id}`}
             />
           ) : null}
           <Text style={s.secondary}>{t("skillsCheck.question.graded")}</Text>
