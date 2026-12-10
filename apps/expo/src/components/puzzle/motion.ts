@@ -1,10 +1,10 @@
 /**
- * The puzzle's motion and feedback. Small on purpose: the skills-check pass is
- * the app's one big celebration, so a solved puzzle only gives a soft pop and
- * a light tap, and a wrong try a short shake.
+ * The puzzle's motion. Small on purpose: the skills-check pass is the app's one
+ * big celebration, so a solved puzzle only gives a soft pop. The win moves more
+ * and lasts longer than the wrong-try shake, so winning feels better than
+ * losing.
  */
 import { useEffect, useRef } from "react";
-import { Platform } from "react-native";
 import {
   Easing,
   useAnimatedStyle,
@@ -13,20 +13,11 @@ import {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
 
-const canBuzz = Platform.OS === "ios" || Platform.OS === "android";
-
-export const puzzleHaptic = {
-  solve() {
-    if (canBuzz) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  },
-};
-
-const SHAKE_OFFSETS = [-7, 6, -4, 3, 0] as const;
-const SHAKE_STEP_MS = 55;
-const POP_UP_MS = 140;
-const POP_SETTLE_MS = 200;
+const SHAKE_OFFSETS = [-4, 3, -2, 1, 0] as const;
+const SHAKE_STEP_MS = 50;
+const POP_UP_MS = 180;
+const POP_SETTLE_MS = 360;
 
 /**
  * Runs `play` each time `trigger` changes after the first render, so a day
@@ -68,7 +59,7 @@ export function usePop(solvedCount: number) {
   const scale = useSharedValue(1);
   useOnChange(solvedCount, () => {
     scale.value = withSequence(
-      withTiming(1.04, {
+      withTiming(1.05, {
         duration: POP_UP_MS,
         easing: Easing.out(Easing.cubic),
       }),

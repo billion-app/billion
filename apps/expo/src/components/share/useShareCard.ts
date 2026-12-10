@@ -4,14 +4,12 @@
  */
 import { useQuery } from "@tanstack/react-query";
 
-import { outcomeSquares } from "@acme/validators";
-
 import type { StoryCard } from "./cards";
 import type { ShareRequest } from "./share-request";
 import type { AppTranslation } from "~/hooks/useAppTranslation";
 import type { SharePage, ShareSurface } from "~/utils/share-url";
 import { trpc } from "~/utils/api";
-import { mindCard, puzzleCard, questionCard } from "./cards";
+import { mindCard, questionCard } from "./cards";
 
 export interface ReadyShare {
   card: StoryCard;
@@ -32,7 +30,6 @@ export type ShareCardState =
 export function useShareCard(
   request: ShareRequest,
   t: AppTranslation["t"],
-  language: "en" | "es" | "zh",
 ): ShareCardState {
   const debate = useQuery({
     ...trpc.debate.get.queryOptions({
@@ -48,10 +45,6 @@ export function useShareCard(
   const why = useQuery({
     ...trpc.debate.why.queryOptions({ postId }),
     enabled: request.kind === "mind",
-  });
-  const puzzle = useQuery({
-    ...trpc.puzzle.today.queryOptions({ language }),
-    enabled: request.kind === "puzzle",
   });
 
   switch (request.kind) {
@@ -90,44 +83,5 @@ export function useShareCard(
         contentId: request.postId,
       };
     }
-    case "puzzle": {
-      if (puzzle.isPending) return { status: "loading" };
-      // A day that turned over while the sheet was opening has a different
-      // puzzle, and this result belongs to the old one.
-      if (puzzle.isError || puzzle.data.date !== request.date)
-        return { status: "error", retry: () => void puzzle.refetch() };
-      const card = puzzleCard(puzzle.data, request.outcome, request.streak);
-      return {
-        status: "ready",
-        card,
-        page: { kind: "puzzle" },
-        surface: "puzzle",
-        message: puzzleMessage(request, puzzle.data, t),
-        contentId: request.date,
-      };
-    }
   }
-}
-
-/** The text beside a shared puzzle card: number, marks for each try, streak. */
-function puzzleMessage(
-  request: Extract<ShareRequest, { kind: "puzzle" }>,
-  puzzle: { number: number; tries: number },
-  t: AppTranslation["t"],
-): string {
-  const marks = outcomeSquares(request.outcome, puzzle.tries)
-    .filter((square) => square !== "unused")
-    .map((square) => (square === "solved" ? "✓" : "✗"))
-    .join(" ");
-  const base = request.outcome.solved
-    ? t("shareDebate.message.puzzleSolved", {
-        number: puzzle.number,
-        marks,
-        n: request.outcome.tries,
-        tries: puzzle.tries,
-      })
-    : t("shareDebate.message.puzzleMissed", { number: puzzle.number, marks });
-  return request.streak >= 2
-    ? `${base} ${t("shareDebate.message.streak", { n: request.streak })}`
-    : base;
 }

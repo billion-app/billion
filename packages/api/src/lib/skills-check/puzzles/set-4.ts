@@ -55,6 +55,19 @@ export const SET_4: readonly Puzzle[] = [
           "这说明早上游泳的人和别人不一样，他们的回答未必代表大多数人。",
         ),
       },
+      {
+        id: "regulars",
+        text: t(
+          "The pool has about 200 regular swimmers.",
+          "La piscina tiene unos 200 nadadores habituales.",
+          "这个泳池大约有200名常客。",
+        ),
+        feedback: t(
+          "How many swimmers there are doesn’t show that the ten who were asked are like the others.",
+          "Cuántos nadadores hay no muestra que los diez encuestados se parezcan a los demás.",
+          "常客有多少，说明不了被问的十个人和其他人是不是一样。",
+        ),
+      },
     ],
     answerId: "typical",
     why: t(
@@ -113,6 +126,19 @@ export const SET_4: readonly Puzzle[] = [
           "A past pattern carries forward only if its cause is still there, and this step says it is.",
           "Un patrón pasado continúa solo si su causa sigue ahí, y este paso dice que sigue.",
           "过去的规律只有在原因还在时才会延续，这一步说原因还在。",
+        ),
+      },
+      {
+        id: "riders",
+        text: t(
+          "Many people ride the Route 4 bus on Mondays.",
+          "Mucha gente toma el autobús de la Ruta 4 los lunes.",
+          "很多人周一坐4路公交。",
+        ),
+        feedback: t(
+          "How many people ride doesn’t tell us why the bus was late or whether that will happen again.",
+          "Cuánta gente lo toma no dice por qué llegó tarde ni si volverá a pasar.",
+          "坐车的人多不多，说明不了为什么晚点，也说明不了下周会不会再晚。",
         ),
       },
     ],
@@ -175,6 +201,19 @@ export const SET_4: readonly Puzzle[] = [
           "小工具也得有地方放，这一步没说明棚子能盖在角落。",
         ),
       },
+      {
+        id: "money",
+        text: t(
+          "The garden club has $500 to spend on a shed.",
+          "El club del huerto tiene $500 para gastar en una caseta.",
+          "园艺社有500美元可以拿来盖棚子。",
+        ),
+        feedback: t(
+          "Having the money doesn’t mean a shed is allowed in that corner.",
+          "Tener el dinero no significa que se permita una caseta en esa esquina.",
+          "有钱并不意味着那个角落允许盖棚子。",
+        ),
+      },
     ],
     answerId: "allowed",
     why: t(
@@ -233,6 +272,19 @@ export const SET_4: readonly Puzzle[] = [
           "If every patient can use the app, the only way to book still works for all of them.",
           "Si cada paciente puede usar la aplicación, la única forma de pedir cita sigue sirviendo a todos.",
           "如果每个病人都会用这个应用，唯一的预约方式对所有人都管用。",
+        ),
+      },
+      {
+        id: "local",
+        text: t(
+          "A local company built the app.",
+          "Una empresa local creó la aplicación.",
+          "这个应用是本地一家公司做的。",
+        ),
+        feedback: t(
+          "Who built the app doesn’t show that every patient can use it.",
+          "Quién creó la aplicación no muestra que todos los pacientes puedan usarla.",
+          "谁做的应用，说明不了每位患者都能用上它。",
         ),
       },
     ],
@@ -295,6 +347,19 @@ export const SET_4: readonly Puzzle[] = [
           "这是留在周二的理由，和最后一句正好相反。",
         ),
       },
+      {
+        id: "before",
+        text: t(
+          "The soccer team has played on the big field before.",
+          "El equipo de fútbol ya ha jugado antes en el campo grande.",
+          "足球队以前在大场地踢过球。",
+        ),
+        feedback: t(
+          "Having played there before doesn’t show that the big field matters more than Tuesday practice.",
+          "Haber jugado allí antes no muestra que el campo grande importe más que el entrenamiento del martes.",
+          "以前在那儿踢过，说明不了大场地比周二训练更重要。",
+        ),
+      },
     ],
     answerId: "worth",
     why: t(
@@ -353,6 +418,19 @@ export const SET_4: readonly Puzzle[] = [
           "Having the money shows the fix is possible, not that it’s cheaper than waiting.",
           "Tener el dinero muestra que se puede pagar, no que sea más barato que esperar.",
           "有这笔钱只说明修得起，不说明比等着更省钱。",
+        ),
+      },
+      {
+        id: "counter",
+        text: t(
+          "The leak is above the shop’s front counter.",
+          "La gotera está sobre el mostrador de la tienda.",
+          "漏水的地方在店里前台的上方。",
+        ),
+        feedback: t(
+          "Where the leak is doesn’t show that waiting would cost more than $300.",
+          "Dónde está la gotera no muestra que esperar costaría más de $300.",
+          "漏在哪儿，说明不了拖下去会花超过300美元。",
         ),
       },
     ],
@@ -415,6 +493,19 @@ export const SET_4: readonly Puzzle[] = [
           "义卖在烤箱到货之后，到时候俱乐部就有烤箱了。",
         ),
       },
+      {
+        id: "kitchen",
+        text: t(
+          "The club has baked in the school kitchen before.",
+          "El club ya ha horneado antes en la cocina de la escuela.",
+          "社团以前在学校厨房烤过东西。",
+        ),
+        feedback: t(
+          "Where the club baked before doesn’t tell us whether the new oven arrives in time for the sale.",
+          "Dónde horneó antes el club no dice si el horno nuevo llega a tiempo para la venta.",
+          "以前在哪儿烤的，说明不了新烤箱能不能赶在义卖前到。",
+        ),
+      },
     ],
     answerId: "timing",
     why: t(
@@ -475,6 +566,19 @@ export const SET_4: readonly Puzzle[] = [
           "这说明晴天才是两者共同的原因，和最后一句正好相反。",
         ),
       },
+      {
+        id: "summer",
+        text: t(
+          "Lifeguards treat sunburns at the beach every summer.",
+          "Los salvavidas atienden quemaduras de sol en la playa cada verano.",
+          "每年夏天救生员都会在海滩处理晒伤。",
+        ),
+        feedback: t(
+          "That happens every summer, so it doesn’t rule out that sunny weather is behind both numbers.",
+          "Eso pasa cada verano, así que no descarta que el clima soleado explique ambas cifras.",
+          "每年夏天都是如此，所以排除不了是晴天同时拉高了两个数字。",
+        ),
+      },
     ],
     answerId: "not-weather",
     why: t(
@@ -533,6 +637,19 @@ export const SET_4: readonly Puzzle[] = [
           "This shows slow repairs happen, but not how often, so you still can’t count on tomorrow.",
           "Esto muestra que hay reparaciones lentas, pero no cuántas, así que aún no puedes contar con mañana.",
           "这说明有修得慢的情况，但没说有多常见，所以还不能指望明天。",
+        ),
+      },
+      {
+        id: "free",
+        text: t(
+          "Dropping off a phone at the shop is free.",
+          "Dejar un teléfono en la tienda es gratis.",
+          "把手机送到店里不收费。",
+        ),
+        feedback: t(
+          "Whether it’s free doesn’t tell us whether your phone will be done by tomorrow.",
+          "Que sea gratis no dice si tu teléfono estará listo mañana.",
+          "收不收费，说明不了你的手机明天能不能修好。",
         ),
       },
     ],

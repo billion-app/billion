@@ -24,7 +24,6 @@ import {
   restorePuzzlePlay,
 } from "@acme/validators";
 
-import { puzzleHaptic } from "~/components/puzzle/motion";
 import {
   loadPuzzleDays,
   recordPuzzleDay,
@@ -139,7 +138,7 @@ export function usePuzzlePlay(
     }
     dispatch(event);
     if (event.type === "failed") haptic.error();
-    else if (event.correct) puzzleHaptic.solve();
+    else if (event.correct) haptic.success();
     else if (state.wrong.length + 1 < tries && event.answerId === undefined)
       haptic.warning();
     return event;

@@ -178,6 +178,23 @@ async function shareImageFile(
 }
 
 /**
+ * Copies a captured card to a file with a readable name. The share sheet's
+ * header shows the file's name, and a capture's own name is a UUID.
+ */
+export async function nameShareFile(
+  uri: string,
+  name: string,
+): Promise<string> {
+  try {
+    const named = new File(Paths.cache, name);
+    await new File(uri).copy(named, { overwrite: true });
+    return named.uri;
+  } catch {
+    return uri;
+  }
+}
+
+/**
  * The native sheet with the card image and its link together. iOS accepts one
  * file `url` beside the `message`, so the link rides in the message text and
  * Messages, AirDrop, Copy and the rest come from the system. Android's

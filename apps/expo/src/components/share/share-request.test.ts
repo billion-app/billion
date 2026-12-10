@@ -10,18 +10,6 @@ void test("every request survives the trip through route params", () => {
   const requests: ShareRequest[] = [
     { kind: "debate", debateId: ID },
     { kind: "mind", postId: ID },
-    {
-      kind: "puzzle",
-      date: "2026-12-09",
-      outcome: { solved: true, tries: 2 },
-      streak: 5,
-    },
-    {
-      kind: "puzzle",
-      date: "2026-12-09",
-      outcome: { solved: false },
-      streak: 0,
-    },
   ];
   for (const request of requests)
     assert.deepEqual(parseShareParams(shareParams(request)), request);
@@ -30,9 +18,8 @@ void test("every request survives the trip through route params", () => {
 void test("malformed params open nothing", () => {
   assert.equal(parseShareParams({}), null);
   assert.equal(parseShareParams({ debateId: "not-a-uuid" }), null);
-  assert.equal(parseShareParams({ puzzleDate: "Dec 9", solvedOn: "1" }), null);
   assert.equal(
-    parseShareParams({ puzzleDate: "2026-12-09", solvedOn: "-1" }),
+    parseShareParams({ puzzleDate: "2026-12-09", solvedOn: "1" }),
     null,
   );
 });

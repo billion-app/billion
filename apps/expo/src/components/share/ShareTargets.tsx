@@ -1,9 +1,9 @@
 /**
+ * What a debate card can be sent through: the system share sheet as the main
+ * action, one tap away, and Instagram Stories as the quieter second choice.
  * Sharing earns nothing and changes no ordering; it only records that a share
  * happened.
  */
-import type { SymbolViewProps } from "expo-symbols";
-import type { ReactNode } from "react";
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -11,21 +11,34 @@ import { LinearGradient } from "expo-linear-gradient";
 
 import type { ShareEvent } from "~/utils/share";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { shareCardImage, shareImageFileToInstagramStory } from "~/utils/share";
-import { D, DebateSymbol, fadeIn, haptic, PressScale } from "../debate/kit";
+import {
+  nameShareFile,
+  shareCardImage,
+  shareImageFileToInstagramStory,
+} from "~/utils/share";
+import {
+  D,
+  DebateSymbol,
+  fadeIn,
+  haptic,
+  PressScale,
+  SYMBOL,
+} from "../debate/kit";
 
 type Target = "stories" | "share";
-type SFName = Extract<SymbolViewProps["name"], string>;
 
 export function ShareTargets({
   url,
   message,
   event,
+  fileName,
   capture,
 }: {
   url: string;
   message: string;
   event: ShareEvent;
+  /** Shown in the system sheet's header, so it should read as a title. */
+  fileName: string;
   /** The card as an image file, once it has finished building in. */
   capture: () => Promise<string>;
 }) {
@@ -46,6 +59,17 @@ export function ShareTargets({
     }
   };
 
+  const native = () =>
+    run("share", async () =>
+      shareCardImage(
+        await nameShareFile(await capture(), fileName),
+        url,
+        message,
+        t("shareDebate.dialogTitle"),
+        event,
+      ),
+    );
+
   const stories = () =>
     run("stories", async () =>
       shareImageFileToInstagramStory(
@@ -56,50 +80,63 @@ export function ShareTargets({
       ),
     );
 
-  const native = () =>
-    run("share", async () =>
-      shareCardImage(
-        await capture(),
-        url,
-        message,
-        t("shareDebate.dialogTitle"),
-        event,
-      ),
-    );
-
   return (
-    <View>
-      <View style={s.row}>
-        <TargetButton
-          label={t("shareDebate.stories")}
-          hint={t("shareDebate.storiesHint")}
-          busy={busy === "stories"}
-          disabled={busy !== null}
-          onPress={() => void stories()}
-          tile={
-            <LinearGradient
-              colors={["#F9A03F", "#D62976", "#962FBF"]}
-              start={{ x: 0, y: 1 }}
-              end={{ x: 1, y: 0 }}
-              style={s.tile}
-            >
-              <View style={s.igGlyph}>
-                <View style={s.igLens} />
-              </View>
-            </LinearGradient>
-          }
-          testID="debate-share-stories"
-        />
-        <TargetButton
-          label={t("shareDebate.share")}
-          hint={t("shareDebate.shareHint")}
-          busy={busy === "share"}
-          disabled={busy !== null}
-          onPress={() => void native()}
-          tile={<SymbolTile name="square.and.arrow.up" color={D.button} />}
-          testID="debate-share-native"
-        />
-      </View>
+    <View style={s.wrap}>
+      <PressScale
+        style={s.primary}
+        onPress={() => void native()}
+        disabled={busy !== null}
+        accessibilityRole="button"
+        accessibilityLabel={t("shareDebate.share")}
+        accessibilityHint={t("shareDebate.shareHint")}
+        accessibilityState={{ disabled: busy !== null, busy: busy === "share" }}
+        testID="debate-share-native"
+      >
+        {busy === "share" ? (
+          <ActivityIndicator color={D.onAccent} />
+        ) : (
+          <DebateSymbol
+            name={SYMBOL.share}
+            size={17}
+            weight="semibold"
+            color={D.onAccent}
+          />
+        )}
+        <Text style={s.primaryText} maxFontSizeMultiplier={1.6}>
+          {t("shareDebate.share")}
+        </Text>
+      </PressScale>
+      <PressScale
+        style={s.secondary}
+        onPress={() => void stories()}
+        disabled={busy !== null}
+        accessibilityRole="button"
+        accessibilityLabel={t("shareDebate.stories")}
+        accessibilityHint={t("shareDebate.storiesHint")}
+        accessibilityState={{
+          disabled: busy !== null,
+          busy: busy === "stories",
+        }}
+        testID="debate-share-stories"
+      >
+        {busy === "stories" ? (
+          <ActivityIndicator color={D.text} />
+        ) : (
+          <LinearGradient
+            colors={["#F9A03F", "#D62976", "#962FBF"]}
+            start={{ x: 0, y: 1 }}
+            end={{ x: 1, y: 0 }}
+            style={s.tile}
+          >
+            <View style={s.igGlyph}>
+              <View style={s.igLens} />
+            </View>
+          </LinearGradient>
+        )}
+        <Text style={s.secondaryText} maxFontSizeMultiplier={1.6}>
+          {t("shareDebate.stories")}
+        </Text>
+      </PressScale>
       {failed ? (
         <Animated.Text
           entering={fadeIn}
@@ -114,106 +151,57 @@ export function ShareTargets({
   );
 }
 
-function SymbolTile({ name, color }: { name: SFName; color: string }) {
-  return (
-    <View style={[s.tile, { backgroundColor: color }]}>
-      <DebateSymbol name={name} size={24} weight="semibold" color="#FFFFFF" />
-    </View>
-  );
-}
-
-function TargetButton({
-  label,
-  hint,
-  tile,
-  busy,
-  disabled,
-  onPress,
-  testID,
-}: {
-  label: string;
-  hint?: string;
-  tile: ReactNode;
-  busy: boolean;
-  disabled: boolean;
-  onPress: () => void;
-  testID: string;
-}) {
-  return (
-    <PressScale
-      style={s.target}
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={hint}
-      accessibilityState={{ disabled, busy }}
-      testID={testID}
-    >
-      <View>
-        {tile}
-        {busy ? (
-          <View style={s.busy}>
-            <ActivityIndicator color="#FFFFFF" />
-          </View>
-        ) : null}
-      </View>
-      <Text style={s.label} maxFontSizeMultiplier={1.6}>
-        {label}
-      </Text>
-    </PressScale>
-  );
-}
-
 const s = StyleSheet.create({
-  row: {
+  wrap: { paddingHorizontal: 20, gap: 10 },
+  primary: {
     flexDirection: "row",
-    justifyContent: "space-around",
-    alignItems: "flex-start",
-    paddingHorizontal: 12,
+    gap: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: D.text,
+    borderRadius: 999,
+    paddingVertical: 15,
   },
-  target: { alignItems: "center", gap: 7, flex: 1 },
+  primaryText: { color: D.onAccent, fontSize: 17, fontWeight: "600" },
+  secondary: {
+    flexDirection: "row",
+    gap: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: D.button,
+    borderRadius: 999,
+    paddingVertical: 12,
+  },
+  secondaryText: { color: D.text, fontSize: 16, fontWeight: "600" },
   tile: {
-    width: 58,
-    height: 58,
-    borderRadius: 15,
+    width: 24,
+    height: 24,
+    borderRadius: 7,
     alignItems: "center",
     justifyContent: "center",
     borderCurve: "continuous",
     overflow: "hidden",
   },
-  busy: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: 15,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   igGlyph: {
-    width: 26,
-    height: 26,
-    borderRadius: 8,
-    borderWidth: 2.5,
+    width: 12,
+    height: 12,
+    borderRadius: 4,
+    borderWidth: 1.5,
     borderColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
   },
   igLens: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    borderWidth: 2.5,
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+    borderWidth: 1.5,
     borderColor: "#FFFFFF",
-  },
-  label: {
-    color: D.text,
-    fontSize: 12,
-    textAlign: "center",
   },
   failed: {
     color: D.danger,
     fontSize: 13,
     textAlign: "center",
-    marginTop: 12,
+    marginTop: 2,
   },
 });

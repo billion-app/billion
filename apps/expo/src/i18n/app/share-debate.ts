@@ -32,6 +32,16 @@ export const shareDebateStrings = {
     es: "Abre la hoja de compartir del teléfono con la tarjeta y el enlace.",
     zh: "打开手机的分享面板，附上卡片和链接。",
   },
+  "shareDebate.fileName.question": {
+    en: "Billion debate.png",
+    es: "Debate de Billion.png",
+    zh: "Billion 辩论.png",
+  },
+  "shareDebate.fileName.mind": {
+    en: "Billion changed my mind.png",
+    es: "Billion cambié de opinión.png",
+    zh: "Billion 我改变了主意.png",
+  },
   "shareDebate.dialogTitle": {
     en: "Share this card",
     es: "Compartir esta tarjeta",
@@ -258,9 +268,19 @@ export const shareDebateStrings = {
     zh: "分享",
   },
   "puzzle.shareHint": {
-    en: "Shares a card with the puzzle and your result. It never shows the answer.",
-    es: "Comparte una tarjeta con el acertijo y tu resultado. Nunca muestra la respuesta.",
-    zh: "分享一张包含谜题和你的结果的卡片，不会显示答案。",
+    en: "Opens your phone’s share sheet with a card of your result and a link. It never shows the answer.",
+    es: "Abre la hoja de compartir del teléfono con una tarjeta de tu resultado y un enlace. Nunca muestra la respuesta.",
+    zh: "打开手机的分享面板，附上你的结果卡片和链接，不会显示答案。",
+  },
+  "puzzle.fileName": {
+    en: "Billion puzzle No {n}.png",
+    es: "Acertijo Billion No {n}.png",
+    zh: "Billion 谜题 第{n}期.png",
+  },
+  "puzzle.play": {
+    en: "Play",
+    es: "Jugar",
+    zh: "开始",
   },
   "puzzle.tomorrow": {
     en: "A new puzzle comes at midnight, California time.",

@@ -55,6 +55,19 @@ export const SET_3: readonly Puzzle[] = [
           "咖啡是另一种商品，跟面包无关。",
         ),
       },
+      {
+        id: "repair",
+        text: t(
+          "The owner called the repair shop on Monday.",
+          "El dueño llamó al taller de reparaciones el lunes.",
+          "老板周一给维修店打了电话。",
+        ),
+        feedback: t(
+          "Calling for a repair doesn’t show the bakery could not bake any bread that day.",
+          "Llamar para una reparación no muestra que la panadería no pudiera hornear pan ese día.",
+          "打电话叫人修，说明不了面包店那天一个面包也烤不了。",
+        ),
+      },
     ],
     answerId: "bake",
     why: t(
@@ -113,6 +126,19 @@ export const SET_3: readonly Puzzle[] = [
           "If nothing else changed, the new lifeguard is left as the reason.",
           "Si nada más cambió, el nuevo salvavidas queda como la razón.",
           "如果别的都没变，原因就只剩新救生员。",
+        ),
+      },
+      {
+        id: "pay",
+        text: t(
+          "Lifeguards at this pool are paid more than at other pools.",
+          "Los salvavidas de esta piscina ganan más que en otras piscinas.",
+          "这个泳池的救生员比别处的工资高。",
+        ),
+        feedback: t(
+          "Pay doesn’t show that the second lifeguard, and not something else, made swimmers safer.",
+          "El sueldo no muestra que el segundo salvavidas, y no otra cosa, hiciera más seguros a los nadadores.",
+          "工资高低，说明不了是第二位救生员而不是别的原因让游泳的人更安全。",
         ),
       },
     ],
@@ -175,6 +201,19 @@ export const SET_3: readonly Puzzle[] = [
           "这讲的是俱乐部的时间，跟莉娜无关。",
         ),
       },
+      {
+        id: "brother",
+        text: t(
+          "Lena’s brother is in the chess club.",
+          "El hermano de Lena está en el club de ajedrez.",
+          "莉娜的哥哥在国际象棋社。",
+        ),
+        feedback: t(
+          "A brother’s membership doesn’t make Lena pay the dues.",
+          "Que su hermano sea socio no hace que Lena pague la cuota.",
+          "哥哥是社员，并不意味着莉娜要交会费。",
+        ),
+      },
     ],
     answerId: "member",
     why: t(
@@ -233,6 +272,19 @@ export const SET_3: readonly Puzzle[] = [
           "This is true in general, but it doesn’t say the group will keep growing.",
           "Es cierto en general, pero no dice que el grupo seguirá creciendo.",
           "这话一般来说没错，但没说小组会继续壮大。",
+        ),
+      },
+      {
+        id: "thirty",
+        text: t(
+          "The group had thirty people at the start of the year.",
+          "El grupo tenía treinta personas al empezar el año.",
+          "年初时这个小组有三十个人。",
+        ),
+        feedback: t(
+          "Where the group started doesn’t tell us that the growth will continue next month.",
+          "De cuántos empezó el grupo no dice que el crecimiento vaya a seguir el mes que viene.",
+          "年初有多少人，说明不了下个月还会继续增长。",
         ),
       },
     ],
@@ -295,6 +347,19 @@ export const SET_3: readonly Puzzle[] = [
           "车干净是好事，但没说什么样的车才算最好。",
         ),
       },
+      {
+        id: "newer",
+        text: t(
+          "The blue van is newer than the red one.",
+          "La camioneta azul es más nueva que la roja.",
+          "蓝色的车比红色的新。",
+        ),
+        feedback: t(
+          "Which van is newer doesn’t show which one fits the trip.",
+          "Cuál camioneta es más nueva no muestra cuál sirve para el viaje.",
+          "哪辆车更新，说明不了哪辆适合这次出行。",
+        ),
+      },
     ],
     answerId: "fits",
     why: t(
@@ -353,6 +418,19 @@ export const SET_3: readonly Puzzle[] = [
           "This rules out other causes, so the missing water is left as the reason.",
           "Descarta otras causas, así que la falta de agua queda como la razón.",
           "这排除了别的原因，缺水就成了唯一的解释。",
+        ),
+      },
+      {
+        id: "planted",
+        text: t(
+          "The tomato plants were planted in May.",
+          "Las plantas de tomate se sembraron en mayo.",
+          "番茄是五月种下的。",
+        ),
+        feedback: t(
+          "When they were planted doesn’t rule out other causes of the wilting that week.",
+          "Cuándo se sembraron no descarta otras causas de que se marchitaran esa semana.",
+          "什么时候种的，排除不了那周枯萎的其他原因。",
         ),
       },
     ],
@@ -415,6 +493,19 @@ export const SET_3: readonly Puzzle[] = [
           "坐几次花不到40美元，这反而说明不该买月票。",
         ),
       },
+      {
+        id: "library",
+        text: t(
+          "The bus pass can be bought at the library.",
+          "El pase de autobús se puede comprar en la biblioteca.",
+          "公交月票可以在图书馆买。",
+        ),
+        feedback: t(
+          "Where the pass is sold doesn’t tell us how many rides Sam takes.",
+          "Dónde se vende el pase no dice cuántos viajes hace Sam.",
+          "月票在哪儿卖，说明不了山姆每月坐几次车。",
+        ),
+      },
     ],
     answerId: "rides",
     why: t(
@@ -473,6 +564,19 @@ export const SET_3: readonly Puzzle[] = [
           "When it opened has nothing to do with how far away it is.",
           "Cuándo abrió no tiene que ver con qué tan lejos está.",
           "什么时候开张跟离得远不远无关。",
+        ),
+      },
+      {
+        id: "best",
+        text: t(
+          "The new bakery has the best bread in town.",
+          "La nueva panadería tiene el mejor pan del pueblo.",
+          "新面包店的面包是镇上最好的。",
+        ),
+        feedback: t(
+          "How good the bread is doesn’t say whether a ten-minute walk counts as close.",
+          "Lo bueno que sea el pan no dice si diez minutos caminando cuentan como cerca.",
+          "面包好不好，说明不了走十分钟算不算近。",
         ),
       },
     ],

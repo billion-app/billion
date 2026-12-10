@@ -55,6 +55,19 @@ export const SET_1: readonly Puzzle[] = [
           "喜欢晚上看书是个人习惯，跟上班会不会让人去不了无关。",
         ),
       },
+      {
+        id: "online",
+        text: t(
+          "Most people prefer to borrow books online.",
+          "La mayoría de la gente prefiere pedir libros prestados en línea.",
+          "大多数人更愿意在网上借书。",
+        ),
+        feedback: t(
+          "Where people prefer to borrow books doesn’t say whether work keeps them from the library.",
+          "Dónde prefiere la gente pedir libros no dice si el trabajo les impide ir a la biblioteca.",
+          "人们更爱在哪儿借书，说明不了上班会不会让人去不了图书馆。",
+        ),
+      },
     ],
     answerId: "work",
     why: t(
@@ -109,6 +122,19 @@ export const SET_1: readonly Puzzle[] = [
           "The shops describe Main Street, but they don’t say cooling it is worth paying for.",
           "Las tiendas describen la calle Main, pero no dicen que valga la pena pagar por refrescarla.",
           "商店说明了主街的样子，但没说为降温花钱值得。",
+        ),
+      },
+      {
+        id: "leaves",
+        text: t(
+          "Trees lose their leaves in the fall.",
+          "Los árboles pierden las hojas en otoño.",
+          "树到秋天会落叶。",
+        ),
+        feedback: t(
+          "That’s true, but it says nothing about whether cooler summers are worth what trees cost.",
+          "Es cierto, pero no dice si vale la pena el costo de los árboles por un verano más fresco.",
+          "这是真的，但它没说凉快的夏天值不值得种树的花费。",
         ),
       },
     ],
@@ -171,6 +197,19 @@ export const SET_1: readonly Puzzle[] = [
           "如果人们不愿等那么久，一小时一趟的公交就会让他们去开车。",
         ),
       },
+      {
+        id: "stops",
+        text: t(
+          "Oak Street has a bus stop on every corner.",
+          "La calle Oak tiene una parada de autobús en cada esquina.",
+          "橡树街每个街角都有公交站。",
+        ),
+        feedback: t(
+          "More stops don’t tell us whether people choose to wait for the bus or drive.",
+          "Más paradas no dicen si la gente elige esperar el autobús o manejar.",
+          "站多不多，说明不了人们是愿意等公交还是选择开车。",
+        ),
+      },
     ],
     answerId: "wait",
     why: t(
@@ -229,6 +268,19 @@ export const SET_1: readonly Puzzle[] = [
           "Knowing a food students like doesn’t say the leftovers come from making too much.",
           "Saber qué comida les gusta no dice que las sobras vengan de preparar demasiado.",
           "知道学生爱吃什么，说明不了剩饭是因为做多了。",
+        ),
+      },
+      {
+        id: "packed",
+        text: t(
+          "Some students bring lunch from home.",
+          "Algunos estudiantes traen el almuerzo de casa.",
+          "有些学生从家里带午饭。",
+        ),
+        feedback: t(
+          "Packed lunches might explain some waste, but this doesn’t show the cafeteria makes more than students eat.",
+          "Los almuerzos de casa podrían explicar parte del desperdicio, pero no muestran que la cafetería prepare más de lo que comen los estudiantes.",
+          "自带午饭也许能解释一部分浪费，但这并不说明食堂做的比学生吃的多。",
         ),
       },
     ],
@@ -291,6 +343,19 @@ export const SET_1: readonly Puzzle[] = [
           "花多少钱影响买不买，但说明不了路灯有没有用。",
         ),
       },
+      {
+        id: "faster",
+        text: t(
+          "Many drivers on Elm Street go faster at night.",
+          "Muchos conductores de la calle Elm van más rápido de noche.",
+          "榆树街上很多司机晚上开得更快。",
+        ),
+        feedback: t(
+          "Speed could be the cause instead, and then brighter lights wouldn’t prevent the crashes.",
+          "La velocidad podría ser la causa, y entonces unas luces más brillantes no evitarían los choques.",
+          "原因也可能是车速，那样的话路灯再亮也防不住这些事故。",
+        ),
+      },
     ],
     answerId: "dark",
     why: t(
@@ -351,6 +416,19 @@ export const SET_1: readonly Puzzle[] = [
           "有人被挡在外面，而公园又该容纳他们，所以需要更大的地方。",
         ),
       },
+      {
+        id: "smaller",
+        text: t(
+          "Dog areas in other parks are smaller.",
+          "Las áreas para perros de otros parques son más pequeñas.",
+          "别的公园的遛狗区更小。",
+        ),
+        feedback: t(
+          "Other parks’ dog areas don’t show that people are being turned away here.",
+          "Las áreas de otros parques no muestran que aquí se esté rechazando a gente.",
+          "别的公园的遛狗区大小，说明不了这里有人被拒之门外。",
+        ),
+      },
     ],
     answerId: "turned",
     why: t(
@@ -409,6 +487,19 @@ export const SET_1: readonly Puzzle[] = [
           "She read every page, and that is enough to explain a bill, so she can explain this one.",
           "Leyó todas las páginas, y eso basta para explicar un proyecto de ley, así que puede explicar este.",
           "她读完了每一页，而这足以讲清一份法案，所以她能讲清这份。",
+        ),
+      },
+      {
+        id: "before",
+        text: t(
+          "Ms. Park has read many bills before.",
+          "La Sra. Park ha leído muchos proyectos de ley antes.",
+          "朴女士以前读过很多法案。",
+        ),
+        feedback: t(
+          "Having read other bills doesn’t show that reading every page lets someone explain this one.",
+          "Haber leído otros proyectos no muestra que leer cada página permita explicar este.",
+          "读过别的法案，并不能说明每页都读过的人就能讲清这一份。",
         ),
       },
     ],

@@ -1,13 +1,14 @@
 /**
  * The daily missing-step puzzle: an argument with one step
  * gone, a few candidate steps, two tries. A wrong try only says it's wrong;
- * the third try reveals the answer calmly, with why it works. No account.
- * When the day is done, the result can be shared as a story card that never
- * shows the answer.
+ * the last try reveals the answer calmly, with why it works. No account.
+ * When the day is done, the result opens the system share sheet with a card
+ * that never shows the answer.
  */
 import { useState } from "react";
 import {
   AccessibilityInfo,
+  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,7 +20,7 @@ import { useNetworkState } from "expo-network";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
-import type { PuzzlePlay, PuzzleStreak } from "@acme/validators";
+import type { PuzzlePlay } from "@acme/validators";
 import { outcomeSquares, puzzleOutcome, puzzleTry } from "@acme/validators";
 
 import type { RouterOutputs } from "~/utils/api";
@@ -31,11 +32,14 @@ import {
   PressScale,
   SkeletonBlock,
   SYMBOL,
+  Unfold,
   useFlash,
 } from "~/components/debate/kit";
 import { usePop, useShake } from "~/components/puzzle/motion";
-import { openSharePuzzle } from "~/components/share/navigation";
+import { StreakLine } from "~/components/puzzle/StreakLine";
+import { TryMarks } from "~/components/puzzle/TryMarks";
 import { usePuzzlePlay } from "~/components/share/usePuzzlePlay";
+import { usePuzzleShare } from "~/components/share/usePuzzleShare";
 import { Option } from "~/components/skills-check/parts";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
@@ -88,26 +92,21 @@ export default function PuzzleRoute() {
           key={puzzle.data.date}
           puzzle={puzzle.data}
           bottomInset={insets.bottom}
-          onShare={(outcome, streak) =>
-            openSharePuzzle(router, puzzle.data.date, outcome, streak)
-          }
         />
       )}
     </View>
   );
 }
 
+/** How long after the result appears the streak count rolls up. */
+const STREAK_ROLL_AFTER_MS = 700;
+
 function PuzzleBoard({
   puzzle,
   bottomInset,
-  onShare,
 }: {
   puzzle: Puzzle;
   bottomInset: number;
-  onShare: (
-    outcome: NonNullable<ReturnType<typeof puzzleOutcome>>,
-    streak: number,
-  ) => void;
 }) {
   const { t, language } = useAppTranslation();
   const reduce = useReducedMotion();
@@ -121,10 +120,23 @@ function PuzzleBoard({
   // reopened puzzle doesn't replay its shake or pop.
   const [wrongTries, setWrongTries] = useState(0);
   const [solves, setSolves] = useState(0);
+  // Set when this sitting ends the day, to what the board showed just before:
+  // the result builds from it, so a reopened result shows at rest instead of
+  // replaying the marks filling in and the streak rolling up.
+  const [finishedNow, setFinishedNow] = useState<{
+    wrong: number;
+    streak: number;
+  } | null>(null);
   const flash = useFlash(wrongTries, D.muted);
+  const glow = useFlash(solves, D.accent);
   const shake = useShake(wrongTries);
   const pop = usePop(solves);
   const outcome = puzzleOutcome(play);
+  const share = usePuzzleShare({
+    puzzle,
+    outcome,
+    streak: streak?.current ?? 0,
+  });
   const optionText = (id: string | null) =>
     puzzle.options.find((o) => o.id === id)?.text ?? null;
   const slotText =
@@ -141,11 +153,19 @@ function PuzzleBoard({
       setNotice("checkError");
       AccessibilityInfo.announceForAccessibility(t("puzzle.checkError"));
     } else if (event.correct) {
+      setFinishedNow({
+        wrong: play.wrong.length,
+        streak: streak?.current ?? 0,
+      });
       setSolves((n) => n + 1);
       AccessibilityInfo.announceForAccessibility(
         t("puzzle.solved", { n: play.wrong.length + 1 }),
       );
     } else if (play.wrong.length + 1 >= puzzle.tries || event.answerId) {
+      setFinishedNow({
+        wrong: play.wrong.length,
+        streak: streak?.current ?? 0,
+      });
       AccessibilityInfo.announceForAccessibility(t("puzzle.missed"));
     } else {
       setNotice("wrong");
@@ -157,145 +177,188 @@ function PuzzleBoard({
   if (!ready) return <PuzzleSkeleton />;
 
   return (
-    <ScrollView
-      contentContainerStyle={[s.content, { paddingBottom: bottomInset + 32 }]}
-    >
-      <Text style={s.title} accessibilityRole="header">
-        {t("puzzle.title")}
-      </Text>
-      <Text style={s.intro}>{t("puzzle.intro")}</Text>
+    <>
+      <ScrollView
+        contentContainerStyle={[s.content, { paddingBottom: bottomInset + 32 }]}
+      >
+        <Text style={s.title} accessibilityRole="header">
+          {t("puzzle.title")}
+        </Text>
+        {outcome ? null : <Text style={s.intro}>{t("puzzle.intro")}</Text>}
 
-      <View style={s.argument}>
-        <StepRow badge="1" text={puzzle.given} />
-        <View style={s.row}>
-          <Badge label="2" color={D.accent} />
-          <Animated.View style={[s.slot, outcome && s.slotFilled, shake, pop]}>
+        <View style={s.argument}>
+          <StepRow badge="1" text={puzzle.given} />
+          <View style={s.row}>
+            <Badge label="2" color={D.accent} />
             <Animated.View
-              style={[StyleSheet.absoluteFill, s.slotFlash, flash]}
-              pointerEvents="none"
-            />
-            {slotText ? (
-              <Animated.Text
-                key={`${play.phase}:${slotText}`}
-                entering={reduce ? undefined : fadeIn}
-                style={[s.slotText, outcome && s.slotTextDone]}
-              >
-                {slotText}
-              </Animated.Text>
-            ) : (
-              <Text
-                style={s.slotMark}
-                accessibilityLabel={t("puzzle.pickFirst")}
-              >
-                ?
-              </Text>
-            )}
-          </Animated.View>
-        </View>
-        <StepRow badge={t("shareDebate.card.so")} text={puzzle.conclusion} />
-      </View>
-
-      {outcome ? (
-        <Animated.View entering={enterRow} style={s.result}>
-          <Squares squares={outcomeSquares(outcome, puzzle.tries)} />
-          <Text style={s.resultTitle} accessibilityLiveRegion="polite">
-            {outcome.solved
-              ? t("puzzle.solved", { n: outcome.tries })
-              : t("puzzle.missed")}
-          </Text>
-          {(play.phase === "solved" || play.phase === "missed") && play.why ? (
-            <View style={s.why}>
-              <Text style={s.whyLabel}>{t("puzzle.why")}</Text>
-              <Text style={s.whyText}>{play.why}</Text>
-            </View>
-          ) : null}
-          <StreakLine streak={streak} solved={outcome.solved} />
-          {play.phase === "solved" || play.phase === "missed" ? (
-            <Notes
-              notes={play.notes}
-              answerId={play.answerId}
-              puzzle={puzzle}
-            />
-          ) : null}
-          <PressScale
-            style={s.primary}
-            onPress={() => onShare(outcome, streak?.current ?? 0)}
-            accessibilityRole="button"
-            accessibilityLabel={t("puzzle.share")}
-            accessibilityHint={t("puzzle.shareHint")}
-            testID="puzzle-share"
-          >
-            <DebateSymbol
-              name={SYMBOL.share}
-              size={17}
-              color={D.onAccent}
-              weight="semibold"
-            />
-            <Text style={s.primaryText} maxFontSizeMultiplier={1.6}>
-              {t("puzzle.share")}
-            </Text>
-          </PressScale>
-          <Text style={s.tomorrow}>{t("puzzle.tomorrow")}</Text>
-        </Animated.View>
-      ) : (
-        <>
-          <View style={s.options}>
-            {puzzle.options.map((option) => (
-              <PuzzleOption
-                key={option.id}
-                text={option.text}
-                play={play}
-                id={option.id}
-                onPick={pick}
-              />
-            ))}
-          </View>
-          <View style={s.tryRow}>
-            <Squares
-              squares={Array.from({ length: puzzle.tries }, (_, i) =>
-                i < play.wrong.length ? "wrong" : "unused",
-              )}
-            />
-            <Text style={s.tryText}>
-              {t("puzzle.tryOf", { n: puzzleTry(play), tries: puzzle.tries })}
-            </Text>
-          </View>
-          {notice ? (
-            <Animated.Text
-              key={`${notice}:${play.wrong.length}`}
-              entering={fadeIn}
-              style={s.notice}
+              style={[s.slot, outcome && s.slotFilled, shake, pop]}
             >
-              {notice === "wrong" ? t("puzzle.wrong") : t("puzzle.checkError")}
-            </Animated.Text>
-          ) : null}
-          <PressScale
-            style={[s.primary, !canCheck && s.primaryDisabled]}
-            onPress={() => void onCheck()}
-            disabled={!canCheck}
-            accessibilityRole="button"
-            accessibilityLabel={
-              play.phase === "checking"
-                ? t("puzzle.checking")
-                : t("puzzle.check")
-            }
-            accessibilityState={{
-              disabled: !canCheck,
-              busy: play.phase === "checking",
-            }}
-            testID="puzzle-check"
-          >
-            <Text style={s.primaryText} maxFontSizeMultiplier={1.6}>
-              {play.phase === "checking"
-                ? t("puzzle.checking")
-                : !canCheck
-                  ? t("puzzle.pickFirst")
-                  : t("puzzle.check")}
+              <Animated.View
+                style={[StyleSheet.absoluteFill, s.slotFlash, flash]}
+                pointerEvents="none"
+              />
+              <Animated.View
+                style={[StyleSheet.absoluteFill, s.slotFlash, glow]}
+                pointerEvents="none"
+              />
+              {slotText ? (
+                // Keyed by the words alone: checking a pick changes the phase
+                // but not the text, and a remount there would blink it out.
+                <Animated.Text
+                  key={slotText}
+                  entering={reduce ? undefined : fadeIn}
+                  style={[s.slotText, outcome && s.slotTextDone]}
+                >
+                  {slotText}
+                </Animated.Text>
+              ) : (
+                <Text
+                  style={s.slotMark}
+                  accessibilityLabel={t("puzzle.pickFirst")}
+                >
+                  ?
+                </Text>
+              )}
+            </Animated.View>
+          </View>
+          <StepRow badge={t("shareDebate.card.so")} text={puzzle.conclusion} />
+        </View>
+
+        {outcome ? (
+          <Animated.View entering={enterRow} style={s.result}>
+            <Text style={s.resultTitle} accessibilityLiveRegion="polite">
+              {outcome.solved
+                ? t("puzzle.solved", { n: outcome.tries })
+                : t("puzzle.missed")}
             </Text>
-          </PressScale>
-        </>
-      )}
-    </ScrollView>
+            <View style={s.marks}>
+              <TryMarks
+                marks={outcomeSquares(outcome, puzzle.tries)}
+                filledFrom={finishedNow ? finishedNow.wrong : undefined}
+              />
+            </View>
+            <View style={s.streak}>
+              <StreakLine
+                streak={streak}
+                solved={outcome.solved}
+                rollFrom={
+                  finishedNow && outcome.solved ? finishedNow.streak : undefined
+                }
+                rollAfterMs={STREAK_ROLL_AFTER_MS}
+              />
+            </View>
+            <PressScale
+              style={[s.primary, share.busy && s.primaryDisabled]}
+              onPress={() => void share.share()}
+              disabled={share.busy}
+              accessibilityRole="button"
+              accessibilityLabel={t("puzzle.share")}
+              accessibilityHint={t("puzzle.shareHint")}
+              accessibilityState={{ disabled: share.busy, busy: share.busy }}
+              testID="puzzle-share"
+            >
+              {share.busy ? (
+                <ActivityIndicator color={D.onAccent} />
+              ) : (
+                <DebateSymbol
+                  name={SYMBOL.share}
+                  size={17}
+                  color={D.onAccent}
+                  weight="semibold"
+                />
+              )}
+              <Text style={s.primaryText} maxFontSizeMultiplier={1.6}>
+                {t("puzzle.share")}
+              </Text>
+            </PressScale>
+            {share.failed ? (
+              <Animated.Text
+                entering={fadeIn}
+                style={s.notice}
+                accessibilityLiveRegion="polite"
+              >
+                {t("shareDebate.failed")}
+              </Animated.Text>
+            ) : null}
+            {(play.phase === "solved" || play.phase === "missed") &&
+            play.why ? (
+              <View style={s.why}>
+                <Text style={s.whyLabel}>{t("puzzle.why")}</Text>
+                <Text style={s.whyText}>{play.why}</Text>
+              </View>
+            ) : null}
+            {play.phase === "solved" || play.phase === "missed" ? (
+              <NotesDisclosure
+                notes={play.notes}
+                answerId={play.answerId}
+                puzzle={puzzle}
+              />
+            ) : null}
+            <Text style={s.tomorrow}>{t("puzzle.tomorrow")}</Text>
+          </Animated.View>
+        ) : (
+          <>
+            <View style={s.options}>
+              {puzzle.options.map((option) => (
+                <PuzzleOption
+                  key={option.id}
+                  text={option.text}
+                  play={play}
+                  id={option.id}
+                  onPick={pick}
+                />
+              ))}
+            </View>
+            <View style={s.tryRow}>
+              <TryMarks
+                marks={Array.from({ length: puzzle.tries }, (_, i) =>
+                  i < play.wrong.length ? "wrong" : "unused",
+                )}
+              />
+              <Text style={s.tryText}>
+                {t("puzzle.tryOf", { n: puzzleTry(play), tries: puzzle.tries })}
+              </Text>
+            </View>
+            {notice ? (
+              <Animated.Text
+                key={`${notice}:${play.wrong.length}`}
+                entering={fadeIn}
+                style={s.notice}
+              >
+                {notice === "wrong"
+                  ? t("puzzle.wrong")
+                  : t("puzzle.checkError")}
+              </Animated.Text>
+            ) : null}
+            <PressScale
+              style={[s.primary, !canCheck && s.primaryDisabled]}
+              onPress={() => void onCheck()}
+              disabled={!canCheck}
+              accessibilityRole="button"
+              accessibilityLabel={
+                play.phase === "checking"
+                  ? t("puzzle.checking")
+                  : t("puzzle.check")
+              }
+              accessibilityState={{
+                disabled: !canCheck,
+                busy: play.phase === "checking",
+              }}
+              testID="puzzle-check"
+            >
+              <Text style={s.primaryText} maxFontSizeMultiplier={1.6}>
+                {play.phase === "checking"
+                  ? t("puzzle.checking")
+                  : !canCheck
+                    ? t("puzzle.pickFirst")
+                    : t("puzzle.check")}
+              </Text>
+            </PressScale>
+          </>
+        )}
+      </ScrollView>
+      {share.card}
+    </>
   );
 }
 
@@ -319,7 +382,7 @@ function PuzzleOption({
   return (
     <Option
       text={text}
-      look={ruledOut ? "wrong" : picked ? "selected" : "idle"}
+      look={ruledOut ? "ruledOut" : picked ? "selected" : "idle"}
       onPress={() => onPick(id)}
       disabled={ruledOut || play.phase !== "choosing"}
       accessibilityLabel={
@@ -329,37 +392,8 @@ function PuzzleOption({
   );
 }
 
-function StreakLine({
-  streak,
-  solved,
-}: {
-  streak: PuzzleStreak | null;
-  solved: boolean;
-}) {
-  const { t } = useAppTranslation();
-  if (!streak) return null;
-  const text =
-    streak.current > 0
-      ? streak.best > streak.current
-        ? `${t("puzzle.streak", { n: streak.current })} · ${t("puzzle.streakBest", { n: streak.best })}`
-        : t("puzzle.streak", { n: streak.current })
-      : solved || streak.best === 0
-        ? t("puzzle.streakStart")
-        : t("puzzle.streakBest", { n: streak.best });
-  return (
-    <View style={s.streak}>
-      {streak.current > 0 ? (
-        <DebateSymbol name="flame.fill" size={17} color={D.accent} />
-      ) : null}
-      <Text style={s.streakText} accessibilityLiveRegion="polite">
-        {text}
-      </Text>
-    </View>
-  );
-}
-
-/** Why each step does or doesn't work, once the day is over. */
-function Notes({
+/** Why each step does or doesn't work, folded away until asked for. */
+function NotesDisclosure({
   notes,
   answerId,
   puzzle,
@@ -369,28 +403,50 @@ function Notes({
   puzzle: Puzzle;
 }) {
   const { t } = useAppTranslation();
+  const [open, setOpen] = useState(false);
   if (notes.length === 0) return null;
   return (
-    <View style={s.why}>
-      <Text style={s.whyLabel}>{t("puzzle.notes")}</Text>
-      {notes.map((note) => {
-        const text = puzzle.options.find((o) => o.id === note.id)?.text;
-        return (
-          <View key={note.id} style={s.note}>
-            <DebateSymbol
-              name={note.id === answerId ? SYMBOL.check : SYMBOL.cross}
-              size={13}
-              weight="bold"
-              color={note.id === answerId ? D.accent : D.faint}
-              style={s.noteMark}
-            />
-            <View style={s.noteBody}>
-              <Text style={s.noteStep}>{text}</Text>
-              <Text style={s.noteText}>{note.text}</Text>
-            </View>
-          </View>
-        );
-      })}
+    <View style={s.disclosure}>
+      <PressScale
+        style={s.disclose}
+        onPress={() => setOpen((o) => !o)}
+        accessibilityRole="button"
+        accessibilityLabel={t("puzzle.notes")}
+        accessibilityState={{ expanded: open }}
+        testID="puzzle-notes"
+      >
+        <Text style={s.discloseText} maxFontSizeMultiplier={1.6}>
+          {t("puzzle.notes")}
+        </Text>
+        <DebateSymbol
+          name={open ? "chevron.up" : "chevron.down"}
+          size={14}
+          weight="semibold"
+          color={D.muted}
+        />
+      </PressScale>
+      <Unfold open={open}>
+        <View style={s.notes}>
+          {notes.map((note) => {
+            const text = puzzle.options.find((o) => o.id === note.id)?.text;
+            return (
+              <View key={note.id} style={s.note}>
+                <DebateSymbol
+                  name={note.id === answerId ? SYMBOL.check : SYMBOL.cross}
+                  size={13}
+                  weight="bold"
+                  color={note.id === answerId ? D.accent : D.faint}
+                  style={s.noteMark}
+                />
+                <View style={s.noteBody}>
+                  <Text style={s.noteStep}>{text}</Text>
+                  <Text style={s.noteText}>{note.text}</Text>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      </Unfold>
     </View>
   );
 }
@@ -414,32 +470,6 @@ function StepRow({ badge, text }: { badge: string; text: string }) {
     <View style={s.row}>
       <Badge label={badge} />
       <Text style={s.stepText}>{text}</Text>
-    </View>
-  );
-}
-
-function Squares({ squares }: { squares: ("solved" | "wrong" | "unused")[] }) {
-  return (
-    <View style={s.squares} accessibilityElementsHidden>
-      {squares.map((square, index) => (
-        <View
-          key={index}
-          style={[
-            s.square,
-            square === "solved" && s.squareSolved,
-            square === "wrong" && s.squareWrong,
-          ]}
-        >
-          {square === "wrong" ? (
-            <DebateSymbol
-              name={SYMBOL.cross}
-              size={12}
-              weight="bold"
-              color={D.card}
-            />
-          ) : null}
-        </View>
-      ))}
     </View>
   );
 }
@@ -576,17 +606,6 @@ const s = StyleSheet.create({
     marginTop: 20,
   },
   tryText: { color: D.muted, fontSize: 14 },
-  squares: { flexDirection: "row", gap: 6 },
-  square: {
-    width: 26,
-    height: 26,
-    borderRadius: 6,
-    backgroundColor: D.button,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  squareSolved: { backgroundColor: D.accent },
-  squareWrong: { backgroundColor: D.faint },
   notice: { color: D.muted, fontSize: 15, lineHeight: 21, marginTop: 14 },
   primary: {
     flexDirection: "row",
@@ -596,18 +615,19 @@ const s = StyleSheet.create({
     backgroundColor: D.text,
     borderRadius: 999,
     paddingVertical: 15,
-    marginTop: 22,
+    marginTop: 20,
   },
   primaryDisabled: { opacity: 0.4 },
   primaryText: { color: D.onAccent, fontSize: 17, fontWeight: "600" },
   result: { marginTop: 22 },
   resultTitle: {
     color: D.text,
-    fontSize: 20,
-    lineHeight: 26,
+    fontSize: 22,
+    lineHeight: 28,
     fontWeight: "700",
-    marginTop: 12,
   },
+  marks: { marginTop: 14 },
+  streak: { marginTop: 14 },
   why: {
     marginTop: 14,
     backgroundColor: D.card,
@@ -627,13 +647,15 @@ const s = StyleSheet.create({
     textAlign: "center",
     marginTop: 14,
   },
-  streak: {
+  disclosure: { marginTop: 6 },
+  disclose: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    marginTop: 14,
+    justifyContent: "space-between",
+    paddingVertical: 14,
   },
-  streakText: { color: D.text, fontSize: 16, fontWeight: "600" },
+  discloseText: { color: D.secondary, fontSize: 16, fontWeight: "600" },
+  notes: { paddingBottom: 6 },
   note: { flexDirection: "row", gap: 10, marginTop: 12 },
   noteMark: { marginTop: 4 },
   noteBody: { flex: 1 },
