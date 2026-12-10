@@ -22,6 +22,26 @@ export const evidenceStrings = {
     es: "Billion no encontró estas palabras en la página.",
     zh: "Billion 没有在该页面上找到这些文字。",
   },
+  "evidence.date.checked": {
+    en: "Checked {date}",
+    es: "Comprobado el {date}",
+    zh: "{date} 核对",
+  },
+  "evidence.date.notFound": {
+    en: "Not found on the page {date}",
+    es: "No estaba en la página el {date}",
+    zh: "{date} 页面上未找到",
+  },
+  "evidence.date.added": {
+    en: "Added {date}",
+    es: "Añadido el {date}",
+    zh: "{date} 添加",
+  },
+  "evidence.sourceRowA11y": {
+    en: "{label}, {when}. Show the links",
+    es: "{label}, {when}. Mostrar los enlaces",
+    zh: "{label}，{when}。显示链接",
+  },
   "evidence.readFromScreenshot": {
     en: "Read from a screenshot",
     es: "Leído de una captura de pantalla",
@@ -85,14 +105,9 @@ export const evidenceStrings = {
     zh: "链接以 http:// 或 https:// 开头。",
   },
   "quoteSource.linkNeeded": {
-    en: "Add the link to the page these words come from.",
-    es: "Añade el enlace a la página de donde vienen estas palabras.",
-    zh: "请添加这些文字所在页面的链接。",
-  },
-  "quoteSource.linkIfAny": {
-    en: "Link (if there is one)",
-    es: "Enlace (si lo hay)",
-    zh: "链接（如有）",
+    en: "Add the link. Billion checks the words against that page.",
+    es: "Añade el enlace. Billion comprueba las palabras en esa página.",
+    zh: "请添加链接。Billion 会在该页面上核对这些文字。",
   },
   "quoteSource.headings": {
     en: { one: "{count} heading left out", other: "{count} headings left out" },

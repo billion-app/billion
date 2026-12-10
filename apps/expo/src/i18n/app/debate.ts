@@ -62,9 +62,9 @@ export const debateStrings = {
     zh: "更多",
   },
   "debate.waitingOnYou": {
-    en: "Waiting on you",
-    es: "Te toca",
-    zh: "等你回应",
+    en: "Waiting on you · {count}",
+    es: "Te toca · {count}",
+    zh: "等你回应 · {count}",
   },
   "debate.waiting": {
     en: { one: "{count} waiting on you", other: "{count} waiting on you" },
@@ -261,6 +261,11 @@ export const debateStrings = {
     es: { one: "{n} cambió de opinión", other: "{n} cambiaron de opinión" },
     zh: { one: "{n} 人因此改变了看法", other: "{n} 人因此改变了看法" },
   },
+  "debate.signal.argued": {
+    en: "{n} well argued",
+    es: { one: "{n} bien argumentado", other: "{n} bien argumentados" },
+    zh: "{n} 人认为论证得好",
+  },
   "debate.signal.wellArgued": {
     en: {
       one: "{n} of {of} who challenged it says it’s well argued",
@@ -276,19 +281,22 @@ export const debateStrings = {
     },
   },
   "debate.quiet.conditionAccepted": {
-    en: "{text} · accepted",
-    es: "{text} · aceptada",
-    zh: "{text} · 已接受",
+    en: { one: "{n} condition accepted", other: "{n} conditions accepted" },
+    es: { one: "{n} condición aceptada", other: "{n} condiciones aceptadas" },
+    zh: { one: "{n} 个条件已接受", other: "{n} 个条件已接受" },
   },
   "debate.quiet.challengeAccepted": {
-    en: "{name}’s challenge · accepted",
-    es: "Cuestionamiento de {name} · aceptado",
-    zh: "{name} 的质疑 · 已接受",
+    en: { one: "{n} challenge accepted", other: "{n} challenges accepted" },
+    es: {
+      one: "{n} cuestionamiento aceptado",
+      other: "{n} cuestionamientos aceptados",
+    },
+    zh: { one: "{n} 个质疑已接受", other: "{n} 个质疑已接受" },
   },
   "debate.quiet.noProof": {
-    en: "Proof asked for · none given yet",
-    es: "Se pidieron pruebas · aún no hay",
-    zh: "有人要求证据 · 还没有提供",
+    en: "Proof asked for, none given",
+    es: "Se pidieron pruebas, no hay",
+    zh: "有人要求证据，还没有提供",
   },
   "debate.state.youAcceptedCondition": {
     en: "You accepted this condition",

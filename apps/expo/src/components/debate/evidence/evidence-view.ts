@@ -1,8 +1,8 @@
 /**
  * What a quoted source's card says about it, kept pure so every state's copy
  * and links are testable. The three states describe the quote, never the
- * person: each gets a symbol and words, and all share one neutral colour,
- * so no state reads as a verdict.
+ * person: each gets a symbol and words. Only a quote found on the page earns
+ * a green check; the other two stay neutral.
  */
 import type { SourceCheck, SourceQuote } from "@acme/validators";
 import { splitSentences } from "@acme/validators";
@@ -13,6 +13,10 @@ import type { AppLanguage } from "~/i18n/language";
 export interface EvidenceView {
   state: AppStringKey;
   symbol: "checkmark.circle" | "questionmark.circle" | "exclamationmark.circle";
+  /** Billion found the words on the page: the one state drawn in green. */
+  verified: boolean;
+  /** "Checked Dec 9" and its kin: when Billion read the page, or when the quote was added. */
+  when: { text: AppStringKey; at: string | null };
   /** Billion's saved copy of the page, when it read one. */
   savedCopyPath: string | null;
   screenshotPath: string | null;
@@ -36,6 +40,18 @@ export function evidenceView(source: SourceQuote): EvidenceView {
   return {
     state,
     symbol: SYMBOL[source.check],
+    verified: source.check === "checked",
+    when: {
+      text:
+        source.check === "checked"
+          ? "evidence.date.checked"
+          : source.check === "not_found"
+            ? "evidence.date.notFound"
+            : "evidence.date.added",
+      // Posts stored before read times existed arrive from the server dated
+      // by the post itself, so a missing time only means a stale cache.
+      at: source.checkedAt ?? null,
+    },
     savedCopyPath: source.snapshotId
       ? `/api/debate/snapshot/${source.snapshotId}`
       : null,
