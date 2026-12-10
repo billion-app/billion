@@ -1,0 +1,1 @@
+ALTER TABLE "skills_check_attempt" ADD COLUMN "skipped_lessons" boolean DEFAULT false NOT NULL;

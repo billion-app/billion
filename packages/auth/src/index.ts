@@ -6,6 +6,10 @@ import { oAuthProxy } from "better-auth/plugins";
 
 import { db } from "@acme/db/client";
 
+import type { AuthProviders } from "./providers";
+import { deleteAccount } from "./delete-account";
+import { passkeyPlugins } from "./passkey";
+
 function expoPlugin(options?: { disableOriginOverride?: boolean }) {
   return {
     id: "expo",
@@ -87,13 +91,16 @@ export function initAuth(options: {
   baseUrl: string;
   productionUrl: string;
   secret: string | undefined;
-
-  discordClientId: string | undefined;
-  discordClientSecret: string | undefined;
+  providers: AuthProviders;
+  /** Defaults to on in production only, as Better Auth's own default does. */
+  rateLimit?: boolean;
 }) {
+  const { passkey, apple, discord, devPasswordLogin } = options.providers;
   const config = {
     database: drizzleAdapter(db, {
       provider: "pg",
+      // Passkey sign-up creates the user, passkey and session together.
+      transaction: true,
     }),
     baseURL: options.baseUrl,
     secret: options.secret,
@@ -102,21 +109,42 @@ export function initAuth(options: {
         productionURL: options.productionUrl,
       }),
       expoPlugin(),
+      ...(passkey ? passkeyPlugins(passkey, db) : []),
     ],
+    // `/passkey/remove` replaces it and refuses to remove the last way in.
+    disabledPaths: ["/passkey/delete-passkey"],
+    // Counted in Postgres: serverless instances share no memory.
+    rateLimit: { enabled: options.rateLimit, storage: "database" },
     socialProviders: {
-      ...(options.discordClientId && options.discordClientSecret
+      ...(discord
         ? {
             discord: {
-              clientId: options.discordClientId,
-              clientSecret: options.discordClientSecret,
+              clientId: discord.clientId,
+              clientSecret: discord.clientSecret,
               redirectURI: `${options.productionUrl}/api/auth/callback/discord`,
             },
           }
         : {}),
+      // The app signs in natively and sends Apple's ID token, so only the
+      // bundle id is needed: it is the token's audience. No web redirect flow.
+      ...(apple
+        ? {
+            apple: {
+              clientId: apple.appBundleIdentifier,
+              appBundleIdentifier: apple.appBundleIdentifier,
+            },
+          }
+        : {}),
     },
-    // Must include the Expo client's URL scheme (app.config.json → "billion",
-    // plus the dev-client "exp+billion") so isTrustedOrigin accepts the native
-    // OAuth callback redirect. "expo://" kept for backward compatibility.
+    emailAndPassword: { enabled: devPasswordLogin },
+    user: {
+      deleteUser: {
+        enabled: true,
+        beforeDelete: async (user) => {
+          await deleteAccount(db, user.id);
+        },
+      },
+    },
     trustedOrigins: ["billion://", "exp+billion://", "expo://"],
     onAPIError: {
       onError(error, ctx) {

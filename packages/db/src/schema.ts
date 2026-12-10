@@ -19,7 +19,19 @@ import type {
   CandidateRaceManifest,
   CandidateResearchCollectionDocument,
   CourtBriefRecord,
+  Framework,
+  MindPart,
+  PostKind,
+  ProfileStat,
+  QuotedWords,
+  Resolution,
+  ReviewCheck,
+  Side,
+  Skill,
+  SourceQuote,
 } from "@acme/validators";
+
+import { user } from "./auth-schema";
 
 // Custom bytea type for binary data storage
 const bytea = customType<{ data: Buffer; notNull: false; default: false }>({
@@ -1697,4 +1709,381 @@ export const CaliforniaResearchArtifact = pgTable(
     document: t.jsonb().$type<unknown>().notNull(),
     createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
   }),
+).enableRLS();
+
+/* The Trillion debate. A debate is one disputed question; its posts are
+ * arguments and responses that quote the exact words they answer.
+ * Karma is never stored: it is derived from mind changes, reviews and
+ * answered obligations, so its rules can change without a backfill. */
+
+/** One question people argue. A measure's disputed question, or a framework's own debate. */
+export const Debate = pgTable(
+  "debate",
+  (t) => ({
+    id: t.uuid().primaryKey().defaultRandom(),
+    kind: t.text().$type<"measure" | "framework">().notNull(),
+    question: t.text().notNull(),
+    electionDate: t.text(),
+    measureNumber: t.text(),
+    /** The disputed-question node in the measure's Trillion graph. */
+    cruxId: t.text(),
+    framework: t.text().$type<Framework>(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    uniqueIndex("debate_crux_unique").on(
+      table.electionDate,
+      table.measureNumber,
+      table.cruxId,
+    ),
+    uniqueIndex("debate_framework_unique").on(table.framework),
+    check(
+      "debate_anchor",
+      sql`(${table.kind} = 'measure' and ${table.cruxId} is not null and ${table.framework} is null) or (${table.kind} = 'framework' and ${table.framework} is not null and ${table.cruxId} is null)`,
+    ),
+  ],
+).enableRLS();
+
+/** An official source shown as the argument it publishes, never as an account. */
+export interface DebateOfficialAuthor {
+  /** "Prop 40 opponents" */
+  name: string;
+  /** "official voter guide" */
+  via: string;
+  url: string;
+}
+
+export const DebatePost = pgTable(
+  "debate_post",
+  (t) => ({
+    id: t.uuid().primaryKey().defaultRandom(),
+    debateId: t
+      .uuid()
+      .notNull()
+      .references(() => Debate.id, { onDelete: "cascade" }),
+    kind: t.text().$type<PostKind>().notNull(),
+    /**
+     * Null for official arguments, which carry `official` instead, and for a
+     * deleted account's post that others had answered: that post keeps its
+     * place in the thread with its words erased and `removedAt` set.
+     */
+    authorId: t.text().references(() => user.id, { onDelete: "set null" }),
+    official: t.jsonb().$type<DebateOfficialAuthor>(),
+    /** The graph node an official argument came from; makes seeding idempotent. */
+    officialNodeId: t.text(),
+    parentId: t
+      .uuid()
+      .references((): AnyPgColumn => DebatePost.id, { onDelete: "cascade" }),
+    /** The step of the parent argument this answers, when it answers one. */
+    stepId: t
+      .uuid()
+      .references((): AnyPgColumn => DebateStep.id, { onDelete: "set null" }),
+    quote: t.jsonb().$type<QuotedWords>(),
+    body: t.text().notNull(),
+    side: t.text().$type<Side>(),
+    source: t.jsonb().$type<SourceQuote>(),
+    framework: t.text().$type<Framework>(),
+    /** How the parent's author answered this request, once they have. */
+    resolution: t.text().$type<Resolution>(),
+    resolvedAt: t.timestamp({ withTimezone: true }),
+    removedAt: t.timestamp({ withTimezone: true }),
+    /** Times Billion tried to split this official argument into steps. */
+    splitAttempts: t.integer().default(0).notNull(),
+    /** The last try; a failed split is not tried again for a day. */
+    splitAttemptedAt: t.timestamp({ withTimezone: true }),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    index("debate_post_debate_idx").on(table.debateId, table.createdAt),
+    index("debate_post_parent_idx").on(table.parentId),
+    index("debate_post_author_idx").on(table.authorId, table.createdAt),
+    uniqueIndex("debate_post_official_unique").on(
+      table.debateId,
+      table.officialNodeId,
+    ),
+    check(
+      "debate_post_shape",
+      sql`(${table.kind} = 'argument') = (${table.parentId} is null) and not (${table.authorId} is not null and ${table.official} is not null) and (${table.authorId} is not null or ${table.official} is not null or ${table.removedAt} is not null)`,
+    ),
+  ],
+).enableRLS();
+
+/** One step of an argument: the author's words, Billion's split, or another debate used as a step. */
+export const DebateStep = pgTable(
+  "debate_step",
+  (t) => ({
+    id: t.uuid().primaryKey().defaultRandom(),
+    postId: t
+      .uuid()
+      .notNull()
+      .references((): AnyPgColumn => DebatePost.id, { onDelete: "cascade" }),
+    position: t.integer().notNull(),
+    text: t.text().notNull(),
+    linkedDebateId: t.uuid().references(() => Debate.id),
+    /** Why the linked debate applies here. */
+    reason: t.text(),
+    wordedBy: t.text().$type<"author" | "billion">().notNull(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    uniqueIndex("debate_step_position_unique").on(table.postId, table.position),
+  ],
+).enableRLS();
+
+export const DebateMindChange = pgTable(
+  "debate_mind_change",
+  (t) => ({
+    id: t.uuid().primaryKey().defaultRandom(),
+    userId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    postId: t
+      .uuid()
+      .notNull()
+      .references(() => DebatePost.id, { onDelete: "cascade" }),
+    parts: t.jsonb().$type<MindPart[]>().notNull(),
+    note: t.text(),
+    /** Whether the changer had passed the skills check when they said so. */
+    changerChecked: t.boolean().notNull(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    uniqueIndex("debate_mind_change_unique").on(table.userId, table.postId),
+    index("debate_mind_change_post_idx").on(table.postId),
+  ],
+).enableRLS();
+
+export const DebateReview = pgTable(
+  "debate_review",
+  (t) => ({
+    id: t.uuid().primaryKey().defaultRandom(),
+    reviewerId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    postId: t
+      .uuid()
+      .notNull()
+      .references(() => DebatePost.id, { onDelete: "cascade" }),
+    checks: t
+      .jsonb()
+      .$type<Partial<Record<ReviewCheck, boolean | null>>>()
+      .notNull(),
+    /** Ticks show publicly only from people who had challenged the post. */
+    wasChallenger: t.boolean().notNull(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    uniqueIndex("debate_review_unique").on(table.reviewerId, table.postId),
+    index("debate_review_post_idx").on(table.postId),
+  ],
+).enableRLS();
+
+export const DebateReport = pgTable(
+  "debate_report",
+  (t) => ({
+    id: t.uuid().primaryKey().defaultRandom(),
+    reporterId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    postId: t
+      .uuid()
+      .notNull()
+      .references(() => DebatePost.id, { onDelete: "cascade" }),
+    reason: t
+      .text()
+      .$type<"abuse" | "private_info" | "spam" | "other">()
+      .notNull(),
+    /** What the reporter wrote under "Another reason". */
+    note: t.text(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    uniqueIndex("debate_report_unique").on(table.reporterId, table.postId),
+  ],
+).enableRLS();
+
+/** A person's debate identity: public-profile choices and when they passed the check. */
+export const DebateProfile = pgTable("debate_profile", (t) => ({
+  userId: t
+    .text()
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  stats: t.jsonb().$type<Record<ProfileStat, boolean>>().notNull(),
+  checkPassedAt: t.timestamp({ withTimezone: true }),
+  updatedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+})).enableRLS();
+
+/** One sitting of the skills check. Questions and grading stay on the server. */
+export const SkillsCheckAttempt = pgTable(
+  "skills_check_attempt",
+  (t) => ({
+    id: t.uuid().primaryKey().defaultRandom(),
+    userId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Question bank and rubric versions, stored with every result. */
+    bankVersion: t.text().notNull(),
+    rubricVersion: t.text().notNull(),
+    mode: t.text().$type<"full" | "retry">().notNull(),
+    skill: t.text().$type<Skill>(),
+    questionIds: t.jsonb().$type<string[]>().notNull(),
+    answers: t.jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    passed: t.boolean(),
+    /** Started without answering the practice question of every lesson it covers. */
+    skippedLessons: t.boolean().notNull().default(false),
+    startedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+    finishedAt: t.timestamp({ withTimezone: true }),
+  }),
+  (table) => [index("skills_check_attempt_user_idx").on(table.userId)],
+).enableRLS();
+
+export const SkillsCheckSkill = pgTable(
+  "skills_check_skill",
+  (t) => ({
+    userId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    skill: t.text().$type<Skill>().notNull(),
+    attemptId: t
+      .uuid()
+      .notNull()
+      .references(() => SkillsCheckAttempt.id, { onDelete: "cascade" }),
+    passedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [primaryKey({ columns: [table.userId, table.skill] })],
+).enableRLS();
+
+/**
+ * A practice question answered at the end of a lesson. `refilled` marks the
+ * ones that gave the person their skips back: lessons on a skill not yet
+ * passed. Skips are what the person has left since the latest refill.
+ */
+export const SkillsCheckLesson = pgTable(
+  "skills_check_lesson",
+  (t) => ({
+    id: t.uuid().primaryKey().defaultRandom(),
+    userId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    lessonId: t.text().notNull(),
+    skill: t.text().$type<Skill>().notNull(),
+    optionId: t.text().notNull(),
+    refilled: t.boolean().notNull(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    index("skills_check_lesson_user_idx").on(table.userId, table.createdAt),
+  ],
+).enableRLS();
+
+/**
+ * One signed-in person's day with the daily puzzle. Wrong tries are stored as
+ * they happen, so the server, not the device, decides how many tries are left.
+ * `solved` stays null until the day ends.
+ */
+export const PuzzlePlay = pgTable(
+  "puzzle_play",
+  (t) => ({
+    userId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The puzzle day in California, `YYYY-MM-DD`. */
+    date: t.date({ mode: "string" }).notNull(),
+    puzzleId: t.text().notNull(),
+    wrong: t.jsonb().$type<string[]>().notNull().default([]),
+    solved: t.boolean(),
+    finishedAt: t.timestamp({ withTimezone: true }),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [primaryKey({ columns: [table.userId, table.date] })],
+).enableRLS();
+
+/** Paid model calls per person, so AI grading and suggestions stay inside a budget. */
+export const DebateAiUsage = pgTable(
+  "debate_ai_usage",
+  (t) => ({
+    id: t.uuid().primaryKey().defaultRandom(),
+    userId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** `fetch` is a page read for a quoted source, not a model call. */
+    purpose: t
+      .text()
+      .$type<"grade" | "suggest" | "split" | "fetch">()
+      .notNull(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    index("debate_ai_usage_user_idx").on(
+      table.userId,
+      table.purpose,
+      table.createdAt,
+    ),
+  ],
+).enableRLS();
+
+/**
+ * Billion's saved copy of a page someone quoted, so readers can see what the
+ * quote was checked against. A page Billion could not read is kept too, with
+ * why, and no text. A page read twice with the same words keeps one row.
+ */
+export const DebateSourceSnapshot = pgTable(
+  "debate_source_snapshot",
+  (t) => ({
+    id: t.uuid().primaryKey().defaultRandom(),
+    /** The link as the person gave it. */
+    url: t.text().notNull(),
+    /** Where the link led after redirects. */
+    finalUrl: t.text().notNull(),
+    fetchedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+    status: t.text().$type<"read" | "unread">().notNull(),
+    /** Why a page wasn't read: "timeout", "not_public", "http_error"… */
+    reason: t.text(),
+    httpStatus: t.integer(),
+    contentType: t.text(),
+    /** SHA-256 of `text`. */
+    contentHash: t.text(),
+    /** The page's words in reading order, as the quote was matched against. */
+    text: t.text(),
+  }),
+  (table) => [
+    uniqueIndex("debate_source_snapshot_content_unique").on(
+      table.url,
+      table.contentHash,
+    ),
+    check(
+      "debate_source_snapshot_shape",
+      sql`(${table.status} = 'read') = (${table.text} is not null and ${table.contentHash} is not null)`,
+    ),
+  ],
+).enableRLS();
+
+/**
+ * A screenshot of a quoted passage: the evidence when a page can't be
+ * checked. Anyone can open it from its post; it is deleted with its owner.
+ */
+export const DebateScreenshot = pgTable(
+  "debate_screenshot",
+  (t) => ({
+    id: t.uuid().primaryKey().defaultRandom(),
+    ownerId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    contentType: t.text().$type<"image/jpeg" | "image/png">().notNull(),
+    byteSize: t.integer().notNull(),
+    data: bytea("data").notNull(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    index("debate_screenshot_owner_idx").on(table.ownerId, table.createdAt),
+  ],
 ).enableRLS();

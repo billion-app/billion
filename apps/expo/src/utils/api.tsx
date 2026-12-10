@@ -5,6 +5,7 @@ import {
   httpLink,
   loggerLink,
   splitLink,
+  TRPCClientError,
 } from "@trpc/client";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import superjson from "superjson";
@@ -18,7 +19,16 @@ import { getBaseUrl } from "./base-url";
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // ...
+      // A 4xx (not found, forbidden, bad input) won't change on retry, so
+      // show it at once instead of after three backoffs.
+      retry: (failures, error) => {
+        const status =
+          error instanceof TRPCClientError
+            ? (error.data as { httpStatus?: number } | undefined)?.httpStatus
+            : undefined;
+        if (status !== undefined && status >= 400 && status < 500) return false;
+        return failures < 3;
+      },
     },
   },
 });

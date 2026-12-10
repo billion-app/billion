@@ -28,6 +28,7 @@ export const env = createEnv({
     RESEND_MAILING_LIST_CONFIRMATION_FROM_EMAIL:
       envSchemas.RESEND_MAILING_LIST_CONFIRMATION_FROM_EMAIL!.optional(),
     EXPO_ACCESS_TOKEN: envSchemas.EXPO_ACCESS_TOKEN!.optional(),
+    APPLE_TEAM_ID: envSchemas.APPLE_TEAM_ID!.optional(),
   },
 
   /**

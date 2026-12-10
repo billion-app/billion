@@ -162,7 +162,16 @@ inside another button: give the card its own separate navigation action.
 
 ## Authentication
 
-[packages/auth/src/index.ts](../packages/auth/src/index.ts) configures Better Auth with the Drizzle adapter, optional Discord OAuth, the OAuth proxy, and the native callback bridge. Next.js exposes it through `/api/auth` and passes the resulting session into the tRPC context.
+[packages/auth/src/index.ts](../packages/auth/src/index.ts) configures Better Auth with the Drizzle adapter, the OAuth proxy, and the native callback bridge. [providers.ts](../packages/auth/src/providers.ts) decides from the environment which sign-in methods are on: native Sign in with Apple, Discord, and a local-only email and password login. Next.js exposes Better Auth through `/api/auth` and passes the resulting session into the tRPC context.
+
+Reading never needs an account; writing does. A screen asks for sign-in at the moment someone tries to write:
+
+```tsx
+const requireSignIn = useRequireSignIn();
+requireSignIn(t("debate.signInToChallenge"), openComposer);
+```
+
+When the person is signed in, `openComposer` runs at once. Otherwise [SignInRequestProvider](../apps/expo/src/components/account/SignInRequest.tsx) opens the `/sign-in` route, a native form sheet ([SignInSheet](../apps/expo/src/components/account/SignInSheet.tsx)), and runs `openComposer` after sign-in, once the sheet has closed. Swiping the sheet away drops the action. The sheet shows only the methods `auth.methods` reports. Call `requireSignIn` from a route screen, because a React Native `Modal` covers the sheet. Settings holds sign-out and account deletion ([AccountSection](../apps/expo/src/components/account/AccountSection.tsx)). A deletion that Better Auth refuses as `SESSION_EXPIRED` (sessions older than a day) asks the person to sign in again and then retries.
 
 Web requests carry session cookies. The Expo auth client stores its session locally and supplies a `Cookie` header through the tRPC link. For an auth failure, follow the callback, stored cookie, and API context before changing a screen. See [API](api.md#request-path) and [Troubleshooting](troubleshooting.md).
 

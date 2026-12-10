@@ -253,6 +253,69 @@
       "when": 1796538751963,
       "tag": "0035_glossy_gabe_jones",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796827991288,
+      "tag": "0036_trillion_debate",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796828456093,
+      "tag": "0037_account_deletion_placeholder",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796830020860,
+      "tag": "0038_source_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796833106293,
+      "tag": "0039_debate_step_split",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796835616010,
+      "tag": "0040_passkeys",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796882437933,
+      "tag": "0041_skills_check_tries",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796883430816,
+      "tag": "0042_daily_puzzle_play",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796886357066,
+      "tag": "0043_skills_check_skips",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796889107040,
+      "tag": "0044_debate_report_note",
+      "breakpoints": true
     }
   ]
 }

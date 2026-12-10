@@ -90,7 +90,14 @@ export function ProfileFace({
       style={[s.face, { width: size, height: size, borderRadius: size / 2 }]}
     >
       {initials ? (
-        <Text style={[s.faceText, { fontSize: size * 0.4 }]}>{initials}</Text>
+        // The disc is fixed, so larger text sizes would clip the letters.
+        <Text
+          style={[s.faceText, { fontSize: size * 0.4 }]}
+          allowFontScaling={false}
+          numberOfLines={1}
+        >
+          {initials}
+        </Text>
       ) : (
         <PersonGlyph size={size * 0.62} color={INK} />
       )}

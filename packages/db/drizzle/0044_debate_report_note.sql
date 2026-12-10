@@ -1,0 +1,1 @@
+ALTER TABLE "debate_report" ADD COLUMN "note" text;
