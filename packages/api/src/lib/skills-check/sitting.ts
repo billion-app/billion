@@ -39,11 +39,11 @@ export const FULL_SITTING: Record<
 export const RETRY_SIZE = 3;
 
 /**
- * Sittings that may ask one skill not yet passed in a rolling day: the full
- * sitting and three retries. A full sitting counts because it asks every
- * skill, so retaking it can't get round the limit.
+ * Tries a person holds. Starting a sitting, full or a retry, uses one;
+ * answering a lesson on a skill not yet passed refills them. Tries never
+ * reset with the clock, so a wrong guess can't be brute-forced.
  */
-export const SITTINGS_PER_SKILL_PER_DAY = 1 + 3;
+export const MAX_TRIES = 2;
 
 type Slot =
   | { skill: Skill; type: "choice" }

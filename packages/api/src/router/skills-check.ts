@@ -14,6 +14,7 @@ import {
   puzzleDate,
 } from "../lib/skills-check/puzzle";
 import {
+  answerLesson,
   answerQuestion,
   finishSitting,
   getStatus,
@@ -38,6 +39,17 @@ export const skillsCheckRouter = {
   status: protectedProcedure.query(({ ctx }) =>
     getStatus(deps(ctx), ctx.session.user.id),
   ),
+
+  answerLesson: protectedProcedure
+    .input(
+      z.object({
+        lessonId: z.string().min(1).max(64),
+        optionId: z.string().min(1).max(64),
+      }),
+    )
+    .mutation(({ ctx, input }) =>
+      answerLesson(deps(ctx), ctx.session.user.id, input),
+    ),
 
   start: protectedProcedure
     .input(z.object({ mode: z.enum(["full", "retry"]), language }))

@@ -23,13 +23,12 @@ void test(
     assert.match(target.pathname, /_test$/);
     process.env.POSTGRES_URL = target.toString();
     const { db } = await import("@acme/db/client");
-    const { BANK_VERSION, questionById } =
+    const { BANK_VERSION, LESSONS, questionById } =
       await import("../src/lib/skills-check/bank");
     const { DAILY_GRADE_LIMIT, RUBRIC_VERSION } =
       await import("../src/lib/skills-check/grader");
     const service = await import("../src/lib/skills-check/service");
-    const { optionToken, SITTINGS_PER_SKILL_PER_DAY } =
-      await import("../src/lib/skills-check/sitting");
+    const { optionToken } = await import("../src/lib/skills-check/sitting");
     type Grader = NonNullable<
       Parameters<typeof service.startSitting>[0]["grader"]
     >;
@@ -305,61 +304,158 @@ void test(
       },
     );
 
+    /** Sits the full check, missing one skill, so a retry on it stays open. */
+    const failFacts = async (userId: string) => {
+      const full = await service.startSitting(deps, userId, {
+        mode: "full",
+        language: "en",
+      });
+      await answerAll(userId, full, "facts_or_values");
+      await service.finishSitting(deps, userId, {
+        attemptId: full.attemptId,
+        language: "en",
+      });
+    };
+    const noTries = rejects(
+      "TOO_MANY_REQUESTS",
+      service.SKILLS_CHECK_ERRORS.noTries,
+    );
+    const answerLesson = (userId: string, lessonId: string) => {
+      const lesson = LESSONS.find((l) => l.id === lessonId);
+      assert.ok(lesson);
+      return service.answerLesson(deps, userId, {
+        lessonId,
+        optionId: lesson.practice.answerId,
+      });
+    };
+
     await t.test(
-      "a skill may be sat at most four times a day: the full sitting and three retries",
+      "a person has two tries: a third start is refused",
       async () => {
         const userId = await newUser();
-        const full = await service.startSitting(deps, userId, {
-          mode: "full",
-          language: "en",
-        });
-        await answerAll(userId, full, "facts_or_values");
-        await service.finishSitting(deps, userId, {
-          attemptId: full.attemptId,
-          language: "en",
-        });
-        for (let i = 1; i < SITTINGS_PER_SKILL_PER_DAY; i++) {
-          const retry = await service.startSitting(deps, userId, {
-            mode: "retry",
-            language: "en",
-          });
-          await answerAll(userId, retry, "facts_or_values");
-          await service.finishSitting(deps, userId, {
-            attemptId: retry.attemptId,
-            language: "en",
-          });
-        }
-        for (const mode of ["retry", "full"] as const)
-          await assert.rejects(
-            service.startSitting(deps, userId, { mode, language: "en" }),
-            rejects(
-              "TOO_MANY_REQUESTS",
-              service.SKILLS_CHECK_ERRORS.retryLimit,
-            ),
-          );
-        const [firstSitting] = await db
-          .select({ startedAt: SkillsCheckAttempt.startedAt })
-          .from(SkillsCheckAttempt)
-          .where(eq(SkillsCheckAttempt.id, full.attemptId));
-        assert.ok(firstSitting);
-        const status = await service.getStatus(deps, userId);
-        assert.equal(
-          status.retryOpensAt?.getTime(),
-          firstSitting.startedAt.getTime() + 24 * 60 * 60 * 1000,
-        );
-        await db
-          .update(SkillsCheckAttempt)
-          .set({ startedAt: new Date(Date.now() - 25 * 60 * 60 * 1000) })
-          .where(eq(SkillsCheckAttempt.id, full.attemptId));
-        assert.equal(
-          (await service.getStatus(deps, userId)).retryOpensAt,
-          null,
-        );
-        const later = await service.startSitting(deps, userId, {
+        assert.equal((await service.getStatus(deps, userId)).tries.left, 2);
+        await failFacts(userId);
+        assert.equal((await service.getStatus(deps, userId)).tries.left, 1);
+        const retry = await service.startSitting(deps, userId, {
           mode: "retry",
           language: "en",
         });
-        assert.equal(later.skill, "facts_or_values");
+        assert.equal((await service.getStatus(deps, userId)).tries.left, 0);
+        await answerAll(userId, retry, "facts_or_values");
+        await service.finishSitting(deps, userId, {
+          attemptId: retry.attemptId,
+          language: "en",
+        });
+        for (const mode of ["retry", "full"] as const)
+          await assert.rejects(
+            service.startSitting(deps, userId, { mode, language: "en" }),
+            noTries,
+          );
+        const status = await service.getStatus(deps, userId);
+        assert.equal(status.tries.left, 0);
+        assert.ok(status.tries.refillLessons.includes("facts_or_values"));
+        assert.ok(!status.tries.refillLessons.includes("answer_the_point"));
+      },
+    );
+
+    await t.test("resuming an unfinished sitting costs no try", async () => {
+      const userId = await newUser();
+      const first = await service.startSitting(deps, userId, {
+        mode: "full",
+        language: "en",
+      });
+      await service.startSitting(deps, userId, {
+        mode: "full",
+        language: "en",
+      });
+      assert.equal(first.mode, "full");
+      assert.equal((await service.getStatus(deps, userId)).tries.left, 1);
+    });
+
+    await t.test(
+      "answering a lesson on a skill not yet passed refills the tries",
+      async () => {
+        const userId = await newUser();
+        await failFacts(userId);
+        const retry = await service.startSitting(deps, userId, {
+          mode: "retry",
+          language: "en",
+        });
+        await answerAll(userId, retry, "facts_or_values");
+        await service.finishSitting(deps, userId, {
+          attemptId: retry.attemptId,
+          language: "en",
+        });
+        await assert.rejects(
+          service.startSitting(deps, userId, { mode: "retry", language: "en" }),
+          noTries,
+        );
+        const refill = await answerLesson(userId, "policy_and_moral");
+        assert.deepEqual(refill, { refilled: true, triesLeft: 2 });
+        assert.equal((await service.getStatus(deps, userId)).tries.left, 2);
+        const again = await service.startSitting(deps, userId, {
+          mode: "retry",
+          language: "en",
+        });
+        assert.equal(again.skill, "facts_or_values");
+        assert.equal((await service.getStatus(deps, userId)).tries.left, 1);
+      },
+    );
+
+    await t.test(
+      "a lesson on a skill already passed does not refill",
+      async () => {
+        const userId = await newUser();
+        await failFacts(userId);
+        const retry = await service.startSitting(deps, userId, {
+          mode: "retry",
+          language: "en",
+        });
+        await answerAll(userId, retry, "facts_or_values");
+        await service.finishSitting(deps, userId, {
+          attemptId: retry.attemptId,
+          language: "en",
+        });
+        const result = await answerLesson(userId, "answer_the_point");
+        assert.deepEqual(result, { refilled: false, triesLeft: 0 });
+        await assert.rejects(
+          service.startSitting(deps, userId, { mode: "retry", language: "en" }),
+          noTries,
+        );
+      },
+    );
+
+    await t.test(
+      "a lesson never answered does not refill, and only real options count",
+      async () => {
+        const userId = await newUser();
+        await failFacts(userId);
+        const retry = await service.startSitting(deps, userId, {
+          mode: "retry",
+          language: "en",
+        });
+        await answerAll(userId, retry, "facts_or_values");
+        await service.finishSitting(deps, userId, {
+          attemptId: retry.attemptId,
+          language: "en",
+        });
+        // Reading a lesson sends nothing, so the tries stay empty.
+        assert.equal((await service.getStatus(deps, userId)).tries.left, 0);
+        await assert.rejects(
+          service.answerLesson(deps, userId, {
+            lessonId: "facts_or_values",
+            optionId: "not-an-option",
+          }),
+          rejects("NOT_FOUND"),
+        );
+        await assert.rejects(
+          service.answerLesson(deps, userId, {
+            lessonId: "no-such-lesson",
+            optionId: "x",
+          }),
+          rejects("NOT_FOUND"),
+        );
+        assert.equal((await service.getStatus(deps, userId)).tries.left, 0);
       },
     );
 

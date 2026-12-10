@@ -1951,6 +1951,30 @@ export const SkillsCheckSkill = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.skill] })],
 ).enableRLS();
 
+/**
+ * A practice question answered at the end of a lesson. `refilled` marks the
+ * ones that gave the person their tries back: lessons on a skill not yet
+ * passed. Tries are what the person has left since the latest refill.
+ */
+export const SkillsCheckLesson = pgTable(
+  "skills_check_lesson",
+  (t) => ({
+    id: t.uuid().primaryKey().defaultRandom(),
+    userId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    lessonId: t.text().notNull(),
+    skill: t.text().$type<Skill>().notNull(),
+    optionId: t.text().notNull(),
+    refilled: t.boolean().notNull(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    index("skills_check_lesson_user_idx").on(table.userId, table.createdAt),
+  ],
+).enableRLS();
+
 /** Paid model calls per person, so AI grading and suggestions stay inside a budget. */
 export const DebateAiUsage = pgTable(
   "debate_ai_usage",

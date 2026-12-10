@@ -134,11 +134,11 @@ export const FRAMEWORK_TEXT: Record<
   },
 };
 
-export type LessonId = Skill | "right_and_wrong";
+export type LessonId = Skill | "policy_and_moral" | "right_and_wrong";
 
 export interface Lesson {
   id: LessonId;
-  /** The skill the lesson prepares for; the right-and-wrong lesson serves facts or values. */
+  /** The skill the lesson prepares for; the two lessons on right and wrong serve facts or values. */
   skill: Skill;
   title: Text;
   gloss: Text;
@@ -468,6 +468,104 @@ export const LESSONS: readonly Lesson[] = [
         },
       ],
       answerId: "family",
+    },
+  },
+  {
+    id: "policy_and_moral",
+    skill: "facts_or_values",
+    title: t(
+      "Policy or moral question?",
+      "¿Pregunta de política o moral?",
+      "政策问题，还是道德问题？",
+    ),
+    gloss: t(
+      "Two kinds of question, settled in different ways.",
+      "Dos clases de pregunta, que se resuelven de formas distintas.",
+      "两类问题，解决的办法不同。",
+    ),
+    teaching: [
+      t(
+        "A policy question asks what a rule will do, and whether it works.",
+        "Una pregunta de política pregunta qué hará una regla y si funciona.",
+        "政策问题问的是：一条规则会带来什么，行不行得通。",
+      ),
+      t(
+        "You settle it with evidence about its effects. Did theft rise after Prop 47 made some theft a misdemeanor? Crime records can show that.",
+        "Se resuelve con pruebas sobre sus efectos. ¿Subieron los robos después de que la Prop 47 volvió algunos robos delitos menores? Los registros de delitos lo pueden mostrar.",
+        "要用它产生的效果来证明。47号提案把部分盗窃改为轻罪之后，盗窃增多了吗？犯罪记录能回答。",
+      ),
+      t(
+        "A moral question asks what is right. You settle it by reasoning from a framework, a way of judging right and wrong.",
+        "Una pregunta moral pregunta qué es lo correcto. Se resuelve razonando desde un marco, una forma de juzgar el bien y el mal.",
+        "道德问题问的是什么是对的。要从某个思路出发来推理，也就是一种判断对错的方式。",
+      ),
+      t(
+        "Prop 40 would tax billionaires’ wealth once. Is it fair to tax what people own, not what they earn? No data can answer that alone.",
+        "La Prop 40 cobraría una vez un impuesto sobre la riqueza de los multimillonarios. ¿Es justo gravar lo que la gente tiene, no lo que gana? Ningún dato lo responde por sí solo.",
+        "40号提案要对亿万富翁的财富一次性征税。对人们拥有的东西征税，而不是对收入征税，公平吗？光靠数据回答不了。",
+      ),
+      t(
+        "Many ballot questions mix the two. Name which part you are arguing.",
+        "Muchas preguntas de las boletas mezclan las dos. Di cuál de las partes estás argumentando.",
+        "许多选票上的问题两者兼有。说清楚你在论证的是哪一部分。",
+      ),
+    ],
+    practice: {
+      post: {
+        author: "Ana P.",
+        text: t(
+          "Two voters talk about Prop 40, a one-time tax on billionaires’ wealth.",
+          "Dos votantes hablan de la Prop 40, un impuesto único sobre la riqueza de los multimillonarios.",
+          "两位选民在谈40号提案，一次性对亿万富翁的财富征税。",
+        ),
+      },
+      prompt: t(
+        "Which reply argues the policy question?",
+        "¿Qué respuesta argumenta la pregunta de política?",
+        "哪条回复论证的是政策问题？",
+      ),
+      options: [
+        {
+          id: "move",
+          text: t(
+            "Billionaires would move away first, so it would raise much less.",
+            "Los multimillonarios se irían antes, así que recaudaría mucho menos.",
+            "亿万富翁会先搬走，所以征到的钱会少得多。",
+          ),
+          why: t(
+            "It claims what the tax would do. Records of who moves and how much is raised can test that.",
+            "Afirma lo que haría el impuesto. Los registros de quién se muda y cuánto se recauda pueden comprobarlo.",
+            "它说的是这项税会带来什么。谁搬走了、征到多少钱，这些记录可以检验。",
+          ),
+        },
+        {
+          id: "share",
+          text: t(
+            "The richest should pay their fair share.",
+            "Los más ricos deberían pagar lo que les corresponde.",
+            "最富的人应该承担公平的份额。",
+          ),
+          why: t(
+            "It asks what is fair. That is a moral question, settled by reasoning, not by counting effects.",
+            "Pregunta qué es justo. Es una pregunta moral: se resuelve razonando, no contando efectos.",
+            "它问的是什么算公平。这是道德问题，要靠推理，而不是数效果。",
+          ),
+        },
+        {
+          id: "earned",
+          text: t(
+            "People earned that money, so taxing it is wrong.",
+            "Esa gente ganó ese dinero, así que gravarlo está mal.",
+            "这些钱是他们挣来的，所以对它征税是不对的。",
+          ),
+          why: t(
+            "It asks what people deserve. That is a moral question too, even though it argues against the tax.",
+            "Pregunta qué merece la gente. También es una pregunta moral, aunque argumente contra el impuesto.",
+            "它问的是人们应得什么。这同样是道德问题，尽管它反对这项税。",
+          ),
+        },
+      ],
+      answerId: "move",
     },
   },
   {

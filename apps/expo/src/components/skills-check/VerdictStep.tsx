@@ -1,5 +1,6 @@
 /** Passing is the app's one celebration; `pass-timeline.ts` paces it. */
-import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { AccessibilityInfo, Text, View } from "react-native";
 import Animated, {
   Easing,
@@ -77,13 +78,15 @@ const subtitleIn = FadeInDown.withInitialValues({
   opacity: 0,
   transform: [{ translateY: 12 }],
 })
-  .delay(PASS_CLEAR_MS + 150)
+  .delay(PASS_CLEAR_MS + 600)
   .duration(480)
   .easing(EASE_OUT)
   .reduceMotion(ReduceMotion.Never);
 const settle = FadeIn.delay(PASS_CLEAR_MS)
   .duration(DURATION.enter)
   .reduceMotion(ReduceMotion.Never);
+/** Skipping the celebration lands the end state in one quick fade. */
+export const jump = FadeIn.duration(120).reduceMotion(ReduceMotion.Never);
 
 /**
  * The pass's Done button. It shows quietly as the title lands, so a tap can
@@ -109,12 +112,14 @@ function UnlockedRow({
   arriveAt,
   openAt,
   reduce,
+  skipped,
 }: {
   label: string;
   kind: PostKind;
   arriveAt: number;
   openAt: number;
   reduce: boolean;
+  skipped: boolean;
 }) {
   const look = VERB[kind];
   const [opened, setOpened] = useState(reduce);
@@ -159,16 +164,18 @@ function UnlockedRow({
       [D.muted, look.color],
     ),
   }));
-  const entering = reduce
-    ? settle
-    : FadeInDown.withInitialValues({
-        opacity: 0,
-        transform: [{ translateY: 14 }],
-      })
-        .delay(PASS_CLEAR_MS + arriveAt)
-        .duration(460)
-        .easing(EASE_OUT)
-        .reduceMotion(ReduceMotion.Never);
+  const entering = skipped
+    ? jump
+    : reduce
+      ? settle
+      : FadeInDown.withInitialValues({
+          opacity: 0,
+          transform: [{ translateY: 14 }],
+        })
+          .delay(PASS_CLEAR_MS + arriveAt)
+          .duration(460)
+          .easing(EASE_OUT)
+          .reduceMotion(ReduceMotion.Never);
   return (
     <Animated.View
       entering={entering}
@@ -197,18 +204,18 @@ function UnlockedRow({
   );
 }
 
-export function PassedBody() {
+export function PassedBody({ skipped }: { skipped: boolean }) {
   const { t } = useAppTranslation();
-  const reduce = useReducedMotion();
-  const celebrated = useRef(false);
+  const reduceMotion = useReducedMotion();
+  const reduce = reduceMotion || skipped;
   useEffect(() => {
-    if (celebrated.current) return;
-    celebrated.current = true;
     AccessibilityInfo.announceForAccessibility(
       t("skillsCheck.passed.announce"),
     );
-    // Under reduce motion everything arrives in one fade, so the success
-    // lands with it; otherwise it closes the wave of unlocks.
+  }, [t]);
+  // Under reduce motion, or once skipped, everything arrives in one fade, so
+  // the success lands with it; otherwise it closes the wave of unlocks.
+  useEffect(() => {
     if (reduce) {
       haptic.success();
       return;
@@ -218,18 +225,18 @@ export function PassedBody() {
       PASS_CLEAR_MS + SUCCESS_AT,
     );
     return () => clearTimeout(timer);
-  }, [t, reduce]);
+  }, [reduce]);
   return (
-    <View style={{ gap: 12 }}>
+    <View key={skipped ? "skipped" : "playing"} style={{ gap: 12 }}>
       <Animated.Text
-        entering={reduce ? settle : titleIn}
+        entering={skipped ? jump : reduce ? settle : titleIn}
         style={[s.h1, { fontSize: 36, lineHeight: 42, letterSpacing: -0.8 }]}
         accessibilityRole="header"
       >
         {t("skillsCheck.passed.title")}
       </Animated.Text>
       <Animated.Text
-        entering={reduce ? settle : subtitleIn}
+        entering={skipped ? jump : reduce ? settle : subtitleIn}
         style={[s.muted, { fontSize: 17 }]}
       >
         {t("skillsCheck.passed.unlocked")}
@@ -243,6 +250,7 @@ export function PassedBody() {
             arriveAt={ROW_AT[i] ?? 0}
             openAt={OPEN_AT[i] ?? 0}
             reduce={reduce}
+            skipped={skipped}
           />
         ))}
       </View>
@@ -254,10 +262,12 @@ export function NotYetBody({
   skill,
   skillsPassed,
   missed,
+  children,
 }: {
   skill: Skill;
   skillsPassed: readonly Skill[];
   missed?: Missed;
+  children?: ReactNode;
 }) {
   const { t } = useAppTranslation();
   const left = SKILLS.length - skillsPassed.length;
@@ -310,6 +320,7 @@ export function NotYetBody({
         </Card>
       ) : null}
       <Text style={s.secondary}>{t("skillsCheck.notYet.kept")}</Text>
+      {children}
     </View>
   );
 }
