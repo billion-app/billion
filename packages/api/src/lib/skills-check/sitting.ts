@@ -39,11 +39,12 @@ export const FULL_SITTING: Record<
 export const RETRY_SIZE = 3;
 
 /**
- * Tries a person holds. Starting a sitting, full or a retry, uses one;
- * answering a lesson on a skill not yet passed refills them. Tries never
- * reset with the clock, so a wrong guess can't be brute-forced.
+ * Skips a person holds. A start that skips the lessons it covers uses one;
+ * answering a lesson on a skill not yet passed refills them. Taking the check
+ * after the lessons is never limited. Skips never reset with the clock, so a
+ * wrong guess can't be brute-forced.
  */
-export const MAX_TRIES = 2;
+export const MAX_SKIPS = 2;
 
 type Slot =
   | { skill: Skill; type: "choice" }

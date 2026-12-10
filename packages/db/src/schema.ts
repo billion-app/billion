@@ -1928,6 +1928,8 @@ export const SkillsCheckAttempt = pgTable(
     questionIds: t.jsonb().$type<string[]>().notNull(),
     answers: t.jsonb().$type<Record<string, unknown>>().notNull().default({}),
     passed: t.boolean(),
+    /** Started without answering the practice question of every lesson it covers. */
+    skippedLessons: t.boolean().notNull().default(false),
     startedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
     finishedAt: t.timestamp({ withTimezone: true }),
   }),
@@ -1953,8 +1955,8 @@ export const SkillsCheckSkill = pgTable(
 
 /**
  * A practice question answered at the end of a lesson. `refilled` marks the
- * ones that gave the person their tries back: lessons on a skill not yet
- * passed. Tries are what the person has left since the latest refill.
+ * ones that gave the person their skips back: lessons on a skill not yet
+ * passed. Skips are what the person has left since the latest refill.
  */
 export const SkillsCheckLesson = pgTable(
   "skills_check_lesson",

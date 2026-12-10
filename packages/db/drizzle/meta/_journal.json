@@ -302,6 +302,13 @@
       "when": 1796883430816,
       "tag": "0042_daily_puzzle_play",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796886357066,
+      "tag": "0043_skills_check_skips",
+      "breakpoints": true
     }
   ]
 }

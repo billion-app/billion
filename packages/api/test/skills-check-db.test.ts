@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { TRPCError } from "@trpc/server";
 
-import { eq, inArray } from "@acme/db";
+import { and, count, eq, inArray } from "@acme/db";
 import {
   DebateAiUsage,
   DebateProfile,
@@ -304,21 +304,9 @@ void test(
       },
     );
 
-    /** Sits the full check, missing one skill, so a retry on it stays open. */
-    const failFacts = async (userId: string) => {
-      const full = await service.startSitting(deps, userId, {
-        mode: "full",
-        language: "en",
-      });
-      await answerAll(userId, full, "facts_or_values");
-      await service.finishSitting(deps, userId, {
-        attemptId: full.attemptId,
-        language: "en",
-      });
-    };
-    const noTries = rejects(
+    const noSkips = rejects(
       "TOO_MANY_REQUESTS",
-      service.SKILLS_CHECK_ERRORS.noTries,
+      service.SKILLS_CHECK_ERRORS.noSkips,
     );
     const answerLesson = (userId: string, lessonId: string) => {
       const lesson = LESSONS.find((l) => l.id === lessonId);
@@ -328,77 +316,103 @@ void test(
         optionId: lesson.practice.answerId,
       });
     };
+    /** The lessons the way the app's Start runs them: every one, practice answered. */
+    const takeLessons = async (userId: string, skill?: string) => {
+      for (const lesson of LESSONS)
+        if (!skill || lesson.skill === skill)
+          await answerLesson(userId, lesson.id);
+    };
+    const skips = async (userId: string) =>
+      (await service.getStatus(deps, userId)).skips.left;
+    const finish = (userId: string, sitting: { attemptId: string }) =>
+      service.finishSitting(deps, userId, {
+        attemptId: sitting.attemptId,
+        language: "en",
+      });
+    const start = (userId: string, mode: "full" | "retry") =>
+      service.startSitting(deps, userId, { mode, language: "en" });
+    /** Skips the lessons and sits the full check, missing facts; one skip spent. */
+    const failFactsSkipping = async (userId: string) => {
+      const full = await start(userId, "full");
+      await answerAll(userId, full, "facts_or_values");
+      await finish(userId, full);
+    };
+    /** A retry on facts that fails again, so facts stays unpassed. */
+    const failFactsRetry = async (userId: string) => {
+      const retry = await start(userId, "retry");
+      await answerAll(userId, retry, "facts_or_values");
+      await finish(userId, retry);
+    };
 
     await t.test(
-      "a person has two tries: a third start is refused",
+      "taking the lessons first is never limited and never uses a skip",
       async () => {
         const userId = await newUser();
-        assert.equal((await service.getStatus(deps, userId)).tries.left, 2);
-        await failFacts(userId);
-        assert.equal((await service.getStatus(deps, userId)).tries.left, 1);
-        const retry = await service.startSitting(deps, userId, {
-          mode: "retry",
-          language: "en",
-        });
-        assert.equal((await service.getStatus(deps, userId)).tries.left, 0);
-        await answerAll(userId, retry, "facts_or_values");
-        await service.finishSitting(deps, userId, {
-          attemptId: retry.attemptId,
-          language: "en",
-        });
-        for (const mode of ["retry", "full"] as const)
-          await assert.rejects(
-            service.startSitting(deps, userId, { mode, language: "en" }),
-            noTries,
+        await takeLessons(userId);
+        const full = await start(userId, "full");
+        await answerAll(userId, full, "facts_or_values");
+        await finish(userId, full);
+        for (let round = 0; round < 4; round++) {
+          await takeLessons(userId, "facts_or_values");
+          await failFactsRetry(userId);
+        }
+        assert.equal(await skips(userId), 2);
+        const [skipped] = await db
+          .select({ n: count() })
+          .from(SkillsCheckAttempt)
+          .where(
+            and(
+              eq(SkillsCheckAttempt.userId, userId),
+              eq(SkillsCheckAttempt.skippedLessons, true),
+            ),
           );
-        const status = await service.getStatus(deps, userId);
-        assert.equal(status.tries.left, 0);
-        assert.ok(status.tries.refillLessons.includes("facts_or_values"));
-        assert.ok(!status.tries.refillLessons.includes("answer_the_point"));
+        assert.equal(skipped?.n, 0);
       },
     );
 
-    await t.test("resuming an unfinished sitting costs no try", async () => {
+    await t.test(
+      "skipping the lessons uses a skip, and a third skip is refused",
+      async () => {
+        const userId = await newUser();
+        assert.equal(await skips(userId), 2);
+        await failFactsSkipping(userId);
+        assert.equal(await skips(userId), 1);
+        await failFactsRetry(userId);
+        assert.equal(await skips(userId), 0);
+        for (const mode of ["retry", "full"] as const)
+          await assert.rejects(start(userId, mode), noSkips);
+        const status = await service.getStatus(deps, userId);
+        assert.equal(status.skips.left, 0);
+        assert.ok(status.skips.lessonsToDo.includes("facts_or_values"));
+        assert.ok(!status.skips.lessonsToDo.includes("answer_the_point"));
+      },
+    );
+
+    await t.test("resuming an unfinished sitting costs no skip", async () => {
       const userId = await newUser();
-      const first = await service.startSitting(deps, userId, {
-        mode: "full",
-        language: "en",
-      });
-      await service.startSitting(deps, userId, {
-        mode: "full",
-        language: "en",
-      });
+      const first = await start(userId, "full");
+      await start(userId, "full");
       assert.equal(first.mode, "full");
-      assert.equal((await service.getStatus(deps, userId)).tries.left, 1);
+      assert.equal(await skips(userId), 1);
     });
 
     await t.test(
-      "answering a lesson on a skill not yet passed refills the tries",
+      "answering a lesson on a skill not yet passed refills the skips",
       async () => {
         const userId = await newUser();
-        await failFacts(userId);
-        const retry = await service.startSitting(deps, userId, {
-          mode: "retry",
-          language: "en",
-        });
-        await answerAll(userId, retry, "facts_or_values");
-        await service.finishSitting(deps, userId, {
-          attemptId: retry.attemptId,
-          language: "en",
-        });
-        await assert.rejects(
-          service.startSitting(deps, userId, { mode: "retry", language: "en" }),
-          noTries,
-        );
+        await failFactsSkipping(userId);
+        await failFactsRetry(userId);
+        await assert.rejects(start(userId, "retry"), noSkips);
         const refill = await answerLesson(userId, "policy_and_moral");
-        assert.deepEqual(refill, { refilled: true, triesLeft: 2 });
-        assert.equal((await service.getStatus(deps, userId)).tries.left, 2);
-        const again = await service.startSitting(deps, userId, {
-          mode: "retry",
-          language: "en",
-        });
+        assert.deepEqual(refill, { refilled: true, skipsLeft: 2 });
+        assert.equal(await skips(userId), 2);
+        const again = await start(userId, "retry");
         assert.equal(again.skill, "facts_or_values");
-        assert.equal((await service.getStatus(deps, userId)).tries.left, 1);
+        await answerAll(userId, again, "facts_or_values");
+        await finish(userId, again);
+        assert.equal(await skips(userId), 2);
+        await failFactsRetry(userId);
+        assert.equal(await skips(userId), 1);
       },
     );
 
@@ -406,22 +420,43 @@ void test(
       "a lesson on a skill already passed does not refill",
       async () => {
         const userId = await newUser();
-        await failFacts(userId);
-        const retry = await service.startSitting(deps, userId, {
-          mode: "retry",
-          language: "en",
-        });
-        await answerAll(userId, retry, "facts_or_values");
-        await service.finishSitting(deps, userId, {
-          attemptId: retry.attemptId,
-          language: "en",
-        });
+        await failFactsSkipping(userId);
+        await failFactsRetry(userId);
         const result = await answerLesson(userId, "answer_the_point");
-        assert.deepEqual(result, { refilled: false, triesLeft: 0 });
-        await assert.rejects(
-          service.startSitting(deps, userId, { mode: "retry", language: "en" }),
-          noTries,
-        );
+        assert.deepEqual(result, { refilled: false, skipsLeft: 0 });
+        await assert.rejects(start(userId, "retry"), noSkips);
+      },
+    );
+
+    await t.test(
+      "a retry after that skill's lesson costs nothing; without it, a skip",
+      async () => {
+        const userId = await newUser();
+        await takeLessons(userId);
+        const full = await start(userId, "full");
+        await answerAll(userId, full, "facts_or_values");
+        await finish(userId, full);
+        // A lesson on another skill doesn't cover the retry.
+        await answerLesson(userId, "answer_the_point");
+        await failFactsRetry(userId);
+        assert.equal(await skips(userId), 1);
+        await takeLessons(userId, "facts_or_values");
+        await failFactsRetry(userId);
+        assert.equal(await skips(userId), 2);
+        // The lesson counts once: the next retry needs its own.
+        await failFactsRetry(userId);
+        assert.equal(await skips(userId), 1);
+      },
+    );
+
+    await t.test(
+      "a full sitting is free only when every skill it asks has a lesson since the last start",
+      async () => {
+        const userId = await newUser();
+        await answerLesson(userId, "answer_the_point");
+        const partial = await start(userId, "full");
+        assert.equal(await skips(userId), 1);
+        assert.equal(partial.mode, "full");
       },
     );
 
@@ -429,18 +464,10 @@ void test(
       "a lesson never answered does not refill, and only real options count",
       async () => {
         const userId = await newUser();
-        await failFacts(userId);
-        const retry = await service.startSitting(deps, userId, {
-          mode: "retry",
-          language: "en",
-        });
-        await answerAll(userId, retry, "facts_or_values");
-        await service.finishSitting(deps, userId, {
-          attemptId: retry.attemptId,
-          language: "en",
-        });
-        // Reading a lesson sends nothing, so the tries stay empty.
-        assert.equal((await service.getStatus(deps, userId)).tries.left, 0);
+        await failFactsSkipping(userId);
+        await failFactsRetry(userId);
+        // Reading a lesson sends nothing, so the skips stay empty.
+        assert.equal(await skips(userId), 0);
         await assert.rejects(
           service.answerLesson(deps, userId, {
             lessonId: "facts_or_values",
@@ -455,7 +482,7 @@ void test(
           }),
           rejects("NOT_FOUND"),
         );
-        assert.equal((await service.getStatus(deps, userId)).tries.left, 0);
+        assert.equal(await skips(userId), 0);
       },
     );
 

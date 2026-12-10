@@ -23,7 +23,7 @@ import type { SittingMode, StoredAnswer, WrittenNotes } from "./sitting";
 import { BANK_VERSION, FRAMEWORK_TEXT, LESSONS, questionById } from "./bank";
 import { DAILY_GRADE_LIMIT, RUBRIC_VERSION } from "./grader";
 import {
-  MAX_TRIES,
+  MAX_SKIPS,
   missedQuestion,
   nextSkill,
   optionToken,
@@ -50,7 +50,7 @@ export const SKILLS_CHECK_ERRORS = {
   gradingUnavailable: "grading_unavailable",
   gradingLimit: "grading_limit",
   allPassed: "all_skills_passed",
-  noTries: "no_tries",
+  noSkips: "no_skips",
   finished: "attempt_finished",
   unanswered: "questions_unanswered",
 } as const;
@@ -128,10 +128,10 @@ export function publicLessons(language: CheckLanguage) {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Tries left: the most a person holds, less the sittings started since the
- * latest lesson that refilled them.
+ * Skips left: the most a person holds, less the starts that skipped the
+ * lessons since the latest lesson that refilled them.
  */
-async function triesLeft(executor: Database | Tx, userId: string) {
+async function skipsLeft(executor: Database | Tx, userId: string) {
   const [refill] = await executor
     .select({ at: SkillsCheckLesson.createdAt })
     .from(SkillsCheckLesson)
@@ -149,17 +149,48 @@ async function triesLeft(executor: Database | Tx, userId: string) {
     .where(
       and(
         eq(SkillsCheckAttempt.userId, userId),
+        eq(SkillsCheckAttempt.skippedLessons, true),
         refill ? gt(SkillsCheckAttempt.startedAt, refill.at) : undefined,
       ),
     );
-  return Math.max(0, MAX_TRIES - (used?.n ?? 0));
+  return Math.max(0, MAX_SKIPS - (used?.n ?? 0));
 }
 
-/** The lessons that would refill tries: those on skills not yet passed. */
-function refillingLessons(passed: ReadonlySet<Skill>) {
+/** The lessons to take before the check: those on skills not yet passed. */
+function lessonsToDo(passed: ReadonlySet<Skill>) {
   return LESSONS.filter((lesson) => !passed.has(lesson.skill)).map(
     (lesson) => lesson.id,
   );
+}
+
+/**
+ * Whether the person answered the practice question of every skill a sitting
+ * covers since their previous start. The server decides this, so no client
+ * flag can claim lessons that weren't taken.
+ */
+async function tookLessons(
+  executor: Database | Tx,
+  userId: string,
+  covered: readonly Skill[],
+) {
+  if (covered.length === 0) return true;
+  const [previous] = await executor
+    .select({ at: SkillsCheckAttempt.startedAt })
+    .from(SkillsCheckAttempt)
+    .where(eq(SkillsCheckAttempt.userId, userId))
+    .orderBy(desc(SkillsCheckAttempt.startedAt))
+    .limit(1);
+  const rows = await executor
+    .selectDistinct({ skill: SkillsCheckLesson.skill })
+    .from(SkillsCheckLesson)
+    .where(
+      and(
+        eq(SkillsCheckLesson.userId, userId),
+        previous ? gt(SkillsCheckLesson.createdAt, previous.at) : undefined,
+      ),
+    );
+  const taken = new Set(rows.map((r) => r.skill));
+  return covered.every((skill) => taken.has(skill));
 }
 
 /**
@@ -186,7 +217,7 @@ export async function answerLesson(
       optionId: input.optionId,
       refilled,
     });
-    return { refilled, triesLeft: await triesLeft(tx, userId) };
+    return { refilled, skipsLeft: await skipsLeft(tx, userId) };
   });
 }
 
@@ -223,11 +254,11 @@ export async function getStatus(deps: SkillsCheckDeps, userId: string) {
           remaining: open.questionIds.filter((id) => !answered[id]).length,
         }
       : null,
-    tries: {
-      left: await triesLeft(deps.db, userId),
-      max: MAX_TRIES,
-      /** Answering one of these lessons' practice questions refills the tries. */
-      refillLessons: refillingLessons(passed),
+    skips: {
+      left: await skipsLeft(deps.db, userId),
+      max: MAX_SKIPS,
+      /** Answering one of these lessons' practice questions refills the skips. */
+      lessonsToDo: lessonsToDo(passed),
     },
     gradingAvailable: deps.grader !== null,
     gradingLeft: Math.max(
@@ -276,20 +307,23 @@ export async function startSitting(
         ),
       );
 
-    const next = nextSkill(await passedSkills(tx, userId));
+    const passed = await passedSkills(tx, userId);
+    const next = nextSkill(passed);
     if (input.mode === "retry" && !next) {
       throw new TRPCError({
         code: "PRECONDITION_FAILED",
         message: SKILLS_CHECK_ERRORS.allPassed,
       });
     }
-    if ((await triesLeft(tx, userId)) === 0) {
+    const skill = input.mode === "retry" ? next : undefined;
+    const covered = skill ? [skill] : SKILLS.filter((s) => !passed.has(s));
+    const skippedLessons = !(await tookLessons(tx, userId, covered));
+    if (skippedLessons && (await skipsLeft(tx, userId)) === 0) {
       throw new TRPCError({
         code: "TOO_MANY_REQUESTS",
-        message: SKILLS_CHECK_ERRORS.noTries,
+        message: SKILLS_CHECK_ERRORS.noSkips,
       });
     }
-    const skill = input.mode === "retry" ? next : undefined;
     const earlier = await tx
       .select({ questionIds: SkillsCheckAttempt.questionIds })
       .from(SkillsCheckAttempt)
@@ -308,6 +342,7 @@ export async function startSitting(
         rubricVersion: RUBRIC_VERSION,
         mode: input.mode,
         skill: skill ?? null,
+        skippedLessons,
         questionIds,
       })
       .returning();
