@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { PixelRatio, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import * as WebBrowser from "expo-web-browser";
@@ -60,11 +60,13 @@ export function SourceEvidence({ source }: { source: SourceQuote }) {
       </Text>
 
       <View style={styles.state} accessible accessibilityRole="text">
-        <DebateSymbol
-          name={view.symbol}
-          color={view.verified ? VERB.back_up.color : D.muted}
-          size={view.verified ? 16 : 15}
-        />
+        <View style={styles.stateIcon}>
+          <DebateSymbol
+            name={view.symbol}
+            color={view.verified ? VERB.back_up.color : D.muted}
+            size={view.verified ? 16 : 15}
+          />
+        </View>
         <Text style={styles.stateText}>{t(view.state)}</Text>
       </View>
 
@@ -174,6 +176,12 @@ const styles = StyleSheet.create({
   chevron: { marginTop: 4 },
   quote: { color: D.text, fontSize: 15, lineHeight: 21 },
   state: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
+  // As tall as the text's first line, so the icon stays level with it when
+  // Dynamic Type makes the line taller.
+  stateIcon: {
+    height: 18 * PixelRatio.getFontScale(),
+    justifyContent: "center",
+  },
   stateText: { flex: 1, color: D.muted, fontSize: 13, lineHeight: 18 },
   shot: {
     height: 128,
