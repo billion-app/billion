@@ -4,6 +4,12 @@
  * what the player has tried and how the day ended.
  */
 
+/** Why one step does or doesn't work, shown once the day is over. */
+export interface PuzzleNote {
+  id: string;
+  text: string;
+}
+
 export type PuzzlePlay =
   | { phase: "choosing"; wrong: readonly string[]; picked: string | null }
   | { phase: "checking"; wrong: readonly string[]; picked: string }
@@ -12,18 +18,26 @@ export type PuzzlePlay =
       wrong: readonly string[];
       answerId: string;
       why: string | null;
+      notes: readonly PuzzleNote[];
     }
   | {
       phase: "missed";
       wrong: readonly string[];
       answerId: string | null;
       why: string | null;
+      notes: readonly PuzzleNote[];
     };
 
 export type PuzzleEvent =
   | { type: "pick"; choiceId: string }
   | { type: "submit" }
-  | { type: "checked"; correct: boolean; why?: string; answerId?: string }
+  | {
+      type: "checked";
+      correct: boolean;
+      why?: string;
+      answerId?: string;
+      notes?: readonly PuzzleNote[];
+    }
   /** The check never reached the server; the try is not spent. */
   | { type: "failed" };
 
@@ -51,12 +65,14 @@ export function playPuzzle(
     case "checked": {
       if (state.phase !== "checking") return state;
       const why = event.why ?? null;
+      const notes = event.notes ?? [];
       if (event.correct)
         return {
           phase: "solved",
           wrong: state.wrong,
-          answerId: state.picked,
+          answerId: event.answerId ?? state.picked,
           why,
+          notes,
         };
       const wrong = [...state.wrong, state.picked];
       if (wrong.length >= tries || event.answerId !== undefined)
@@ -65,6 +81,7 @@ export function playPuzzle(
           wrong,
           answerId: event.answerId ?? null,
           why,
+          notes,
         };
       return { phase: "choosing", wrong, picked: null };
     }
@@ -115,14 +132,42 @@ export function restorePuzzlePlay(saved: unknown): PuzzlePlay | null {
   )
     return null;
   const why = typeof value.why === "string" ? value.why : null;
+  const notes = Array.isArray(value.notes)
+    ? value.notes.filter(
+        (note): note is PuzzleNote =>
+          !!note &&
+          typeof (note as PuzzleNote).id === "string" &&
+          typeof (note as PuzzleNote).text === "string",
+      )
+    : [];
   if (value.phase === "solved" && typeof value.answerId === "string")
-    return { phase: "solved", wrong, answerId: value.answerId, why };
+    return { phase: "solved", wrong, answerId: value.answerId, why, notes };
   if (value.phase === "missed")
     return {
       phase: "missed",
       wrong,
       answerId: typeof value.answerId === "string" ? value.answerId : null,
       why,
+      notes,
     };
   return null;
+}
+
+/** The day as the server recorded it for a signed-in person. */
+export function puzzlePlayFromServer(mine: {
+  wrong: readonly string[];
+  result: {
+    correct: boolean;
+    why?: string;
+    answerId?: string;
+    notes?: readonly PuzzleNote[];
+  } | null;
+}): PuzzlePlay {
+  const { wrong, result } = mine;
+  if (!result) return { phase: "choosing", wrong, picked: null };
+  const why = result.why ?? null;
+  const notes = result.notes ?? [];
+  return result.correct && result.answerId !== undefined
+    ? { phase: "solved", wrong, answerId: result.answerId, why, notes }
+    : { phase: "missed", wrong, answerId: result.answerId ?? null, why, notes };
 }

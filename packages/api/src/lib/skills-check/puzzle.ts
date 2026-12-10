@@ -3,8 +3,10 @@
  * account, up to three tries. Its questions never appear in a graded sitting,
  * because anyone can try every option.
  */
+import { puzzleNumber } from "@acme/validators";
+
 import type { CheckLanguage, Puzzle } from "./bank";
-import { PUZZLES } from "./bank";
+import { PUZZLES } from "./puzzles";
 import { shuffled } from "./sitting";
 
 export const PUZZLE_TRIES = 3;
@@ -41,6 +43,7 @@ export function publicPuzzle(date: string, language: CheckLanguage) {
   const puzzle = puzzleFor(date);
   return {
     date,
+    number: puzzleNumber(date),
     tries: PUZZLE_TRIES,
     given: puzzle.given[language],
     conclusion: puzzle.conclusion[language],
@@ -48,6 +51,43 @@ export function publicPuzzle(date: string, language: CheckLanguage) {
       id: o.id,
       text: o.text[language],
     })),
+  };
+}
+
+export interface PuzzleCheck {
+  correct: boolean;
+  why?: string;
+  answerId?: string;
+  /** Why each step does or doesn't work, once the day is over. */
+  notes?: { id: string; text: string }[];
+}
+
+/** The reveal that ends a day: why it works, and a note on every option. */
+function reveal(
+  puzzle: Puzzle,
+  date: string,
+  language: CheckLanguage,
+): Pick<PuzzleCheck, "why" | "notes"> {
+  return {
+    why: puzzle.why[language],
+    notes: shuffled(puzzle.options, `${date}:${puzzle.id}`).map((o) => ({
+      id: o.id,
+      text: o.feedback[language],
+    })),
+  };
+}
+
+/** What a finished day shows, for a day that is already recorded. */
+export function finishedCheck(
+  date: string,
+  solved: boolean,
+  language: CheckLanguage,
+): PuzzleCheck {
+  const puzzle = puzzleFor(date);
+  return {
+    correct: solved,
+    answerId: puzzle.answerId,
+    ...reveal(puzzle, date, language),
   };
 }
 
@@ -60,12 +100,10 @@ export function checkPuzzle(
   choiceId: string,
   tryNumber: number,
   language: CheckLanguage,
-): { correct: boolean; why?: string; answerId?: string } {
+): PuzzleCheck {
   const puzzle = puzzleFor(date);
   const correct = choiceId === puzzle.answerId;
-  if (correct) return { correct, why: puzzle.why[language] };
-  if (tryNumber >= PUZZLE_TRIES) {
-    return { correct, why: puzzle.why[language], answerId: puzzle.answerId };
-  }
+  if (correct || tryNumber >= PUZZLE_TRIES)
+    return finishedCheck(date, correct, language);
   return { correct };
 }

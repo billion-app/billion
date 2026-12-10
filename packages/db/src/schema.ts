@@ -1951,6 +1951,29 @@ export const SkillsCheckSkill = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.skill] })],
 ).enableRLS();
 
+/**
+ * One signed-in person's day with the daily puzzle. Wrong tries are stored as
+ * they happen, so the server, not the device, decides how many tries are left.
+ * `solved` stays null until the day ends.
+ */
+export const PuzzlePlay = pgTable(
+  "puzzle_play",
+  (t) => ({
+    userId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The puzzle day in California, `YYYY-MM-DD`. */
+    date: t.date({ mode: "string" }).notNull(),
+    puzzleId: t.text().notNull(),
+    wrong: t.jsonb().$type<string[]>().notNull().default([]),
+    solved: t.boolean(),
+    finishedAt: t.timestamp({ withTimezone: true }),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [primaryKey({ columns: [table.userId, table.date] })],
+).enableRLS();
+
 /** Paid model calls per person, so AI grading and suggestions stay inside a budget. */
 export const DebateAiUsage = pgTable(
   "debate_ai_usage",
