@@ -141,7 +141,8 @@ export default function QuoteSourceSheet() {
     words.length >= MIN_QUOTE_CHARS &&
     words.length <= MAX_QUOTE_CHARS &&
     !linkProblem &&
-    (mode === "paste" ? linkValid : screenshot?.status === "saved") &&
+    linkValid &&
+    (mode === "paste" || screenshot?.status === "saved") &&
     !reading;
 
   const sendUpload = (uri: string, base64: string) => {
@@ -217,7 +218,7 @@ export default function QuoteSourceSheet() {
             via: "screenshot",
             text: words,
             screenshotId: screenshot.id,
-            ...(trimmedUrl ? { url: trimmedUrl } : {}),
+            url: trimmedUrl,
           }
         : { via: "pasted", text: words, url: trimmedUrl };
     setEvidenceDraft(draftKey, {
@@ -265,6 +266,9 @@ export default function QuoteSourceSheet() {
             accessibilityRole="button"
             accessibilityLabel={t("quoteSource.done")}
             accessibilityState={{ disabled: !ready }}
+            accessibilityHint={
+              linkValid ? undefined : t("quoteSource.linkNeeded")
+            }
           >
             <Text style={styles.doneText}>{t("quoteSource.done")}</Text>
           </PressScale>
@@ -353,13 +357,7 @@ export default function QuoteSourceSheet() {
           </Animated.View>
         ) : null}
 
-        <Field
-          label={t(
-            mode === "screenshot"
-              ? "quoteSource.linkIfAny"
-              : "quoteSource.link",
-          )}
-        >
+        <Field label={t("quoteSource.link")}>
           <View style={styles.inputRow}>
             <TextInput
               value={url}
@@ -388,7 +386,7 @@ export default function QuoteSourceSheet() {
           </View>
           {linkProblem ? (
             <Hint text={t(linkProblem)} />
-          ) : mode === "paste" && !trimmedUrl && words ? (
+          ) : !trimmedUrl ? (
             <Hint text={t("quoteSource.linkNeeded")} />
           ) : null}
         </Field>
