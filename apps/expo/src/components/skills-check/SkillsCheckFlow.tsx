@@ -259,6 +259,7 @@ export function SkillsCheckFlow({
     return () => shown.remove();
   }, [writing, reduce]);
 
+  const lessonAnswers = useRef<Promise<void>[]>([]);
   const refreshStatus = useCallback(
     () =>
       queryClient.invalidateQueries({
@@ -270,19 +271,24 @@ export function SkillsCheckFlow({
   useEffect(() => {
     if (step.kind !== "starting") return;
     let live = true;
-    trpcClient.skillsCheck.start.mutate({ mode: step.mode, language }).then(
-      (loaded) => {
-        if (!live) return;
-        send({ type: "sittingLoaded", sitting: loaded });
-        void refreshStatus();
-      },
-      (error: unknown) => {
-        if (!live) return;
-        const problem = problemOf(error, offlineNow.current);
-        if (problem === "no_skips") void refreshStatus();
-        send({ type: "requestFailed", problem });
-      },
-    );
+    // A lesson answer still in flight would make this start count as a skip.
+    Promise.allSettled(lessonAnswers.current)
+      .then(() =>
+        trpcClient.skillsCheck.start.mutate({ mode: step.mode, language }),
+      )
+      .then(
+        (loaded) => {
+          if (!live) return;
+          send({ type: "sittingLoaded", sitting: loaded });
+          void refreshStatus();
+        },
+        (error: unknown) => {
+          if (!live) return;
+          const problem = problemOf(error, offlineNow.current);
+          if (problem === "no_skips") void refreshStatus();
+          send({ type: "requestFailed", problem });
+        },
+      );
     return () => {
       live = false;
     };
@@ -408,10 +414,13 @@ export function SkillsCheckFlow({
   // The server counts a lesson once its practice question is answered.
   const recordLesson = (lessonId: string, optionId: string) => {
     if (!signedIn) return;
-    trpcClient.skillsCheck.answerLesson.mutate({ lessonId, optionId }).then(
-      () => void refreshStatus(),
-      () => undefined,
-    );
+    const answer = trpcClient.skillsCheck.answerLesson
+      .mutate({ lessonId, optionId })
+      .then(
+        () => void refreshStatus(),
+        () => undefined,
+      );
+    lessonAnswers.current.push(answer);
   };
 
   const guarded = (event: FlowEvent) =>
