@@ -5,6 +5,7 @@ import type { KarmaFact } from "@acme/validators";
 import {
   computeKarma,
   KARMA_POINTS,
+  profileSkills,
   publicName,
   quoteMatches,
   splitSentences,
@@ -116,4 +117,20 @@ void test("a public name never shows a full surname", () => {
   assert.equal(publicName("  maya   rose  reyes "), "maya R.");
   assert.equal(publicName("Cher"), "Cher");
   assert.equal(publicName("   "), "Someone");
+});
+
+void test("a finished check shows every skill to anyone; unfinished progress shows only to its owner", () => {
+  const passed = ["check_the_source", "answer_the_point"] as const;
+  assert.equal(
+    profileSkills({ checkPassed: true, isYou: false, passed: [] }).length,
+    5,
+  );
+  assert.deepEqual(
+    profileSkills({ checkPassed: false, isYou: false, passed }),
+    [],
+  );
+  assert.deepEqual(profileSkills({ checkPassed: false, isYou: true, passed }), [
+    "answer_the_point",
+    "check_the_source",
+  ]);
 });

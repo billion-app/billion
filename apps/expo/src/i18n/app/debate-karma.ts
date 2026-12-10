@@ -333,6 +333,62 @@ export const debateKarmaStrings = {
     es: "Aprobó la prueba de habilidades · {date}",
     zh: "已通过技能测试 · {date}",
   },
+  "karma.profile.skillsProgress": {
+    en: {
+      one: "{count} of 5 skills passed",
+      other: "{count} of 5 skills passed",
+    },
+    es: {
+      one: "{count} de 5 habilidades aprobada",
+      other: "{count} de 5 habilidades aprobadas",
+    },
+    zh: { one: "已通过 {count}/5 项技能", other: "已通过 {count}/5 项技能" },
+  },
+  "karma.profile.skillName.answer_the_point": {
+    en: "Answer the point",
+    es: "Responde al argumento",
+    zh: "回应论点",
+  },
+  "karma.profile.skillName.check_the_source": {
+    en: "Check the source",
+    es: "Revisa la fuente",
+    zh: "核对来源",
+  },
+  "karma.profile.skillName.find_the_missing_step": {
+    en: "Find the missing step",
+    es: "Encuentra el paso que falta",
+    zh: "找出缺失的一步",
+  },
+  "karma.profile.skillName.facts_or_values": {
+    en: "Facts or values",
+    es: "Hechos o valores",
+    zh: "事实还是价值",
+  },
+  "karma.profile.skillName.describe_fairly": {
+    en: "Describe fairly",
+    es: "Describe con justicia",
+    zh: "公正地描述对方",
+  },
+  "karma.profile.skill.notYetShort": {
+    en: "{skill} · not yet",
+    es: "{skill} · aún no",
+    zh: "{skill} · 尚未通过",
+  },
+  "karma.profile.skill.passed": {
+    en: "Passed: {skill}",
+    es: "Aprobada: {skill}",
+    zh: "已通过：{skill}",
+  },
+  "karma.profile.skill.notYet": {
+    en: "Not passed yet: {skill}",
+    es: "Aún sin aprobar: {skill}",
+    zh: "尚未通过：{skill}",
+  },
+  "karma.profile.hiddenFromOthers": {
+    en: "Hidden from others",
+    es: "Oculto para los demás",
+    zh: "对他人隐藏",
+  },
   "karma.profile.karma": { en: "karma", es: "karma", zh: "积分" },
   "karma.profile.karmaSpoken": {
     en: { one: "{count} karma", other: "{count} karma" },
@@ -343,6 +399,11 @@ export const debateKarmaStrings = {
     en: "Shows how karma is earned",
     es: "Muestra cómo se gana karma",
     zh: "显示积分是怎么获得的",
+  },
+  "karma.profile.howShort": {
+    en: "How it’s earned",
+    es: "Cómo se gana",
+    zh: "如何获得",
   },
   "karma.profile.howTitle": {
     en: "How karma is earned",
@@ -546,9 +607,9 @@ export const debateKarmaStrings = {
     zh: "选择别人能看到什么",
   },
   "karma.settings.intro": {
-    en: "Pick what others see. Only counts from your public posts can be shown.",
-    es: "Elige lo que ven los demás. Solo se pueden mostrar números de tus publicaciones públicas.",
-    zh: "选择别人能看到什么。只能公开来自你公开发言的数字。",
+    en: "This is what others see. Tap a part to show or hide it.",
+    es: "Esto es lo que ven los demás. Toca una parte para mostrarla u ocultarla.",
+    zh: "这就是别人看到的样子。点一下某一部分，就能公开或隐藏它。",
   },
   "karma.settings.stat.karma": { en: "Karma", es: "Karma", zh: "积分" },
   "karma.settings.stat.mindsChanged": {
@@ -572,9 +633,39 @@ export const debateKarmaStrings = {
     zh: "你引用的框架",
   },
   "karma.settings.never": {
-    en: "Your check answers and private notes are never shown.",
-    es: "Tus respuestas de la prueba y tus notas privadas nunca se muestran.",
-    zh: "你的测试答案和私人备注永远不会公开。",
+    en: "Counts come from your public posts. Your check answers and private notes are never shown.",
+    es: "Los números salen de tus publicaciones públicas. Tus respuestas de la prueba y tus notas privadas nunca se muestran.",
+    zh: "数字只统计你的公开发言。你的测试答案和私人备注永远不会公开。",
+  },
+  "karma.settings.alwaysShown": {
+    en: "Always shown",
+    es: "Siempre visible",
+    zh: "始终公开",
+  },
+  "karma.settings.alwaysShownSpoken": {
+    en: "{name}, always shown",
+    es: "{name}, siempre visible",
+    zh: "{name}，始终公开",
+  },
+  "karma.settings.shownTo": {
+    en: "{name}, shown to others",
+    es: "{name}, visible para los demás",
+    zh: "{name}，对他人公开",
+  },
+  "karma.settings.hiddenFrom": {
+    en: "{name}, hidden from others",
+    es: "{name}, oculto para los demás",
+    zh: "{name}，对他人隐藏",
+  },
+  "karma.settings.tapToHide": {
+    en: "Double-tap to hide.",
+    es: "Toca dos veces para ocultar.",
+    zh: "轻点两下即可隐藏。",
+  },
+  "karma.settings.tapToShow": {
+    en: "Double-tap to show.",
+    es: "Toca dos veces para mostrar.",
+    zh: "轻点两下即可公开。",
   },
   "karma.settings.seeProfile": {
     en: "See your profile",

@@ -35,6 +35,7 @@ import {
   computeKarma,
   HIDDEN_PROFILE_STATS,
   OBLIGATING_KINDS,
+  profileSkills,
   publicName,
   splitSentences,
 } from "@acme/validators";
@@ -500,6 +501,13 @@ export async function profile(userId: string, viewer: Viewer) {
   const settings = await profileSettings(userId);
   const shows = (stat: ProfileStat) => isYou || settings[stat];
   const karma = computeKarma(userId, await karmaFacts(userId));
+  const skillRows =
+    isYou && !person.checkPassedAt
+      ? await db
+          .select({ skill: SkillsCheckSkill.skill })
+          .from(SkillsCheckSkill)
+          .where(eq(SkillsCheckSkill.userId, userId))
+      : [];
   const stats: Partial<Record<Exclude<ProfileStat, "frameworks">, number>> = {};
   if (shows("karma")) stats.karma = karma.total;
   if (shows("mindsChanged")) stats.mindsChanged = karma.mindsChanged;
@@ -570,6 +578,11 @@ export async function profile(userId: string, viewer: Viewer) {
     name: publicName(person.name),
     isYou,
     checkPassedAt: person.checkPassedAt,
+    skillsPassed: profileSkills({
+      checkPassed: person.checkPassedAt !== null,
+      isYou,
+      passed: skillRows.map((row) => row.skill),
+    }),
     stats,
     frameworks,
     ...(isYou ? { settings } : {}),

@@ -377,6 +377,20 @@ export const profileSettingsInputSchema = z.object(
   >,
 );
 
+/**
+ * The skills a profile shows as passed. A finished check shows all five to
+ * everyone; progress before that is shown only to the person themselves.
+ */
+export function profileSkills(person: {
+  checkPassed: boolean;
+  isYou: boolean;
+  passed: readonly Skill[];
+}): Skill[] {
+  if (person.checkPassed) return [...SKILLS];
+  if (!person.isYou) return [];
+  return SKILLS.filter((skill) => person.passed.includes(skill));
+}
+
 export const SIGN_UP_NAME_MAX = 50;
 
 /**
