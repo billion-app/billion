@@ -55,6 +55,19 @@ export const SET_2: readonly Puzzle[] = [
           "水温舒服是好事，但没说明莉娜上学前能去。",
         ),
       },
+      {
+        id: "friends",
+        text: t(
+          "Lena’s friends swim at the pool on weekends.",
+          "Las amigas de Lena nadan en la piscina los fines de semana.",
+          "莉娜的朋友周末会去泳池游泳。",
+        ),
+        feedback: t(
+          "Her friends’ weekends don’t say whether Lena can be at the pool by 6 on a school day.",
+          "Los fines de semana de sus amigas no dicen si Lena puede estar en la piscina a las 6 un día de clases.",
+          "朋友们周末的安排，说明不了莉娜上学日能不能6点到泳池。",
+        ),
+      },
     ],
     answerId: "time",
     why: t(
@@ -113,6 +126,19 @@ export const SET_2: readonly Puzzle[] = [
           "Other bakeries’ hours don’t tell us what caused this bakery’s sales to grow.",
           "El horario de otras panaderías no nos dice qué hizo crecer las ventas de esta.",
           "别家的营业时间，说明不了这家销量增长的原因。",
+        ),
+      },
+      {
+        id: "popular",
+        text: t(
+          "The bakery’s bread is popular with tourists.",
+          "El pan de la panadería gusta mucho a los turistas.",
+          "面包店的面包很受游客欢迎。",
+        ),
+        feedback: t(
+          "How popular the bread is doesn’t show that opening early, and not something else, caused the jump.",
+          "Lo popular que sea el pan no muestra que abrir temprano, y no otra cosa, causó el aumento.",
+          "面包多受欢迎，说明不了销量猛增是因为早开门，而不是别的原因。",
         ),
       },
     ],
@@ -175,6 +201,19 @@ export const SET_2: readonly Puzzle[] = [
           "对。车辆数一样，每辆人少，总人数就少。",
         ),
       },
+      {
+        id: "frequent",
+        text: t(
+          "Line 4 buses run every fifteen minutes.",
+          "Los autobuses de la Línea 4 pasan cada quince minutos.",
+          "4路公交每十五分钟一班。",
+        ),
+        feedback: t(
+          "How often the buses run doesn’t tell us how many buses there are compared with last year.",
+          "Cada cuánto pasan no dice cuántos autobuses hay comparado con el año pasado.",
+          "发车多频繁，说明不了车的数量和去年比有没有变。",
+        ),
+      },
     ],
     answerId: "same-count",
     why: t(
@@ -233,6 +272,19 @@ export const SET_2: readonly Puzzle[] = [
           "This says what the snack was, not who came to get one.",
           "Esto dice qué fue la merienda, no quién fue a recibirla.",
           "这说的是零食是什么，不是谁来领了。",
+        ),
+      },
+      {
+        id: "buys",
+        text: t(
+          "The coach buys the snacks on Sunday night.",
+          "El entrenador compra las meriendas el domingo por la noche.",
+          "教练周日晚上买点心。",
+        ),
+        feedback: t(
+          "When the snacks are bought doesn’t tell us who came to practice to get one.",
+          "Cuándo se compran las meriendas no dice quién fue al entrenamiento a recibir una.",
+          "点心什么时候买，说明不了谁来了训练、拿到了点心。",
         ),
       },
     ],
@@ -295,6 +347,19 @@ export const SET_2: readonly Puzzle[] = [
           "去年的天气说明不了这个周五会不会下雨。",
         ),
       },
+      {
+        id: "across",
+        text: t(
+          "The gym is right across from the picnic field.",
+          "El gimnasio está justo enfrente del campo del picnic.",
+          "体育馆就在野餐场地对面。",
+        ),
+        feedback: t(
+          "Where the gym is doesn’t tell us whether it will rain on Friday.",
+          "Dónde está el gimnasio no dice si lloverá el viernes.",
+          "体育馆在哪儿，说明不了周五会不会下雨。",
+        ),
+      },
     ],
     answerId: "rain-friday",
     why: t(
@@ -353,6 +418,19 @@ export const SET_2: readonly Puzzle[] = [
           "Yes. Now we have Ben’s number to compare, and it’s lower.",
           "Sí. Ahora tenemos el número de Ben para comparar, y es menor.",
           "对。有了本的数字来比，而且更少。",
+        ),
+      },
+      {
+        id: "street",
+        text: t(
+          "Ben’s bakery is on a busier street than Ana’s.",
+          "La panadería de Ben está en una calle más concurrida que la de Ana.",
+          "本的面包店比安娜的开在更热闹的街上。",
+        ),
+        feedback: t(
+          "A busier street might help Ben, but it doesn’t tell us how many muffins he sells.",
+          "Una calle más concurrida podría ayudar a Ben, pero no dice cuántos muffins vende.",
+          "街热闹也许对本有利，但说明不了他每天卖多少松饼。",
         ),
       },
     ],
@@ -415,6 +493,19 @@ export const SET_2: readonly Puzzle[] = [
           "这说的是开放季何时结束，不是镇上其他人怎么想。",
         ),
       },
+      {
+        id: "weekly",
+        text: t(
+          "The people asked all swim at the pool every week.",
+          "Todas las personas encuestadas nadan en la piscina cada semana.",
+          "被问到的人每周都来泳池游泳。",
+        ),
+        feedback: t(
+          "Regular swimmers are the people we can’t assume speak for the whole town.",
+          "Los nadadores habituales son justo quienes no podemos suponer que hablen por todo el pueblo.",
+          "常客恰恰是我们不能想当然地认为能代表全镇的人。",
+        ),
+      },
     ],
     answerId: "same-views",
     why: t(
@@ -473,6 +564,19 @@ export const SET_2: readonly Puzzle[] = [
           "This names a cost, which is a reason to hold back, not a reason to pay.",
           "Esto menciona un costo, que es una razón para dudar, no para pagar.",
           "这说的是成本，是犹豫的理由，不是花钱的理由。",
+        ),
+      },
+      {
+        id: "others",
+        text: t(
+          "Other clubs in town have websites.",
+          "Otros clubes del pueblo tienen sitio web.",
+          "镇上别的社团也有网站。",
+        ),
+        feedback: t(
+          "What other clubs have doesn’t show that this club’s website is worth what it costs.",
+          "Lo que tengan otros clubes no muestra que el sitio de este club valga lo que cuesta.",
+          "别的社团有什么，说明不了这个社团的网站值不值这笔钱。",
         ),
       },
     ],

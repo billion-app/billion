@@ -19,8 +19,10 @@ void test("the pool covers a month without a repeat", () => {
   assert.equal(new Set(month).size, 31);
 });
 
-void test("each puzzle has one right step, and a note on every step", () => {
+void test("each puzzle has four steps, one right, and a note on every step", () => {
   for (const puzzle of PUZZLES) {
+    // Three options and two tries would let a blind guess win two times in three.
+    assert.equal(puzzle.options.length, 4, `${puzzle.id} has four options`);
     const ids = puzzle.options.map((o) => o.id);
     assert.equal(new Set(ids).size, ids.length, `${puzzle.id} option ids`);
     assert.equal(
