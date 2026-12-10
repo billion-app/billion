@@ -329,7 +329,9 @@ function PuzzleBody({
   return (
     <>
       <Part at={at.header} motion={motion}>
-        <Header right={dateLabel} />
+        <Header
+          right={`${t("puzzle.number", { n: card.number })} · ${dateLabel}`}
+        />
       </Part>
       <View style={s.middle}>
         <Part at={at.hook} motion={motion}>
@@ -386,6 +388,11 @@ function PuzzleBody({
                 })
               : t("shareDebate.card.missed", { tries: card.tries })}
           </CardText>
+          {card.streak >= 2 ? (
+            <CardText style={s.resultText}>
+              {t("puzzle.streak", { n: card.streak })}
+            </CardText>
+          ) : null}
         </Part>
       </View>
       <Part at={at.foot} motion={motion}>
@@ -413,6 +420,7 @@ export function cardLabel(card: StoryCard, t: AppTranslation["t"]): string {
       });
     case "puzzle":
       return t("shareDebate.card.label.puzzle", {
+        number: card.number,
         given: card.given,
         conclusion: card.conclusion,
         result: card.outcome.solved

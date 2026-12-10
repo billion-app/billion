@@ -5,7 +5,7 @@
  * device and uses the stateless `checkPuzzle`.
  */
 import type { db } from "@acme/db/client";
-import type { PuzzleDays, PuzzleStreak } from "@acme/validators";
+import type { PuzzleStreak } from "@acme/validators";
 import { eq, sql } from "@acme/db";
 import { PuzzlePlay } from "@acme/db/schema";
 import { puzzleStreak } from "@acme/validators";

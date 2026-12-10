@@ -20,20 +20,20 @@ The development timing middleware adds a random 100 to 500 ms delay to procedure
 
 The root router is the authoritative list. This table describes responsibility rather than copying every procedure signature.
 
-| Router          | Responsibility                                                                                        |
-| --------------- | ----------------------------------------------------------------------------------------------------- |
-| `content`       | Browse, search, detail, featured bills, sponsors, and content saves                                   |
-| `civic`         | Elections, voter information, representatives, and ballot enrichment                                  |
-| `legistar`      | Stored local decisions, bodies, and ingestion health; also legacy source-format queries               |
-| `openStates`    | Request-time state legislation, legislator, and vote lookups                                          |
-| `user`          | Preferences, blocked content, settings, profile, and saved articles                                   |
-| `skillsCheck`   | Lessons and the skills check that unlocks debate posting; AI-graded written answers                   |
-| `puzzle`        | The daily "find the missing step" puzzle, open without an account                                     |
-| `feedback`      | Public feedback submission with optional session context                                              |
-| `notifications` | Device push registration, follow sync, test send, and alert history. Identity is the Expo push token. |
-| `auth`          | Session access, and `methods`: the sign-in methods this server accepts, so the app shows only those   |
-| `post`          | Legacy sample-post CRUD inherited from the template                                                   |
-| `video`         | Compatibility endpoint returning an empty feed page                                                   |
+| Router          | Responsibility                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `content`       | Browse, search, detail, featured bills, sponsors, and content saves                                                       |
+| `civic`         | Elections, voter information, representatives, and ballot enrichment                                                      |
+| `legistar`      | Stored local decisions, bodies, and ingestion health; also legacy source-format queries                                   |
+| `openStates`    | Request-time state legislation, legislator, and vote lookups                                                              |
+| `user`          | Preferences, blocked content, settings, profile, and saved articles                                                       |
+| `skillsCheck`   | Lessons and the skills check that unlocks debate posting; AI-graded written answers                                       |
+| `puzzle`        | The daily "find the missing step" puzzle. Open without an account; signed-in people get server-counted tries and a streak |
+| `feedback`      | Public feedback submission with optional session context                                                                  |
+| `notifications` | Device push registration, follow sync, test send, and alert history. Identity is the Expo push token.                     |
+| `auth`          | Session access, and `methods`: the sign-in methods this server accepts, so the app shows only those                       |
+| `post`          | Legacy sample-post CRUD inherited from the template                                                                       |
+| `video`         | Compatibility endpoint returning an empty feed page                                                                       |
 
 The protected `user.getPreferences` procedure returns the caller's `user_preference` row, or default topic and content-type arrays when no row exists. `user.setPreferences` replaces both arrays in one upsert. Expo onboarding calls it only when an authenticated session exists. Account-free onboarding preferences stay on the device and do not pass through tRPC.
 
@@ -94,11 +94,11 @@ API-side model selection lives in [ai-provider.ts](../packages/api/src/lib/ai-pr
 
 Posting a challenge, a backing or an argument in a Trillion debate requires a passed skills check ([#455 §7.1](https://github.com/billion-app/billion/issues/455)). The check covers five skills. It tests how a person argues, never what they believe. The procedures are in [skills-check.ts](../packages/api/src/router/skills-check.ts), and the rules are in [lib/skills-check](../packages/api/src/lib/skills-check/).
 
-- **Content.** `bank.ts` holds the lessons, the question bank and the daily puzzles in English, Spanish and Chinese. Change `BANK_VERSION` whenever a question or its answer changes. Each attempt stores the bank version and the rubric version it was graded against.
+- **Content.** `bank.ts` holds the lessons and the question bank, and `puzzles/` the daily puzzles, in English, Spanish and Chinese. Change `BANK_VERSION` whenever a question or its answer changes. Each attempt stores the bank version and the rubric version it was graded against.
 - **Sittings.** A full sitting asks 12 questions: 9 multiple choice and 3 written. Questions the person has already seen are chosen last. A skill passes when at least two thirds of its questions in that sitting are right. Passed skills are kept. A retry asks 3 new questions on the first skill not yet passed. `start` returns an unfinished sitting instead of starting a new one.
 - **Answers.** Right answers stay on the server until `finish`. `finish` then explains one missed question so the person knows what to practise.
 - **Grading.** Written answers are graded by `llm` through the `WrittenAnswerGrader` interface in `grader.ts`. Only "holds together" counts toward passing. Each grading call is counted in `DebateAiUsage` against a daily limit per person. When `llm` is null, a written answer is refused with `grading_unavailable`. It is never passed.
-- **Puzzle.** The daily puzzle changes at midnight California time. Puzzles never appear in a graded sitting, because anyone can try every option without an account.
+- **Puzzle.** The daily puzzle changes at midnight California time, and day one is No. 1 (`PUZZLE_EPOCH` in `puzzle-streak.ts`). The pool in `puzzles/` needs at least 30 puzzles, so none repeats within a month. Each option carries a `feedback` line, shown only once the day ends. Puzzles never appear in a graded sitting, because anyone can try every option without an account. A signed-in person's day is stored in `puzzle_play`: the server counts the tries (it ignores the client's `try`), a repeat of a ruled-out step spends nothing, and only today's puzzle is recorded, so a past day can't extend a streak. `puzzle.mine` returns where today stands and the current and best streak, or null when signed out. A signed-out device keeps its own days and derives the same streak with `puzzleStreak`.
 
 ## Add or change a procedure
 

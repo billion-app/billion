@@ -201,14 +201,24 @@ const copy: Record<string, { es: string; zh: string }> = {
   "Why it works": { es: "Por qué funciona", zh: "为什么成立" },
   "Share your result": { es: "Comparte tu resultado", zh: "分享你的结果" },
   Copied: { es: "Copiado", zh: "已复制" },
-  "I found today’s missing step on try {n} of {tries}. Can you?": {
-    es: "Encontré el paso que falta de hoy en el intento {n} de {tries}. ¿Y tú?",
-    zh: "我在第 {n} 次（共 {tries} 次）找到了今天缺少的一步。你能吗？",
+  "Billion puzzle No. {number} {marks} Found the missing step on try {n} of {tries}. Can you?":
+    {
+      es: "Acertijo de Billion n.º {number} {marks} Encontré el paso que falta en el intento {n} de {tries}. ¿Y tú?",
+      zh: "Billion 谜题第 {number} 期 {marks} 第 {n} 次（共 {tries} 次）找到了缺少的一步。你能吗？",
+    },
+  "Billion puzzle No. {number} {marks} The missing step beat me. Can you find it?":
+    {
+      es: "Acertijo de Billion n.º {number} {marks} El paso que falta me ganó. ¿Puedes encontrarlo?",
+      zh: "Billion 谜题第 {number} 期 {marks} 缺少的那一步把我难住了。你能找到吗？",
+    },
+  "No. {n}": { es: "N.º {n}", zh: "第 {n} 期" },
+  "{n}-day streak": { es: "Racha de {n} días", zh: "连续 {n} 天" },
+  "Best: {n}": { es: "Mejor: {n}", zh: "最长：{n} 天" },
+  "Solve a puzzle to start a streak.": {
+    es: "Resuelve un acertijo para empezar una racha.",
+    zh: "解出一道谜题，开始你的连续记录。",
   },
-  "Today’s missing step beat me. Can you find it?": {
-    es: "El paso que falta de hoy me ganó. ¿Puedes encontrarlo?",
-    zh: "今天缺少的那一步把我难住了。你能找到吗？",
-  },
+  "Each step": { es: "Cada paso", zh: "每一步" },
   "A new puzzle comes at midnight, California time.": {
     es: "Un nuevo acertijo llega a medianoche, hora de California.",
     zh: "新谜题在加州时间午夜发布。",

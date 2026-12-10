@@ -2,8 +2,10 @@ import type { TRPCRouterRecord } from "@trpc/server";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
 
+import type { PuzzleStreak } from "@acme/validators";
 import { FRAMEWORKS, MAX_POST_CHARS } from "@acme/validators";
 
+import type { PuzzleCheck } from "../lib/skills-check/puzzle";
 import type { SkillsCheckDeps } from "../lib/skills-check/service";
 import { CHECK_LANGUAGES } from "../lib/skills-check/bank";
 import { defaultGrader } from "../lib/skills-check/grader";
@@ -68,6 +70,8 @@ export const skillsCheckRouter = {
     ),
 } satisfies TRPCRouterRecord;
 
+type MaybePromise<T> = T | Promise<T>;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
@@ -103,23 +107,31 @@ export const puzzleRouter = {
         language,
       }),
     )
-    .mutation(({ ctx, input }) => {
-      const today = puzzleDate(new Date());
-      // A day ahead covers time zones east of the puzzle's clock.
-      if (input.date > puzzleDate(new Date(Date.now() + DAY_MS))) {
-        throw new TRPCError({ code: "BAD_REQUEST" });
-      }
-      // Only today is recorded, so an old day can't be played later to
-      // extend a streak.
-      if (ctx.session?.user && input.date === today) {
-        return checkMyPuzzle(
-          ctx.db,
-          ctx.session.user.id,
-          today,
-          input.choiceId,
-          input.language,
-        );
-      }
-      return checkPuzzle(input.date, input.choiceId, input.try, input.language);
-    }),
+    .mutation(
+      ({
+        ctx,
+        input,
+      }): MaybePromise<PuzzleCheck & { streak: PuzzleStreak | null }> => {
+        const today = puzzleDate(new Date());
+        // A day ahead covers time zones east of the puzzle's clock.
+        if (input.date > puzzleDate(new Date(Date.now() + DAY_MS))) {
+          throw new TRPCError({ code: "BAD_REQUEST" });
+        }
+        // Only today is recorded, so an old day can't be played later to
+        // extend a streak.
+        if (ctx.session?.user && input.date === today) {
+          return checkMyPuzzle(
+            ctx.db,
+            ctx.session.user.id,
+            today,
+            input.choiceId,
+            input.language,
+          );
+        }
+        return {
+          ...checkPuzzle(input.date, input.choiceId, input.try, input.language),
+          streak: null,
+        };
+      },
+    ),
 } satisfies TRPCRouterRecord;

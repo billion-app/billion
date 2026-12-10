@@ -49,6 +49,7 @@ void test("the third wrong try reveals the answer", () => {
     wrong: ["a", "b", "c"],
     answerId: "d",
     why: "Because.",
+    notes: [],
   });
   assert.deepEqual(outcomeSquares({ solved: false }, TRIES), [
     "wrong",

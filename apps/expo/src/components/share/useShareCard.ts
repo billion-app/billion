@@ -4,6 +4,8 @@
  */
 import { useQuery } from "@tanstack/react-query";
 
+import { outcomeSquares } from "@acme/validators";
+
 import type { StoryCard } from "./cards";
 import type { ShareRequest } from "./share-request";
 import type { AppTranslation } from "~/hooks/useAppTranslation";
@@ -94,20 +96,38 @@ export function useShareCard(
       // puzzle, and this result belongs to the old one.
       if (puzzle.isError || puzzle.data.date !== request.date)
         return { status: "error", retry: () => void puzzle.refetch() };
-      const card = puzzleCard(puzzle.data, request.outcome);
+      const card = puzzleCard(puzzle.data, request.outcome, request.streak);
       return {
         status: "ready",
         card,
         page: { kind: "puzzle" },
         surface: "puzzle",
-        message: request.outcome.solved
-          ? t("shareDebate.message.puzzleSolved", {
-              n: request.outcome.tries,
-              tries: puzzle.data.tries,
-            })
-          : t("shareDebate.message.puzzleMissed"),
+        message: puzzleMessage(request, puzzle.data, t),
         contentId: request.date,
       };
     }
   }
+}
+
+/** The text beside a shared puzzle card: number, marks for each try, streak. */
+function puzzleMessage(
+  request: Extract<ShareRequest, { kind: "puzzle" }>,
+  puzzle: { number: number; tries: number },
+  t: AppTranslation["t"],
+): string {
+  const marks = outcomeSquares(request.outcome, puzzle.tries)
+    .filter((square) => square !== "unused")
+    .map((square) => (square === "solved" ? "✓" : "✗"))
+    .join(" ");
+  const base = request.outcome.solved
+    ? t("shareDebate.message.puzzleSolved", {
+        number: puzzle.number,
+        marks,
+        n: request.outcome.tries,
+        tries: puzzle.tries,
+      })
+    : t("shareDebate.message.puzzleMissed", { number: puzzle.number, marks });
+  return request.streak >= 2
+    ? `${base} ${t("shareDebate.message.streak", { n: request.streak })}`
+    : base;
 }

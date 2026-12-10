@@ -5,7 +5,13 @@ export type ShareRequest =
   | { kind: "debate"; debateId: string }
   /** Your own mind change on this post; the server decides it is yours. */
   | { kind: "mind"; postId: string }
-  | { kind: "puzzle"; date: string; outcome: PuzzleOutcome };
+  | {
+      kind: "puzzle";
+      date: string;
+      outcome: PuzzleOutcome;
+      /** Consecutive solved days ending with this one, 0 when none. */
+      streak: number;
+    };
 
 export type ShareParams = Record<string, string | string[] | undefined>;
 
@@ -25,6 +31,7 @@ export function shareParams(request: ShareRequest): Record<string, string> {
       return {
         puzzleDate: request.date,
         solvedOn: request.outcome.solved ? String(request.outcome.tries) : "0",
+        streak: String(request.streak),
       };
   }
 }
@@ -36,12 +43,21 @@ export function parseShareParams(params: ShareParams): ShareRequest | null {
   if (postId && UUID.test(postId)) return { kind: "mind", postId };
   const date = one(params.puzzleDate);
   const solvedOn = Number(one(params.solvedOn));
-  if (date && DATE.test(date) && Number.isInteger(solvedOn) && solvedOn >= 0)
+  const streak = Number(one(params.streak) ?? 0);
+  if (
+    date &&
+    DATE.test(date) &&
+    Number.isInteger(solvedOn) &&
+    solvedOn >= 0 &&
+    Number.isInteger(streak) &&
+    streak >= 0
+  )
     return {
       kind: "puzzle",
       date,
       outcome:
         solvedOn > 0 ? { solved: true, tries: solvedOn } : { solved: false },
+      streak,
     };
   return null;
 }

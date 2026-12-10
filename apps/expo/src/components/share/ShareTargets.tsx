@@ -5,13 +5,7 @@
 import type { SymbolViewProps } from "expo-symbols";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import {
-  AccessibilityInfo,
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 

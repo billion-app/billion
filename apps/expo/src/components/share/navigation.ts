@@ -23,10 +23,11 @@ export function openSharePuzzle(
   router: Router,
   date: string,
   outcome: PuzzleOutcome,
+  streak: number,
 ) {
   router.push({
     pathname: "/puzzle-share",
-    params: shareParams({ kind: "puzzle", date, outcome }),
+    params: shareParams({ kind: "puzzle", date, outcome, streak }),
   });
 }
 
