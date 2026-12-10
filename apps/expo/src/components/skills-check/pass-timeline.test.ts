@@ -20,10 +20,11 @@ void test("the title holds alone for about 0.8 s before the first row moves", ()
   assert.ok(Math.min(...ROW_AT) >= TITLE_HOLD_MS);
 });
 
-void test("each verb finishes opening before the next row starts", () => {
+void test("each lock finishes settling before the next row starts", () => {
   OPEN_AT.forEach((open, i) => {
     const next = ROW_AT[i + 1];
-    if (next !== undefined) assert.ok(next >= open, `${open} then ${next}`);
+    if (next !== undefined)
+      assert.ok(next >= open + SETTLE_MS, `${open} then ${next}`);
   });
 });
 
