@@ -288,6 +288,13 @@
       "when": 1796835616010,
       "tag": "0040_passkeys",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796882437933,
+      "tag": "0041_skills_check_tries",
+      "breakpoints": true
     }
   ]
 }

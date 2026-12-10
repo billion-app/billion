@@ -7,11 +7,12 @@ import { TRPCError } from "@trpc/server";
 
 import type { db } from "@acme/db/client";
 import type { Framework, Skill } from "@acme/validators";
-import { and, count, desc, eq, gte, isNull, ne, or, sql } from "@acme/db";
+import { and, count, desc, eq, gt, gte, isNull, ne, sql } from "@acme/db";
 import {
   DebateAiUsage,
   DebateProfile,
   SkillsCheckAttempt,
+  SkillsCheckLesson,
   SkillsCheckSkill,
 } from "@acme/db/schema";
 import { HIDDEN_PROFILE_STATS, SKILLS } from "@acme/validators";
@@ -22,6 +23,7 @@ import type { SittingMode, StoredAnswer, WrittenNotes } from "./sitting";
 import { BANK_VERSION, FRAMEWORK_TEXT, LESSONS, questionById } from "./bank";
 import { DAILY_GRADE_LIMIT, RUBRIC_VERSION } from "./grader";
 import {
+  MAX_TRIES,
   missedQuestion,
   nextSkill,
   optionToken,
@@ -30,7 +32,6 @@ import {
   planSitting,
   publicQuestion,
   scoreSitting,
-  SITTINGS_PER_SKILL_PER_DAY,
   skillPasses,
 } from "./sitting";
 
@@ -49,7 +50,7 @@ export const SKILLS_CHECK_ERRORS = {
   gradingUnavailable: "grading_unavailable",
   gradingLimit: "grading_limit",
   allPassed: "all_skills_passed",
-  retryLimit: "retry_limit",
+  noTries: "no_tries",
   finished: "attempt_finished",
   unanswered: "questions_unanswered",
 } as const;
@@ -127,32 +128,66 @@ export function publicLessons(language: CheckLanguage) {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * When the person may next sit `skill`, or null when they may now. Counts
- * sittings started in the rolling day that asked it: full sittings and
- * retries of it.
+ * Tries left: the most a person holds, less the sittings started since the
+ * latest lesson that refilled them.
  */
-async function sittingOpensAt(
-  executor: Database | Tx,
-  userId: string,
-  skill: Skill,
-): Promise<Date | null> {
-  const started = await executor
-    .select({ at: SkillsCheckAttempt.startedAt })
+async function triesLeft(executor: Database | Tx, userId: string) {
+  const [refill] = await executor
+    .select({ at: SkillsCheckLesson.createdAt })
+    .from(SkillsCheckLesson)
+    .where(
+      and(
+        eq(SkillsCheckLesson.userId, userId),
+        eq(SkillsCheckLesson.refilled, true),
+      ),
+    )
+    .orderBy(desc(SkillsCheckLesson.createdAt))
+    .limit(1);
+  const [used] = await executor
+    .select({ n: count() })
     .from(SkillsCheckAttempt)
     .where(
       and(
         eq(SkillsCheckAttempt.userId, userId),
-        gte(SkillsCheckAttempt.startedAt, new Date(Date.now() - DAY_MS)),
-        or(
-          eq(SkillsCheckAttempt.mode, "full"),
-          eq(SkillsCheckAttempt.skill, skill),
-        ),
+        refill ? gt(SkillsCheckAttempt.startedAt, refill.at) : undefined,
       ),
-    )
-    .orderBy(desc(SkillsCheckAttempt.startedAt))
-    .limit(SITTINGS_PER_SKILL_PER_DAY);
-  const oldest = started[SITTINGS_PER_SKILL_PER_DAY - 1];
-  return oldest ? new Date(oldest.at.getTime() + DAY_MS) : null;
+    );
+  return Math.max(0, MAX_TRIES - (used?.n ?? 0));
+}
+
+/** The lessons that would refill tries: those on skills not yet passed. */
+function refillingLessons(passed: ReadonlySet<Skill>) {
+  return LESSONS.filter((lesson) => !passed.has(lesson.skill)).map(
+    (lesson) => lesson.id,
+  );
+}
+
+/**
+ * Records a lesson's practice question as answered. Any option counts, since
+ * the lesson shows its feedback right away; only answering counts, so
+ * tapping through earns nothing.
+ */
+export async function answerLesson(
+  deps: SkillsCheckDeps,
+  userId: string,
+  input: { lessonId: string; optionId: string },
+) {
+  const lesson = LESSONS.find((l) => l.id === input.lessonId);
+  if (!lesson?.practice.options.some((o) => o.id === input.optionId)) {
+    throw new TRPCError({ code: "NOT_FOUND" });
+  }
+  return deps.db.transaction(async (tx) => {
+    await lockPerson(tx, userId);
+    const refilled = !(await passedSkills(tx, userId)).has(lesson.skill);
+    await tx.insert(SkillsCheckLesson).values({
+      userId,
+      lessonId: lesson.id,
+      skill: lesson.skill,
+      optionId: input.optionId,
+      refilled,
+    });
+    return { refilled, triesLeft: await triesLeft(tx, userId) };
+  });
 }
 
 /** Written gradings spent in the rolling day behind the daily limit. */
@@ -179,7 +214,6 @@ export async function getStatus(deps: SkillsCheckDeps, userId: string) {
   const passed = await passedSkills(deps.db, userId);
   const open = await openAttempt(deps.db, userId);
   const answered = open ? parseAnswers(open.answers) : {};
-  const next = nextSkill(passed);
   return {
     passedAt: profile?.checkPassedAt ?? null,
     skillsPassed: SKILLS.filter((s) => passed.has(s)),
@@ -189,9 +223,12 @@ export async function getStatus(deps: SkillsCheckDeps, userId: string) {
           remaining: open.questionIds.filter((id) => !answered[id]).length,
         }
       : null,
-    /** Set while the sitting limit holds: when a new sitting may start. */
-    retryOpensAt:
-      next && !open ? await sittingOpensAt(deps.db, userId, next) : null,
+    tries: {
+      left: await triesLeft(deps.db, userId),
+      max: MAX_TRIES,
+      /** Answering one of these lessons' practice questions refills the tries. */
+      refillLessons: refillingLessons(passed),
+    },
     gradingAvailable: deps.grader !== null,
     gradingLeft: Math.max(
       0,
@@ -246,10 +283,10 @@ export async function startSitting(
         message: SKILLS_CHECK_ERRORS.allPassed,
       });
     }
-    if (next && (await sittingOpensAt(tx, userId, next))) {
+    if ((await triesLeft(tx, userId)) === 0) {
       throw new TRPCError({
         code: "TOO_MANY_REQUESTS",
-        message: SKILLS_CHECK_ERRORS.retryLimit,
+        message: SKILLS_CHECK_ERRORS.noTries,
       });
     }
     const skill = input.mode === "retry" ? next : undefined;
