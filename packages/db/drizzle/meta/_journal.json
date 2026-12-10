@@ -253,6 +253,13 @@
       "when": 1796538751963,
       "tag": "0035_glossy_gabe_jones",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796922990124,
+      "tag": "0036_debate_maps",
+      "breakpoints": true
     }
   ]
 }
