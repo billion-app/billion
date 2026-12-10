@@ -4,7 +4,6 @@ export const MISSING_LISTS = [
   "report",
   "mind",
   "framework",
-  "side",
   "menu",
 ] as const;
 

@@ -165,7 +165,8 @@ export const debateRouter = {
     .input(
       z.object({
         postId: z.uuid(),
-        reason: z.enum(["abuse", "private_info", "spam"]),
+        reason: z.enum(["abuse", "private_info", "spam", "other"]),
+        note: z.string().trim().min(5).max(1000).optional(),
       }),
     )
     .mutation(async ({ ctx, input }) =>

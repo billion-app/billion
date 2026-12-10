@@ -21,7 +21,7 @@ import {
   haptic,
   SYMBOL,
 } from "~/components/debate/kit";
-import { MissingOptionRow } from "~/components/debate/MissingOptionRow";
+import { useOpenMissing } from "~/components/debate/MissingOptionRow";
 import { useFitSheetStyle } from "~/components/debate/sheet-fit";
 import { toast } from "~/components/debate/store";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
@@ -47,6 +47,7 @@ export default function PostMenuRoute() {
   const router = useRouter();
   const requireSignIn = useRequireSignIn();
   const fit = useFitSheetStyle();
+  const openMissing = useOpenMissing();
   const viewer = useQuery(trpc.debate.viewer.queryOptions()).data;
   const [stage, setStage] = useState<Stage>("menu");
   const [busy, setBusy] = useState<string | null>(null);
@@ -126,7 +127,13 @@ export default function PostMenuRoute() {
               onPress={remove}
             />
           ) : null}
-          {!isMine ? <MissingOptionRow list="menu" targetId={postId} /> : null}
+          {!isMine ? (
+            <Row
+              label={t("debate.missing.row")}
+              symbol="plus.bubble"
+              onPress={() => openMissing("menu", postId, true)}
+            />
+          ) : null}
         </Animated.View>
       ) : stage === "report" ? (
         <Animated.View entering={fadeIn}>
@@ -143,8 +150,17 @@ export default function PostMenuRoute() {
                 onPress={() => report(reason)}
               />
             ))}
+            <Row
+              label={t("debate.missing.otherRow")}
+              symbol="text.bubble"
+              disabled={!!busy}
+              onPress={() =>
+                requireSignIn(t("debate.signIn.report"), () =>
+                  openMissing("report", postId, true),
+                )
+              }
+            />
           </View>
-          <MissingOptionRow list="report" targetId={postId} />
         </Animated.View>
       ) : (
         <Animated.View

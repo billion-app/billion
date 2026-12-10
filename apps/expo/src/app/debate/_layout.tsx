@@ -32,6 +32,16 @@ export default function DebateLayout() {
             contentStyle: { backgroundColor: D.card },
           }}
         />
+        <Stack.Screen
+          name="missing"
+          options={{
+            presentation: "formSheet",
+            sheetAllowedDetents: [1],
+            sheetGrabberVisible: true,
+            sheetCornerRadius: 28,
+            contentStyle: { backgroundColor: D.sheet },
+          }}
+        />
         <Stack.Screen name="why" options={WHY_SHEET} />
         <Stack.Screen name="review" options={REVIEW_SHEET} />
         <Stack.Screen name="share" options={shareSheetOptions} />
