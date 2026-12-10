@@ -4,29 +4,24 @@
  */
 import type { SymbolViewProps } from "expo-symbols";
 import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   AccessibilityInfo,
   ActivityIndicator,
-  Linking,
-  Platform,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import Animated from "react-native-reanimated";
-import * as Clipboard from "expo-clipboard";
 import { LinearGradient } from "expo-linear-gradient";
 
 import type { ShareEvent } from "~/utils/share";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { shareImageFileToInstagramStory, shareLink } from "~/utils/share";
+import { shareCardImage, shareImageFileToInstagramStory } from "~/utils/share";
 import { D, DebateSymbol, fadeIn, haptic, PressScale } from "../debate/kit";
 
-type Target = "stories" | "messages" | "copy" | "more";
+type Target = "stories" | "share";
 type SFName = Extract<SymbolViewProps["name"], string>;
-
-const COPIED_MS = 1600;
 
 export function ShareTargets({
   url,
@@ -42,17 +37,7 @@ export function ShareTargets({
 }) {
   const { t } = useAppTranslation();
   const [busy, setBusy] = useState<Target | null>(null);
-  const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
-  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (copiedTimer.current) clearTimeout(copiedTimer.current);
-    },
-    [],
-  );
-
   const run = async (target: Target, action: () => Promise<unknown>) => {
     if (busy) return;
     setBusy(target);
@@ -77,33 +62,16 @@ export function ShareTargets({
       ),
     );
 
-  const messages = () =>
-    run("messages", async () => {
-      const body = encodeURIComponent(`${message} ${url}`);
-      // iOS takes `sms:&body=`, Android `sms:?body=`. A device without
-      // Messages falls through to the system sheet, which still has the link.
-      const sms =
-        Platform.OS === "ios" ? `sms:&body=${body}` : `sms:?body=${body}`;
-      try {
-        await Linking.openURL(sms);
-      } catch {
-        await shareLink(url, message, event);
-      }
-    });
-
-  const copy = () =>
-    run("copy", async () => {
-      await Clipboard.setStringAsync(url);
-      haptic.tap();
-      setCopied(true);
-      AccessibilityInfo.announceForAccessibility(
-        t("shareDebate.copiedAnnouncement"),
-      );
-      if (copiedTimer.current) clearTimeout(copiedTimer.current);
-      copiedTimer.current = setTimeout(() => setCopied(false), COPIED_MS);
-    });
-
-  const more = () => run("more", () => shareLink(url, message, event));
+  const native = () =>
+    run("share", async () =>
+      shareCardImage(
+        await capture(),
+        url,
+        message,
+        t("shareDebate.dialogTitle"),
+        event,
+      ),
+    );
 
   return (
     <View>
@@ -129,33 +97,13 @@ export function ShareTargets({
           testID="debate-share-stories"
         />
         <TargetButton
-          label={t("shareDebate.messages")}
-          hint={t("shareDebate.messagesHint")}
-          busy={busy === "messages"}
+          label={t("shareDebate.share")}
+          hint={t("shareDebate.shareHint")}
+          busy={busy === "share"}
           disabled={busy !== null}
-          onPress={() => void messages()}
-          tile={<SymbolTile name="message.fill" color="#34C759" />}
-          testID="debate-share-messages"
-        />
-        <TargetButton
-          label={copied ? t("shareDebate.copied") : t("shareDebate.copy")}
-          busy={false}
-          disabled={busy !== null}
-          onPress={() => void copy()}
-          tile={
-            <SymbolTile name={copied ? "checkmark" : "link"} color={D.button} />
-          }
-          labelKey={copied ? "copied" : "copy"}
-          testID="debate-share-copy"
-        />
-        <TargetButton
-          label={t("shareDebate.more")}
-          hint={t("shareDebate.moreHint")}
-          busy={busy === "more"}
-          disabled={busy !== null}
-          onPress={() => void more()}
-          tile={<SymbolTile name="ellipsis" color={D.button} />}
-          testID="debate-share-more"
+          onPress={() => void native()}
+          tile={<SymbolTile name="square.and.arrow.up" color={D.button} />}
+          testID="debate-share-native"
         />
       </View>
       {failed ? (
@@ -187,7 +135,6 @@ function TargetButton({
   busy,
   disabled,
   onPress,
-  labelKey,
   testID,
 }: {
   label: string;
@@ -196,8 +143,6 @@ function TargetButton({
   busy: boolean;
   disabled: boolean;
   onPress: () => void;
-  /** Changes when the label swaps, so the new label fades in. */
-  labelKey?: string;
   testID: string;
 }) {
   return (
@@ -219,11 +164,9 @@ function TargetButton({
           </View>
         ) : null}
       </View>
-      <Animated.View key={labelKey} entering={labelKey ? fadeIn : undefined}>
-        <Text style={s.label} maxFontSizeMultiplier={1.6}>
-          {label}
-        </Text>
-      </Animated.View>
+      <Text style={s.label} maxFontSizeMultiplier={1.6}>
+        {label}
+      </Text>
     </PressScale>
   );
 }

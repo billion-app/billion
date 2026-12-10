@@ -177,6 +177,32 @@ async function shareImageFile(
   return true;
 }
 
+/**
+ * The native sheet with the card image and its link together. iOS accepts one
+ * file `url` beside the `message`, so the link rides in the message text and
+ * Messages, AirDrop, Copy and the rest come from the system. Android's
+ * `Share` cannot carry a file, so it gets the image sheet.
+ */
+export async function shareCardImage(
+  uri: string,
+  link: string,
+  message: string,
+  dialogTitle: string,
+  event: ShareEvent,
+): Promise<boolean> {
+  if (Platform.OS !== "ios") return shareImageFile(uri, dialogTitle, event);
+  const result = await Share.share({
+    message: `${message}\n${link}`,
+    url: uri,
+  });
+  const shared = result.action === Share.sharedAction;
+  posthog.capture(shared ? "content_shared" : "content_share_dismissed", {
+    ...event,
+    format: "story_image",
+  });
+  return shared;
+}
+
 /** Whether this build and device support the direct Instagram handoff. */
 export async function canShareToInstagramStory(): Promise<boolean> {
   return isInstagramStoryAvailable();

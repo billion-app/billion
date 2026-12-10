@@ -22,40 +22,15 @@ export const shareDebateStrings = {
     es: "Publica esta tarjeta en tu historia de Instagram o comparte la imagen.",
     zh: "把这张卡片发到你的 Instagram 快拍，或分享这张图片。",
   },
-  "shareDebate.messages": {
-    en: "Messages",
-    es: "Mensajes",
-    zh: "信息",
+  "shareDebate.share": {
+    en: "Share…",
+    es: "Compartir…",
+    zh: "分享…",
   },
-  "shareDebate.messagesHint": {
-    en: "Sends the link in a text message.",
-    es: "Envía el enlace en un mensaje de texto.",
-    zh: "用短信发送链接。",
-  },
-  "shareDebate.copy": {
-    en: "Copy link",
-    es: "Copiar enlace",
-    zh: "复制链接",
-  },
-  "shareDebate.copied": {
-    en: "Copied",
-    es: "Copiado",
-    zh: "已复制",
-  },
-  "shareDebate.copiedAnnouncement": {
-    en: "Link copied.",
-    es: "Enlace copiado.",
-    zh: "链接已复制。",
-  },
-  "shareDebate.more": {
-    en: "More",
-    es: "Más",
-    zh: "更多",
-  },
-  "shareDebate.moreHint": {
-    en: "Opens other ways to share the link.",
-    es: "Abre otras formas de compartir el enlace.",
-    zh: "打开其他分享链接的方式。",
+  "shareDebate.shareHint": {
+    en: "Opens your phone’s share sheet with the card and the link.",
+    es: "Abre la hoja de compartir del teléfono con la tarjeta y el enlace.",
+    zh: "打开手机的分享面板，附上卡片和链接。",
   },
   "shareDebate.dialogTitle": {
     en: "Share this card",
