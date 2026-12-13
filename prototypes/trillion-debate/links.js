@@ -2,21 +2,25 @@
 (() => {
 const PAGE = location.pathname.split('/').pop() || 'debate.html';
 const passed = () => { try { return sessionStorage.getItem('passed') === '1'; } catch { return false; } };
+const back = () => { history.length > 1 ? history.back() : (location.hash = 'step40'); return null; };
 const gate = k => () => passed() ? 'debate.html#' + k : 'gate.html#lock';
 const L = {
  'debate.html': {
   q40: [['Prop 40 supporters', 'step40', '.row2'], ['Prop 40 opponents', 'step40', '.row2'], ['Ken L.', 'step40', '.row2'], ['Rosa M.', 'step40', '.row2']],
   step40: [['See its 3 steps', 'arg40'], ['3 changed their mind', 'gate.html#why'], ['You', 'gate.html#prof', null, '.nm'],
-   ['Add proof', 'kProof', null, '@Maya R.'], ['Challenge', gate('kNudge'), null, '@Sam T.'], ['Respond', 'retarget', null, '@Devon K.'], ['Changed my mind', 'kMind', null, '@Devon K.'],
+   ['Add proof', 'kProof', null, '@Maya R.'], ['Challenge', gate('kNudge'), null, '@Sam T.'], ['Concede my challenge', 'kConcede', null, '@Sam T.'], ['Respond', 'retarget', null, '@Devon K.'], ['Changed my mind', 'kMind', null, '@Devon K.'],
    ['Challenge', gate('kArg'), null, '.vbar'], ['Back up', gate('kArg'), null, '.vbar'], ['Add a condition', gate('kArg'), null, '.vbar'], ['Ask for proof', 'kArg', null, '.vbar']],
   retarget: [['✕', 'step40'], ['Challenge', gate('kChallenge'), null, '.vbar'], ['Back up', gate('kChallenge'), null, '.vbar'], ['Add a condition', gate('kChallenge'), null, '.vbar'], ['Ask for proof', 'kChallenge', null, '.vbar'],
-   ['Changed my mind', 'kMind', null, '@Devon K.'], ['Challenge', gate('kNudge'), null, '@Sam T.'], ['Add proof', 'kProof', null, '@Maya R.']],
+   ['Changed my mind', 'kMind', null, '@Devon K.'], ['Challenge', gate('kNudge'), null, '@Sam T.'], ['Concede my challenge', 'kConcede', null, '@Sam T.'], ['Add proof', 'kProof', null, '@Maya R.']],
   kArg: [['Post', 'gate.html#thread'], ['Cancel', 'step40']],
   kChallenge: [['Post', 'step40'], ['Cancel', 'step40']],
   kNudge: [['Post', 'step40'], ['Cancel', 'step40'], ['✕', 'step40']],
   kMind: [['Post', 'step40'], ['Cancel', 'step40']],
   kProof: [['Post', 'inbox'], ['Cancel', 'inbox']],
-  inbox: [['Add proof', 'kProof', null, '@Maya R.'], ['Challenge', gate('kNudge'), null, '@Sam T.']],
+  inbox: [['Add proof', 'kProof', null, '@Maya R.'], ['Challenge', gate('kNudge'), null, '@Sam T.'], ['Concede my challenge', 'kConcede', null, '@Sam T.']],
+  kConcede: [['Concede', 'conceded', null, '.csheet .b'], ['Cancel', back]],
+  conceded: [['1 more reply', 'step40'], ['Respond', 'retarget', null, '@Devon K.'], ['Changed my mind', 'kMind', null, '@Devon K.'],
+   ['Challenge', gate('kArg'), null, '.vbar'], ['Back up', gate('kArg'), null, '.vbar'], ['Add a condition', gate('kArg'), null, '.vbar'], ['Ask for proof', 'kArg', null, '.vbar']],
   arg40: [['The tax will drive', 'step40', '.row2'], ['When they leave', 'step40', '.row2'], ['So, the tax', 'step40', '.row2']],
   stepAb: [['Challenge', gate('kAb'), null, '.vbar'], ['Respond', 'kAb', null, '@Chris L.'], ['Respond', 'kAb', null, '@Sam T.']],
   kAb: [['Post', 'stepAb'], ['Cancel', 'stepAb'], ['Move to step 1', 'stepAb']],
@@ -54,6 +58,7 @@ const L = {
 const norm = s => s.replace(/\s+/g, ' ').trim();
 function go(t) {
   if (typeof t === 'function') t = t();
+  if (!t) return;
   if (t.includes('.html')) { const [p, h] = t.split('#'); if (p === PAGE) { location.hash = h; } else location.href = t; }
   else location.hash = t;
 }
