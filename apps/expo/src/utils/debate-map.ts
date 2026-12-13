@@ -4,7 +4,52 @@
  * already say what a writer is typing. Pure, so it is tested without a device.
  */
 
+import { DEBATE_CONSISTENCY_MIN } from "@acme/validators/debate";
+
 export type Relation = "yes" | "no" | "supports" | "challenges" | "condition";
+
+/**
+ * Whether a draft has what its kind of post needs. A reason names its side
+ * and a challenge names what it disputes, so neither is posted on a default
+ * the writer never chose. A request for proof needs only the words it asks
+ * about: its note is optional.
+ */
+export function draftReady(draft: {
+  mode: "reason" | "challenge" | "support" | "condition" | "proof";
+  /** Characters written, and how many the post may hold. */
+  length: number;
+  limit: number;
+  side?: "yes" | "no";
+  aim?: string | null;
+  /** Words of the target are picked. */
+  quoted: boolean;
+  /** No chart or poll was started and left unfinished. */
+  attachmentReady: boolean;
+}): boolean {
+  if (draft.length > draft.limit) return false;
+  if (draft.mode === "proof") return draft.quoted;
+  if (draft.length === 0 || !draft.attachmentReady) return false;
+  if (draft.mode === "reason") return !!draft.side;
+  if (draft.mode === "challenge") return !!draft.aim;
+  return true;
+}
+
+/** A record with nothing to show yet: every row would read none or zero. */
+export function recordIsEmpty(record: {
+  challenged: number;
+  checkedQuotes: number;
+  changedMinds: number;
+  gaveUp: number;
+  positions: number;
+}): boolean {
+  return (
+    record.challenged === 0 &&
+    record.checkedQuotes === 0 &&
+    record.changedMinds === 0 &&
+    record.gaveUp === 0 &&
+    record.positions < DEBATE_CONSISTENCY_MIN
+  );
+}
 
 export interface LinkShape {
   id: string;

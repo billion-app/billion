@@ -48,6 +48,7 @@ import {
 import { sf } from "~/styles";
 import { queryClient, trpc } from "~/utils/api";
 import { authClient } from "~/utils/auth";
+import { recordIsEmpty } from "~/utils/debate-map";
 
 export const ErrorBoundary = createRouteErrorBoundary("debate-thinking");
 
@@ -238,8 +239,19 @@ export default function ThinkingScreen() {
             ) : null}
 
             <Text style={s.section}>{t("debate.record")}</Text>
-            <Text style={[s.soft, s.seen]}>{t("debate.record.public")}</Text>
-            <RecordRows record={data.record} compact />
+            {recordIsEmpty(data.record) ? (
+              // Five rows of nothing say less than one line.
+              <Text style={[s.soft, s.seen]} testID="thinking-record-empty">
+                {t("debate.record.empty")}
+              </Text>
+            ) : (
+              <>
+                <Text style={[s.soft, s.seen]}>
+                  {t("debate.record.public")}
+                </Text>
+                <RecordRows record={data.record} compact />
+              </>
+            )}
           </>
         )}
 

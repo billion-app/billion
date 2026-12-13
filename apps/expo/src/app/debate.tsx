@@ -44,6 +44,7 @@ import {
   Quote,
   shortRecord,
   StatusMark,
+  unansweredNote,
 } from "~/components/debate/ClaimPost";
 import {
   claimMenu,
@@ -65,7 +66,7 @@ import { D, Face, Glyph, TextButton } from "~/components/debate/parts";
 import { PlainPost } from "~/components/debate/PlainPost";
 import { ProofSheet } from "~/components/debate/ProofSheet";
 import { ReplySheet } from "~/components/debate/ReplySheet";
-import { ProofAskPost } from "~/components/debate/Turns";
+import { KIND_COLOR, ProofAskPost } from "~/components/debate/Turns";
 import { createRouteErrorBoundary } from "~/components/RouteErrorBoundary";
 import { Glass } from "~/components/ui/Glass";
 import { SubjectArt } from "~/components/viz/SubjectArt";
@@ -547,6 +548,18 @@ function Debate({
   );
 }
 
+/**
+ * The colour of a post's first line: its answer, or the kind of reply it is,
+ * in the colours the thread uses for the same words.
+ */
+const USE_COLOR: Record<DebateLink["relation"], string> = {
+  yes: D.yes,
+  no: D.no,
+  challenges: KIND_COLOR.challenged,
+  supports: KIND_COLOR.backed_up,
+  condition: D.text,
+};
+
 type Post = (
   link: DebateLink,
   context?: string,
@@ -699,7 +712,8 @@ function Focus({
   ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
   // The writer's record says how they answer challenges. Where this post's
   // own line already says that, the record would only repeat it.
-  const showsRecord = readable && claim.status !== "unanswered";
+  // A conceded post is no place to weigh its writer either.
+  const showsRecord = readable && claim.status !== "unanswered" && !conceded;
   const cited =
     readable && !claim.quote && !claim.proofAsked && !!claim.sourceUrl;
 
@@ -712,8 +726,12 @@ function Focus({
             const answer = link.relation === "yes" || link.relation === "no";
             // Says whose words this post answers, so the line reads as the
             // way back to them.
+            // A conceded post no longer argues, so its line is in the past.
+            const tense = conceded ? ".past" : "";
             const label = answer
-              ? t(`debate.context.${link.relation === "no" ? "no" : "yes"}`)
+              ? t(
+                  `debate.context.${link.relation === "no" ? "no" : "yes"}${tense}`,
+                )
               : t(
                   `debate.context.${
                     link.relation === "challenges"
@@ -721,7 +739,7 @@ function Focus({
                       : link.relation === "condition"
                         ? "condition"
                         : "backs"
-                  }`,
+                  }${tense}`,
                   { name: target ? claimName(target, t) : "" },
                 );
             const words = answer
@@ -742,12 +760,7 @@ function Focus({
                   <Text
                     style={{
                       ...sf.semibold,
-                      color:
-                        link.relation === "yes"
-                          ? D.yes
-                          : link.relation === "no"
-                            ? D.no
-                            : D.text,
+                      color: USE_COLOR[link.relation],
                     }}
                   >
                     {label}
@@ -822,7 +835,11 @@ function Focus({
         {live ? (
           // The row's symbols carry their own space above them.
           <View style={s.heroMoves}>
-            <ClaimMoveRow claim={claim} moves={moves} />
+            <ClaimMoveRow
+              claim={claim}
+              moves={moves}
+              note={unansweredNote(claim, t)}
+            />
           </View>
         ) : readable ? (
           <MindCount claim={claim} onPress={moves.onMinds} />

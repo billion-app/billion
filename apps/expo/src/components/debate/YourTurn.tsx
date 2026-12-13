@@ -20,7 +20,7 @@ import { trpc } from "~/utils/api";
 import { authClient } from "~/utils/auth";
 import { ageOf } from "~/utils/debate-map";
 import { D, Face } from "./parts";
-import { KindLabel, TurnButtons } from "./Turns";
+import { KindLabel, QuoteBar, TurnButtons } from "./Turns";
 
 /** The action a turn's button opens the debate with. */
 export const TURN_ACTS = {
@@ -106,7 +106,7 @@ export function YourTurn({
             ]
               .filter(Boolean)
               .join(". ")}
-            style={({ pressed }) => [s.read, pressed && { opacity: 0.6 }]}
+            style={({ pressed }) => pressed && { opacity: 0.6 }}
           >
             <View style={s.head}>
               <Text style={s.name}>{name}</Text>
@@ -118,12 +118,7 @@ export function YourTurn({
                   : t(`debate.${age.unit}`, { count: age.count })}
               </Text>
             </View>
-            {/* Barred, so the reader's words never pass for the reply. */}
-            <View style={s.mine}>
-              <Text style={s.yours} numberOfLines={3}>
-                {said}
-              </Text>
-            </View>
+            <QuoteBar text={said} />
             {turn.body ? (
               <Text style={s.body} numberOfLines={4}>
                 {turn.body}
@@ -177,7 +172,6 @@ const s = StyleSheet.create({
     borderBottomColor: D.line,
   },
   words: { flex: 1 },
-  read: { gap: 6 },
   head: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 20 },
   age: { ...sf.medium, fontSize: 15, color: D.soft },
   bill: {
@@ -187,8 +181,13 @@ const s = StyleSheet.create({
     color: D.soft,
     paddingTop: 12,
   },
-  mine: { paddingLeft: 10, borderLeftWidth: 2, borderLeftColor: D.thread },
   name: { ...sf.semibold, fontSize: 15, lineHeight: 20, color: D.name },
-  body: { ...sf.medium, fontSize: 15, lineHeight: 20, color: D.text },
-  yours: { ...sf.medium, fontSize: 15, lineHeight: 20, color: D.soft },
+  // The same words as a reply in the thread, set the same way.
+  body: {
+    ...sf.medium,
+    fontSize: 15,
+    lineHeight: 21,
+    color: D.text,
+    marginTop: 2,
+  },
 });

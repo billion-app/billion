@@ -112,17 +112,17 @@ export const debateStrings = {
     zh: "{count} 条质疑待回应",
   },
   "debate.aim.truth": {
-    en: "It isn't true",
+    en: "It isn’t true",
     es: "No es cierto",
     zh: "这不属实",
   },
   "debate.aim.step": {
-    en: "It doesn't lead there",
+    en: "It doesn’t lead there",
     es: "No lleva a eso",
     zh: "推不出这个结论",
   },
   "debate.aim.source": {
-    en: "Its source doesn't show it",
+    en: "Its source doesn’t show it",
     es: "Su fuente no lo demuestra",
     zh: "它的来源没有说明这一点",
   },
@@ -237,9 +237,9 @@ export const debateStrings = {
     zh: "用一两句话写一个理由",
   },
   "debate.placeholder.challenge": {
-    en: "What exactly is wrong with it?",
-    es: "¿Qué falla exactamente?",
-    zh: "具体哪里有问题？",
+    en: "Explain in a sentence or two",
+    es: "Explíquelo en una o dos frases",
+    zh: "用一两句话说明",
   },
   "debate.placeholder.backing": {
     en: "Why should someone believe it?",
@@ -427,9 +427,9 @@ export const debateStrings = {
     zh: "个人记录不会超过经过更多检验的主张，只在两者相当时起作用。",
   },
   "debate.short.answered": {
-    en: "{answered}/{total} answered",
-    es: "{answered}/{total} respondidas",
-    zh: "已回应 {answered}/{total}",
+    en: "Answered {answered} of {total} challenges",
+    es: "Respondió {answered} de {total} objeciones",
+    zh: "已回应 {answered}/{total} 条质疑",
   },
   "debate.short.quotes": {
     en: { one: "{count} checked quote", other: "{count} checked quotes" },
@@ -807,7 +807,7 @@ export const debateStrings = {
     zh: "它支持哪个回答？",
   },
   "debate.pickAim": {
-    en: "What's wrong with it?",
+    en: "What’s wrong with it?",
     es: "¿Qué falla?",
     zh: "它哪里有问题？",
   },
@@ -1147,9 +1147,9 @@ export const debateStrings = {
     zh: "要求提供依据",
   },
   "debate.reply.proofHint": {
-    en: "Pick the words that need proof",
-    es: "Elija las palabras que necesitan pruebas",
-    zh: "选出需要依据的词句",
+    en: "Ask them to show where it says so",
+    es: "Pídales que muestren dónde lo dice",
+    zh: "请对方指出哪里这样写",
   },
   "debate.reply.proofStop": {
     en: "Stop asking for proof",
@@ -1427,9 +1427,9 @@ export const debateStrings = {
     zh: "这是在说人，而不是观点。这个观点哪里不对？",
   },
   "debate.suggest.personNamed": {
-    en: "This talks about {name}, not the words. What is wrong with the words you picked?",
-    es: "Esto habla de {name}, no de sus palabras. ¿Qué falla en las palabras que eligió?",
-    zh: "这是在说 {name}，而不是那些话。你选中的那些话哪里不对？",
+    en: "This is about {name}, not what {name} wrote. What is wrong with the words you picked?",
+    es: "Esto trata de {name}, no de lo que {name} escribió. ¿Qué falla en las palabras que eligió?",
+    zh: "这是在说 {name}，而不是 {name} 写的话。你选中的那些话哪里不对？",
   },
   "debate.suggest.dismissal": {
     en: "This waves the point away without answering it. What is wrong with the point?",
@@ -1492,9 +1492,9 @@ export const debateStrings = {
     zh: "你因 {name} 的条件而放弃",
   },
   "debate.tool.quote": {
-    en: "Quote",
-    es: "Cita",
-    zh: "引用",
+    en: "Source",
+    es: "Fuente",
+    zh: "来源",
   },
   "debate.tool.chart": {
     en: "Chart",
@@ -1605,5 +1605,40 @@ export const debateStrings = {
     en: "Whether positions on different bills agree",
     es: "Si las posturas en distintos proyectos concuerdan",
     zh: "对不同法案的立场是否一致",
+  },
+  "debate.mind.means": {
+    en: "You now think {name} has a point.",
+    es: "Ahora cree que {name} tiene parte de razón.",
+    zh: "你现在认为 {name} 说得有道理。",
+  },
+  "debate.context.yes.past": {
+    en: "Argued Yes on",
+    es: "Defendió el sí a",
+    zh: "曾主张“是”：",
+  },
+  "debate.context.no.past": {
+    en: "Argued No on",
+    es: "Defendió el no a",
+    zh: "曾主张“否”：",
+  },
+  "debate.context.challenges.past": {
+    en: "Challenged {name}:",
+    es: "Cuestionó a {name}:",
+    zh: "曾质疑 {name}：",
+  },
+  "debate.context.condition.past": {
+    en: "Added a condition to {name}:",
+    es: "Puso una condición a {name}:",
+    zh: "曾为 {name} 补充条件：",
+  },
+  "debate.context.backs.past": {
+    en: "Backed up {name}:",
+    es: "Respaldó a {name}:",
+    zh: "曾支持 {name}：",
+  },
+  "debate.record.empty": {
+    en: "Your track record starts when someone replies to you.",
+    es: "Su trayectoria empieza cuando alguien le responda.",
+    zh: "有人回复你之后，这里才会开始记录。",
   },
 } satisfies Catalog;

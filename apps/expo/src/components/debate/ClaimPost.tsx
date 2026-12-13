@@ -101,8 +101,8 @@ export interface Replier {
 
 /**
  * A claim's standing as one line. On the claim's own page it stays silent when
- * the thread below already says it: nothing has challenged the claim, or the
- * claim is an official argument, which can never answer.
+ * the page already says it: nothing has challenged the claim, or a challenge
+ * waits, which `unansweredNote` puts beside the moves.
  */
 export function StatusMark({
   claim,
@@ -118,7 +118,8 @@ export function StatusMark({
   const conceded = status === "given_up";
   if (quiet && !conceded && !claim.closed) {
     if (status === "untested" && !claim.commonGround) return null;
-    if (status === "unanswered" && claim.official) return null;
+    // The page says this beside the post's moves, as a list row does.
+    if (status === "unanswered") return null;
   }
   const color =
     status === "unanswered" && !claim.closed
@@ -129,28 +130,11 @@ export function StatusMark({
   const standing =
     quiet && claim.closed && !conceded ? null : standingText(claim, links, t);
   const closed = claim.closed ? t("debate.closed") : null;
-  if (!quiet)
-    return (
-      <Text style={[s.meta, { color }]}>
-        {[standing, closed].filter(Boolean).join(" · ")}
-      </Text>
-    );
-  // On the claim's page the two share a line where they fit, and break
-  // between them, never mid-phrase, where they don't. Each carries its dot in
-  // a margin that the clipped edge hides at the start of a line.
+  // One line that wraps, so it reads the same on every page.
   return (
-    <View style={s.standingClip}>
-      <View style={s.standing}>
-        {[standing, closed].map((line) =>
-          line ? (
-            <View key={line} style={s.standingPart}>
-              <Text style={[s.meta, s.standingDot, { color }]}>·</Text>
-              <Text style={[s.meta, { color }]}>{line}</Text>
-            </View>
-          ) : null,
-        )}
-      </View>
-    </View>
+    <Text style={[s.meta, { color }]}>
+      {[standing, closed].filter(Boolean).join(" · ")}
+    </Text>
   );
 }
 
@@ -216,6 +200,22 @@ export function Quote({ claim }: { claim: DebateClaim }) {
 }
 
 /**
+ * "1 challenge unanswered": the same words at the end of a post's moves, in a
+ * list and on the post's own page.
+ */
+export function unansweredNote(
+  claim: DebateClaim,
+  t: AppTranslate,
+): { text: string; color: string } | undefined {
+  // An official argument can never answer, so it is never marked as owing one.
+  if (claim.status !== "unanswered" || claim.official) return undefined;
+  return {
+    text: t("debate.meta.unanswered", { count: claim.openChallenges }),
+    color: D.challenge,
+  };
+}
+
+/**
  * The one thing about a claim's standing that the feed says, most pressing
  * first: that it waits on the reader, that it needs an answer, or that both
  * sides back it. The rest is on the claim's own page.
@@ -229,12 +229,8 @@ function standing(
       text: t("debate.turn.waitingCount", { count: claim.waitingOnYou }),
       color: D.due,
     };
-  // An official argument can never answer, so it is never marked as owing one.
-  if (claim.status === "unanswered" && !claim.official)
-    return {
-      text: t("debate.meta.unanswered", { count: claim.openChallenges }),
-      color: D.challenge,
-    };
+  const unanswered = unansweredNote(claim, t);
+  if (unanswered) return unanswered;
   if (claim.status === "disputed")
     return { text: t("debate.status.disputed"), color: D.soft };
   // Agreement across the sides is what a debate is narrowing towards.
@@ -425,6 +421,9 @@ export function ClaimPost({
     </>
   ) : null;
   const count = responsesUnder(claim);
+  const acting = moving && !!turn && !!onTurn;
+  // The amber line already says a request for proof waits on the reader.
+  const owesProof = moving && !acting && claim.waitingOnYou > 0;
 
   return (
     <Reanimated.View layout={LinearTransition.duration(240)}>
@@ -483,7 +482,7 @@ export function ClaimPost({
                 {shownTag}
               </Text>
             ) : null}
-            {readable ? (
+            {readable && !(owesProof && claim.proofAsked) ? (
               // The badge gives way before the name or what the reply did.
               <View style={s.cite}>
                 <CitationPill claim={claim} onOpenQuote={onOpen} />
@@ -545,7 +544,7 @@ export function ClaimPost({
               <Attachment claim={claim} onVote={moves.onVote} />
             </View>
           ) : null}
-          {moving && turn && onTurn ? (
+          {acting ? (
             <>
               <TurnButtons kind={turn.kind} noun={turn.noun} onPress={onTurn} />
               <MindCount claim={claim} onPress={moves.onMinds} />
@@ -581,9 +580,6 @@ export function ClaimPost({
   );
 }
 
-/** Room for the dot between two parts of a post's standing. */
-const DOT = 14;
-
 /** The "more" symbol's width, kept on rows that have no menu. */
 const MENU = 15;
 
@@ -591,10 +587,6 @@ const s = StyleSheet.create({
   dim: { opacity: 0.5 },
   fixed: { flexShrink: 0 },
   cite: { flexDirection: "row", flexShrink: 100 },
-  standingClip: { overflow: "hidden" },
-  standing: { flexDirection: "row", flexWrap: "wrap", marginLeft: -DOT },
-  standingPart: { flexDirection: "row" },
-  standingDot: { width: DOT, textAlign: "center" },
   closedRow: {
     flexDirection: "row",
     alignItems: "center",

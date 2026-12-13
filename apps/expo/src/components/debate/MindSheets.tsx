@@ -27,6 +27,7 @@ export function MindSheet({
 }) {
   const { t } = useAppTranslation();
   const parts = mindChangeParts(claim);
+  const name = claimName(claim, t);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [note, setNote] = useState("");
   const save = useMutation(
@@ -60,9 +61,11 @@ export function MindSheet({
       }
     >
       <View style={s.page}>
-        <Text style={s.label}>
-          {t("debate.mind.whose", { name: claimName(claim, t) })}
+        <Text style={s.means}>
+          {t("debate.mind.means", { name })}{" "}
+          {t("debate.concede.credit", { name })}
         </Text>
+        <Text style={s.label}>{t("debate.mind.whose", { name })}</Text>
         {parts.map((part, index) => {
           const on = picked.has(part);
           const quoted = !!claim.quote && index === parts.length - 1;
@@ -92,7 +95,7 @@ export function MindSheet({
                       claim.quoteChecked
                         ? "debate.mind.quotedBill"
                         : "debate.mind.quotedSource",
-                      { name: claimName(claim, t) },
+                      { name },
                     )}
                   </Text>
                   <Text style={s.partText}>“{part}”</Text>
@@ -175,6 +178,13 @@ export function MindListSheet({
 const s = StyleSheet.create({
   page: { paddingHorizontal: D.page, paddingTop: 16 },
   label: { ...sf.medium, fontSize: 13, color: D.soft, paddingBottom: 4 },
+  means: {
+    ...sf.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    color: D.soft,
+    paddingBottom: 12,
+  },
   part: {
     flexDirection: "row",
     alignItems: "flex-start",

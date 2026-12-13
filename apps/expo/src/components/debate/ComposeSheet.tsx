@@ -27,7 +27,7 @@ import { debateErrorKey, refreshDebate } from "~/hooks/useDebate";
 import { useDebounced } from "~/hooks/useDebounce";
 import { sf } from "~/styles";
 import { trpc } from "~/utils/api";
-import { similarClaims } from "~/utils/debate-map";
+import { draftReady, similarClaims } from "~/utils/debate-map";
 import { wholeQuote } from "~/utils/quote-words";
 import {
   AttachmentFields,
@@ -128,7 +128,8 @@ export function ComposeSheet({
   const target = map.claims.find((claim) => claim.id === draft.toId);
   const [body, setBody] = useState("");
   const [side, setSide] = useState(draft.side);
-  const [aim, setAim] = useState<DebateAim>("truth");
+  // Nothing is picked for the writer: a challenge says what it disputes.
+  const [aim, setAim] = useState<DebateAim | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [citation, setCitation] = useState(emptyCitation(map.bill.hasText));
   const [believing, setBelieving] = useState(false);
@@ -173,7 +174,7 @@ export function ComposeSheet({
         billId: map.bill.id,
         toId: draft.toId,
         relation,
-        aim: draft.mode === "challenge" ? aim : undefined,
+        aim: draft.mode === "challenge" ? (aim ?? undefined) : undefined,
         targetQuote,
       }
     : null;
@@ -192,13 +193,17 @@ export function ComposeSheet({
   // A chart or poll that has been started has to be finished or removed.
   const attached = DebateAttachmentSchema.safeParse(toAttachment(extra));
   const limit = asking ? DEBATE_NOTE_MAX : DEBATE_CLAIM_MAX;
-  const ready = asking
-    ? !!targetQuote && length <= limit && !busy
-    : !!placement &&
-      length > 0 &&
-      length <= limit &&
-      (!extra.kind || attached.success) &&
-      !busy;
+  const ready =
+    !busy &&
+    draftReady({
+      mode: draft.mode,
+      length,
+      limit,
+      side,
+      aim,
+      quoted: !!targetQuote,
+      attachmentReady: !extra.kind || attached.success,
+    });
 
   const post = () => {
     if (asking && target && targetQuote)
@@ -284,6 +289,28 @@ export function ComposeSheet({
         </View>
         <View style={s.column}>
           <Text style={s.name}>{myName}</Text>
+          {/* Asked before the words, so the words answer it. */}
+          {draft.mode === "challenge" ? (
+            <View style={s.aims}>
+              <Text style={s.label}>{t("debate.pickAim")}</Text>
+              <View style={s.choices}>
+                {DEBATE_AIMS.filter(
+                  (value) =>
+                    value !== "source" ||
+                    !!(target?.quote ?? target?.sourceUrl),
+                ).map((value) => (
+                  <Choice
+                    key={value}
+                    small
+                    label={t(`debate.aim.${value}`)}
+                    selected={aim === value}
+                    onPress={() => setAim(value)}
+                    testID={`debate-aim-${value}`}
+                  />
+                ))}
+              </View>
+            </View>
+          ) : null}
           {suggestion ? (
             <View style={s.suggest} testID="debate-suggestion">
               <Face name={null} billion size={20} />
@@ -350,7 +377,7 @@ export function ComposeSheet({
               />
             ))}
             {/* A challenge names what its target assumes with the choice
-                below, so only a writer's own claim offers this. */}
+                above, so only a writer's own claim offers this. */}
             {draft.mode === "challenge" ? null : (
               <Pressable
                 style={s.tool}
@@ -386,28 +413,6 @@ export function ComposeSheet({
                     color={value === "yes" ? D.yes : D.no}
                     onPress={() => setSide(value)}
                     testID={`debate-side-${value}`}
-                  />
-                ))}
-              </View>
-            </View>
-          ) : null}
-
-          {draft.mode === "challenge" ? (
-            <View style={s.block}>
-              <Text style={s.label}>{t("debate.pickAim")}</Text>
-              <View style={s.choices}>
-                {DEBATE_AIMS.filter(
-                  (value) =>
-                    value !== "source" ||
-                    !!(target?.quote ?? target?.sourceUrl),
-                ).map((value) => (
-                  <Choice
-                    key={value}
-                    small
-                    label={t(`debate.aim.${value}`)}
-                    selected={aim === value}
-                    onPress={() => setAim(value)}
-                    testID={`debate-aim-${value}`}
                   />
                 ))}
               </View>
@@ -578,6 +583,7 @@ const s = StyleSheet.create({
   },
   toolText: { ...sf.medium, fontSize: 13, color: D.soft },
   block: { paddingTop: 16, gap: 10 },
+  aims: { paddingTop: 8, paddingBottom: 4, gap: 8 },
   label: { ...sf.medium, fontSize: 13, color: D.soft },
   choices: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   suggestions: { paddingHorizontal: D.page, paddingTop: 24 },

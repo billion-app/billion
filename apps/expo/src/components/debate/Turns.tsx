@@ -36,6 +36,20 @@ export function KindLabel({ kind }: { kind: DebateReplyKind }) {
   );
 }
 
+/**
+ * Quoted words behind a bar, so they never pass for the reply itself. One
+ * look, in the thread and in Your turn.
+ */
+export function QuoteBar({ text }: { text: string }) {
+  return (
+    <View style={s.on}>
+      <Text style={s.onText} numberOfLines={3}>
+        {text}
+      </Text>
+    </View>
+  );
+}
+
 /** The words of the target that a reply answers. */
 export function OnQuote({
   quote,
@@ -48,13 +62,11 @@ export function OnQuote({
   const { t } = useAppTranslation();
   if (!quote && !lead) return null;
   return (
-    <View style={s.on}>
-      <Text style={s.onText} numberOfLines={3}>
-        {[lead, quote ? t("debate.onQuote", { quote }) : null]
-          .filter(Boolean)
-          .join(" · ")}
-      </Text>
-    </View>
+    <QuoteBar
+      text={[lead, quote ? t("debate.onQuote", { quote }) : null]
+        .filter(Boolean)
+        .join(" · ")}
+    />
   );
 }
 
