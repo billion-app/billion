@@ -235,7 +235,7 @@ export function MapSheet({
             {chosen.body ||
               t(chosen.hidden ? "debate.hiddenByYou" : "debate.status.removed")}
           </Text>
-          <StatusMark claim={chosen} />
+          <StatusMark claim={chosen} links={map.links} />
           <SolidButton
             label={t("debate.open")}
             onPress={() => onOpen(chosen.id)}

@@ -64,6 +64,11 @@ input:focus-visible {
   outline-offset: 2px;
   border-radius: 6px;
 }
+/* On the web build this sheet shares a document with the app. The debate's
+fields show a caret and no ring. */
+[data-debate-field]:focus-visible {
+  outline: none;
+}
 a {
   color: var(--link);
 }

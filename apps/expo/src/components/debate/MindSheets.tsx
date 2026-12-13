@@ -84,7 +84,22 @@ export function MindSheet({
                 size={22}
                 color={on ? D.text : D.soft}
               />
-              <Text style={s.partText}>{quoted ? `“${part}”` : part}</Text>
+              {quoted ? (
+                <View style={{ flex: 1, gap: 2 }}>
+                  {/* Says whose words these are: the post's, or its source's. */}
+                  <Text style={s.label}>
+                    {t(
+                      claim.quoteChecked
+                        ? "debate.mind.quotedBill"
+                        : "debate.mind.quotedSource",
+                      { name: claimName(claim, t) },
+                    )}
+                  </Text>
+                  <Text style={s.partText}>“{part}”</Text>
+                </View>
+              ) : (
+                <Text style={[s.partText, { flex: 1 }]}>{part}</Text>
+              )}
             </Pressable>
           );
         })}
@@ -163,7 +178,6 @@ const s = StyleSheet.create({
   },
   partText: {
     ...sf.medium,
-    flex: 1,
     fontSize: 15,
     lineHeight: 21,
     color: D.text,
@@ -173,8 +187,14 @@ const s = StyleSheet.create({
     fontSize: 15,
     lineHeight: 21,
     color: D.text,
-    minHeight: 60,
-    paddingTop: 16,
+    minHeight: 72,
+    marginTop: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: D.edge,
+    backgroundColor: D.field,
     textAlignVertical: "top",
   },
   count: { ...sf.medium, fontSize: 13, color: D.soft, textAlign: "right" },

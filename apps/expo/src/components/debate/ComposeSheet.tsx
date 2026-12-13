@@ -20,6 +20,7 @@ import {
   debateSuggestion,
 } from "@acme/validators/debate";
 
+import type { DebateSymbol } from "./parts";
 import type { DebateMap } from "~/hooks/useDebate";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { debateErrorKey, refreshDebate } from "~/hooks/useDebate";
@@ -46,6 +47,43 @@ export interface Draft {
   side?: "yes" | "no";
   /** An open question from the brief that this claim sets out to answer. */
   prompt?: string;
+}
+
+/** One of the composer's extras, as a small pill with its name on it. */
+function Tool({
+  glyph,
+  label,
+  hint,
+  on,
+  onPress,
+  testID,
+}: {
+  glyph: DebateSymbol;
+  label: string;
+  /** The full action, for a screen reader. */
+  hint: string;
+  on: boolean;
+  onPress: () => void;
+  testID: string;
+}) {
+  return (
+    <Pressable
+      style={[s.tool, on && s.toolOn]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={hint}
+      accessibilityState={{ expanded: on }}
+      testID={testID}
+    >
+      <Glyph name={glyph} size={14} color={on ? D.text : D.soft} />
+      <Text
+        style={[s.toolText, on && { color: D.text }]}
+        maxFontSizeMultiplier={1.2}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
 }
 
 const TITLES = {
@@ -283,44 +321,36 @@ export function ComposeSheet({
             </Text>
           ) : null}
           <View style={[s.icons, asking && { display: "none" }]}>
-            <Pressable
-              style={s.icon}
+            {/* Each tool is named in words; the symbols alone were a guess. */}
+            <Tool
+              glyph="quote"
+              label={t("debate.tool.quote")}
+              hint={t("debate.addQuote")}
+              on={quoting}
               onPress={() => setQuoting((value) => !value)}
-              accessibilityRole="button"
-              accessibilityLabel={t("debate.addQuote")}
-              accessibilityState={{ expanded: quoting }}
               testID="debate-add-quote"
-            >
-              <Glyph name="quote" size={18} color={quoting ? D.text : D.soft} />
-            </Pressable>
+            />
             {(["chart", "poll"] as const).map((kind) => (
-              <Pressable
+              <Tool
                 key={kind}
-                style={s.icon}
+                glyph={kind}
+                label={t(`debate.tool.${kind}`)}
+                hint={t(
+                  kind === "chart" ? "debate.addChart" : "debate.addPoll",
+                )}
+                on={extra.kind === kind}
                 onPress={() =>
                   setExtra((value) => ({
                     ...value,
                     kind: value.kind === kind ? null : kind,
                   }))
                 }
-                accessibilityRole="button"
-                accessibilityLabel={t(
-                  kind === "chart" ? "debate.addChart" : "debate.addPoll",
-                )}
-                accessibilityState={{ expanded: extra.kind === kind }}
                 testID={`debate-add-${kind}`}
-              >
-                <Glyph
-                  name={kind}
-                  size={20}
-                  color={extra.kind === kind ? D.text : D.soft}
-                />
-              </Pressable>
+              />
             ))}
-            {/* Worded, because no symbol says "this takes something for granted". */}
             {naming ? null : (
               <Pressable
-                style={[s.assumes, believing && s.assumesOn]}
+                style={[s.tool, believing && s.toolOn]}
                 onPress={() => {
                   setBelieving((value) => !value);
                   setBeliefId(null);
@@ -331,7 +361,7 @@ export function ComposeSheet({
                 testID="debate-add-belief"
               >
                 <Text
-                  style={[s.assumesText, believing && { color: D.text }]}
+                  style={[s.toolText, believing && { color: D.text }]}
                   maxFontSizeMultiplier={1.2}
                 >
                   {t("debate.addBelief")}
@@ -534,25 +564,21 @@ const s = StyleSheet.create({
     flexWrap: "wrap",
     alignItems: "center",
     gap: 6,
-    marginLeft: -10,
+    // Clear of the last line typed above.
+    marginTop: 10,
   },
-  assumes: {
+  tool: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
     height: 32,
-    justifyContent: "center",
-    paddingHorizontal: 12,
-    marginLeft: 6,
+    paddingHorizontal: 10,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: D.line,
   },
-  assumesOn: { borderColor: D.text },
-  assumesText: { ...sf.medium, fontSize: 13, color: D.soft },
-  icon: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  toolOn: { borderColor: D.text },
+  toolText: { ...sf.medium, fontSize: 13, color: D.soft },
   block: { paddingTop: 16, gap: 10 },
   label: { ...sf.medium, fontSize: 13, color: D.soft },
   choices: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

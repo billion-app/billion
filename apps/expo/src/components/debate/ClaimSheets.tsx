@@ -13,16 +13,18 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { sf } from "~/styles";
 import { claimName } from "./ClaimPost";
 import { mascotColor } from "./Mascot";
-import { D, Face, Sheet, SolidButton } from "./parts";
+import { BottomSheet, D, Face, Sheet, SolidButton } from "./parts";
 
 type Record_ = NonNullable<DebateClaim["author"]>["record"];
 
-/** Each fact with an Apple symbol and a colour of its own. */
+/**
+ * Each fact with an Apple symbol. They share one quiet tint: colour in a debate
+ * is kept for the two answers, the kinds of reply and what waits on the reader.
+ */
 export function recordFacts(record: Record_, t: AppTranslate) {
   return [
     {
       symbol: "bubble.left.and.bubble.right.fill",
-      color: "#F49AC1",
       label: t("debate.record.answered"),
       value: record.challenged
         ? t("debate.record.of", {
@@ -33,25 +35,21 @@ export function recordFacts(record: Record_, t: AppTranslate) {
     },
     {
       symbol: "checkmark.seal.fill",
-      color: "#8FCB6B",
       label: t("debate.record.quotes"),
       value: String(record.checkedQuotes),
     },
     {
       symbol: "arrow.triangle.2.circlepath",
-      color: "#F2B23A",
       label: t("debate.record.minds"),
       value: String(record.changedMinds),
     },
     {
       symbol: "flag.fill",
-      color: "#FF8F6B",
       label: t("debate.record.gaveUp"),
       value: String(record.gaveUp),
     },
     {
       symbol: "equal.circle.fill",
-      color: "#E9D9B4",
       label: t("debate.record.consistency"),
       value:
         record.positions < 5
@@ -69,16 +67,14 @@ export function RecordRows({ record }: { record: Record_ }) {
     <View style={s.facts}>
       {recordFacts(record, t).map((fact) => (
         <View key={fact.label} style={s.fact} accessible>
-          <View style={[s.badge, { backgroundColor: `${fact.color}26` }]}>
+          <View style={s.badge}>
             <SymbolView
               name={fact.symbol}
               size={20}
-              tintColor={fact.color}
+              tintColor={D.soft}
               resizeMode="scaleAspectFit"
-              // Elsewhere the coloured disc stands alone.
-              fallback={
-                <View style={[s.dot, { backgroundColor: fact.color }]} />
-              }
+              // Elsewhere the disc stands alone.
+              fallback={<View style={s.dot} />}
             />
           </View>
           <Text style={s.factLabel}>{fact.label}</Text>
@@ -120,7 +116,7 @@ export function RecordSheet({
 }
 
 /**
- * Conceding a claim. It is final, so the sheet says what closes with it
+ * Conceding a claim. It is final, so a short sheet says what closes with it
  * before the reader confirms. Opened from a reply's own button the reply is
  * known; from the menu the reader first says which reply changed their mind.
  */
@@ -155,13 +151,11 @@ export function ConcedeSheet({
 
   if (!choice)
     return (
-      <Sheet title={t("debate.giveUp")} onClose={onClose}>
-        <View style={s.intro}>
-          <Text style={s.question} accessibilityRole="header">
-            {t("debate.giveUpTitle")}
-          </Text>
-          <Text style={s.note2}>{t("debate.giveUpBody")}</Text>
-        </View>
+      <BottomSheet onClose={onClose}>
+        <Text style={s.question} accessibilityRole="header">
+          {t("debate.giveUpTitle")}
+        </Text>
+        <Text style={s.effect}>{t("debate.giveUpBody")}</Text>
         {repliers.map(({ reply }) => (
           <Pressable
             key={reply.id}
@@ -176,7 +170,9 @@ export function ConcedeSheet({
             />
             <View style={{ flex: 1 }}>
               <Text style={s.optionName}>{claimName(reply, t)}</Text>
-              <Text style={s.optionBody}>{reply.body}</Text>
+              <Text style={s.optionBody} numberOfLines={3}>
+                {reply.body}
+              </Text>
             </View>
           </Pressable>
         ))}
@@ -188,55 +184,57 @@ export function ConcedeSheet({
         >
           <Text style={s.optionName}>{t("debate.giveUpOther")}</Text>
         </Pressable>
-      </Sheet>
+      </BottomSheet>
     );
 
   const because = repliers.find(({ reply }) => reply.id === choice.id);
-  const askers = claim.proofAskers;
+  // Every reply under the claim closes with it, requests for proof included.
+  const under = claim.repliesUnder + claim.proofAskers.length;
   return (
-    <Sheet title={t("debate.concede.confirm")} onClose={onClose}>
-      <View style={s.confirm}>
-        <Text style={s.question} accessibilityRole="header">
-          {t(`debate.concede.title.${claim.noun}`)}
-        </Text>
-        {because ? (
-          <Text style={s.replied}>
-            <Text style={{ color: D.text }}>
+    <BottomSheet onClose={onClose} dismissTestID="debate-concede-dismiss">
+      <Text style={s.question} accessibilityRole="header">
+        {t(`debate.concede.title.${claim.noun}`)}
+      </Text>
+      {because ? (
+        <View style={s.quoted}>
+          <Face
+            name={because.reply.author?.name ?? null}
+            mascot={because.reply.author?.mascot}
+            billion={because.reply.byBillion}
+            size={36}
+          />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={s.optionName}>
               {t(
                 because.link.relation === "condition"
                   ? "debate.concede.condition"
                   : "debate.concede.challenged",
                 { name: claimName(because.reply, t) },
               )}
-            </Text>{" "}
-            “{because.reply.body}”
-          </Text>
-        ) : null}
-        <Text style={s.note2}>
-          {[
-            claim.repliesUnder
-              ? t(`debate.concede.body.${claim.noun}`, {
-                  count: claim.repliesUnder,
-                })
-              : t(`debate.concede.alone.${claim.noun}`),
-            askers.length === 1
-              ? t("debate.concede.proofOne", { name: askers[0] ?? "" })
-              : askers.length
-                ? t("debate.concede.proofMany", { count: askers.length })
-                : null,
-            t("debate.concede.final"),
-          ]
-            .filter(Boolean)
-            .join(" ")}
-        </Text>
-        {/* Keeping the claim is the safe choice, so it is the bold one. */}
-        <SolidButton
-          label={t("debate.cancel")}
-          onPress={onClose}
-          testID="debate-concede-cancel"
-        />
+            </Text>
+            <Text style={s.optionBody} numberOfLines={4}>
+              {because.reply.body}
+            </Text>
+          </View>
+        </View>
+      ) : null}
+      <Text style={s.effect}>
+        {under
+          ? t(`debate.concede.body.${claim.noun}`, { count: under })
+          : t(`debate.concede.alone.${claim.noun}`)}
+      </Text>
+      <View style={s.answers}>
         <Pressable
-          style={({ pressed }) => [s.concede, pressed && { opacity: 0.6 }]}
+          style={({ pressed }) => [s.keep, pressed && { opacity: 0.6 }]}
+          onPress={onClose}
+          accessibilityRole="button"
+          testID="debate-concede-cancel"
+        >
+          <Text style={s.keepText}>{t("debate.cancel")}</Text>
+        </Pressable>
+        {/* White, not red: red in a debate only ever means a challenge. */}
+        <SolidButton
+          label={t("debate.concede.confirm")}
           onPress={() => {
             actions.concede.mutate({
               claimId: claim.id,
@@ -244,13 +242,11 @@ export function ConcedeSheet({
             });
             onClose();
           }}
-          accessibilityRole="button"
+          style={{ flex: 1 }}
           testID="debate-concede-confirm"
-        >
-          <Text style={s.concedeText}>{t("debate.concede.confirm")}</Text>
-        </Pressable>
+        />
       </View>
-    </Sheet>
+    </BottomSheet>
   );
 }
 
@@ -320,10 +316,11 @@ const s = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
+    backgroundColor: D.field,
     alignItems: "center",
     justifyContent: "center",
   },
-  dot: { width: 12, height: 12, borderRadius: 6 },
+  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: D.soft },
   factLabel: {
     ...sf.medium,
     flex: 1,
@@ -341,10 +338,19 @@ const s = StyleSheet.create({
     paddingVertical: 32,
     textAlign: "center",
   },
-  intro: { padding: D.page, paddingTop: 24, gap: 8 },
-  confirm: { padding: D.page, paddingTop: 24, gap: 16 },
-  replied: { ...sf.medium, fontSize: 15, lineHeight: 21, color: D.soft },
-  concede: {
+  question: { ...sf.semibold, fontSize: 18, color: D.text, paddingBottom: 12 },
+  quoted: {
+    flexDirection: "row",
+    gap: 12,
+    paddingBottom: 16,
+    marginBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: D.line,
+  },
+  effect: { ...sf.medium, fontSize: 15, lineHeight: 21, color: D.soft },
+  answers: { flexDirection: "row", gap: 10, paddingTop: 20, paddingBottom: 4 },
+  keep: {
+    flex: 1,
     minHeight: 48,
     borderRadius: 12,
     borderWidth: 1,
@@ -352,15 +358,13 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  concedeText: { ...sf.semibold, fontSize: 16, color: D.text },
-  question: { ...sf.semibold, fontSize: 18, color: D.text },
-  note2: { ...sf.medium, fontSize: 15, color: D.soft },
+  keepText: { ...sf.semibold, fontSize: 16, color: D.text },
   option: {
     flexDirection: "row",
     gap: 12,
-    padding: D.page,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: D.line,
+    paddingVertical: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: D.line,
   },
   optionName: { ...sf.semibold, fontSize: 15, color: D.text },
   optionBody: {

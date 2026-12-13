@@ -12,7 +12,12 @@ import type {
   DebateTurnButton,
 } from "@acme/validators/debate";
 
-import type { DebateClaim, DebateRecord, DebateTurn } from "~/hooks/useDebate";
+import type {
+  DebateClaim,
+  DebateLink,
+  DebateRecord,
+  DebateTurn,
+} from "~/hooks/useDebate";
 import type { AppTranslate } from "~/i18n/app-strings";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { sf } from "~/styles";
@@ -46,28 +51,74 @@ export function shortRecord(record: DebateRecord, t: AppTranslate): string {
   return parts.slice(0, 2).join(" · ") || t("debate.short.new");
 }
 
-/** Where a claim stands, in words; a retreat says who changed the mind. */
-export function standingText(claim: DebateClaim, t: AppTranslate): string {
-  if (claim.status === "given_up" && claim.gaveUpFor)
-    return t("debate.status.gaveUpFor", { name: claim.gaveUpFor });
+/**
+ * The one line a conceded post carries, wherever it shows: who conceded, and
+ * to which reply.
+ */
+export function concededLine(
+  claim: DebateClaim,
+  links: readonly DebateLink[],
+  t: AppTranslate,
+): string {
+  const who = claim.mine ? "you" : "they";
+  const relation = links.find(
+    (link) => link.fromId === claim.withdrawnForId && link.toId === claim.id,
+  )?.relation;
+  if (!claim.gaveUpFor || !relation) return t(`debate.conceded.${who}`);
+  return t(
+    `debate.conceded.${who}.${relation === "condition" ? "condition" : "challenge"}`,
+    { name: claim.gaveUpFor },
+  );
+}
+
+/** Where a claim stands, in words. */
+export function standingText(
+  claim: DebateClaim,
+  links: readonly DebateLink[],
+  t: AppTranslate,
+): string {
+  if (claim.status === "given_up") return concededLine(claim, links, t);
   if (claim.commonGround && claim.status !== "unanswered")
     return t("debate.commonGround");
   return t(`debate.status.${claim.status}`);
 }
 
-export function StatusMark({ claim }: { claim: DebateClaim }) {
+/**
+ * A claim's standing as one line. On the claim's own page it stays silent when
+ * the thread below already says it: nothing has challenged the claim, or the
+ * claim is an official argument, which can never answer.
+ */
+export function StatusMark({
+  claim,
+  links,
+  quiet,
+}: {
+  claim: DebateClaim;
+  links: readonly DebateLink[];
+  quiet?: boolean;
+}) {
   const { t } = useAppTranslation();
   const { status } = claim;
+  const conceded = status === "given_up";
+  if (quiet && !conceded && !claim.closed) {
+    if (status === "untested" && !claim.commonGround) return null;
+    if (status === "unanswered" && claim.official) return null;
+  }
   const color =
-    status === "unanswered"
+    status === "unanswered" && !claim.closed
       ? D.challenge
       : status === "holding" || (claim.commonGround && status !== "disputed")
         ? D.text
         : D.soft;
+  const standing =
+    quiet && claim.closed && !conceded ? null : standingText(claim, links, t);
   return (
     <Text style={[s.meta, { color }]}>
-      {standingText(claim, t)}
-      {claim.closed ? ` · ${t("debate.closed")}` : ""}
+      {[standing, claim.closed ? t("debate.closed") : null]
+        .filter(Boolean)
+        // On the claim's page the two read as two short lines, never one
+        // that wraps mid-phrase.
+        .join(quiet ? "\n" : " · ")}
     </Text>
   );
 }
@@ -128,15 +179,21 @@ export function Quote({ claim }: { claim: DebateClaim }) {
 }
 
 /**
- * The one thing about a claim's standing that the feed says: that it needs an
- * answer, or that the argument about it goes in a circle. The rest is on the
- * claim's own page.
+ * The one thing about a claim's standing that the feed says, most pressing
+ * first: that it waits on the reader, that it needs an answer, or that both
+ * sides back it. The rest is on the claim's own page.
  */
 function standing(
   claim: DebateClaim,
   t: AppTranslate,
 ): { text: string; color: string } | undefined {
-  if (claim.status === "unanswered")
+  if (claim.waitingOnYou > 0)
+    return {
+      text: t("debate.turn.waitingCount", { count: claim.waitingOnYou }),
+      color: D.due,
+    };
+  // An official argument can never answer, so it is never marked as owing one.
+  if (claim.status === "unanswered" && !claim.official)
     return {
       text: t("debate.meta.unanswered", { count: claim.openChallenges }),
       color: D.challenge,
@@ -204,9 +261,12 @@ export function ClaimMoveRow({
   moves,
   replies,
   note,
+  mind,
 }: {
   claim: DebateClaim;
   moves: ClaimMoves;
+  /** Offers "Changed my mind", which belongs on replies only. */
+  mind?: boolean;
   /** A few words at the end of the row. */
   note?: { text: string; color: string };
   /** How many claims answer this one, where the list doesn't show them. */
@@ -244,12 +304,12 @@ export function ClaimMoveRow({
         onPress={moves.onReply}
         testID={`debate-reply-${claim.id}`}
       />
-      {moves.onChangeMind ? (
+      {mind && moves.onChangeMind ? (
         <Pressable
           onPress={moves.onChangeMind}
           accessibilityRole="button"
-          hitSlop={{ top: 4, bottom: 4 }}
-          style={({ pressed }) => [s.move, pressed && { opacity: 0.4 }]}
+          hitSlop={{ top: 6, bottom: 6 }}
+          style={({ pressed }) => [s.mindPill, pressed && { opacity: 0.4 }]}
           testID={`debate-change-mind-${claim.id}`}
         >
           <Text style={s.mindButton}>{t("debate.mind.button")}</Text>
@@ -270,6 +330,7 @@ export function ClaimPost({
   tagColor,
   did,
   on,
+  conceded,
   replies = [],
   responses,
   turn,
@@ -284,6 +345,8 @@ export function ClaimPost({
   /** What this reply did to the claim above it, and to which of its words. */
   did?: { kind: DebateReplyKind; detail?: string };
   on?: string | null;
+  /** The line a conceded claim carries in place of its moves. */
+  conceded?: string;
   /** Claims that challenge or back this one, shown as faces under the line. */
   replies?: DebateClaim[];
   /** Every response under an argument, where the list shows only the top. */
@@ -302,30 +365,33 @@ export function ClaimPost({
   const shownTag = claim.kind === "belief" ? t("debate.belief") : tag;
   const state = standing(claim, t);
   const moving = readable && claim.status !== "given_up" && !claim.closed;
-  // A conceded claim says why, and that its thread is over.
-  const foot =
-    claim.status === "given_up"
-      ? `${
-          claim.gaveUpFor
-            ? t("debate.status.gaveUpFor", { name: claim.gaveUpFor })
-            : t("debate.status.given_up")
-        } · ${t("debate.closed")}`
-      : undefined;
+  const foot = claim.status === "given_up" ? conceded : undefined;
+  // Everything under a conceded claim recedes with it, but the lines a reader
+  // still acts on (who changed their mind, who conceded) stay at full strength.
+  const dim = claim.closed && s.dim;
+  const official = claim.official ? (
+    <>
+      {shownTag ? (
+        <Text style={[s.tag, s.fixed, tagColor && { color: tagColor }]}>
+          {shownTag}
+        </Text>
+      ) : null}
+      <Text style={s.origin} numberOfLines={1}>
+        {claim.official.source}
+      </Text>
+    </>
+  ) : null;
   const count = responses ?? replies.length;
 
   return (
-    <Reanimated.View
-      layout={LinearTransition.duration(240)}
-      // Everything under a conceded claim recedes with it.
-      style={claim.closed && { opacity: 0.5 }}
-    >
+    <Reanimated.View layout={LinearTransition.duration(240)}>
       <Pressable
         onPress={onOpen}
         style={({ pressed }) => [s.post, pressed && { opacity: 0.75 }]}
         testID={`debate-claim-${claim.id}`}
         accessible={false}
       >
-        <View style={s.rail}>
+        <View style={[s.rail, dim]}>
           <Face
             name={claim.author?.name ?? null}
             mascot={claim.author?.mascot}
@@ -355,24 +421,18 @@ export function ClaimPost({
           ) : null}
         </View>
         <View style={s.body}>
-          <View style={s.head}>
+          {/* The name is never cut short; whatever follows it gives way. */}
+          <View style={[s.head, dim]}>
             <Pressable
               onPress={moves.onRecord}
               disabled={!claim.author}
               hitSlop={8}
-              style={{ flexShrink: 1 }}
             >
-              <Text style={s.name} numberOfLines={1}>
-                {claim.mine ? t("debate.you") : name}
-              </Text>
+              <Text style={s.name}>{claim.mine ? t("debate.you") : name}</Text>
             </Pressable>
-            {claim.official ? (
-              <Text style={s.tag} numberOfLines={1}>
-                · {claim.official.source}
-              </Text>
-            ) : null}
-            {did ? <KindLabel kind={did.kind} detail={did.detail} /> : null}
-            {shownTag ? (
+            {official}
+            {did ? <KindLabel kind={did.kind} /> : null}
+            {shownTag && !official ? (
               <Text
                 style={[s.tag, tagColor && { color: tagColor }]}
                 numberOfLines={1}
@@ -380,7 +440,7 @@ export function ClaimPost({
                 {shownTag}
               </Text>
             ) : null}
-            {readable ? (
+            {readable && !did ? (
               <CitationPill claim={claim} onOpenQuote={onOpen} />
             ) : null}
             <View style={{ flex: 1 }} />
@@ -396,16 +456,21 @@ export function ClaimPost({
                 accessibilityRole="button"
                 accessibilityLabel={t("debate.more")}
               >
-                <Glyph name="more" size={15} color={D.soft} />
+                <Glyph name="more" size={MENU} color={D.soft} />
               </Pressable>
-            ) : null}
+            ) : (
+              // Holds the menu's place, so every row's time lines up.
+              <View style={{ width: MENU }} />
+            )}
           </View>
           <Pressable
             onPress={onOpen}
+            style={dim}
             accessibilityRole="button"
             accessibilityLabel={[
               name,
               did ? t(`debate.did.${did.kind}`) : null,
+              did?.detail,
               shownTag,
               readable && on ? t("debate.onQuote", { quote: on }) : null,
               readable ? claim.body : null,
@@ -414,7 +479,7 @@ export function ClaimPost({
               .filter(Boolean)
               .join(". ")}
           >
-            {readable ? <OnQuote quote={on} /> : null}
+            {readable ? <OnQuote quote={on} lead={did?.detail} /> : null}
             <Text
               style={[
                 s.words,
@@ -429,24 +494,27 @@ export function ClaimPost({
                   : t("debate.status.removed")}
             </Text>
           </Pressable>
-          {readable ? <Attachment claim={claim} onVote={moves.onVote} /> : null}
+          {readable ? (
+            <View style={dim}>
+              <Attachment claim={claim} onVote={moves.onVote} />
+            </View>
+          ) : null}
+          {/* A reply's source sits under its words; its name line is full. */}
+          {readable && did && (claim.sourceUrl ?? claim.quoteChecked) ? (
+            <View style={[s.cite, dim]}>
+              <CitationPill claim={claim} onOpenQuote={onOpen} />
+            </View>
+          ) : null}
           {moving && turn && onTurn ? (
-            <>
-              <Text style={s.due}>{t("debate.turn.waiting")}</Text>
-              <TurnButtons kind={turn.kind} noun={turn.noun} onPress={onTurn} />
-            </>
+            <TurnButtons kind={turn.kind} noun={turn.noun} onPress={onTurn} />
           ) : moving ? (
             <ClaimMoveRow
               claim={claim}
               moves={moves}
               replies={count}
               note={state}
+              mind={!!did}
             />
-          ) : null}
-          {moving && claim.waitingOnYou > 0 && !turn ? (
-            <Text style={s.due} testID={`debate-waiting-${claim.id}`}>
-              {t("debate.turn.waitingCount", { count: claim.waitingOnYou })}
-            </Text>
           ) : null}
           {readable ? (
             <MindCount claim={claim} onPress={moves.onMinds} />
@@ -458,7 +526,13 @@ export function ClaimPost({
   );
 }
 
+/** The "more" symbol's width, kept on rows that have no menu. */
+const MENU = 15;
+
 const s = StyleSheet.create({
+  dim: { opacity: 0.5 },
+  fixed: { flexShrink: 0 },
+  cite: { flexDirection: "row", marginTop: 8 },
   post: {
     flexDirection: "row",
     paddingHorizontal: D.page,
@@ -494,6 +568,8 @@ const s = StyleSheet.create({
     color: D.name,
   },
   tag: { ...sf.medium, fontSize: 15, color: D.soft, flexShrink: 1 },
+  // Smaller than the name line, so a source's full name fits beside the time.
+  origin: { ...sf.medium, fontSize: 13, color: D.soft, flexShrink: 1 },
   age: { ...sf.medium, fontSize: 15, color: D.soft },
   words: {
     ...sf.medium,
@@ -542,21 +618,29 @@ const s = StyleSheet.create({
   },
   moveText: { ...sf.semibold, fontSize: 13, color: D.text },
   count: { ...sf.medium, fontSize: 15, color: D.soft },
-  meta: { ...sf.medium, fontSize: 13, color: D.soft },
+  meta: { ...sf.medium, fontSize: 13, lineHeight: 18, color: D.soft },
   note: {
     ...sf.medium,
     flex: 1,
     fontSize: 13,
     textAlign: "right",
   },
-  mindButton: { ...sf.semibold, fontSize: 13, color: D.text },
+  mindPill: {
+    height: 26,
+    justifyContent: "center",
+    paddingHorizontal: 10,
+    marginLeft: 8,
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: D.edge,
+  },
+  mindButton: { ...sf.medium, fontSize: 12, color: D.soft },
   minds: { alignSelf: "flex-start", marginTop: 8 },
   mindsText: { ...sf.medium, fontSize: 13, color: D.soft },
-  due: { ...sf.semibold, fontSize: 13, color: D.due, marginTop: 8 },
   foot: {
     ...sf.medium,
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
     color: D.soft,
     marginTop: 8,
   },

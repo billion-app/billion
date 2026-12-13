@@ -151,9 +151,9 @@ export const debateStrings = {
     zh: "仍有争议",
   },
   "debate.status.given_up": {
-    en: "Given up by its author",
-    es: "Su autor la abandonó",
-    zh: "作者已放弃",
+    en: "Conceded",
+    es: "Retirada",
+    zh: "已放弃",
   },
   "debate.status.removed": {
     en: "Removed",
@@ -301,14 +301,14 @@ export const debateStrings = {
     zh: "用在这里",
   },
   "debate.giveUp": {
-    en: "I no longer hold this",
-    es: "Ya no lo sostengo",
-    zh: "我不再认同",
+    en: "Concede",
+    es: "Retirar",
+    zh: "放弃",
   },
   "debate.giveUpTitle": {
-    en: "What changed your mind?",
-    es: "¿Qué le hizo cambiar de opinión?",
-    zh: "是什么改变了你的看法？",
+    en: "Which reply are you conceding to?",
+    es: "¿Ante qué respuesta se retira?",
+    zh: "你是因哪条回复而放弃？",
   },
   "debate.giveUpBody": {
     en: "Saying so openly counts in your favor.",
@@ -316,9 +316,9 @@ export const debateStrings = {
     zh: "公开承认会为你加分。",
   },
   "debate.giveUpOther": {
-    en: "Something else",
-    es: "Otra cosa",
-    zh: "其他原因",
+    en: "None of these",
+    es: "Ninguna de estas",
+    zh: "都不是",
   },
   "debate.more": {
     en: "More options",
@@ -401,8 +401,8 @@ export const debateStrings = {
     zh: "改变他人看法",
   },
   "debate.record.gaveUp": {
-    en: "Claims given up openly",
-    es: "Afirmaciones abandonadas abiertamente",
+    en: "Claims conceded openly",
+    es: "Afirmaciones retiradas abiertamente",
     zh: "公开放弃的主张",
   },
   "debate.record.consistency": {
@@ -779,11 +779,6 @@ export const debateStrings = {
     en: "This assumes",
     es: "Esto supone",
     zh: "它假设",
-  },
-  "debate.noChallenges": {
-    en: "Nobody has challenged this yet.",
-    es: "Nadie lo ha cuestionado todavía.",
-    zh: "还没有人质疑。",
   },
   "debate.now": {
     en: "now",
@@ -1210,11 +1205,6 @@ export const debateStrings = {
     es: "Ambos lados lo respaldan",
     zh: "双方都认同",
   },
-  "debate.status.gaveUpFor": {
-    en: "Given up after {name} replied",
-    es: "Abandonada tras la réplica de {name}",
-    zh: "在 {name} 回应后已放弃",
-  },
   "debate.you": {
     en: "You",
     es: "Usted",
@@ -1259,11 +1249,6 @@ export const debateStrings = {
     en: "Opponents",
     es: "Opositores",
     zh: "反对方",
-  },
-  "debate.turn.waiting": {
-    en: "Waiting on you",
-    es: "Le toca a usted",
-    zh: "等你回应",
   },
   "debate.turn.waitingCount": {
     en: "{count} waiting on you",
@@ -1347,88 +1332,68 @@ export const debateStrings = {
     zh: "要放弃你的观点吗？",
   },
   "debate.concede.challenged": {
-    en: "{name} challenged:",
-    es: "{name} cuestionó:",
-    zh: "{name} 提出质疑：",
+    en: "{name} challenged",
+    es: "{name} cuestionó",
+    zh: "{name}提出质疑",
   },
   "debate.concede.condition": {
-    en: "{name} added a condition:",
-    es: "{name} añadió una condición:",
-    zh: "{name} 补充了条件：",
+    en: "{name} added a condition",
+    es: "{name} añadió una condición",
+    zh: "{name} 补充了条件",
   },
   "debate.concede.body.challenge": {
     en: {
-      one: "Your challenge and the {count} reply under it stay visible, marked conceded, and close to new replies.",
+      one: "Your challenge and the {count} reply under it stay visible, marked conceded, and close to new replies for good.",
       other:
-        "Your challenge and the {count} replies under it stay visible, marked conceded, and close to new replies.",
+        "Your challenge and the {count} replies under it stay visible, marked conceded, and close to new replies for good.",
     },
     es: {
-      one: "Su objeción y la {count} respuesta debajo siguen visibles, marcadas como retiradas, y se cierran a nuevas respuestas.",
+      one: "Su objeción y la {count} respuesta debajo siguen visibles, marcadas como retiradas, y se cierran a nuevas respuestas para siempre.",
       other:
-        "Su objeción y las {count} respuestas debajo siguen visibles, marcadas como retiradas, y se cierran a nuevas respuestas.",
+        "Su objeción y las {count} respuestas debajo siguen visibles, marcadas como retiradas, y se cierran a nuevas respuestas para siempre.",
     },
-    zh: "你的质疑及其下的 {count} 条回复仍会显示，标记为已放弃，并不再接受新回复。",
+    zh: "你的质疑及其下的 {count} 条回复仍会显示，标记为已放弃，并永久不再接受新回复。",
   },
   "debate.concede.body.argument": {
     en: {
-      one: "Your argument and the {count} reply under it stay visible, marked conceded, and close to new replies.",
+      one: "Your argument and the {count} reply under it stay visible, marked conceded, and close to new replies for good.",
       other:
-        "Your argument and the {count} replies under it stay visible, marked conceded, and close to new replies.",
+        "Your argument and the {count} replies under it stay visible, marked conceded, and close to new replies for good.",
     },
     es: {
-      one: "Su argumento y la {count} respuesta debajo siguen visibles, marcados como retirados, y se cierran a nuevas respuestas.",
+      one: "Su argumento y la {count} respuesta debajo siguen visibles, marcados como retirados, y se cierran a nuevas respuestas para siempre.",
       other:
-        "Su argumento y las {count} respuestas debajo siguen visibles, marcados como retirados, y se cierran a nuevas respuestas.",
+        "Su argumento y las {count} respuestas debajo siguen visibles, marcados como retirados, y se cierran a nuevas respuestas para siempre.",
     },
-    zh: "你的论点及其下的 {count} 条回复仍会显示，标记为已放弃，并不再接受新回复。",
+    zh: "你的论点及其下的 {count} 条回复仍会显示，标记为已放弃，并永久不再接受新回复。",
   },
   "debate.concede.body.point": {
     en: {
-      one: "Your point and the {count} reply under it stay visible, marked conceded, and close to new replies.",
+      one: "Your point and the {count} reply under it stay visible, marked conceded, and close to new replies for good.",
       other:
-        "Your point and the {count} replies under it stay visible, marked conceded, and close to new replies.",
+        "Your point and the {count} replies under it stay visible, marked conceded, and close to new replies for good.",
     },
     es: {
-      one: "Su punto y la {count} respuesta debajo siguen visibles, marcados como retirados, y se cierran a nuevas respuestas.",
+      one: "Su punto y la {count} respuesta debajo siguen visibles, marcados como retirados, y se cierran a nuevas respuestas para siempre.",
       other:
-        "Su punto y las {count} respuestas debajo siguen visibles, marcados como retirados, y se cierran a nuevas respuestas.",
+        "Su punto y las {count} respuestas debajo siguen visibles, marcados como retirados, y se cierran a nuevas respuestas para siempre.",
     },
-    zh: "你的观点及其下的 {count} 条回复仍会显示，标记为已放弃，并不再接受新回复。",
+    zh: "你的观点及其下的 {count} 条回复仍会显示，标记为已放弃，并永久不再接受新回复。",
   },
   "debate.concede.alone.challenge": {
-    en: "Your challenge stays visible, marked conceded, and closes to new replies.",
-    es: "Su objeción sigue visible, marcada como retirada, y se cierra a nuevas respuestas.",
-    zh: "你的质疑仍会显示，标记为已放弃，并不再接受新回复。",
+    en: "Your challenge stays visible, marked conceded, and closes to new replies for good.",
+    es: "Su objeción sigue visible, marcada como retirada, y se cierra a nuevas respuestas para siempre.",
+    zh: "你的质疑仍会显示，标记为已放弃，并永久不再接受新回复。",
   },
   "debate.concede.alone.argument": {
-    en: "Your argument stays visible, marked conceded, and closes to new replies.",
-    es: "Su argumento sigue visible, marcado como retirado, y se cierra a nuevas respuestas.",
-    zh: "你的论点仍会显示，标记为已放弃，并不再接受新回复。",
+    en: "Your argument stays visible, marked conceded, and closes to new replies for good.",
+    es: "Su argumento sigue visible, marcado como retirado, y se cierra a nuevas respuestas para siempre.",
+    zh: "你的论点仍会显示，标记为已放弃，并永久不再接受新回复。",
   },
   "debate.concede.alone.point": {
-    en: "Your point stays visible, marked conceded, and closes to new replies.",
-    es: "Su punto sigue visible, marcado como retirado, y se cierra a nuevas respuestas.",
-    zh: "你的观点仍会显示，标记为已放弃，并不再接受新回复。",
-  },
-  "debate.concede.proofOne": {
-    en: "{name}’s proof request closes too.",
-    es: "La petición de pruebas de {name} también se cierra.",
-    zh: "{name} 的依据请求也会关闭。",
-  },
-  "debate.concede.proofMany": {
-    en: "{count} proof requests close too.",
-    es: "{count} peticiones de pruebas también se cierran.",
-    zh: "{count} 个依据请求也会关闭。",
-  },
-  "debate.concede.final": {
-    en: "You can’t undo this.",
-    es: "No se puede deshacer.",
-    zh: "此操作无法撤销。",
-  },
-  "debate.proofRequests": {
-    en: "Proof requests",
-    es: "Peticiones de pruebas",
-    zh: "依据请求",
+    en: "Your point stays visible, marked conceded, and closes to new replies for good.",
+    es: "Su punto sigue visible, marcado como retirado, y se cierra a nuevas respuestas para siempre.",
+    zh: "你的观点仍会显示，标记为已放弃，并永久不再接受新回复。",
   },
   "debate.placeholder.proof": {
     en: "What should the proof show? (optional)",
@@ -1476,29 +1441,29 @@ export const debateStrings = {
     zh: "Billion 建议：",
   },
   "debate.suggest.person": {
-    en: "this is about a person, not what they said. What’s wrong with the words?",
-    es: "esto habla de una persona, no de lo que dijo. ¿Qué falla en sus palabras?",
-    zh: "这是在说人，而不是对方说的话。那些话哪里不对？",
+    en: "This talks about a person, not an idea. What is wrong with the idea?",
+    es: "Esto habla de una persona, no de una idea. ¿Qué falla en la idea?",
+    zh: "这是在说人，而不是观点。这个观点哪里不对？",
   },
   "debate.suggest.personNamed": {
-    en: "this is about {name}. What’s wrong with those words?",
-    es: "esto habla de {name}. ¿Qué falla en esas palabras?",
-    zh: "这是在说 {name}。那些话哪里不对？",
+    en: "This talks about {name}, not the words. What is wrong with the words you picked?",
+    es: "Esto habla de {name}, no de sus palabras. ¿Qué falla en las palabras que eligió?",
+    zh: "这是在说 {name}，而不是那些话。你选中的那些话哪里不对？",
   },
   "debate.suggest.dismissal": {
-    en: "this waves the point away. What’s wrong with it?",
-    es: "esto descarta el punto sin más. ¿Qué tiene de malo?",
-    zh: "这只是把观点一笔带过。它哪里不对？",
+    en: "This waves the point away without answering it. What is wrong with the point?",
+    es: "Esto descarta el punto sin responderlo. ¿Qué falla en el punto?",
+    zh: "这只是把观点一笔带过，没有回应它。这个观点哪里不对？",
   },
   "debate.suggest.leap": {
-    en: "this skips a step. What makes it so?",
-    es: "esto se salta un paso. ¿Por qué es así?",
-    zh: "这里跳过了一步。为什么会这样？",
+    en: "This calls it obvious and skips a step. What makes it true?",
+    es: "Esto lo da por obvio y se salta un paso. ¿Por qué es cierto?",
+    zh: "这里把结论当成理所当然，跳过了一步。为什么它成立？",
   },
   "debate.suggest.bare": {
-    en: "this says it’s wrong, not why. What’s the reason?",
-    es: "esto dice que está mal, no por qué. ¿Cuál es la razón?",
-    zh: "这只说了不对，没说为什么。理由是什么？",
+    en: "This says it is wrong but not why. What is your reason?",
+    es: "Esto dice que está mal, pero no por qué. ¿Cuál es su razón?",
+    zh: "这只说了不对，没说为什么。你的理由是什么？",
   },
   "debate.suggest.dismiss": {
     en: "Dismiss suggestion",
@@ -1514,5 +1479,60 @@ export const debateStrings = {
     en: "This thread is closed to new replies.",
     es: "Este hilo está cerrado a nuevas respuestas.",
     zh: "此讨论不再接受新回复。",
+  },
+  "debate.conceded.they": {
+    en: "Conceded",
+    es: "Retirada",
+    zh: "已放弃",
+  },
+  "debate.conceded.you": {
+    en: "You conceded",
+    es: "Usted la retiró",
+    zh: "你已放弃",
+  },
+  "debate.conceded.they.challenge": {
+    en: "Conceded to {name}’s challenge",
+    es: "Retirada ante la objeción de {name}",
+    zh: "因 {name} 的质疑而放弃",
+  },
+  "debate.conceded.they.condition": {
+    en: "Conceded to {name}’s condition",
+    es: "Retirada ante la condición de {name}",
+    zh: "因 {name} 的条件而放弃",
+  },
+  "debate.conceded.you.challenge": {
+    en: "You conceded to {name}’s challenge",
+    es: "Usted la retiró ante la objeción de {name}",
+    zh: "你因 {name} 的质疑而放弃",
+  },
+  "debate.conceded.you.condition": {
+    en: "You conceded to {name}’s condition",
+    es: "Usted la retiró ante la condición de {name}",
+    zh: "你因 {name} 的条件而放弃",
+  },
+  "debate.tool.quote": {
+    en: "Quote",
+    es: "Cita",
+    zh: "引用",
+  },
+  "debate.tool.chart": {
+    en: "Chart",
+    es: "Gráfico",
+    zh: "图表",
+  },
+  "debate.tool.poll": {
+    en: "Poll",
+    es: "Encuesta",
+    zh: "投票",
+  },
+  "debate.mind.quotedBill": {
+    en: "Bill text {name} quoted",
+    es: "Texto del proyecto que citó {name}",
+    zh: "{name} 引用的法案原文",
+  },
+  "debate.mind.quotedSource": {
+    en: "Words {name} quoted",
+    es: "Palabras que citó {name}",
+    zh: "{name} 引用的原话",
   },
 } satisfies Catalog;

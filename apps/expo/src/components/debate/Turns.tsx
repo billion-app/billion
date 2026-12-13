@@ -27,31 +27,32 @@ export const KIND_COLOR: Record<DebateReplyKind, string> = {
   proof: D.soft,
 };
 
-export function KindLabel({
-  kind,
-  detail,
-}: {
-  kind: DebateReplyKind;
-  /** A quiet second detail, such as what a challenge disputes. */
-  detail?: string;
-}) {
+export function KindLabel({ kind }: { kind: DebateReplyKind }) {
   const { t } = useAppTranslation();
   return (
-    <Text style={s.kind} numberOfLines={1}>
-      <Text style={{ color: KIND_COLOR[kind] }}>{t(`debate.did.${kind}`)}</Text>
-      {detail ? ` · ${detail}` : ""}
+    <Text style={[s.kind, { color: KIND_COLOR[kind] }]} numberOfLines={1}>
+      {t(`debate.did.${kind}`)}
     </Text>
   );
 }
 
 /** The words of the target that a reply answers. */
-export function OnQuote({ quote }: { quote: string | null | undefined }) {
+export function OnQuote({
+  quote,
+  lead,
+}: {
+  quote: string | null | undefined;
+  /** What a challenge disputes, said before the words it disputes. */
+  lead?: string;
+}) {
   const { t } = useAppTranslation();
-  if (!quote) return null;
+  if (!quote && !lead) return null;
   return (
     <View style={s.on}>
       <Text style={s.onText} numberOfLines={3}>
-        {t("debate.onQuote", { quote })}
+        {[lead, quote ? t("debate.onQuote", { quote }) : null]
+          .filter(Boolean)
+          .join(" · ")}
       </Text>
     </View>
   );
@@ -110,25 +111,27 @@ export function TurnButtons({
 export function ProofAskPost({
   request,
   owed,
-  dim,
   onAddProof,
   onTakeBack,
 }: {
   request: DebateMap["proofRequests"][number];
   /** The reader wrote the claim being asked about. */
   owed: boolean;
-  dim?: boolean;
   onAddProof: () => void;
   onTakeBack: () => void;
 }) {
   const { t } = useAppTranslation();
   const age = ageOf(request.createdAt);
   return (
-    <View style={[s.post, dim && { opacity: 0.5 }]} testID="debate-proof-ask">
+    <View
+      // A request on a conceded claim recedes with the rest of its thread.
+      style={[s.post, request.closed && { opacity: 0.5 }]}
+      testID="debate-proof-ask"
+    >
       <Face name={request.name} mascot={request.mascot} size={36} />
       <View style={{ flex: 1 }}>
         <View style={s.head}>
-          <Text style={s.name} numberOfLines={1}>
+          <Text style={s.name}>
             {request.mine ? t("debate.you") : (request.name ?? "")}
           </Text>
           <KindLabel kind="proof" />
@@ -138,14 +141,13 @@ export function ProofAskPost({
               ? t("debate.now")
               : t(`debate.${age.unit}`, { count: age.count })}
           </Text>
+          {/* Holds the place of a claim's menu, so the times line up. */}
+          <View style={{ width: 15 }} />
         </View>
         <OnQuote quote={request.quote} />
         {request.note ? <Text style={s.words}>{request.note}</Text> : null}
-        {owed ? (
-          <>
-            <Text style={s.due}>{t("debate.turn.waiting")}</Text>
-            <TurnButtons kind="proof" noun="point" onPress={onAddProof} />
-          </>
+        {request.closed ? null : owed ? (
+          <TurnButtons kind="proof" noun="point" onPress={onAddProof} />
         ) : request.mine ? (
           <TextButton
             label={t("debate.reply.proofStop")}
@@ -181,7 +183,6 @@ const s = StyleSheet.create({
   },
   primary: { backgroundColor: D.text, borderColor: D.text },
   buttonText: { ...sf.semibold, fontSize: 13, color: D.text },
-  due: { ...sf.semibold, fontSize: 13, color: D.due, marginTop: 8 },
   post: {
     flexDirection: "row",
     gap: 12,

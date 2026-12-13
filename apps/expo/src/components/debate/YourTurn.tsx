@@ -2,7 +2,8 @@
  * What waits on you, oldest first: challenges and conditions on your claims,
  * and requests to prove one. Each row shows the words of yours it answers and
  * the same buttons the thread shows, which open the debate with that action.
- * Nothing shows when nothing waits.
+ * Turns on one bill sit under that bill's name, said once. Nothing shows when
+ * nothing waits.
  */
 import type { Href } from "expo-router";
 import { useCallback } from "react";
@@ -60,90 +61,101 @@ export function YourTurn({
   );
   const turns = userId ? (query.data ?? []).slice(0, limit) : [];
   if (!turns.length) return null;
+  // Bills keep the order of their oldest turn; a Map remembers insertion.
+  const bills = new Map<string, typeof turns>();
+  for (const turn of turns)
+    bills.set(turn.billId, [...(bills.get(turn.billId) ?? []), turn]);
+
+  const row = (turn: (typeof turns)[number]) => {
+    const name = turn.byBillion ? t("debate.billion") : (turn.author ?? "");
+    const age = ageOf(turn.at);
+    // The reader's own words, then what was said back: the order it happened.
+    const said = t("debate.turn.yours", { body: turn.quote ?? turn.yours });
+    const go = (act?: TurnAct) =>
+      router.push({
+        pathname: "/debate",
+        params: {
+          billId: turn.billId,
+          claim: turn.claimId,
+          ...(act ? { act } : {}),
+          ...(turn.replyId ? { reply: turn.replyId } : {}),
+        },
+      } as unknown as Href);
+    return (
+      <View
+        key={turn.kind + turn.claimId + (turn.replyId ?? name)}
+        style={s.row}
+        testID={`debate-turn-${turn.replyId ?? turn.claimId}`}
+      >
+        <Face
+          name={turn.author}
+          mascot={turn.mascot}
+          billion={turn.byBillion}
+          size={36}
+        />
+        <View style={s.words}>
+          <Pressable
+            onPress={() => go()}
+            accessibilityRole="button"
+            accessibilityLabel={[
+              name,
+              t(`debate.did.${KINDS[turn.kind]}`),
+              turn.billTitle,
+              said,
+              turn.body,
+            ]
+              .filter(Boolean)
+              .join(". ")}
+            style={({ pressed }) => [s.read, pressed && { opacity: 0.6 }]}
+          >
+            <View style={s.head}>
+              <Text style={s.name}>{name}</Text>
+              <KindLabel kind={KINDS[turn.kind]} />
+              <View style={{ flex: 1 }} />
+              <Text style={s.age}>
+                {age.unit === "now"
+                  ? t("debate.now")
+                  : t(`debate.${age.unit}`, { count: age.count })}
+              </Text>
+            </View>
+            {/* Barred, so the reader's words never pass for the reply. */}
+            <View style={s.mine}>
+              <Text style={s.yours} numberOfLines={3}>
+                {said}
+              </Text>
+            </View>
+            {turn.body ? (
+              <Text style={s.body} numberOfLines={4}>
+                {turn.body}
+              </Text>
+            ) : null}
+          </Pressable>
+          <TurnButtons
+            kind={turn.kind}
+            noun={turn.noun}
+            onPress={(button) => go(TURN_ACTS[button])}
+          />
+        </View>
+      </View>
+    );
+  };
 
   return (
     <View style={{ paddingHorizontal: inset }}>
       <Text style={s.heading} accessibilityRole="header">
         {t("debate.turn.title")}
       </Text>
-      {turns.map((turn) => {
-        const name = turn.byBillion ? t("debate.billion") : (turn.author ?? "");
-        const age = ageOf(turn.at);
-        // The reader's own words, then what was said back: the order it happened.
-        const said = t("debate.turn.yours", { body: turn.quote ?? turn.yours });
-        const go = (act?: TurnAct) =>
-          router.push({
-            pathname: "/debate",
-            params: {
-              billId: turn.billId,
-              claim: turn.claimId,
-              ...(act ? { act } : {}),
-              ...(turn.replyId ? { reply: turn.replyId } : {}),
-            },
-          } as unknown as Href);
-        return (
-          <View
-            key={turn.kind + turn.claimId + (turn.replyId ?? name)}
-            style={s.row}
-            testID={`debate-turn-${turn.replyId ?? turn.claimId}`}
-          >
-            <Face
-              name={turn.author}
-              mascot={turn.mascot}
-              billion={turn.byBillion}
-              size={36}
-            />
-            <View style={s.words}>
-              <Pressable
-                onPress={() => go()}
-                accessibilityRole="button"
-                accessibilityLabel={[
-                  name,
-                  t(`debate.did.${KINDS[turn.kind]}`),
-                  turn.billTitle,
-                  said,
-                  turn.body,
-                ]
-                  .filter(Boolean)
-                  .join(". ")}
-                style={({ pressed }) => [s.read, pressed && { opacity: 0.6 }]}
-              >
-                <View style={s.head}>
-                  <Text style={s.name} numberOfLines={1}>
-                    {name}
-                  </Text>
-                  <KindLabel kind={KINDS[turn.kind]} />
-                  <View style={{ flex: 1 }} />
-                  <Text style={s.age}>
-                    {age.unit === "now"
-                      ? t("debate.now")
-                      : t(`debate.${age.unit}`, { count: age.count })}
-                  </Text>
-                </View>
-                <Text style={s.context} numberOfLines={1}>
-                  {turn.billTitle}
-                </Text>
-                {/* Barred, so the reader's words never pass for the reply. */}
-                <View style={s.mine}>
-                  <Text style={s.yours} numberOfLines={3}>
-                    {said}
-                  </Text>
-                </View>
-                {turn.body ? (
-                  <Text style={s.body} numberOfLines={4}>
-                    {turn.body}
-                  </Text>
-                ) : null}
-              </Pressable>
-              <TurnButtons
-                kind={turn.kind}
-                noun={turn.noun}
-                onPress={(button) => go(TURN_ACTS[button])}
-              />
-            </View>
-          </View>
-        );
-      })}
+      {[...bills.values()].flatMap((onBill) => [
+        <Text
+          key={onBill[0]?.billId}
+          style={s.bill}
+          numberOfLines={2}
+          accessibilityRole="header"
+        >
+          {onBill[0]?.billTitle}
+        </Text>,
+        ...onBill.map((turn) => row(turn)),
+      ])}
     </View>
   );
 }
@@ -168,7 +180,13 @@ const s = StyleSheet.create({
   read: { gap: 6 },
   head: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 20 },
   age: { ...sf.medium, fontSize: 15, color: D.soft },
-  context: { ...sf.medium, fontSize: 13, color: D.soft },
+  bill: {
+    ...sf.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    color: D.soft,
+    paddingTop: 12,
+  },
   mine: { paddingLeft: 10, borderLeftWidth: 2, borderLeftColor: D.thread },
   name: { ...sf.semibold, fontSize: 15, lineHeight: 20, color: D.name },
   body: { ...sf.medium, fontSize: 15, lineHeight: 20, color: D.text },

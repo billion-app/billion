@@ -3,20 +3,14 @@
  * in view, and the two choices spelled out.
  */
 import type { SymbolViewProps } from "expo-symbols";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import Reanimated, {
-  Easing,
-  FadeIn,
-  SlideInDown,
-} from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SymbolView } from "expo-symbols";
 
 import type { DebateClaim } from "~/hooks/useDebate";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { sf } from "~/styles";
 import { claimName } from "./ClaimPost";
-import { D, Face, Glyph } from "./parts";
+import { BottomSheet, D, Face, Glyph } from "./parts";
 
 function Choice({
   symbol,
@@ -77,128 +71,81 @@ export function ReplySheet({
   onClose: () => void;
 }) {
   const { t } = useAppTranslation();
-  const insets = useSafeAreaInsets();
   const name = claimName(claim, t);
 
   return (
-    // Each part moves by itself: fading the whole modal would let the page show
-    // through the sheet while it rises.
-    <Modal transparent visible animationType="none" onRequestClose={onClose}>
-      <View style={s.screen} accessibilityViewIsModal>
-        <Reanimated.View entering={FadeIn.duration(180)} style={s.backdrop}>
-          <Pressable
-            style={{ flex: 1 }}
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel={t("debate.cancel")}
-            testID="debate-reply-dismiss"
-          />
-        </Reanimated.View>
-        <Reanimated.View
-          // A short glide that settles where it lands: no spring, no bounce.
-          entering={SlideInDown.duration(220).easing(Easing.out(Easing.cubic))}
-          style={[s.panel, { paddingBottom: Math.max(insets.bottom, 16) }]}
-        >
-          <View style={s.grabber} />
-          <View style={s.quoted}>
-            <Face
-              name={claim.author?.name ?? null}
-              mascot={claim.author?.mascot}
-              billion={claim.byBillion}
-              official={!!claim.official}
-              size={36}
-            />
-            <View style={s.words}>
-              <Text style={s.name} numberOfLines={1}>
-                {t("debate.replyTo", { name })}
-              </Text>
-              <Text style={s.body} numberOfLines={3}>
-                {claim.body}
-              </Text>
-            </View>
-          </View>
-          <Choice
-            symbol="plus.bubble.fill"
-            color={D.backUp}
-            title={t("debate.reply.support")}
-            hint={t("debate.reply.supportHint")}
-            onPress={onSupport}
-            testID="debate-reply-support"
-          />
-          <Choice
-            symbol="plus.forwardslash.minus"
-            color={D.text}
-            title={t("debate.reply.condition")}
-            hint={t("debate.reply.conditionHint")}
-            onPress={onCondition}
-            testID="debate-reply-condition"
-          />
-          {/* A writer cannot challenge their own claim. */}
-          {claim.mine ? null : (
-            <Choice
-              symbol="exclamationmark.bubble.fill"
-              color={D.challenge}
-              title={t("debate.reply.challenge")}
-              hint={t("debate.reply.challengeHint")}
-              onPress={onChallenge}
-              testID="debate-reply-challenge"
-            />
-          )}
-          {claim.canProve ? (
-            <Choice
-              symbol="doc.text.magnifyingglass"
-              color={D.text}
-              title={t(
-                claim.mine
-                  ? "debate.reply.addProof"
-                  : claim.askedProof
-                    ? "debate.reply.proofStop"
-                    : "debate.reply.proof",
-              )}
-              hint={t(
-                claim.mine
-                  ? "debate.reply.addProofHint"
-                  : claim.askedProof
-                    ? "debate.reply.proofStopHint"
-                    : "debate.reply.proofHint",
-              )}
-              onPress={claim.mine ? onAddProof : onAskProof}
-              testID="debate-reply-proof"
-            />
-          ) : null}
-        </Reanimated.View>
+    <BottomSheet onClose={onClose} dismissTestID="debate-reply-dismiss">
+      <View style={s.quoted}>
+        <Face
+          name={claim.author?.name ?? null}
+          mascot={claim.author?.mascot}
+          billion={claim.byBillion}
+          official={!!claim.official}
+          size={36}
+        />
+        <View style={s.words}>
+          <Text style={s.name} numberOfLines={1}>
+            {t("debate.replyTo", { name })}
+          </Text>
+          <Text style={s.body} numberOfLines={3}>
+            {claim.body}
+          </Text>
+        </View>
       </View>
-    </Modal>
+      <Choice
+        symbol="plus.bubble.fill"
+        color={D.backUp}
+        title={t("debate.reply.support")}
+        hint={t("debate.reply.supportHint")}
+        onPress={onSupport}
+        testID="debate-reply-support"
+      />
+      <Choice
+        symbol="plus.forwardslash.minus"
+        color={D.text}
+        title={t("debate.reply.condition")}
+        hint={t("debate.reply.conditionHint")}
+        onPress={onCondition}
+        testID="debate-reply-condition"
+      />
+      {/* A writer cannot challenge their own claim. */}
+      {claim.mine ? null : (
+        <Choice
+          symbol="exclamationmark.bubble.fill"
+          color={D.challenge}
+          title={t("debate.reply.challenge")}
+          hint={t("debate.reply.challengeHint")}
+          onPress={onChallenge}
+          testID="debate-reply-challenge"
+        />
+      )}
+      {claim.canProve ? (
+        <Choice
+          symbol="doc.text.magnifyingglass"
+          color={D.text}
+          title={t(
+            claim.mine
+              ? "debate.reply.addProof"
+              : claim.askedProof
+                ? "debate.reply.proofStop"
+                : "debate.reply.proof",
+          )}
+          hint={t(
+            claim.mine
+              ? "debate.reply.addProofHint"
+              : claim.askedProof
+                ? "debate.reply.proofStopHint"
+                : "debate.reply.proofHint",
+          )}
+          onPress={claim.mine ? onAddProof : onAskProof}
+          testID="debate-reply-proof"
+        />
+      ) : null}
+    </BottomSheet>
   );
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, justifyContent: "flex-end" },
-  backdrop: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    backgroundColor: "rgba(0,0,0,0.66)",
-  },
-  panel: {
-    backgroundColor: "#19191B",
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: D.edge,
-    paddingTop: 8,
-    paddingHorizontal: D.page,
-  },
-  grabber: {
-    alignSelf: "center",
-    width: 36,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: D.edge,
-    marginBottom: 16,
-  },
   quoted: {
     flexDirection: "row",
     gap: 12,

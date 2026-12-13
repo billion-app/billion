@@ -37,6 +37,7 @@ import {
   ClaimMoveRow,
   claimName,
   ClaimPost,
+  concededLine,
   MindCount,
   Quote,
   shortRecord,
@@ -272,6 +273,11 @@ function Debate({
               }
         }
         on={link.targetQuote}
+        conceded={
+          claim.status === "given_up"
+            ? concededLine(claim, map.links, t)
+            : undefined
+        }
         // An argument's total counts every response under it.
         responses={
           link.toId ? undefined : claim.repliesUnder + claim.proofAskers.length
@@ -623,15 +629,36 @@ function Focus({
   const { t } = useAppTranslation();
   const readable = !claim.hidden && claim.status !== "removed";
   const live = readable && claim.status !== "given_up" && !claim.closed;
-  const asks = map.proofRequests.filter((row) => row.claimId === claim.id);
+  const conceded = claim.status === "given_up";
   const uses = linksFrom(map.links, claim.id);
-  const challenges = linksInto(map.links, map.claims, claim.id, ["challenges"]);
-  const supports = linksInto(map.links, map.claims, claim.id, ["supports"]);
-  const conditions = linksInto(map.links, map.claims, claim.id, ["condition"]);
   const isBelief = (link: DebateLink) =>
     map.claims.find((item) => item.id === link.fromId)?.kind === "belief";
-  const backing = supports.filter((link) => !isBelief(link));
-  const beliefs = supports.filter(isBelief);
+  const joined = linksInto(map.links, map.claims, claim.id);
+  const beliefs = joined.filter(isBelief);
+  // One thread, oldest first. Each reply says what it did, so the thread
+  // needs no headings.
+  const thread = [
+    ...joined
+      .filter((link) => !isBelief(link))
+      .map((link) => ({ at: link.createdAt, row: post(link) })),
+    ...map.proofRequests
+      .filter((request) => request.claimId === claim.id)
+      .map((request, index) => ({
+        at: request.createdAt,
+        row: (
+          <ProofAskPost
+            key={`ask-${index}`}
+            request={request}
+            owed={claim.mine}
+            onAddProof={onProve}
+            onTakeBack={onTakeBack}
+          />
+        ),
+      })),
+  ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+  // The writer's record says how they answer challenges. Where this post's
+  // own line already says that, the record would only repeat it.
+  const showsRecord = live && claim.status !== "unanswered";
 
   return (
     <>
@@ -702,8 +729,10 @@ function Focus({
             accessibilityRole={claim.author ? "button" : undefined}
             testID="debate-record"
           >
-            <Text style={s.whoName}>{claimName(claim, t)}</Text>
-            {claim.author ? (
+            <Text style={[s.whoName, !live && { color: D.faded }]}>
+              {claimName(claim, t)}
+            </Text>
+            {claim.author && showsRecord ? (
               <Text style={s.whoRecord}>
                 {shortRecord(claim.author.record, t)}
               </Text>
@@ -724,7 +753,7 @@ function Focus({
           ) : null}
         </View>
         <Text
-          style={[s.words, !live && { color: D.soft }]}
+          style={[s.words, !live && { color: D.soft }, conceded && s.conceded]}
           selectable={readable}
         >
           {claim.hidden
@@ -734,59 +763,21 @@ function Focus({
               : t("debate.status.removed")}
         </Text>
         {readable ? <Quote claim={claim} /> : null}
-        {readable && !claim.quote ? (
+        {/* A request for proof shows in the thread below, so it is not
+            repeated here as a chip. */}
+        {readable && !claim.quote && !claim.proofAsked ? (
           // A row, so the pill stays as wide as its words.
           <View style={{ flexDirection: "row" }}>
             <CitationPill claim={claim} onOpenQuote={moves.onRecord} />
           </View>
         ) : null}
         {readable ? <Attachment claim={claim} onVote={moves.onVote} /> : null}
-        {/* The writer's own way to answer a request, in plain sight. */}
-        {claim.mine && claim.canProve ? (
-          <TextButton
-            label={t("debate.reply.addProof")}
-            onPress={onProve}
-            testID="debate-add-proof"
-          />
-        ) : null}
         {live ? <ClaimMoveRow claim={claim} moves={moves} /> : null}
         {readable ? <MindCount claim={claim} onPress={moves.onMinds} /> : null}
-        <View style={s.state}>
-          <StatusMark claim={claim} />
-        </View>
+        <StatusMark claim={claim} links={map.links} quiet />
       </View>
 
-      <Text style={s.section}>{t("debate.challenges")}</Text>
-      {challenges.map((link) => post(link))}
-      {!challenges.length ? (
-        <Text style={s.none}>{t("debate.noChallenges")}</Text>
-      ) : null}
-      {asks.length ? (
-        <>
-          <Text style={s.section}>{t("debate.proofRequests")}</Text>
-          {asks.map((request, index) => (
-            <ProofAskPost
-              key={index}
-              request={request}
-              owed={claim.mine}
-              onAddProof={onProve}
-              onTakeBack={onTakeBack}
-            />
-          ))}
-        </>
-      ) : null}
-      {conditions.length ? (
-        <>
-          <Text style={s.section}>{t("debate.conditions")}</Text>
-          {conditions.map((link) => post(link))}
-        </>
-      ) : null}
-      {backing.length ? (
-        <>
-          <Text style={s.section}>{t("debate.backing")}</Text>
-          {backing.map((link) => post(link))}
-        </>
-      ) : null}
+      {thread.map((item) => item.row)}
       {beliefs.length ? (
         <>
           <Text style={s.section}>{t("debate.restsOn")}</Text>
@@ -844,19 +835,7 @@ const s = StyleSheet.create({
   whoName: { ...sf.semibold, fontSize: 16, color: D.name },
   whoRecord: { ...sf.medium, fontSize: 13, color: D.soft, marginTop: 1 },
   words: { ...sf.medium, fontSize: 17, lineHeight: 25, color: D.text },
-  state: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  none: {
-    ...sf.medium,
-    fontSize: 15,
-    color: D.soft,
-    paddingHorizontal: D.page,
-    paddingVertical: 16,
-  },
+  conceded: { color: D.faded, textDecorationLine: "line-through" },
   barField: { flex: 1, borderRadius: 40, overflow: "hidden" },
   barPress: {
     flex: 1,
