@@ -26,6 +26,7 @@ import {
   mindChangeCredits,
   openChallenges,
   pollShares,
+  proofRequestStanding,
   quoteAppears,
   screenText,
   threadUnder,
@@ -586,4 +587,16 @@ void test("a reason is common ground when a writer from the other side backs it"
     { fromId: "back", toId: null, relation: "yes" as const },
   ];
   assert.equal(commonGround(claims, both).size, 0);
+});
+
+void test("a proof request stays in a conceded thread but stops asking", () => {
+  const open = { unreadable: false, closed: false, proven: false };
+  assert.equal(proofRequestStanding(open), "open");
+  assert.equal(proofRequestStanding({ ...open, closed: true }), "closed");
+});
+
+void test("a proof request goes once it is answered or its claim can't be read", () => {
+  const closed = { unreadable: false, closed: true, proven: false };
+  assert.equal(proofRequestStanding({ ...closed, proven: true }), "gone");
+  assert.equal(proofRequestStanding({ ...closed, unreadable: true }), "gone");
 });

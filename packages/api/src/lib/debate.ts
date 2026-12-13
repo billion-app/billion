@@ -532,6 +532,21 @@ export function closedClaims(
   return closed;
 }
 
+/**
+ * Whether a request for proof still shows. It asks something while its claim
+ * is open and shows no proof. Once the claim is conceded, or sits under a
+ * conceded one, the request stays in view as part of the closed thread. A
+ * request that was answered with proof, or whose claim can't be read, is gone.
+ */
+export function proofRequestStanding(claim: {
+  unreadable: boolean;
+  closed: boolean;
+  proven: boolean;
+}): "open" | "closed" | "gone" {
+  if (claim.unreadable || claim.proven) return "gone";
+  return claim.closed ? "closed" : "open";
+}
+
 /** Every claim that answers `rootId`, directly or through another answer. */
 export function threadUnder(
   rootId: string,

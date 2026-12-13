@@ -80,6 +80,7 @@ import {
   isSourceUrl,
   openChallenges,
   pollShares,
+  proofRequestStanding,
   quoteAppears,
   REPORTS_TO_HIDE,
   screenText,
@@ -600,19 +601,21 @@ export const debateRouter = {
       const unreadable = (claim: ClaimRow) =>
         hidden.claim(claim) || statuses.get(claim.id) === "removed";
 
-      // A request is shown while it still asks something: the claim is open
-      // and shows no proof.
-      const openRequests = requests.filter((row) => {
+      // A request on a closed claim stays in view with its thread, but it no
+      // longer asks anything.
+      const shownRequests = requests.flatMap((row) => {
         const claim = claimOf.get(row.claimId);
-        return (
-          claim &&
-          !unreadable(claim) &&
-          !claim.withdrawnAt &&
-          !closed.has(claim.id) &&
-          !hasProof(claim) &&
-          !hidden.writer(row.userId)
-        );
+        if (!claim || hidden.writer(row.userId)) return [];
+        const standing = proofRequestStanding({
+          unreadable: unreadable(claim),
+          closed: closed.has(claim.id),
+          proven: hasProof(claim),
+        });
+        return standing === "gone" ? [] : [{ ...row, standing }];
       });
+      const openRequests = shownRequests.filter(
+        (row) => row.standing === "open",
+      );
       const turns = viewerId
         ? await namedTurns(
             turnsOnBill({
@@ -732,8 +735,8 @@ export const debateRouter = {
             repliesUnder: [...thread].filter(
               (id) => statuses.get(id) !== "removed",
             ).length,
-            /** Who is asking for proof of this claim or of a reply under it. */
-            proofAskers: openRequests
+            /** Who asked for proof of this claim or of a reply under it. */
+            proofAskers: shownRequests
               .filter(
                 (row) => row.claimId === claim.id || thread.has(row.claimId),
               )
@@ -765,6 +768,7 @@ export const debateRouter = {
             toId: link.toId,
             relation: link.relation,
             aim: link.aim,
+            createdAt: link.createdAt,
             /** The words of the target this reply answers. */
             targetQuote:
               target && !unreadable(target) ? link.targetQuote : null,
@@ -774,8 +778,10 @@ export const debateRouter = {
           };
         }),
         /** Requests for proof, shown in the thread as replies. */
-        proofRequests: openRequests.map((row) => ({
+        proofRequests: shownRequests.map((row) => ({
           claimId: row.claimId,
+          /** Its claim was conceded, so nobody owes it an answer. */
+          closed: row.standing === "closed",
           name: names.get(row.userId)?.name ?? null,
           mascot: names.get(row.userId)?.mascot ?? null,
           quote: row.quote,
