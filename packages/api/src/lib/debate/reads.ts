@@ -33,6 +33,7 @@ import {
 } from "@acme/db/schema";
 import {
   computeKarma,
+  CONCEDABLE_KINDS,
   HIDDEN_PROFILE_STATS,
   OBLIGATING_KINDS,
   profileSkills,
@@ -63,6 +64,7 @@ import {
 import { debateViews, hasCross } from "./views";
 
 const OBLIGATING = [...OBLIGATING_KINDS];
+const CONCEDABLE = [...CONCEDABLE_KINDS];
 const excerpt = (text: string) =>
   text.length > 140 ? `${text.slice(0, 139).trimEnd()}…` : text;
 
@@ -371,7 +373,7 @@ export async function inbox(viewer: Viewer & { userId: string }) {
   const [record] = await db
     .select({
       of: count(),
-      answered: sql<number>`count(${DebatePost.resolution})::int`,
+      answered: sql<number>`count(*) filter (where ${DebatePost.resolution} = 'answered')::int`,
     })
     .from(DebatePost)
     .innerJoin(parent, eq(parent.id, DebatePost.parentId))
@@ -415,47 +417,76 @@ export async function setProfileSettings(
 /** Facts about one person that karma is computed from (never stored). */
 export async function karmaFacts(userId: string): Promise<KarmaFact[]> {
   const parent = alias(DebatePost, "parent");
-  const [onTheirPosts, theirChanges, reviews, answered] = await Promise.all([
-    db
-      .select({
-        changerId: DebateMindChange.userId,
-        debateId: DebatePost.debateId,
-        changerChecked: DebateMindChange.changerChecked,
-      })
-      .from(DebateMindChange)
-      .innerJoin(DebatePost, eq(DebatePost.id, DebateMindChange.postId))
-      .where(eq(DebatePost.authorId, userId)),
-    db
-      .select({ debateId: DebatePost.debateId })
-      .from(DebateMindChange)
-      .innerJoin(DebatePost, eq(DebatePost.id, DebateMindChange.postId))
-      .where(eq(DebateMindChange.userId, userId)),
-    db
-      .select({
-        reviewerId: DebateReview.reviewerId,
-        debateId: DebatePost.debateId,
-        checks: DebateReview.checks,
-      })
-      .from(DebateReview)
-      .innerJoin(DebatePost, eq(DebatePost.id, DebateReview.postId))
-      .where(
-        and(
-          eq(DebatePost.authorId, userId),
-          eq(DebateReview.wasChallenger, true),
+  const [onTheirPosts, theirChanges, reviews, answered, conceded, wonByAsking] =
+    await Promise.all([
+      db
+        .select({
+          changerId: DebateMindChange.userId,
+          debateId: DebatePost.debateId,
+          changerChecked: DebateMindChange.changerChecked,
+        })
+        .from(DebateMindChange)
+        .innerJoin(DebatePost, eq(DebatePost.id, DebateMindChange.postId))
+        .where(eq(DebatePost.authorId, userId)),
+      db
+        .select({ debateId: DebatePost.debateId })
+        .from(DebateMindChange)
+        .innerJoin(DebatePost, eq(DebatePost.id, DebateMindChange.postId))
+        .where(eq(DebateMindChange.userId, userId)),
+      db
+        .select({
+          reviewerId: DebateReview.reviewerId,
+          debateId: DebatePost.debateId,
+          checks: DebateReview.checks,
+        })
+        .from(DebateReview)
+        .innerJoin(DebatePost, eq(DebatePost.id, DebateReview.postId))
+        .where(
+          and(
+            eq(DebatePost.authorId, userId),
+            eq(DebateReview.wasChallenger, true),
+          ),
         ),
-      ),
-    db
-      .select({ askerId: DebatePost.authorId, debateId: DebatePost.debateId })
-      .from(DebatePost)
-      .innerJoin(parent, eq(parent.id, DebatePost.parentId))
-      .where(
-        and(
-          eq(parent.authorId, userId),
-          inArray(DebatePost.kind, OBLIGATING),
-          sql`${DebatePost.resolution} is not null`,
+      db
+        .select({ askerId: DebatePost.authorId, debateId: DebatePost.debateId })
+        .from(DebatePost)
+        .innerJoin(parent, eq(parent.id, DebatePost.parentId))
+        .where(
+          and(
+            eq(parent.authorId, userId),
+            inArray(DebatePost.kind, OBLIGATING),
+            eq(DebatePost.resolution, "answered"),
+          ),
         ),
-      ),
-  ]);
+      // You conceded on one of your posts: you changed your own mind.
+      db
+        .select({ debateId: parent.debateId })
+        .from(DebatePost)
+        .innerJoin(parent, eq(parent.id, DebatePost.parentId))
+        .where(
+          and(
+            eq(parent.authorId, userId),
+            inArray(DebatePost.kind, CONCEDABLE),
+            eq(DebatePost.resolution, "conceded"),
+          ),
+        ),
+      // Someone conceded to your challenge or condition: your reply did it.
+      db
+        .select({
+          changerId: parent.authorId,
+          debateId: DebatePost.debateId,
+          changerChecked: DebatePost.concededChecked,
+        })
+        .from(DebatePost)
+        .innerJoin(parent, eq(parent.id, DebatePost.parentId))
+        .where(
+          and(
+            eq(DebatePost.authorId, userId),
+            inArray(DebatePost.kind, CONCEDABLE),
+            eq(DebatePost.resolution, "conceded"),
+          ),
+        ),
+    ]);
   return [
     ...onTheirPosts.map((m) => ({
       type: "mind_changed" as const,
@@ -483,6 +514,24 @@ export async function karmaFacts(userId: string): Promise<KarmaFact[]> {
               askerId: a.askerId,
               authorId: userId,
               debateId: a.debateId,
+            },
+          ]
+        : [],
+    ),
+    ...conceded.map((c) => ({
+      type: "own_mind_changed" as const,
+      userId,
+      debateId: c.debateId,
+    })),
+    ...wonByAsking.flatMap((c) =>
+      c.changerId
+        ? [
+            {
+              type: "mind_changed" as const,
+              authorId: userId,
+              changerId: c.changerId,
+              debateId: c.debateId,
+              changerChecked: c.changerChecked,
             },
           ]
         : [],

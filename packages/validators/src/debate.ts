@@ -44,18 +44,16 @@ export const OBLIGATING_KINDS = new Set<PostKind>([
 ]);
 
 /**
- * How the author of the targeted post answered an obligation. `answered`
- * means they replied with a post; the other two are one-tap answers:
- * "Accept it" for a challenge or condition, "I don't have proof" for a
- * request for proof.
+ * How an obligation ended. `answered` means the author replied with a post.
+ * `conceded` means they conceded to a challenge or condition, which closes
+ * their post and its replies. `closed` is any other request on that same
+ * post: it closes too, so nothing is left waiting on anyone.
  */
-export const RESOLUTIONS = ["answered", "accepted", "no_proof"] as const;
+export const RESOLUTIONS = ["answered", "conceded", "closed"] as const;
 export type Resolution = (typeof RESOLUTIONS)[number];
 
-export const ONE_TAP_ANSWER: Record<
-  "challenge" | "ask_proof" | "condition",
-  Exclude<Resolution, "answered">
-> = { challenge: "accepted", condition: "accepted", ask_proof: "no_proof" };
+/** Requests a person can concede to. Asking for proof has no concession. */
+export const CONCEDABLE_KINDS = new Set<PostKind>(["challenge", "condition"]);
 
 /** The side an argument argues. `null` is a mixed argument: no label. */
 export const SIDES = ["yes", "no"] as const;
@@ -273,7 +271,7 @@ export const KARMA_POINTS = {
   ownMindChanged: 5,
   /** Someone who had challenged your post says it's well argued. */
   wellArgued: 5,
-  /** You answered what you owed, including conceding. */
+  /** You answered a request with a reply. A concession counts as a mind change instead. */
   answeredObligation: 1,
 } as const;
 

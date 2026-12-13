@@ -18,10 +18,9 @@ import { trpc } from "~/utils/api";
 import { useWriteGate } from "./actions";
 import { D, DURATION, EASE_OUT, enterRow, listLayout } from "./kit";
 import { threadItems } from "./model/quiet";
-import { quietLines, threadRows } from "./model/thread";
+import { threadRows } from "./model/thread";
 import { OthersHeader, ReplyRow, WaitingHeader } from "./Post";
 import { DebateNavActions } from "./QuestionScreen";
-import { usePendingResolutions } from "./store";
 import {
   Avatar,
   EmptyState,
@@ -84,7 +83,6 @@ export function ThreadScreen({
   const gate = useWriteGate();
   const authorName = useAuthorName();
   const viewer = useQuery(trpc.debate.viewer.queryOptions()).data;
-  const pending = usePendingResolutions();
   const list = useRef<FlatList<ThreadItem<Reply>>>(null);
   const [aimed, setAimed] = useState<Reply | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -96,10 +94,10 @@ export function ThreadScreen({
       data
         ? threadItems<Reply>(
             threadRows(data.replies, data.rootId),
-            (r) => r.owedByYou && !pending.has(r.id),
+            (r) => !!r.owedByYou,
           )
         : [],
-    [data, pending],
+    [data],
   );
   const arrivals = useArrivals(replies?.map((r) => r.id));
   const newest = arrivals.latest
@@ -126,8 +124,6 @@ export function ThreadScreen({
       if (r.author.kind === "person" && r.author.isYou) set.add(r.id);
     return set;
   }, [data]);
-
-  const resolutionOf = (r: Reply) => pending.get(r.id) ?? r.resolution;
 
   const target: BarTarget | null = aimed
     ? {
@@ -234,11 +230,6 @@ export function ThreadScreen({
                         current?.id === target.id ? null : target,
                       )
                     }
-                    quietLines={quietLines(
-                      reply.id,
-                      data.replies,
-                      resolutionOf,
-                    )}
                     flash={flashFor(reply.id)}
                     targetIsYours={yours.has(reply.target.postId)}
                   />

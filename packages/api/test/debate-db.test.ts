@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import type { TrillionGraph } from "@acme/validators";
+import { KARMA_POINTS } from "@acme/validators";
 
 const evidence = (name: string) =>
   JSON.parse(
@@ -309,18 +310,8 @@ void test(
         assert.equal(card?.waitingOnYou, before + 1);
 
         await rejectsWith(
-          writes.resolve(
-            { requestId: challenge.id, resolution: "accepted" },
-            await as(devon),
-          ),
+          writes.concede({ requestId: challenge.id }, await as(devon)),
           "NOT_YOURS",
-        );
-        await rejectsWith(
-          writes.resolve(
-            { requestId: challenge.id, resolution: "no_proof" },
-            await as(priya),
-          ),
-          "WRONG_ANSWER",
         );
         const answer = await writes.respond(
           {
@@ -348,14 +339,9 @@ void test(
           },
           await as(sam),
         );
-        const accepted = await writes.resolve(
-          { requestId: condition.id, resolution: "accepted" },
-          await as(priya),
-        );
-        assert.equal(accepted.resolution, "accepted");
-        assert.equal(accepted.owedByYou, false);
+        assert.equal(condition.kind, "condition");
         const record = (await reads.inbox(await as(priya))).record;
-        assert.ok(record.answered >= 2 && record.of >= record.answered);
+        assert.ok(record.answered >= 1 && record.of >= record.answered);
       },
     );
 
@@ -537,8 +523,8 @@ void test(
         );
         const karma = await reads.profile(priya, await as(priya));
         // One unchecked mind change (3) and one challenger's clean review (5),
-        // plus a point for each of the two answered obligations.
-        assert.equal(karma.stats.karma, 3 + 5 + 1 + 1 + 1);
+        // plus a point for each of the two requests she answered.
+        assert.equal(karma.stats.karma, 3 + 5 + 1 + 1);
         const seenByOthers = await reads.profile(priya, await loadViewer(null));
         assert.deepEqual(seenByOthers.stats, {});
         const changedOn = (p: Awaited<ReturnType<typeof reads.profile>>) =>
@@ -563,6 +549,111 @@ void test(
           "showing the count lists them",
         );
         await reads.setProfileSettings(newcomer, settings);
+      },
+    );
+
+    await t.test(
+      "conceding is a mind change on both sides, once per debate, and closes the post",
+      async () => {
+        const karmaOf = async (id: string) =>
+          (await reads.profile(id, await as(id))).stats.karma ?? 0;
+        const argue = async (author: string, body: string) =>
+          (
+            await writes.postArgument(
+              { debateId, side: "yes", body, steps: [] },
+              await as(author),
+            )
+          ).id;
+
+        const card = await argue(
+          sam,
+          "A wealth tax pays for schools. The state needs the money.",
+        );
+        const challenge = await writes.respond(
+          {
+            targetPostId: card,
+            verb: "challenge",
+            quote: { start: 0, end: 15, text: "A wealth tax pa" },
+            body: "Only if the state can collect it before people move.",
+          },
+          await as(priya),
+        );
+        // The post has already earned a checked mind change from Devon.
+        await writes.changeMind(
+          { postId: card, parts: [{ type: "sentence", index: 0 }] },
+          await as(devon),
+        );
+        const samBefore = await karmaOf(sam);
+        const priyaBefore = await karmaOf(priya);
+
+        const conceded = await writes.concede(
+          { requestId: challenge.id },
+          await as(sam),
+        );
+        assert.equal(conceded.resolution, "conceded");
+        assert.equal(conceded.closed, true);
+        const thread = await reads.thread(card, await as(sam));
+        assert.equal(thread.post.closed, true);
+        assert.equal(thread.post.conceded?.kind, "challenge");
+        assert.equal(
+          thread.post.conceded.author.kind === "person" &&
+            thread.post.conceded.author.name,
+          "Priya S.",
+        );
+        assert.ok(thread.replies.every((r) => r.closed));
+        assert.ok(
+          !(await reads.inbox(await as(sam))).owed.some(
+            (o) => o.yourPost.id === card,
+          ),
+        );
+        await rejectsWith(
+          writes.respond(
+            {
+              targetPostId: card,
+              verb: "back_up",
+              quote: { start: 0, end: 15, text: "A wealth tax pa" },
+              body: "I agree with this.",
+            },
+            await as(devon),
+          ),
+          "CONCEDED",
+        );
+        // He keeps the mind change the post already earned and gains his own.
+        assert.equal(
+          (await karmaOf(sam)) - samBefore,
+          KARMA_POINTS.ownMindChanged,
+        );
+        // The challenger is credited for changing a checked mind.
+        assert.equal(
+          (await karmaOf(priya)) - priyaBefore,
+          KARMA_POINTS.mindChangedByChecked,
+        );
+        assert.equal(
+          (await reads.why(card, await as(sam))).mindChanges.length,
+          1,
+          "conceding keeps what the post already earned",
+        );
+
+        // A second concession in the same debate earns nothing more, on either
+        // side: the credits are once per person per debate.
+        const other = await argue(
+          sam,
+          "A wealth tax is simple to collect. Banks report holdings.",
+        );
+        const second = await writes.respond(
+          {
+            targetPostId: other,
+            verb: "condition",
+            quote: { start: 0, end: 12, text: "A wealth tax" },
+            body: "Only if small businesses are exempt.",
+          },
+          await as(priya),
+        );
+        const samMid = await karmaOf(sam);
+        const priyaMid = await karmaOf(priya);
+        await writes.concede({ requestId: second.id }, await as(sam));
+        assert.equal(await karmaOf(sam), samMid);
+        assert.equal(await karmaOf(priya), priyaMid);
       },
     );
 

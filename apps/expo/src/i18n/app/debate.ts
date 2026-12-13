@@ -106,15 +106,123 @@ export const debateStrings = {
     es: "Responder",
     zh: "回应",
   },
-  "debate.acceptIt": {
-    en: "Accept it",
-    es: "Aceptarlo",
-    zh: "接受",
+  "debate.concede.button": {
+    en: "Concede my challenge",
+    es: "Conceder mi objeción",
+    zh: "认输我的质疑",
   },
-  "debate.noProof": {
-    en: "I don’t have proof",
-    es: "No tengo pruebas",
-    zh: "我没有证据",
+  "debate.concede.title": {
+    en: "Concede your {kind}?",
+    es: "¿Conceder tu {kind}?",
+    zh: "要对你的{kind}认输吗？",
+  },
+  "debate.noun.argument": {
+    en: "argument",
+    es: "argumento",
+    zh: "论点",
+  },
+  "debate.noun.challenge": {
+    en: "challenge",
+    es: "objeción",
+    zh: "质疑",
+  },
+  "debate.noun.back_up": {
+    en: "support",
+    es: "respaldo",
+    zh: "支持",
+  },
+  "debate.noun.ask_proof": {
+    en: "proof request",
+    es: "petición de pruebas",
+    zh: "证据请求",
+  },
+  "debate.noun.condition": {
+    en: "condition",
+    es: "condición",
+    zh: "条件",
+  },
+  "debate.noun.proof": {
+    en: "proof",
+    es: "prueba",
+    zh: "证据",
+  },
+  "debate.concede.addedCondition": {
+    en: "{name} added a condition:",
+    es: "{name} añadió una condición:",
+    zh: "{name} 添加了一个条件：",
+  },
+  "debate.concede.challenged": {
+    en: "{name} challenged this:",
+    es: "{name} cuestionó esto:",
+    zh: "{name} 对此提出了质疑：",
+  },
+  "debate.concede.body": {
+    en: {
+      one: "Your {kind} and the {count} reply under it stay visible, marked conceded, and close to new replies.",
+      other:
+        "Your {kind} and the {count} replies under it stay visible, marked conceded, and close to new replies.",
+    },
+    es: {
+      one: "Tu {kind} y la {count} respuesta que tiene debajo siguen visibles, marcadas como concedidas, y se cierran a nuevas respuestas.",
+      other:
+        "Tu {kind} y las {count} respuestas que tiene debajo siguen visibles, marcadas como concedidas, y se cierran a nuevas respuestas.",
+    },
+    zh: {
+      one: "你的{kind}及其下方 {count} 条回复仍然可见，会标记为已认输，并且不再接受新回复。",
+      other:
+        "你的{kind}及其下方 {count} 条回复仍然可见，会标记为已认输，并且不再接受新回复。",
+    },
+  },
+  "debate.concede.otherRequest": {
+    en: "{name}’s request closes too.",
+    es: "La petición de {name} también se cierra.",
+    zh: "{name} 的请求也会关闭。",
+  },
+  "debate.concede.otherRequests": {
+    en: "The other {count} requests close too.",
+    es: "Las otras {count} peticiones también se cierran.",
+    zh: "其他 {count} 个请求也会关闭。",
+  },
+  "debate.concede.final": {
+    en: "You can’t undo this.",
+    es: "No puedes deshacerlo.",
+    zh: "此操作无法撤销。",
+  },
+  "debate.concede.confirm": {
+    en: "Concede",
+    es: "Conceder",
+    zh: "认输",
+  },
+  "debate.concede.notOpen": {
+    en: "This request is no longer open.",
+    es: "Esta petición ya no está abierta.",
+    zh: "这个请求已不再开放。",
+  },
+  "debate.conceded.you": {
+    en: "You conceded to {name}’s {kind}",
+    es: "Concediste la {kind} de {name}",
+    zh: "你向 {name} 的{kind}认输了",
+  },
+  "debate.conceded.them": {
+    en: "{name} conceded to {other}’s {kind}",
+    es: "{name} concedió la {kind} de {other}",
+    zh: "{name} 向 {other} 的{kind}认输了",
+  },
+  "debate.conceded.closed": {
+    en: "Closed to new replies",
+    es: "Cerrado a nuevas respuestas",
+    zh: "不再接受新回复",
+  },
+  "debate.conceded.minds": {
+    en: {
+      one: "{n} had changed their mind",
+      other: "{n} had changed their mind",
+    },
+    es: {
+      one: "{n} había cambiado de opinión",
+      other: "{n} habían cambiado de opinión",
+    },
+    zh: { one: "{n} 人改变了看法", other: "{n} 人改变了看法" },
   },
   "debate.age.now": {
     en: "now",
@@ -285,58 +393,10 @@ export const debateStrings = {
       other: "质疑过它的 {of} 人中有 {n} 人认为论证得好",
     },
   },
-  "debate.quiet.conditionAccepted": {
-    en: { one: "{n} condition accepted", other: "{n} conditions accepted" },
-    es: { one: "{n} condición aceptada", other: "{n} condiciones aceptadas" },
-    zh: { one: "{n} 个条件已接受", other: "{n} 个条件已接受" },
-  },
-  "debate.quiet.challengeAccepted": {
-    en: { one: "{n} challenge accepted", other: "{n} challenges accepted" },
-    es: {
-      one: "{n} cuestionamiento aceptado",
-      other: "{n} cuestionamientos aceptados",
-    },
-    zh: { one: "{n} 个质疑已接受", other: "{n} 个质疑已接受" },
-  },
-  "debate.quiet.noProof": {
-    en: "Proof asked for, none given",
-    es: "Se pidieron pruebas, no hay",
-    zh: "有人要求证据，还没有提供",
-  },
-  "debate.state.youAcceptedCondition": {
-    en: "You accepted this condition",
-    es: "Aceptaste esta condición",
-    zh: "你接受了这个条件",
-  },
-  "debate.state.youAcceptedChallenge": {
-    en: "You accepted this challenge",
-    es: "Aceptaste este cuestionamiento",
-    zh: "你接受了这个质疑",
-  },
-  "debate.state.youNoProof": {
-    en: "You said you don’t have proof yet",
-    es: "Dijiste que aún no tienes pruebas",
-    zh: "你说你还没有证据",
-  },
   "debate.state.youAnswered": {
     en: "You answered this",
     es: "Respondiste a esto",
     zh: "你已回应",
-  },
-  "debate.state.acceptedCondition": {
-    en: "{name} accepted this condition",
-    es: "{name} aceptó esta condición",
-    zh: "{name} 接受了这个条件",
-  },
-  "debate.state.acceptedChallenge": {
-    en: "{name} accepted this challenge",
-    es: "{name} aceptó este cuestionamiento",
-    zh: "{name} 接受了这个质疑",
-  },
-  "debate.state.noProof": {
-    en: "{name} doesn’t have proof yet",
-    es: "{name} aún no tiene pruebas",
-    zh: "{name} 还没有证据",
   },
   "debate.state.answered": {
     en: "{name} answered this",
@@ -478,20 +538,10 @@ export const debateStrings = {
     es: "Añadir pruebas para {name}",
     zh: "为 {name} 补充证据",
   },
-  "debate.a11y.noProof": {
-    en: "Tell {name} you don’t have proof",
-    es: "Decirle a {name} que no tienes pruebas",
-    zh: "告诉 {name} 你没有证据",
-  },
-  "debate.a11y.acceptCondition": {
-    en: "Accept {name}’s condition",
-    es: "Aceptar la condición de {name}",
-    zh: "接受 {name} 的条件",
-  },
-  "debate.a11y.acceptChallenge": {
-    en: "Accept {name}’s challenge",
-    es: "Aceptar el cuestionamiento de {name}",
-    zh: "接受 {name} 的质疑",
+  "debate.a11y.concede": {
+    en: "Concede to {name}’s {kind}",
+    es: "Conceder la {kind} de {name}",
+    zh: "向 {name} 的{kind}认输",
   },
   "debate.question.title": {
     en: "Debate",
@@ -1137,25 +1187,10 @@ export const debateStrings = {
     es: "Eliminar",
     zh: "删除",
   },
-  "debate.toast.undo": {
-    en: "Undo",
-    es: "Deshacer",
-    zh: "撤销",
-  },
-  "debate.toast.acceptedCondition": {
-    en: "You accepted the condition",
-    es: "Aceptaste la condición",
-    zh: "你接受了这个条件",
-  },
-  "debate.toast.acceptedChallenge": {
-    en: "You accepted the challenge",
-    es: "Aceptaste el cuestionamiento",
-    zh: "你接受了这个质疑",
-  },
-  "debate.toast.noProof": {
-    en: "You said you don’t have proof yet",
-    es: "Dijiste que aún no tienes pruebas",
-    zh: "你说你还没有证据",
+  "debate.toast.conceded": {
+    en: "You conceded",
+    es: "Concediste",
+    zh: "你已认输",
   },
   "debate.toast.posted": {
     en: "Posted",
@@ -1241,6 +1276,11 @@ export const debateStrings = {
     en: "That post was removed, so it can’t take responses.",
     es: "Esa publicación se eliminó, así que no admite respuestas.",
     zh: "那条发言已被删除，无法再回应。",
+  },
+  "debate.problem.conceded": {
+    en: "That post was conceded, so it’s closed to new replies.",
+    es: "Esa publicación fue concedida, así que está cerrada a nuevas respuestas.",
+    zh: "那条发言已认输，不再接受新回复。",
   },
   "debate.problem.quoteMismatch": {
     en: "Those words changed. Pick the words again.",

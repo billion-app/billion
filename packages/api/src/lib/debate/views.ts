@@ -15,7 +15,12 @@ import type {
   Side,
   SourceQuote,
 } from "@acme/validators";
-import { publicName, REVIEW_CHECKS, splitSentences } from "@acme/validators";
+import {
+  CONCEDABLE_KINDS,
+  publicName,
+  REVIEW_CHECKS,
+  splitSentences,
+} from "@acme/validators";
 
 import { isOwed } from "./rules";
 
@@ -76,6 +81,15 @@ export type AuthorView =
       checkPassedAt: Date | null;
     };
 
+/** The challenge or condition a post's author conceded to. */
+export interface Concession {
+  requestId: string;
+  kind: "challenge" | "condition";
+  author: AuthorView;
+  /** When the concession was made, the moment the request was closed. */
+  at: Date;
+}
+
 export interface ArgumentCard {
   id: string;
   author: AuthorView;
@@ -89,6 +103,10 @@ export interface ArgumentCard {
   waitingOnYou: number;
   stepCount: number;
   removed: boolean;
+  /** Set when this post's author conceded. */
+  conceded: Concession | null;
+  /** This post or one of its ancestors was conceded: dimmed and closed. */
+  closed: boolean;
   createdAt: Date;
 }
 
@@ -143,6 +161,8 @@ export interface ReplyView {
   };
   resolution: Resolution | null;
   owedByYou: boolean;
+  /** This reply or one of its ancestors was conceded. */
+  closed: boolean;
   signals: Signals;
   viewer: { mindChanged: boolean };
   removed: boolean;
@@ -217,6 +237,21 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
         post,
       ]);
 
+  // One concession closes a post. Stored on the request, so the post itself
+  // needs no second column and an older accepted row reads the same way.
+  const concededBy = new Map<string, PostRow>();
+  for (const post of snapshot.posts) {
+    if (
+      !post.parentId ||
+      post.resolution !== "conceded" ||
+      !CONCEDABLE_KINDS.has(post.kind)
+    )
+      continue;
+    const current = concededBy.get(post.parentId);
+    if (!current || oldestFirst(post, current) < 0)
+      concededBy.set(post.parentId, post);
+  }
+
   const descendants = (id: string): PostRow[] => {
     const out: PostRow[] = [];
     const walk = (at: string) => {
@@ -229,6 +264,26 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
     return out.sort(oldestFirst);
   };
   const removed = (post: PostRow) => post.removedAt !== null;
+  const closed = (post: PostRow): boolean => {
+    const seen = new Set<string>();
+    let at: PostRow | undefined = post;
+    while (at && !seen.has(at.id)) {
+      seen.add(at.id);
+      if (concededBy.has(at.id)) return true;
+      at = at.parentId ? posts.get(at.parentId) : undefined;
+    }
+    return false;
+  };
+  const concession = (post: PostRow): Concession | null => {
+    const request = concededBy.get(post.id);
+    if (!request) return null;
+    return {
+      requestId: request.id,
+      kind: request.kind as "challenge" | "condition",
+      author: author(request),
+      at: request.resolvedAt ?? request.createdAt,
+    };
+  };
   const owedByYou = (post: PostRow) => {
     const target = post.parentId ? posts.get(post.parentId) : undefined;
     const owed = isOwed(
@@ -306,6 +361,8 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       waitingOnYou: waiting(under),
       stepCount: snapshot.steps.filter((s) => s.postId === post.id).length,
       removed: gone,
+      conceded: concession(post),
+      closed: closed(post),
       createdAt: post.createdAt,
     };
   };
@@ -330,6 +387,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       },
       resolution: post.resolution,
       owedByYou: owedByYou(post),
+      closed: closed(post),
       signals: signals(post),
       viewer: { mindChanged: youChangedMind(post) },
       removed: gone,
@@ -403,6 +461,8 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
     card,
     reply,
     postView,
+    closed,
+    concession,
 
     debate(): DebateView {
       const shown = snapshot.posts

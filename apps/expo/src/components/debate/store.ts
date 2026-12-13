@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-import type { PostKind, Resolution } from "@acme/validators";
+import type { PostKind } from "@acme/validators";
 
 function createStore<T>(initial: T) {
   let value = initial;
@@ -67,25 +67,6 @@ export const toastInset = {
 
 export function useToastInset() {
   return useSyncExternalStore(toastCover.subscribe, toastCover.get);
-}
-
-/** One-tap answers the viewer has made but not yet sent, or that are sending. */
-const pending = createStore<
-  ReadonlyMap<string, Exclude<Resolution, "answered">>
->(new Map());
-
-export const pendingResolutions = {
-  get: (requestId: string) => pending.get().get(requestId),
-  set(requestId: string, resolution: Exclude<Resolution, "answered"> | null) {
-    const next = new Map(pending.get());
-    if (resolution) next.set(requestId, resolution);
-    else next.delete(requestId);
-    pending.set(next);
-  },
-};
-
-export function usePendingResolutions() {
-  return useSyncExternalStore(pending.subscribe, pending.get);
 }
 
 /** The kind of the latest response someone posted on a step, by step id. */

@@ -2,7 +2,7 @@
  * What sits under a post, merged so a post never carries more than two quiet
  * lines, and how a thread sets apart the replies its reader owes an answer.
  */
-import type { QuietLine, ThreadRow } from "./thread";
+import type { ThreadRow } from "./thread";
 
 export interface SignalParts {
   mindChanges: number;
@@ -19,27 +19,6 @@ export function shownSignals(signals: {
     wellArguedYes: signals.wellArgued.yes,
   };
   return parts.mindChanges || parts.wellArguedYes ? parts : null;
-}
-
-export interface Settled {
-  noProof: boolean;
-  conditions: number;
-  challenges: number;
-}
-
-/**
- * The settled requests as counts. Missing proof stays in the summary, so a
- * reader sees it without a tap; the replies themselves hold the detail.
- */
-export function settledSummary(lines: readonly QuietLine[]): Settled | null {
-  const settled: Settled = {
-    noProof: lines.some((l) => l.kind === "noProof"),
-    conditions: lines.filter((l) => l.kind === "conditionAccepted").length,
-    challenges: lines.filter((l) => l.kind === "challengeAccepted").length,
-  };
-  return settled.noProof || settled.conditions || settled.challenges
-    ? settled
-    : null;
 }
 
 export type ThreadItem<T> =

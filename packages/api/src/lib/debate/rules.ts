@@ -19,6 +19,7 @@ const DEBATE_ERRORS = {
   NOT_YOURS: "FORBIDDEN",
   PROOF_NOT_YOURS: "FORBIDDEN",
   TARGET_REMOVED: "BAD_REQUEST",
+  CONCEDED: "BAD_REQUEST",
   QUOTE_MISMATCH: "BAD_REQUEST",
   PRIVATE_INFO: "BAD_REQUEST",
   WRONG_ANSWER: "BAD_REQUEST",
@@ -62,6 +63,8 @@ export interface ResponseAttempt {
     kind: PostKind;
     authorId: string | null;
     removed: boolean;
+    /** The post or one of its ancestors was conceded. */
+    closed: boolean;
     /** Author of the post the target responds to; null for arguments and official posts. */
     parentAuthorId: string | null;
   };
@@ -70,6 +73,7 @@ export interface ResponseAttempt {
 /** The first rule a response breaks, or null when it may be posted. */
 export function responseProblem(a: ResponseAttempt): DebateErrorCode | null {
   if (a.target.removed) return "TARGET_REMOVED";
+  if (a.target.closed) return "CONCEDED";
   if (GATED_KINDS.has(a.verb) && !a.checkPassed) return "CHECK_REQUIRED";
   if (a.verb === "proof")
     return a.target.kind === "ask_proof" &&

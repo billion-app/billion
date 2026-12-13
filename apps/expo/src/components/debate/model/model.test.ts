@@ -17,7 +17,7 @@ import {
   wordsInRange,
   wordTokens,
 } from "./quote-words";
-import { gist, quietLines, threadRows } from "./thread";
+import { gist, threadRows } from "./thread";
 
 const coded = (message: string, code?: string) =>
   Object.assign(new Error(message), { data: code ? { code } : null });
@@ -165,7 +165,7 @@ const reply = (
   parent: string,
   extra: Partial<{
     kind: "challenge" | "condition" | "ask_proof" | "back_up";
-    resolution: "accepted" | "no_proof" | "answered" | null;
+    resolution: "conceded" | "closed" | "answered" | null;
     body: string;
     name: string;
   }> = {},
@@ -202,36 +202,12 @@ void test("a thread puts each reply under what it answers, oldest first", () => 
   );
 });
 
-void test("settled requests leave a quiet line on the post they were about", () => {
-  const replies = [
-    reply("c", "p", {
-      kind: "condition",
-      resolution: "accepted",
-      body: "Only if courts keep that date. Prop 42 could move it.",
-    }),
-    reply("a", "p", { kind: "ask_proof", resolution: "no_proof" }),
-    reply("x", "p", {
-      kind: "challenge",
-      resolution: "accepted",
-      name: "Sam T.",
-    }),
-    reply("open", "p", { kind: "ask_proof" }),
-    reply("elsewhere", "q", { kind: "condition", resolution: "accepted" }),
-  ];
-  assert.deepEqual(quietLines("p", replies), [
-    {
-      kind: "conditionAccepted",
-      id: "c",
-      text: "Only if courts keep that date",
-    },
-    { kind: "noProof", id: "a" },
-    { kind: "challengeAccepted", id: "x", name: "Sam T." },
-  ]);
-  const pending = quietLines("p", replies, (r) =>
-    r.id === "open" ? "no_proof" : r.resolution,
-  );
-  assert.equal(pending.filter((l) => l.kind === "noProof").length, 2);
+void test("a post's first sentence becomes its gist", () => {
   assert.equal(gist("No full stop here"), "No full stop here");
+  assert.equal(
+    gist("Only if courts keep that date. Prop 42 could move it."),
+    "Only if courts keep that date",
+  );
 });
 
 void test("names become initials and times become their largest unit", () => {

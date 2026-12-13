@@ -316,6 +316,13 @@
       "when": 1796889107040,
       "tag": "0044_debate_report_note",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797182459102,
+      "tag": "0045_debate_concede",
+      "breakpoints": true
     }
   ]
 }

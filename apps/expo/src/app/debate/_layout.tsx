@@ -43,6 +43,16 @@ export default function DebateLayout() {
           }}
         />
         <Stack.Screen name="why" options={WHY_SHEET} />
+        <Stack.Screen
+          name="concede"
+          options={{
+            presentation: "formSheet",
+            sheetAllowedDetents: "fitToContents",
+            sheetGrabberVisible: true,
+            sheetCornerRadius: 28,
+            contentStyle: { backgroundColor: D.sheet },
+          }}
+        />
         <Stack.Screen name="review" options={REVIEW_SHEET} />
         <Stack.Screen name="share" options={shareSheetOptions} />
         <Stack.Screen

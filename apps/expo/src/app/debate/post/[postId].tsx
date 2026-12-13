@@ -6,17 +6,15 @@ import type { RouterOutputs } from "~/utils/api";
 import { SourceEvidence } from "~/components/debate/evidence";
 import { D, DebateSymbol, SYMBOL } from "~/components/debate/kit";
 import { isAccessibilitySize } from "~/components/debate/model/text-size";
-import { quietLines } from "~/components/debate/model/thread";
 import {
   ArgumentHead,
+  ConcededLine,
   MindButton,
   MoreButton,
-  QuietLines,
   QuoteBar,
   SignalLines,
   VerbPast,
 } from "~/components/debate/Post";
-import { usePendingResolutions } from "~/components/debate/store";
 import { ThreadScreen } from "~/components/debate/ThreadScreen";
 import {
   Avatar,
@@ -114,7 +112,11 @@ export default function PostThreadRoute() {
       onRetry={() => void query.refetch()}
       onRefresh={() => query.refetch()}
       respondable={
-        !!post && !mine && !post.removed && post.author.kind !== "deleted"
+        !!post &&
+        !mine &&
+        !post.removed &&
+        !post.closed &&
+        post.author.kind !== "deleted"
       }
       defaultTarget={
         post
@@ -157,76 +159,79 @@ function PostHeader({
 }) {
   const { t } = useAppTranslation();
   const router = useRouter();
-  const pending = usePendingResolutions();
   const authorName = useAuthorName();
-  const { post, debate, replies } = thread;
+  const { post, debate } = thread;
   const name = authorName(post.author);
   const mine = post.author.kind === "person" && post.author.isYou;
-  const lines = quietLines(
-    post.id,
-    replies,
-    (r) => pending.get(r.id) ?? r.resolution,
-  );
   const canStep = post.kind === "argument" && !post.removed;
+  const dimmed = post.closed;
   return (
-    <ArgumentHead
-      author={post.author}
-      side={post.side}
-      measure={debate.measure}
-      body={post.body}
-      removed={post.removed}
-      flash={flash}
-      aside={
-        post.removed ? null : (
-          <MoreButton postId={post.id} mine={mine} name={name} />
-        )
-      }
-      before={
-        post.kind !== "argument" ? (
-          <View style={{ marginTop: 2 }}>
-            <VerbPast kind={post.kind} />
-            {post.quote ? <QuoteBar text={post.quote.text} /> : null}
-          </View>
-        ) : null
-      }
-    >
-      {post.source ? <SourceEvidence source={post.source} /> : null}
-      {post.framework ? <FrameworkTag framework={post.framework} /> : null}
-      {canStep &&
-      (post.stepCount > 0 ||
-        (post.author.kind === "official" && thread.stepsOffered)) ? (
-        <Chip
-          symbol={SYMBOL.steps}
-          style={styles.chip}
-          label={
-            post.stepCount
-              ? t("debate.post.seeSteps", { count: post.stepCount })
-              : t("debate.post.seeInSteps")
+    <View>
+      <View style={dimmed ? styles.dim : undefined}>
+        <ArgumentHead
+          author={post.author}
+          side={post.side}
+          measure={debate.measure}
+          body={post.body}
+          removed={post.removed}
+          flash={flash}
+          aside={
+            post.removed ? null : (
+              <MoreButton postId={post.id} mine={mine} name={name} />
+            )
           }
-          onPress={() =>
-            router.push({
-              pathname: "/debate/steps/[postId]",
-              params: { postId: post.id },
-            })
+          before={
+            post.kind !== "argument" ? (
+              <View style={{ marginTop: 2 }}>
+                <VerbPast kind={post.kind} />
+                {post.quote ? <QuoteBar text={post.quote.text} /> : null}
+              </View>
+            ) : null
           }
-        />
-      ) : null}
-      <SignalLines postId={post.id} signals={post.signals} />
-      <QuietLines lines={lines} />
-      {!post.removed && !mine && post.author.kind !== "deleted" ? (
-        <View style={styles.foot}>
-          <MindButton
-            postId={post.id}
-            done={post.viewer.mindChanged}
-            name={name}
-          />
-        </View>
-      ) : null}
-    </ArgumentHead>
+        >
+          {post.source ? <SourceEvidence source={post.source} /> : null}
+          {post.framework ? <FrameworkTag framework={post.framework} /> : null}
+          {canStep &&
+          (post.stepCount > 0 ||
+            (post.author.kind === "official" && thread.stepsOffered)) ? (
+            <Chip
+              symbol={SYMBOL.steps}
+              style={styles.chip}
+              label={
+                post.stepCount
+                  ? t("debate.post.seeSteps", { count: post.stepCount })
+                  : t("debate.post.seeInSteps")
+              }
+              onPress={() =>
+                router.push({
+                  pathname: "/debate/steps/[postId]",
+                  params: { postId: post.id },
+                })
+              }
+            />
+          ) : null}
+          <SignalLines postId={post.id} signals={post.signals} />
+          {!post.removed &&
+          !post.closed &&
+          !mine &&
+          post.author.kind !== "deleted" ? (
+            <View style={styles.foot}>
+              <MindButton
+                postId={post.id}
+                done={post.viewer.mindChanged}
+                name={name}
+              />
+            </View>
+          ) : null}
+        </ArgumentHead>
+      </View>
+      {post.conceded ? <ConcededLine post={post} /> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   chip: { marginTop: 10 },
   foot: { flexDirection: "row", gap: 8, marginTop: 12 },
+  dim: { opacity: 0.5 },
 });

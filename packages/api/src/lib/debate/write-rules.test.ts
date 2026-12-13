@@ -37,6 +37,7 @@ const attempt = (over: Partial<ResponseAttempt> = {}): ResponseAttempt => ({
     kind: "argument",
     authorId: "them",
     removed: false,
+    closed: false,
     parentAuthorId: null,
     ...over.target,
   },
@@ -90,7 +91,13 @@ void test("proof answers an ask, and only from the author who was asked", () => 
       attempt({
         verb: "proof",
         checkPassed: false,
-        target: { kind, authorId: "asker", removed: false, parentAuthorId },
+        target: {
+          kind,
+          authorId: "asker",
+          removed: false,
+          closed: false,
+          parentAuthorId,
+        },
       }),
     );
   assert.equal(proof("ask_proof", "me"), null);
@@ -105,6 +112,24 @@ void test("a removed post takes no responses", () => {
   );
 });
 
+void test("a conceded post and its replies take no responses", () => {
+  const base = attempt();
+  for (const verb of [
+    "challenge",
+    "back_up",
+    "condition",
+    "ask_proof",
+  ] as const)
+    assert.equal(
+      responseProblem({
+        ...base,
+        verb,
+        target: { ...base.target, closed: true },
+      }),
+      "CONCEDED",
+    );
+});
+
 void test("a request is owed only by a person, until answered", () => {
   const request = {
     kind: "challenge" as const,
@@ -115,7 +140,8 @@ void test("a request is owed only by a person, until answered", () => {
   const mine = { authorId: "a", removed: false };
   assert.equal(isOwed(request, mine), true);
   assert.equal(isOwed({ ...request, kind: "back_up" }, mine), false);
-  assert.equal(isOwed({ ...request, resolution: "accepted" }, mine), false);
+  assert.equal(isOwed({ ...request, resolution: "conceded" }, mine), false);
+  assert.equal(isOwed({ ...request, resolution: "closed" }, mine), false);
   assert.equal(isOwed(request, { authorId: null, removed: false }), false);
   assert.equal(isOwed(request, { ...mine, removed: true }), false);
 });

@@ -138,15 +138,10 @@ export const debateRouter = {
       writes.respond(input, await writerOf(ctx)),
     ),
 
-  resolve: protectedProcedure
-    .input(
-      z.object({
-        requestId: z.uuid(),
-        resolution: z.enum(["accepted", "no_proof"]),
-      }),
-    )
+  concede: protectedProcedure
+    .input(z.object({ requestId: z.uuid() }))
     .mutation(async ({ ctx, input }) =>
-      writes.resolve(input, await writerOf(ctx)),
+      writes.concede(input, await writerOf(ctx)),
     ),
 
   changeMind: protectedProcedure

@@ -1785,6 +1785,8 @@ export const DebatePost = pgTable(
     framework: t.text().$type<Framework>(),
     /** How the parent's author answered this request, once they have. */
     resolution: t.text().$type<Resolution>(),
+    /** Whether the parent's author had passed the check when they conceded. */
+    concededChecked: t.boolean().default(false).notNull(),
     resolvedAt: t.timestamp({ withTimezone: true }),
     removedAt: t.timestamp({ withTimezone: true }),
     /** Times Billion tried to split this official argument into steps. */

@@ -1,13 +1,12 @@
 /**
- * Debate writes that outlive the screen that started them: a one-tap answer
- * waits out its Undo toast, and a mind change finishes after its sheet has
- * gone.
+ * Debate writes that outlive the screen that started them: a mind change
+ * finishes after its sheet has gone.
  */
 import { useCallback } from "react";
 import * as Network from "expo-network";
 import { useRouter } from "expo-router";
 
-import type { MindPart, PostKind, Resolution } from "@acme/validators";
+import type { MindPart, PostKind } from "@acme/validators";
 
 import type { MindFields } from "./model/mind-count";
 import type { AppStringKey, appTranslator } from "~/i18n/app-strings";
@@ -22,7 +21,7 @@ import { queryClient, trpc, trpcClient } from "~/utils/api";
 import { haptic } from "./kit";
 import { withMindChanged } from "./model/mind-count";
 import { debateProblem, problemCopy } from "./model/problems";
-import { pendingResolutions, toast } from "./store";
+import { toast } from "./store";
 
 type Thread = RouterOutputs["debate"]["thread"];
 type StepThread = RouterOutputs["debate"]["stepThread"];
@@ -99,55 +98,6 @@ export function recordMindChange(
       void refreshDebates();
       failWith(error, t);
     });
-}
-
-const RESOLVED_COPY: Record<
-  "challenge" | "condition" | "ask_proof",
-  AppStringKey
-> = {
-  challenge: "debate.toast.acceptedChallenge",
-  condition: "debate.toast.acceptedCondition",
-  ask_proof: "debate.toast.noProof",
-};
-
-/**
- * A one-tap answer ("Accept it", "I don't have proof"). It shows as done at
- * once and is sent when its Undo toast leaves, by timing out or a swipe.
- */
-export function answerWithOneTap(
-  request: { id: string; kind: PostKind },
-  resolution: Exclude<Resolution, "answered">,
-  t: Translate,
-) {
-  if (
-    request.kind !== "challenge" &&
-    request.kind !== "condition" &&
-    request.kind !== "ask_proof"
-  )
-    return;
-  haptic.tap();
-  pendingResolutions.set(request.id, resolution);
-  toast.show({
-    message: t(RESOLVED_COPY[request.kind]),
-    durationMs: 5000,
-    action: {
-      label: t("debate.toast.undo"),
-      run: () => pendingResolutions.set(request.id, null),
-    },
-    onSettle: () => {
-      trpcClient.debate.resolve
-        .mutate({ requestId: request.id, resolution })
-        .then(async () => {
-          haptic.commit();
-          await refreshDebates();
-          pendingResolutions.set(request.id, null);
-        })
-        .catch((error: unknown) => {
-          pendingResolutions.set(request.id, null);
-          failWith(error, t);
-        });
-    },
-  });
 }
 
 type WriteVerb = PostKind;

@@ -1,6 +1,6 @@
 /**
  * Shapes a thread's flat reply list (oldest first, any depth) into rows a
- * list can render, and works out what a post's answered requests say about it.
+ * list can render.
  */
 import type { PostKind, Resolution } from "@acme/validators";
 import { splitSentences } from "@acme/validators";
@@ -52,42 +52,6 @@ export function threadRows<T extends ReplyLike>(
   };
   walk(rootId, 0);
   return rows;
-}
-
-export type QuietLine =
-  | { kind: "conditionAccepted"; id: string; text: string }
-  | { kind: "challengeAccepted"; id: string; name: string }
-  | { kind: "noProof"; id: string };
-
-/**
- * What a post's settled requests add to it: missing evidence shows as
- * missing. `resolutionOf` lets a one-tap answer that is still waiting to be
- * sent show before the server has it.
- */
-export function quietLines<T extends ReplyLike>(
-  postId: string,
-  replies: readonly T[],
-  resolutionOf: (reply: T) => Resolution | null = (r) => r.resolution,
-): QuietLine[] {
-  return replies.flatMap((reply): QuietLine[] => {
-    if (reply.target.postId !== postId || reply.removed) return [];
-    const resolution = resolutionOf(reply);
-    if (reply.kind === "condition" && resolution === "accepted")
-      return [
-        { kind: "conditionAccepted", id: reply.id, text: gist(reply.body) },
-      ];
-    if (reply.kind === "challenge" && resolution === "accepted")
-      return [
-        {
-          kind: "challengeAccepted",
-          id: reply.id,
-          name: reply.author.name ?? "",
-        },
-      ];
-    if (reply.kind === "ask_proof" && resolution === "no_proof")
-      return [{ kind: "noProof", id: reply.id }];
-    return [];
-  });
 }
 
 /** A post's first sentence without its full stop: "Only if courts keep that date". */

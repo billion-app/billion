@@ -21,8 +21,8 @@ import {
   DebateStep,
 } from "@acme/db/schema";
 import {
+  CONCEDABLE_KINDS,
   OBLIGATING_KINDS,
-  ONE_TAP_ANSWER,
   quoteMatches,
   splitSentences,
 } from "@acme/validators";
@@ -142,6 +142,7 @@ export async function respond(
       kind: target.kind,
       authorId: target.authorId,
       removed: target.removedAt !== null,
+      closed: views.closed(target),
       parentAuthorId: parent?.authorId ?? null,
     },
   });
@@ -192,23 +193,70 @@ export async function respond(
   return after.views.reply(after.post, after.views.rootOf(id));
 }
 
-export async function resolve(
-  input: { requestId: string; resolution: "accepted" | "no_proof" },
-  writer: Writer,
-) {
+/**
+ * Concede to a challenge or condition. The choice is final: the author's post
+ * and every reply under it close, and any other request on that post closes
+ * with it. Karma treats it as a mind change on both sides, read from the rows
+ * (`conceded` plus `concededChecked`) rather than stored as a second fact.
+ */
+export async function concede(input: { requestId: string }, writer: Writer) {
   const { views, post: request } = await viewsOfPost(input.requestId, writer);
-  const kind = request.kind;
-  if (!(kind === "challenge" || kind === "condition" || kind === "ask_proof"))
-    throw debateError("NOT_A_REQUEST");
-  const target = request.parentId ? views.post(request.parentId) : undefined;
-  if (target?.authorId !== writer.userId) throw debateError("NOT_YOURS");
   if (request.removedAt) throw debateError("TARGET_REMOVED");
-  if (ONE_TAP_ANSWER[kind] !== input.resolution)
-    throw debateError("WRONG_ANSWER");
-  await db
-    .update(DebatePost)
-    .set({ resolution: input.resolution, resolvedAt: new Date() })
-    .where(and(eq(DebatePost.id, request.id), isNull(DebatePost.resolution)));
+  if (!CONCEDABLE_KINDS.has(request.kind)) throw debateError("NOT_A_REQUEST");
+  const target = request.parentId ? views.post(request.parentId) : undefined;
+  if (!target || target.removedAt) throw debateError("TARGET_REMOVED");
+  if (target.authorId !== writer.userId) throw debateError("NOT_YOURS");
+  if (request.resolution !== null) throw debateError("WRONG_ANSWER");
+  if (views.closed(target)) throw debateError("CONCEDED");
+
+  // Everything under the post closes to replies; find its open requests so
+  // none is left sitting in someone's Your turn.
+  const subtree = [
+    target.id,
+    ...views.thread(target).replies.map((reply) => reply.id),
+  ];
+  await db.transaction(async (tx) => {
+    await lock(tx, `debate-concede:${target.id}`);
+    const [already] = await tx
+      .select({ id: DebatePost.id })
+      .from(DebatePost)
+      .where(
+        and(
+          eq(DebatePost.parentId, target.id),
+          eq(DebatePost.resolution, "conceded"),
+        ),
+      )
+      .limit(1);
+    if (already) throw debateError("CONCEDED");
+    const [updated] = await tx
+      .update(DebatePost)
+      .set({
+        resolution: "conceded",
+        concededChecked: writer.checkPassed,
+        resolvedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(DebatePost.id, request.id),
+          isNull(DebatePost.resolution),
+          isNull(DebatePost.removedAt),
+        ),
+      )
+      .returning({ id: DebatePost.id });
+    if (!updated) throw debateError("WRONG_ANSWER");
+    await tx
+      .update(DebatePost)
+      .set({ resolution: "closed", resolvedAt: new Date() })
+      .where(
+        and(
+          inArray(DebatePost.parentId, subtree),
+          inArray(DebatePost.kind, [...OBLIGATING_KINDS]),
+          isNull(DebatePost.resolution),
+          isNull(DebatePost.removedAt),
+          sql`${DebatePost.id} <> ${request.id}`,
+        ),
+      );
+  });
   const after = await viewsOfPost(request.id, writer);
   return after.views.reply(after.post, after.views.rootOf(request.id));
 }

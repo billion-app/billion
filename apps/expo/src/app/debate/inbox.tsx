@@ -27,11 +27,8 @@ import {
 } from "~/components/debate/kit";
 import { debateProblem } from "~/components/debate/model/problems";
 import { scrollToClear } from "~/components/debate/model/toast-clear";
-import { RequestPair, RequestState, VERB_PAST } from "~/components/debate/Post";
-import {
-  usePendingResolutions,
-  useToastInset,
-} from "~/components/debate/store";
+import { RequestPair, VERB_PAST } from "~/components/debate/Post";
+import { useToastInset } from "~/components/debate/store";
 import {
   AgeText,
   Avatar,
@@ -62,49 +59,14 @@ const CHECK_NAME: Record<ReviewCheck, AppStringKey> = {
 export default function InboxRoute() {
   const { t } = useAppTranslation();
   const inbox = useQuery(trpc.debate.inbox.queryOptions());
-  const pending = usePendingResolutions();
   const requireSignIn = useRequireSignIn();
   const [refreshing, setRefreshing] = useState(false);
   const entering = useCrossFade(!!inbox.data);
-  // A request answered here stays in view, settled, until you leave.
-  const [kept, setKept] = useState<
-    Map<string, { item: Item; resolution: "accepted" | "no_proof" }>
-  >(new Map());
-  const owed = inbox.data?.owed;
-  const newly = (owed ?? []).filter((item) => {
-    const resolution = pending.get(item.request.id);
-    return resolution && kept.get(item.request.id)?.resolution !== resolution;
-  });
-  if (newly.length) {
-    const next = new Map(kept);
-    for (const item of newly) {
-      const resolution = pending.get(item.request.id);
-      if (resolution) next.set(item.request.id, { item, resolution });
-    }
-    setKept(next);
-  }
-
-  const live = new Set((owed ?? []).map((i) => i.request.id));
-  const items = [
-    ...(owed ?? []),
-    ...[...kept.values()]
-      .filter((k) => !live.has(k.item.request.id))
-      .map((k) => k.item),
-  ].sort(
+  const items = [...(inbox.data?.owed ?? [])].sort(
     (a, b) =>
       new Date(a.request.createdAt).getTime() -
       new Date(b.request.createdAt).getTime(),
   );
-  const resolutionOf = (item: Item) =>
-    pending.get(item.request.id) ??
-    (live.has(item.request.id)
-      ? null
-      : (kept.get(item.request.id)?.resolution ?? null));
-
-  // A one-tap answer counts the moment it's made, before the server has it.
-  const answeredHere = (owed ?? []).filter((item) =>
-    pending.has(item.request.id),
-  ).length;
 
   const toastCover = useToastInset();
   // The room made for a toast stays after it leaves: shrinking it would snap
@@ -173,10 +135,7 @@ export default function InboxRoute() {
               <View style={styles.record}>
                 <Text style={styles.recordText}>
                   {t("debate.inbox.record", {
-                    answered: Math.min(
-                      data.record.answered + answeredHere,
-                      data.record.of,
-                    ),
+                    answered: Math.min(data.record.answered, data.record.of),
                     of: data.record.of,
                   })}
                 </Text>
@@ -200,7 +159,6 @@ export default function InboxRoute() {
                 >
                   <OwedItem
                     item={item}
-                    resolution={resolutionOf(item)}
                     onButtonsLayout={(foot) => {
                       if (foot) buttons.current.set(item.request.id, foot);
                       else buttons.current.delete(item.request.id);
@@ -258,18 +216,12 @@ export default function InboxRoute() {
 
 function OwedItem({
   item,
-  resolution,
   onButtonsLayout,
 }: {
   item: Item;
-  resolution: "accepted" | "no_proof" | null;
-  /** Where the answer buttons sit in the row, or null once answered. */
+  /** Where the answer buttons sit in the row. */
   onButtonsLayout: (foot: { y: number; height: number } | null) => void;
 }) {
-  useEffect(() => {
-    if (resolution) onButtonsLayout(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resolution]);
   const { t } = useAppTranslation();
   const router = useRouter();
   const name = useAuthorName()(item.request.author);
@@ -314,24 +266,15 @@ function OwedItem({
           </Text>
         </View>
         <Text style={styles.their}>{request.body}</Text>
-        {resolution ? (
-          <RequestState
-            kind={request.kind}
-            resolution={resolution}
-            yours
-            name={name}
-          />
-        ) : (
-          <View
-            style={styles.foot}
-            onLayout={(event) => {
-              const { y, height } = event.nativeEvent.layout;
-              onButtonsLayout({ y, height });
-            }}
-          >
-            <RequestPair reply={request} debateId="" />
-          </View>
-        )}
+        <View
+          style={styles.foot}
+          onLayout={(event) => {
+            const { y, height } = event.nativeEvent.layout;
+            onButtonsLayout({ y, height });
+          }}
+        >
+          <RequestPair reply={request} debateId="" />
+        </View>
       </View>
     </View>
   );

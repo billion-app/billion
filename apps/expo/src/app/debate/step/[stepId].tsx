@@ -70,7 +70,12 @@ export default function StepThreadRoute() {
       error={query.error}
       onRetry={() => void query.refetch()}
       onRefresh={() => query.refetch()}
-      respondable={!!thread && !argumentIsYours && !thread.argument.removed}
+      respondable={
+        !!thread &&
+        !argumentIsYours &&
+        !thread.argument.removed &&
+        !thread.argument.closed
+      }
       defaultTarget={
         thread && n
           ? {

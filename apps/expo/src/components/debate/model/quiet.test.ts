@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { QuietLine } from "./thread";
-import { settledSummary, shownSignals, threadItems } from "./quiet";
+import { shownSignals, threadItems } from "./quiet";
 import { threadRows } from "./thread";
 
 void test("the signal line shows only the parts that are not zero", () => {
@@ -15,21 +14,6 @@ void test("the signal line shows only the parts that are not zero", () => {
     mindChanges: 0,
     wellArguedYes: 2,
   });
-});
-
-void test("settled requests merge into counts and keep missing proof visible", () => {
-  const lines: QuietLine[] = [
-    { kind: "noProof", id: "a" },
-    { kind: "conditionAccepted", id: "b", text: "Only if turnout is high" },
-    { kind: "conditionAccepted", id: "c", text: "Only if courts agree" },
-    { kind: "challengeAccepted", id: "d", name: "Sam" },
-  ];
-  assert.deepEqual(settledSummary(lines), {
-    noProof: true,
-    conditions: 2,
-    challenges: 1,
-  });
-  assert.equal(settledSummary([]), null);
 });
 
 const reply = (id: string, postId: string, isRoot: boolean) => ({

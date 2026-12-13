@@ -13,14 +13,13 @@ import { useRouter } from "expo-router";
 
 import type { PostKind, Resolution, Side } from "@acme/validators";
 
-import type { QuietLine } from "./model/thread";
 import type { Author } from "./ui";
 import type { AppStringKey } from "~/i18n/app-strings";
 import type { RouterOutputs } from "~/utils/api";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
 import { personName } from "~/components/skills-check/navigation";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { answerWithOneTap, useWriteGate } from "./actions";
+import { useWriteGate } from "./actions";
 import { SourceEvidence } from "./evidence";
 import {
   AFTER_SHEET_MS,
@@ -38,9 +37,8 @@ import {
   VERB,
 } from "./kit";
 import { clampForMore } from "./model/format";
-import { settledSummary, shownSignals } from "./model/quiet";
+import { shownSignals } from "./model/quiet";
 import { isAccessibilitySize } from "./model/text-size";
-import { usePendingResolutions } from "./store";
 import {
   AgeText,
   Avatar,
@@ -52,6 +50,7 @@ import {
 } from "./ui";
 
 export type Reply = RouterOutputs["debate"]["thread"]["replies"][number];
+export type PostView = RouterOutputs["debate"]["thread"]["post"];
 export type Measure = RouterOutputs["debate"]["thread"]["debate"]["measure"];
 
 export const VERB_PAST: Record<PostKind, AppStringKey> = {
@@ -400,36 +399,6 @@ export function SignalLines({
   );
 }
 
-/**
- * What a post's settled requests add to it, in one line a reader sees without
- * a tap: "Proof asked for, none given · 1 condition accepted".
- */
-export function QuietLines({ lines }: { lines: QuietLine[] }) {
-  const { t } = useAppTranslation();
-  const settled = settledSummary(lines);
-  if (!settled) return null;
-  const parts = [
-    settled.noProof ? t("debate.quiet.noProof") : null,
-    settled.conditions
-      ? t("debate.quiet.conditionAccepted", {
-          count: settled.conditions,
-          n: String(settled.conditions),
-        })
-      : null,
-    settled.challenges
-      ? t("debate.quiet.challengeAccepted", {
-          count: settled.challenges,
-          n: String(settled.challenges),
-        })
-      : null,
-  ].filter(Boolean);
-  return (
-    <View style={styles.signals}>
-      <Text style={styles.quiet}>{parts.join(" · ")}</Text>
-    </View>
-  );
-}
-
 /** Once above the replies you owe: "Waiting on you · 3". */
 export function WaitingHeader({ count }: { count: number }) {
   const { t } = useAppTranslation();
@@ -499,57 +468,70 @@ export function MindButton({
   );
 }
 
-const STATE_COPY: Record<
-  | "accepted:challenge"
-  | "accepted:condition"
-  | "no_proof:ask_proof"
-  | "answered",
-  { you: AppStringKey; them: AppStringKey }
-> = {
-  "accepted:challenge": {
-    you: "debate.state.youAcceptedChallenge",
-    them: "debate.state.acceptedChallenge",
-  },
-  "accepted:condition": {
-    you: "debate.state.youAcceptedCondition",
-    them: "debate.state.acceptedCondition",
-  },
-  "no_proof:ask_proof": {
-    you: "debate.state.youNoProof",
-    them: "debate.state.noProof",
-  },
-  answered: { you: "debate.state.youAnswered", them: "debate.state.answered" },
-};
+/**
+ * A conceded post's whole state: what it conceded to, that it's closed, and
+ * the mind changes it had already earned.
+ */
+export function ConcededLine({ post }: { post: PostView }) {
+  const { t } = useAppTranslation();
+  const authorName = useAuthorName();
+  const concession = post.conceded;
+  if (!concession) return null;
+  const name = authorName(concession.author);
+  const kind = t(`debate.noun.${concession.kind}`);
+  const yours = post.author.kind === "person" && post.author.isYou;
+  const minds = post.signals.mindChanges;
+  return (
+    <Animated.View entering={fadeIn} style={styles.conceded}>
+      <Text style={styles.concededMain} accessibilityLiveRegion="polite">
+        {yours
+          ? t("debate.conceded.you", { name, kind })
+          : t("debate.conceded.them", {
+              name: authorName(post.author),
+              other: name,
+              kind,
+            })}
+        {" · "}
+        <AgeText when={concession.at} />
+      </Text>
+      <Text style={styles.concededSub}>
+        {t("debate.conceded.closed")}
+        {minds > 0
+          ? ` · ${t("debate.conceded.minds", {
+              count: minds,
+              n: String(minds),
+            })}`
+          : ""}
+      </Text>
+    </Animated.View>
+  );
+}
 
-/** A settled request says how, without judging: "You accepted this condition". */
+/** A request answered with a reply says so: "You answered this". */
 export function RequestState({
-  kind,
   resolution,
   yours,
   name,
 }: {
-  kind: PostKind;
   resolution: Resolution;
   yours: boolean;
   name: string;
 }) {
   const { t } = useAppTranslation();
-  const key =
-    resolution === "answered"
-      ? "answered"
-      : (`${resolution}:${kind}` as keyof typeof STATE_COPY);
-  const copy = STATE_COPY[key] as
-    | (typeof STATE_COPY)[keyof typeof STATE_COPY]
-    | undefined;
-  if (!copy) return null;
+  if (resolution !== "answered") return null;
   return (
     <Animated.Text style={styles.state} accessibilityLiveRegion="polite">
-      {yours ? t(copy.you) : t(copy.them, { name })}
+      {yours
+        ? t("debate.state.youAnswered")
+        : t("debate.state.answered", { name })}
     </Animated.Text>
   );
 }
 
-/** What you owe on a request: "Add proof / I don't have proof", "Accept it / Challenge". */
+/**
+ * What you owe on a request: "Add proof" for an ask, which just waits on you,
+ * or "Challenge" and "Concede my challenge" for a challenge or condition.
+ */
 export function RequestPair({
   reply,
   debateId,
@@ -563,39 +545,23 @@ export function RequestPair({
   const name = useAuthorName()(reply.author);
   if (reply.kind === "ask_proof")
     return (
-      <>
-        <Pill
-          label={t("debate.verb.proof")}
-          tone="primary"
-          accessibilityLabel={t("debate.a11y.addProof", { name })}
-          onPress={() =>
-            gate("proof", () =>
-              router.push({
-                pathname: "/debate/compose",
-                params: { mode: "proof", debateId, targetPostId: reply.id },
-              }),
-            )
-          }
-        />
-        <Pill
-          label={t("debate.noProof")}
-          accessibilityLabel={t("debate.a11y.noProof", { name })}
-          onPress={() => answerWithOneTap(reply, "no_proof", t)}
-        />
-      </>
+      <Pill
+        label={t("debate.verb.proof")}
+        tone="primary"
+        accessibilityLabel={t("debate.a11y.addProof", { name })}
+        onPress={() =>
+          gate("proof", () =>
+            router.push({
+              pathname: "/debate/compose",
+              params: { mode: "proof", debateId, targetPostId: reply.id },
+            }),
+          )
+        }
+      />
     );
+  if (reply.kind !== "challenge" && reply.kind !== "condition") return null;
   return (
     <>
-      <Pill
-        label={t("debate.acceptIt")}
-        accessibilityLabel={t(
-          reply.kind === "condition"
-            ? "debate.a11y.acceptCondition"
-            : "debate.a11y.acceptChallenge",
-          { name },
-        )}
-        onPress={() => answerWithOneTap(reply, "accepted", t)}
-      />
       <Pill
         label={t("debate.verb.challenge")}
         dot="challenge"
@@ -619,6 +585,23 @@ export function RequestPair({
             personName(reply.author),
           )
         }
+      />
+      <Pill
+        label={t("debate.concede.button")}
+        accessibilityLabel={t("debate.a11y.concede", {
+          name,
+          kind: t(`debate.noun.${reply.kind}`),
+        })}
+        onPress={() => {
+          haptic.tap();
+          router.push({
+            pathname: "/debate/concede",
+            params: {
+              requestId: reply.id,
+              postId: reply.target.postId,
+            },
+          });
+        }}
       />
     </>
   );
@@ -660,7 +643,6 @@ export function ReplyRow({
   debateId,
   targeted,
   onRespond,
-  quietLines,
   flash,
   targetIsYours,
 }: {
@@ -670,7 +652,6 @@ export function ReplyRow({
   debateId: string;
   targeted: boolean;
   onRespond: (reply: Reply) => void;
-  quietLines: QuietLine[];
   /** The words a just-arrived reply quoted from this one. */
   flash?: WordsFlash | null;
   /** The viewer wrote the post this reply answers. */
@@ -678,9 +659,8 @@ export function ReplyRow({
 }) {
   const { t } = useAppTranslation();
   const name = useAuthorName()(reply.author);
-  const pending = usePendingResolutions().get(reply.id);
-  const resolution = pending ?? reply.resolution;
-  const owed = reply.owedByYou && !pending;
+  const resolution = reply.resolution;
+  const owed = reply.owedByYou;
   const isYou = reply.author.kind === "person" && reply.author.isYou;
   const small = depth === 1;
   return (
@@ -689,6 +669,7 @@ export function ReplyRow({
         styles.reply,
         small && styles.replyNested,
         targeted && styles.targeted,
+        reply.closed && styles.dim,
       ]}
     >
       <Avatar author={reply.author} size={small ? 28 : 36} />
@@ -724,20 +705,18 @@ export function ReplyRow({
         {reply.source ? <SourceEvidence source={reply.source} /> : null}
         {reply.framework ? <FrameworkTag framework={reply.framework} /> : null}
         <SignalLines postId={reply.id} signals={reply.signals} />
-        <QuietLines lines={quietLines} />
         {resolution ? (
           <RequestState
-            kind={reply.kind}
             resolution={resolution}
             yours={targetIsYours}
             name={reply.target.name}
           />
         ) : null}
-        {reply.removed ? null : (
+        {reply.removed || reply.closed ? null : (
           <View style={styles.foot}>
             {owed ? (
               <RequestPair reply={reply} debateId={debateId} />
-            ) : resolution && pending ? null : (
+            ) : (
               <>
                 {!isYou ? (
                   <Pill
@@ -857,6 +836,18 @@ const styles = StyleSheet.create({
   quiet: { color: D.muted, fontSize: 13, paddingVertical: 2 },
   mindChip: { minHeight: 34 },
   state: { color: D.muted, fontSize: 13, marginTop: 8 },
+  dim: { opacity: 0.5 },
+  conceded: {
+    backgroundColor: D.card,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginTop: 8,
+    marginBottom: 4,
+    gap: 2,
+  },
+  concededMain: { color: D.text, fontSize: 13, lineHeight: 19 },
+  concededSub: { color: D.muted, fontSize: 13, lineHeight: 19 },
   reply: {
     flexDirection: "row",
     gap: 12,
