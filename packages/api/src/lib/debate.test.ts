@@ -13,6 +13,7 @@ import type { DebateRecord, MapClaim, MapLink, Rankable } from "./debate";
 import {
   backedClaims,
   billPassages,
+  changedByConceding,
   claimStatuses,
   closedClaims,
   commonGround,
@@ -504,6 +505,19 @@ void test("a reader changes a writer's mind once per debate, and never their own
   assert.equal(credits.get("sam"), 3);
   assert.equal(credits.get("pat"), 1);
   assert.equal(credits.size, 2);
+});
+
+void test("a changed mind is a concession when its reader gave up a claim to that post", () => {
+  const claims = [
+    { authorId: "maya", withdrawnForId: "devons-challenge" },
+    { authorId: "pat", withdrawnForId: null },
+    { authorId: "lee", withdrawnForId: "another-post" },
+  ];
+  const by = (userId: string) =>
+    changedByConceding({ claimId: "devons-challenge", userId }, claims);
+  assert.equal(by("maya"), true);
+  assert.equal(by("pat"), false);
+  assert.equal(by("lee"), false);
 });
 
 void test("Billion suggests a fix for a draft about the person, a dismissal, a leap or a bare verdict", () => {

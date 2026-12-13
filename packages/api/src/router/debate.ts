@@ -66,6 +66,7 @@ import type { ClaimRow, LinkRow } from "../lib/debate-store";
 import {
   backedClaims,
   billPassages,
+  changedByConceding,
   CLAIMS_PER_DAY,
   CLAIMS_PER_MINUTE,
   claimStatuses,
@@ -756,6 +757,8 @@ export const debateRouter = {
                     mascot: names.get(row.userId)?.mascot ?? null,
                     parts: row.parts,
                     note: row.note,
+                    /** Recorded by conceding to this post, not by picking parts. */
+                    conceded: changedByConceding(row, claims),
                     mine: row.userId === viewerId,
                   })),
           };

@@ -644,3 +644,19 @@ export function mindChangeCredits(
   }
   return credits;
 }
+
+/**
+ * Whether a changed mind was recorded by conceding: the reader gave up a claim
+ * of their own to the post that changed it. Such a change shows as a
+ * concession, since nobody picked which parts did it.
+ */
+export function changedByConceding(
+  change: { claimId: string; userId: string },
+  claims: readonly { authorId: string | null; withdrawnForId: string | null }[],
+): boolean {
+  return claims.some(
+    (claim) =>
+      claim.authorId === change.userId &&
+      claim.withdrawnForId === change.claimId,
+  );
+}
