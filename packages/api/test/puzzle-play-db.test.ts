@@ -47,7 +47,7 @@ void test(
     const wrongIds = puzzle.options
       .filter((o) => o.id !== puzzle.answerId)
       .map((o) => o.id);
-    assert.equal(wrongIds.length, 2);
+    assert.equal(wrongIds.length, 3);
     const [firstWrong, secondWrong] = wrongIds as [string, string];
 
     await t.test(
@@ -65,16 +65,18 @@ void test(
     );
 
     await t.test(
-      "the server counts the tries, whatever the client claims",
+      "two wrong picks end the day, whatever the client claims",
       async () => {
         const id = await newUser();
         await checkMyPuzzle(db, id, today, firstWrong, "en");
         const second = await checkMyPuzzle(db, id, today, secondWrong, "en");
-        assert.equal(second.answerId, undefined);
+        assert.equal(second.correct, false);
+        assert.equal(second.answerId, puzzle.answerId);
+        assert.equal(second.streak.current, 0);
         const third = await checkMyPuzzle(db, id, today, puzzle.answerId, "en");
-        assert.equal(third.correct, true);
-        assert.equal(third.notes?.length, 3);
-        assert.equal(third.streak.current, 1);
+        assert.equal(third.correct, false);
+        const mine = await myPuzzle(db, id, today, "en");
+        assert.equal(mine.result?.correct, false);
       },
     );
 
