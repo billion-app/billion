@@ -10,7 +10,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
 import { failWith, refreshDebates } from "~/components/debate/actions";
-import { D, fadeIn, haptic, PressScale, VERB } from "~/components/debate/kit";
+import { D, fadeIn, haptic, PressScale } from "~/components/debate/kit";
 import { useFitSheetStyle } from "~/components/debate/sheet-fit";
 import { toast } from "~/components/debate/store";
 import { useAuthorName } from "~/components/debate/ui";
@@ -118,6 +118,7 @@ export default function ConcedeSheet() {
                       n: String(others.length),
                     })}`
                   : ""}
+              {` ${t("debate.concede.credit", { name })}`}
               {` ${t("debate.concede.final")}`}
             </Text>
             <View style={styles.buttons}>
@@ -138,14 +139,10 @@ export default function ConcedeSheet() {
                 accessibilityRole="button"
                 accessibilityLabel={t("debate.concede.confirm")}
                 accessibilityState={{ disabled: busy, busy }}
-                style={[
-                  styles.button,
-                  { backgroundColor: VERB[request.kind].color },
-                  busy && styles.disabled,
-                ]}
+                style={[styles.button, styles.confirm, busy && styles.disabled]}
               >
                 {busy ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color="#000000" />
                 ) : (
                   <Text style={styles.concedeText}>
                     {t("debate.concede.confirm")}
@@ -208,6 +205,9 @@ const styles = StyleSheet.create({
   },
   cancel: { backgroundColor: D.button },
   cancelText: { color: D.text, fontSize: 16, fontWeight: "600" },
-  concedeText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
+  // White, like the thread's other primary pills (Add proof): conceding is
+  // the person's own choice, not the condition's or challenge's colour.
+  confirm: { backgroundColor: "#FFFFFF" },
+  concedeText: { color: "#000000", fontSize: 16, fontWeight: "600" },
   disabled: { opacity: 0.5 },
 });

@@ -183,6 +183,11 @@ export const debateStrings = {
     es: "Las otras {count} peticiones también se cierran.",
     zh: "其他 {count} 个请求也会关闭。",
   },
+  "debate.concede.credit": {
+    en: "{name} gets credit for changing your mind.",
+    es: "{name} recibe el mérito de hacerte cambiar de opinión.",
+    zh: "{name} 会因改变了你的想法而获得认可。",
+  },
   "debate.concede.final": {
     en: "You can’t undo this.",
     es: "No puedes deshacerlo.",
