@@ -6,6 +6,7 @@ import {
   ageOf,
   layoutMap,
   linksInto,
+  repliersUnder,
   similarClaims,
   takeTurns,
 } from "./debate-map";
@@ -118,4 +119,34 @@ void test("ages are short", () => {
     unit: "days",
     count: 2,
   });
+});
+
+void test("repliers under a claim are the nearest first, then the oldest, each once", () => {
+  const at = (day: number) => new Date(2026, 0, day);
+  const reply = (
+    person: string | null,
+    toId: string,
+    day: number,
+    claimId?: string,
+  ) => ({ toId, claimId, at: at(day), person, face: person });
+  const answers = [
+    reply("jordan", "devons", 2, "jordans"),
+    reply("sam", "root", 5, "sams"),
+    reply("devon", "root", 3, "devons"),
+    // A request for proof is a reply, though not a claim.
+    reply("maya", "root", 4),
+    // Devon again, deeper down, and a reply whose writer is gone.
+    reply("devon", "sams", 6, "devons2"),
+    reply(null, "root", 1, "removed"),
+    reply("priya", "elsewhere", 1, "priyas"),
+    // A claim placed under its own reply must not loop.
+    reply("alex", "jordans", 7, "root"),
+  ];
+  assert.deepEqual(repliersUnder("root", answers), [
+    "devon",
+    "maya",
+    "sam",
+    "jordan",
+  ]);
+  assert.deepEqual(repliersUnder("priyas", answers), []);
 });

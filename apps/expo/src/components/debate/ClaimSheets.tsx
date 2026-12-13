@@ -11,9 +11,10 @@ import type {
 import type { AppTranslate } from "~/i18n/app-strings";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { sf } from "~/styles";
-import { claimName } from "./ClaimPost";
+import { claimName, responsesUnder } from "./ClaimPost";
 import { mascotColor } from "./Mascot";
 import { BottomSheet, D, Face, Sheet, SolidButton } from "./parts";
+import { KindLabel } from "./Turns";
 
 type Record_ = NonNullable<DebateClaim["author"]>["record"];
 
@@ -26,6 +27,7 @@ export function recordFacts(record: Record_, t: AppTranslate) {
     {
       symbol: "bubble.left.and.bubble.right.fill",
       label: t("debate.record.answered"),
+      hint: t("debate.record.answered.hint"),
       value: record.challenged
         ? t("debate.record.of", {
             answered: record.answered,
@@ -36,21 +38,25 @@ export function recordFacts(record: Record_, t: AppTranslate) {
     {
       symbol: "checkmark.seal.fill",
       label: t("debate.record.quotes"),
+      hint: t("debate.record.quotes.hint"),
       value: String(record.checkedQuotes),
     },
     {
       symbol: "arrow.triangle.2.circlepath",
       label: t("debate.record.minds"),
+      hint: t("debate.record.minds.hint"),
       value: String(record.changedMinds),
     },
     {
       symbol: "flag.fill",
       label: t("debate.record.gaveUp"),
+      hint: t("debate.record.gaveUp.hint"),
       value: String(record.gaveUp),
     },
     {
       symbol: "equal.circle.fill",
       label: t("debate.record.consistency"),
+      hint: t("debate.record.consistency.hint"),
       value:
         record.positions < 5
           ? t("debate.record.tooFew")
@@ -61,8 +67,29 @@ export function recordFacts(record: Record_, t: AppTranslate) {
   ] as const;
 }
 
-export function RecordRows({ record }: { record: Record_ }) {
+export function RecordRows({
+  record,
+  compact,
+}: {
+  record: Record_;
+  /** Plain rows with each label explained, for a page that holds more. */
+  compact?: boolean;
+}) {
   const { t } = useAppTranslation();
+  if (compact)
+    return (
+      <View style={s.compactFacts}>
+        {recordFacts(record, t).map((fact) => (
+          <View key={fact.label} style={s.compactFact} accessible>
+            <View style={{ flex: 1 }}>
+              <Text style={s.compactLabel}>{fact.label}</Text>
+              <Text style={s.compactHint}>{fact.hint}</Text>
+            </View>
+            <Text style={s.compactValue}>{fact.value}</Text>
+          </View>
+        ))}
+      </View>
+    );
   return (
     <View style={s.facts}>
       {recordFacts(record, t).map((fact) => (
@@ -189,7 +216,8 @@ export function ConcedeSheet({
 
   const because = repliers.find(({ reply }) => reply.id === choice.id);
   // Every reply under the claim closes with it, requests for proof included.
-  const under = claim.repliesUnder + claim.proofAskers.length;
+  const under = responsesUnder(claim);
+  const persuader = because?.reply.author?.name;
   return (
     <BottomSheet onClose={onClose} dismissTestID="debate-concede-dismiss">
       <Text style={s.question} accessibilityRole="header">
@@ -204,20 +232,28 @@ export function ConcedeSheet({
             size={36}
           />
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={s.optionName}>
-              {t(
-                because.link.relation === "condition"
-                  ? "debate.concede.condition"
-                  : "debate.concede.challenged",
-                { name: claimName(because.reply, t) },
-              )}
-            </Text>
+            <View style={s.quotedHead}>
+              <Text style={s.optionName}>{claimName(because.reply, t)}</Text>
+              <KindLabel
+                kind={
+                  because.link.relation === "condition"
+                    ? "condition"
+                    : "challenged"
+                }
+              />
+            </View>
             <Text style={s.optionBody} numberOfLines={4}>
               {because.reply.body}
             </Text>
           </View>
         </View>
       ) : null}
+      {/* What conceding means, in the reader's terms, before what it closes. */}
+      <Text style={[s.effect, s.means]}>
+        {persuader
+          ? `${t(`debate.concede.means.${claim.noun}`, { name: persuader })} ${t("debate.concede.credit", { name: persuader })}`
+          : t(`debate.concede.meansAlone.${claim.noun}`)}
+      </Text>
       <Text style={s.effect}>
         {under
           ? t(`debate.concede.body.${claim.noun}`, { count: under })
@@ -347,7 +383,21 @@ const s = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: D.line,
   },
+  quotedHead: { flexDirection: "row", alignItems: "center", gap: 6 },
   effect: { ...sf.medium, fontSize: 15, lineHeight: 21, color: D.soft },
+  means: { color: D.text, paddingBottom: 8 },
+  compactFacts: { paddingHorizontal: D.page },
+  compactFact: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: D.line,
+  },
+  compactLabel: { ...sf.medium, fontSize: 15, lineHeight: 20, color: D.text },
+  compactHint: { ...sf.medium, fontSize: 13, lineHeight: 18, color: D.soft },
+  compactValue: { ...sf.semibold, fontSize: 15, color: D.name },
   answers: { flexDirection: "row", gap: 10, paddingTop: 20, paddingBottom: 4 },
   keep: {
     flex: 1,

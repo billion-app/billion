@@ -42,7 +42,7 @@ export function PlainPost({
         {heading ? (
           // The question is the page's title: the bill sits small above it.
           <>
-            <Text style={s.source} numberOfLines={1}>
+            <Text style={s.source} numberOfLines={2}>
               {name} · {tag}
             </Text>
             <Text style={s.question} accessibilityRole="header">

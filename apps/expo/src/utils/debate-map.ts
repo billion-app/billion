@@ -46,6 +46,50 @@ export function linksFrom<L extends LinkShape>(
   return links.filter((link) => link.fromId === fromId);
 }
 
+/** One reply to a claim: another claim, or a request for proof. */
+export interface Answer<Face> {
+  toId: string;
+  /** Set when the reply is itself a claim, which can be answered in turn. */
+  claimId?: string;
+  at: Date;
+  /** Who wrote it; `null` when there is nobody to show. */
+  person: string | null;
+  face: Face;
+}
+
+/**
+ * Everyone who replied under a claim at any depth: nearest replies first,
+ * oldest first among those, and each person once.
+ */
+export function repliersUnder<Face>(
+  rootId: string,
+  answers: readonly Answer<Face>[],
+): Face[] {
+  const faces = new Map<string, Face>();
+  const visited = new Set([rootId]);
+  let level = [rootId];
+  while (level.length) {
+    const found = answers
+      .filter(
+        (answer) =>
+          level.includes(answer.toId) &&
+          !(answer.claimId && visited.has(answer.claimId)),
+      )
+      .sort((a, b) => a.at.getTime() - b.at.getTime());
+    level = [];
+    for (const answer of found) {
+      if (answer.claimId) {
+        if (visited.has(answer.claimId)) continue;
+        visited.add(answer.claimId);
+        level.push(answer.claimId);
+      }
+      if (answer.person && !faces.has(answer.person))
+        faces.set(answer.person, answer.face);
+    }
+  }
+  return [...faces.values()];
+}
+
 /** The two answers take turns, so neither one owns the top of the page. */
 export function takeTurns<T>(first: readonly T[], second: readonly T[]): T[] {
   const merged: T[] = [];

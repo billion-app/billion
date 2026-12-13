@@ -125,6 +125,11 @@ export default function ThinkingScreen() {
         }}
       >
         {data ? (
+          <Text style={s.pageTitle} accessibilityRole="header">
+            {t("debate.thinking")}
+          </Text>
+        ) : null}
+        {data ? (
           <View style={s.who}>
             <Pressable
               onPress={() => setPicturing(true)}
@@ -132,11 +137,9 @@ export default function ThinkingScreen() {
               accessibilityLabel={t("debate.picture.change")}
               testID="thinking-picture"
             >
-              <Face name={data.name} mascot={data.mascot} size={56} />
+              <Face name={data.name} mascot={data.mascot} size={40} />
             </Pressable>
-            <Text style={s.name} accessibilityRole="header">
-              {data.name}
-            </Text>
+            <Text style={s.name}>{data.name}</Text>
           </View>
         ) : (
           <Text style={s.pageTitle} accessibilityRole="header">
@@ -236,7 +239,7 @@ export default function ThinkingScreen() {
 
             <Text style={s.section}>{t("debate.record")}</Text>
             <Text style={[s.soft, s.seen]}>{t("debate.record.public")}</Text>
-            <RecordRows record={data.record} />
+            <RecordRows record={data.record} compact />
           </>
         )}
 
@@ -607,7 +610,7 @@ const s = StyleSheet.create({
     paddingHorizontal: D.page,
     paddingVertical: 10,
   },
-  name: { ...sf.semibold, fontSize: 20, color: D.text },
+  name: { ...sf.semibold, fontSize: 17, color: D.text },
   pictures: {
     alignItems: "center",
     gap: 24,

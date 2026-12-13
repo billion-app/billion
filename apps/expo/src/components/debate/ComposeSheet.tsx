@@ -49,7 +49,7 @@ export interface Draft {
   prompt?: string;
 }
 
-/** One of the composer's extras, as a small pill with its name on it. */
+/** One of the composer's extras: a quiet symbol with its name beside it. */
 function Tool({
   glyph,
   label,
@@ -68,14 +68,14 @@ function Tool({
 }) {
   return (
     <Pressable
-      style={[s.tool, on && s.toolOn]}
+      style={s.tool}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={hint}
       accessibilityState={{ expanded: on }}
       testID={testID}
     >
-      <Glyph name={glyph} size={14} color={on ? D.text : D.soft} />
+      <Glyph name={glyph} size={16} color={on ? D.text : D.soft} />
       <Text
         style={[s.toolText, on && { color: D.text }]}
         maxFontSizeMultiplier={1.2}
@@ -286,6 +286,7 @@ export function ComposeSheet({
           <Text style={s.name}>{myName}</Text>
           {suggestion ? (
             <View style={s.suggest} testID="debate-suggestion">
+              <Face name={null} billion size={20} />
               <Text style={s.suggestText}>
                 <Text style={s.suggestLead}>{t("debate.suggest.lead")} </Text>
                 {suggestion === "person" && target?.author
@@ -348,9 +349,11 @@ export function ComposeSheet({
                 testID={`debate-add-${kind}`}
               />
             ))}
-            {naming ? null : (
+            {/* A challenge names what its target assumes with the choice
+                below, so only a writer's own claim offers this. */}
+            {draft.mode === "challenge" ? null : (
               <Pressable
-                style={[s.tool, believing && s.toolOn]}
+                style={s.tool}
                 onPress={() => {
                   setBelieving((value) => !value);
                   setBeliefId(null);
@@ -522,16 +525,12 @@ const s = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: D.field,
   },
+  // No card: the quoted words above sit in one, and this is Billion talking.
   suggest: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 10,
-    marginTop: 8,
-    marginBottom: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 12,
-    backgroundColor: D.field,
+    gap: 8,
+    marginTop: 10,
   },
   suggestText: {
     ...sf.medium,
@@ -554,8 +553,13 @@ const s = StyleSheet.create({
     fontSize: 15,
     lineHeight: 21,
     color: D.text,
-    minHeight: 44,
-    paddingTop: 3,
+    minHeight: 76,
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: D.edge,
     textAlignVertical: "top",
   },
   count: { ...sf.medium, fontSize: 13, color: D.soft, textAlign: "right" },
@@ -563,21 +567,15 @@ const s = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    gap: 6,
-    // Clear of the last line typed above.
-    marginTop: 10,
+    columnGap: 18,
+    marginTop: 4,
   },
   tool: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    height: 32,
-    paddingHorizontal: 10,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: D.line,
+    height: 36,
   },
-  toolOn: { borderColor: D.text },
   toolText: { ...sf.medium, fontSize: 13, color: D.soft },
   block: { paddingTop: 16, gap: 10 },
   label: { ...sf.medium, fontSize: 13, color: D.soft },

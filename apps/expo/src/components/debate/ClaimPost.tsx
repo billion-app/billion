@@ -84,6 +84,22 @@ export function standingText(
 }
 
 /**
+ * Every reply under a post at any depth, requests for proof included. The one
+ * count a post shows, wherever it shows.
+ */
+export function responsesUnder(claim: DebateClaim): number {
+  return claim.repliesUnder + claim.proofAskers.length;
+}
+
+/** Someone who replied under a post, for the small faces on its thread line. */
+export interface Replier {
+  key: string;
+  name: string | null;
+  mascot?: DebateClaim["changedMinds"][number]["mascot"];
+  billion?: boolean;
+}
+
+/**
  * A claim's standing as one line. On the claim's own page it stays silent when
  * the thread below already says it: nothing has challenged the claim, or the
  * claim is an official argument, which can never answer.
@@ -112,14 +128,29 @@ export function StatusMark({
         : D.soft;
   const standing =
     quiet && claim.closed && !conceded ? null : standingText(claim, links, t);
+  const closed = claim.closed ? t("debate.closed") : null;
+  if (!quiet)
+    return (
+      <Text style={[s.meta, { color }]}>
+        {[standing, closed].filter(Boolean).join(" · ")}
+      </Text>
+    );
+  // On the claim's page the two share a line where they fit, and break
+  // between them, never mid-phrase, where they don't. Each carries its dot in
+  // a margin that the clipped edge hides at the start of a line.
   return (
-    <Text style={[s.meta, { color }]}>
-      {[standing, claim.closed ? t("debate.closed") : null]
-        .filter(Boolean)
-        // On the claim's page the two read as two short lines, never one
-        // that wraps mid-phrase.
-        .join(quiet ? "\n" : " · ")}
-    </Text>
+    <View style={s.standingClip}>
+      <View style={s.standing}>
+        {[standing, closed].map((line) =>
+          line ? (
+            <View key={line} style={s.standingPart}>
+              <Text style={[s.meta, s.standingDot, { color }]}>·</Text>
+              <Text style={[s.meta, { color }]}>{line}</Text>
+            </View>
+          ) : null,
+        )}
+      </View>
+    </View>
   );
 }
 
@@ -127,9 +158,12 @@ export function StatusMark({
 export function MindCount({
   claim,
   onPress,
+  inline,
 }: {
   claim: DebateClaim;
   onPress: () => void;
+  /** At the end of a row of moves, not on a line of its own. */
+  inline?: boolean;
 }) {
   const { t } = useAppTranslation();
   const count = claim.changedMinds.length;
@@ -139,7 +173,10 @@ export function MindCount({
       onPress={onPress}
       hitSlop={8}
       accessibilityRole="button"
-      style={({ pressed }) => [s.minds, pressed && { opacity: 0.5 }]}
+      style={({ pressed }) => [
+        inline ? s.mindsInline : s.minds,
+        pressed && { opacity: 0.5 },
+      ]}
       testID={`debate-minds-${claim.id}`}
     >
       <Text style={s.mindsText}>{t("debate.mind.count", { count })} ›</Text>
@@ -269,58 +306,67 @@ export function ClaimMoveRow({
   mind?: boolean;
   /** A few words at the end of the row. */
   note?: { text: string; color: string };
-  /** How many claims answer this one, where the list doesn't show them. */
+  /** How many replies sit under this one, where the page doesn't show them. */
   replies?: number;
 }) {
   const { t } = useAppTranslation();
+  const offersMind = !!mind && !!moves.onChangeMind;
+  // The end of the row holds one thing. Who changed their mind goes there
+  // unless the row is already full, and then it takes the line below.
+  const mindsBelow = !!note || offersMind;
   const agrees = claim.holds === true;
   const disagrees = claim.holds === false;
   return (
-    <View style={s.moves}>
-      <Move
-        glyph={agrees ? "holdOn" : "hold"}
-        label={t(agrees ? "debate.youAgree" : "debate.agree")}
-        hint={t("debate.onlyYou")}
-        selected={agrees}
-        onPress={() => moves.onHold(agrees ? null : true)}
-        testID={`debate-hold-${claim.id}`}
-      />
-      <Move
-        glyph={disagrees ? "rejectOn" : "reject"}
-        label={t(disagrees ? "debate.youDisagree" : "debate.disagree")}
-        hint={t("debate.onlyYou")}
-        selected={disagrees}
-        onPress={() => moves.onHold(disagrees ? null : false)}
-        testID={`debate-reject-${claim.id}`}
-      />
-      <Move
-        glyph="reply"
-        count={replies}
-        label={
-          replies
-            ? `${t("debate.reply")}. ${t("debate.replies", { count: replies })}`
-            : t("debate.reply")
-        }
-        onPress={moves.onReply}
-        testID={`debate-reply-${claim.id}`}
-      />
-      {mind && moves.onChangeMind ? (
-        <Pressable
-          onPress={moves.onChangeMind}
-          accessibilityRole="button"
-          hitSlop={{ top: 6, bottom: 6 }}
-          style={({ pressed }) => [s.mindPill, pressed && { opacity: 0.4 }]}
-          testID={`debate-change-mind-${claim.id}`}
-        >
-          <Text style={s.mindButton}>{t("debate.mind.button")}</Text>
-        </Pressable>
-      ) : null}
-      {note ? (
-        <Text style={[s.note, { color: note.color }]} numberOfLines={1}>
-          {note.text}
-        </Text>
-      ) : null}
-    </View>
+    <>
+      <View style={s.moves}>
+        <Move
+          glyph={agrees ? "holdOn" : "hold"}
+          label={t(agrees ? "debate.youAgree" : "debate.agree")}
+          hint={t("debate.onlyYou")}
+          selected={agrees}
+          onPress={() => moves.onHold(agrees ? null : true)}
+          testID={`debate-hold-${claim.id}`}
+        />
+        <Move
+          glyph={disagrees ? "rejectOn" : "reject"}
+          label={t(disagrees ? "debate.youDisagree" : "debate.disagree")}
+          hint={t("debate.onlyYou")}
+          selected={disagrees}
+          onPress={() => moves.onHold(disagrees ? null : false)}
+          testID={`debate-reject-${claim.id}`}
+        />
+        <Move
+          glyph="reply"
+          count={replies}
+          label={
+            replies
+              ? `${t("debate.reply")}. ${t("debate.replies", { count: replies })}`
+              : t("debate.reply")
+          }
+          onPress={moves.onReply}
+          testID={`debate-reply-${claim.id}`}
+        />
+        {offersMind ? (
+          <Pressable
+            onPress={moves.onChangeMind}
+            accessibilityRole="button"
+            hitSlop={{ top: 4, bottom: 4 }}
+            style={({ pressed }) => [s.mindPill, pressed && { opacity: 0.6 }]}
+            testID={`debate-change-mind-${claim.id}`}
+          >
+            <Text style={s.mindButton}>{t("debate.mind.button")}</Text>
+          </Pressable>
+        ) : null}
+        {note ? (
+          <Text style={[s.note, { color: note.color }]} numberOfLines={1}>
+            {note.text}
+          </Text>
+        ) : mindsBelow ? null : (
+          <MindCount claim={claim} onPress={moves.onMinds} inline />
+        )}
+      </View>
+      {mindsBelow ? <MindCount claim={claim} onPress={moves.onMinds} /> : null}
+    </>
   );
 }
 
@@ -331,8 +377,7 @@ export function ClaimPost({
   did,
   on,
   conceded,
-  replies = [],
-  responses,
+  repliers = [],
   turn,
   onTurn,
   onOpen,
@@ -347,10 +392,8 @@ export function ClaimPost({
   on?: string | null;
   /** The line a conceded claim carries in place of its moves. */
   conceded?: string;
-  /** Claims that challenge or back this one, shown as faces under the line. */
-  replies?: DebateClaim[];
-  /** Every response under an argument, where the list shows only the top. */
-  responses?: number;
+  /** Who replied under this post, shown as faces under the line. */
+  repliers?: readonly Replier[];
   /** The reader owes this reply an answer: its buttons replace the moves. */
   turn?: DebateTurn;
   onTurn?: (button: DebateTurnButton) => void;
@@ -361,7 +404,7 @@ export function ClaimPost({
   const name = claimName(claim, t);
   const readable = !claim.hidden && claim.status !== "removed";
   const age = ageOf(claim.createdAt);
-  const faces = replies.slice(0, 2);
+  const faces = repliers.slice(0, 3);
   const shownTag = claim.kind === "belief" ? t("debate.belief") : tag;
   const state = standing(claim, t);
   const moving = readable && claim.status !== "given_up" && !claim.closed;
@@ -381,7 +424,7 @@ export function ClaimPost({
       </Text>
     </>
   ) : null;
-  const count = responses ?? replies.length;
+  const count = responsesUnder(claim);
 
   return (
     <Reanimated.View layout={LinearTransition.duration(240)}>
@@ -402,16 +445,16 @@ export function ClaimPost({
           {faces.length ? (
             <>
               <View style={s.thread} />
-              <View style={[s.faces, moving && s.facesByMoves]}>
+              <View style={s.faces}>
                 {faces.map((reply, index) => (
                   <View
-                    key={reply.id}
-                    style={[s.miniFace, index > 0 && { marginLeft: -6 }]}
+                    key={reply.key}
+                    style={[s.miniFace, index > 0 && { marginLeft: -8 }]}
                   >
                     <Face
-                      name={reply.author?.name ?? null}
-                      mascot={reply.author?.mascot}
-                      billion={reply.byBillion}
+                      name={reply.name}
+                      mascot={reply.mascot}
+                      billion={reply.billion}
                       size={18}
                     />
                   </View>
@@ -440,8 +483,11 @@ export function ClaimPost({
                 {shownTag}
               </Text>
             ) : null}
-            {readable && !did ? (
-              <CitationPill claim={claim} onOpenQuote={onOpen} />
+            {readable ? (
+              // The badge gives way before the name or what the reply did.
+              <View style={s.cite}>
+                <CitationPill claim={claim} onOpenQuote={onOpen} />
+              </View>
             ) : null}
             <View style={{ flex: 1 }} />
             <Text style={s.age}>
@@ -499,14 +545,11 @@ export function ClaimPost({
               <Attachment claim={claim} onVote={moves.onVote} />
             </View>
           ) : null}
-          {/* A reply's source sits under its words; its name line is full. */}
-          {readable && did && (claim.sourceUrl ?? claim.quoteChecked) ? (
-            <View style={[s.cite, dim]}>
-              <CitationPill claim={claim} onOpenQuote={onOpen} />
-            </View>
-          ) : null}
           {moving && turn && onTurn ? (
-            <TurnButtons kind={turn.kind} noun={turn.noun} onPress={onTurn} />
+            <>
+              <TurnButtons kind={turn.kind} noun={turn.noun} onPress={onTurn} />
+              <MindCount claim={claim} onPress={moves.onMinds} />
+            </>
           ) : moving ? (
             <ClaimMoveRow
               claim={claim}
@@ -515,9 +558,21 @@ export function ClaimPost({
               note={state}
               mind={!!did}
             />
-          ) : null}
-          {readable ? (
-            <MindCount claim={claim} onPress={moves.onMinds} />
+          ) : readable && (count || claim.changedMinds.length) ? (
+            // A closed post takes no moves, but still says what is under it.
+            <View style={s.closedRow}>
+              {count ? (
+                <View
+                  style={[s.closedCount, dim]}
+                  accessible
+                  accessibilityLabel={t("debate.replies", { count })}
+                >
+                  <Glyph name="reply" size={18} color={D.icon} />
+                  <Text style={s.count}>{count}</Text>
+                </View>
+              ) : null}
+              <MindCount claim={claim} onPress={moves.onMinds} inline />
+            </View>
           ) : null}
           {foot ? <Text style={s.foot}>{foot}</Text> : null}
         </View>
@@ -526,13 +581,27 @@ export function ClaimPost({
   );
 }
 
+/** Room for the dot between two parts of a post's standing. */
+const DOT = 14;
+
 /** The "more" symbol's width, kept on rows that have no menu. */
 const MENU = 15;
 
 const s = StyleSheet.create({
   dim: { opacity: 0.5 },
   fixed: { flexShrink: 0 },
-  cite: { flexDirection: "row", marginTop: 8 },
+  cite: { flexDirection: "row", flexShrink: 100 },
+  standingClip: { overflow: "hidden" },
+  standing: { flexDirection: "row", flexWrap: "wrap", marginLeft: -DOT },
+  standingPart: { flexDirection: "row" },
+  standingDot: { width: DOT, textAlign: "center" },
+  closedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 20,
+    marginTop: 10,
+  },
+  closedCount: { flexDirection: "row", alignItems: "center", gap: 6 },
   post: {
     flexDirection: "row",
     paddingHorizontal: D.page,
@@ -557,7 +626,6 @@ const s = StyleSheet.create({
     justifyContent: "center",
     height: 20,
   },
-  facesByMoves: { height: 20 },
   miniFace: { borderRadius: 11, borderWidth: 1.5, borderColor: D.ground },
   body: { flex: 1 },
   head: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 20 },
@@ -625,17 +693,20 @@ const s = StyleSheet.create({
     fontSize: 13,
     textAlign: "right",
   },
+  // The same button as "Challenge" and "Concede" on a reply that waits.
   mindPill: {
-    height: 26,
+    height: 30,
     justifyContent: "center",
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     marginLeft: 8,
-    borderRadius: 13,
-    borderWidth: 1,
+    borderRadius: 15,
+    backgroundColor: D.field,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: D.edge,
   },
-  mindButton: { ...sf.medium, fontSize: 12, color: D.soft },
+  mindButton: { ...sf.semibold, fontSize: 13, color: D.text },
   minds: { alignSelf: "flex-start", marginTop: 8 },
+  mindsInline: { marginLeft: "auto" },
   mindsText: { ...sf.medium, fontSize: 13, color: D.soft },
   foot: {
     ...sf.medium,

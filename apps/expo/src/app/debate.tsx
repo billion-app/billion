@@ -23,6 +23,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { DebateTurnButton } from "@acme/validators/debate";
 import { replyKind } from "@acme/validators/debate";
 
+import type { Replier } from "~/components/debate/ClaimPost";
 import type { Draft } from "~/components/debate/ComposeSheet";
 import type { TurnAct } from "~/components/debate/YourTurn";
 import type {
@@ -31,6 +32,7 @@ import type {
   DebateMap,
   DebateTurn,
 } from "~/hooks/useDebate";
+import type { Answer } from "~/utils/debate-map";
 import { Attachment } from "~/components/debate/Attachment";
 import { CitationPill } from "~/components/debate/CitationPill";
 import {
@@ -80,6 +82,7 @@ import {
   linksFrom,
   linksInto,
   opensWithYes,
+  repliersUnder,
   takeTurns,
 } from "~/utils/debate-map";
 import { subjectFor } from "~/utils/subject-art";
@@ -91,6 +94,44 @@ type Tab = (typeof TABS)[number];
 
 const one = (value?: string | string[]) =>
   Array.isArray(value) ? value[0] : value;
+
+/** Every reply on the map, for the small faces under a post's thread line. */
+function answersOn(map: DebateMap): Answer<Replier>[] {
+  const claims = new Map(map.claims.map((claim) => [claim.id, claim]));
+  return [
+    ...map.links.flatMap((link) => {
+      const reply = claims.get(link.fromId);
+      if (!link.toId || !reply) return [];
+      const person = reply.byBillion
+        ? "billion"
+        : reply.status === "removed"
+          ? null
+          : (reply.author?.name ?? null);
+      return {
+        toId: link.toId,
+        claimId: reply.id,
+        at: new Date(link.createdAt),
+        person,
+        face: {
+          key: person ?? reply.id,
+          name: reply.author?.name ?? null,
+          mascot: reply.author?.mascot,
+          billion: reply.byBillion,
+        },
+      };
+    }),
+    ...map.proofRequests.map((request) => ({
+      toId: request.claimId,
+      at: new Date(request.createdAt),
+      person: request.name,
+      face: {
+        key: request.name ?? "",
+        name: request.name,
+        mascot: request.mascot,
+      },
+    })),
+  ];
+}
 
 export default function DebateScreen() {
   const params = useLocalSearchParams<{
@@ -250,10 +291,10 @@ function Debate({
       ),
   });
 
+  const answers = map ? answersOn(map) : [];
   const post: Post = (link, tag, color) => {
     const claim = map?.claims.find((item) => item.id === link.fromId);
     if (!map || !claim) return null;
-    const joined = linksInto(map.links, map.claims, claim.id);
     const target = map.claims.find((item) => item.id === link.toId);
     const turn: DebateTurn | undefined = map.turns.find(
       (item) => item.replyId === claim.id && item.claimId === link.toId,
@@ -278,21 +319,21 @@ function Debate({
             ? concededLine(claim, map.links, t)
             : undefined
         }
-        // An argument's total counts every response under it.
-        responses={
-          link.toId ? undefined : claim.repliesUnder + claim.proofAskers.length
-        }
         turn={turn}
         onTurn={
           turn && target
             ? (button) => takeTurn(button, target, claim.id)
             : undefined
         }
-        replies={joined.flatMap(
-          (reply) => map.claims.find((item) => item.id === reply.fromId) ?? [],
-        )}
+        repliers={repliersUnder(claim.id, answers)}
         onOpen={() => open(claim.id)}
-        moves={movesFor(claim)}
+        moves={{
+          ...movesFor(claim),
+          // Backing for your own post cannot change your mind about it.
+          ...(link.relation === "supports" && target?.mine
+            ? { onChangeMind: undefined }
+            : {}),
+        }}
       />
     );
   };
@@ -658,7 +699,9 @@ function Focus({
   ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
   // The writer's record says how they answer challenges. Where this post's
   // own line already says that, the record would only repeat it.
-  const showsRecord = live && claim.status !== "unanswered";
+  const showsRecord = readable && claim.status !== "unanswered";
+  const cited =
+    readable && !claim.quote && !claim.proofAsked && !!claim.sourceUrl;
 
   return (
     <>
@@ -666,19 +709,24 @@ function Focus({
         <View style={s.uses}>
           {uses.map((link) => {
             const target = map.claims.find((item) => item.id === link.toId);
-            const label = !link.toId
-              ? t(
-                  link.relation === "no"
-                    ? "debate.arguesNo"
-                    : "debate.arguesYes",
-                )
+            const answer = link.relation === "yes" || link.relation === "no";
+            // Says whose words this post answers, so the line reads as the
+            // way back to them.
+            const label = answer
+              ? t(`debate.context.${link.relation === "no" ? "no" : "yes"}`)
               : t(
-                  link.relation === "challenges"
-                    ? "debate.disputes"
-                    : link.relation === "condition"
-                      ? "debate.limits"
-                      : "debate.backs",
+                  `debate.context.${
+                    link.relation === "challenges"
+                      ? "challenges"
+                      : link.relation === "condition"
+                        ? "condition"
+                        : "backs"
+                  }`,
+                  { name: target ? claimName(target, t) : "" },
                 );
+            const words = answer
+              ? t(map.bill.isLaw ? "debate.questionLaw" : "debate.question")
+              : (link.targetQuote ?? target?.body);
             return (
               <Pressable
                 key={link.id}
@@ -687,7 +735,10 @@ function Focus({
                 accessibilityRole="button"
                 testID="debate-use"
               >
-                <Text style={s.useText} numberOfLines={1}>
+                <View style={s.useBack}>
+                  <Glyph name="back" size={12} color={D.soft} />
+                </View>
+                <Text style={s.useText} numberOfLines={2}>
                   <Text
                     style={{
                       ...sf.semibold,
@@ -701,12 +752,9 @@ function Focus({
                   >
                     {label}
                   </Text>
-                  {target
-                    ? `  ${link.targetQuote ? `“${link.targetQuote}”` : target.body}`
-                    : ""}
+                  {words ? ` “${words}”` : ""}
                   {link.borrowed ? `  · ${t("debate.placed")}` : ""}
                 </Text>
-                <Glyph name="go" size={12} color={D.soft} />
               </Pressable>
             );
           })}
@@ -714,7 +762,8 @@ function Focus({
       ) : null}
 
       <View style={s.focus}>
-        <View style={s.who}>
+        {/* A conceded or closed post recedes whole: face, name and menu. */}
+        <View style={[s.who, !live && { opacity: 0.5 }]}>
           <Face
             name={claim.author?.name ?? null}
             mascot={claim.author?.mascot}
@@ -729,9 +778,7 @@ function Focus({
             accessibilityRole={claim.author ? "button" : undefined}
             testID="debate-record"
           >
-            <Text style={[s.whoName, !live && { color: D.faded }]}>
-              {claimName(claim, t)}
-            </Text>
+            <Text style={s.whoName}>{claimName(claim, t)}</Text>
             {claim.author && showsRecord ? (
               <Text style={s.whoRecord}>
                 {shortRecord(claim.author.record, t)}
@@ -765,15 +812,21 @@ function Focus({
         {readable ? <Quote claim={claim} /> : null}
         {/* A request for proof shows in the thread below, so it is not
             repeated here as a chip. */}
-        {readable && !claim.quote && !claim.proofAsked ? (
+        {cited ? (
           // A row, so the pill stays as wide as its words.
           <View style={{ flexDirection: "row" }}>
             <CitationPill claim={claim} onOpenQuote={moves.onRecord} />
           </View>
         ) : null}
         {readable ? <Attachment claim={claim} onVote={moves.onVote} /> : null}
-        {live ? <ClaimMoveRow claim={claim} moves={moves} /> : null}
-        {readable ? <MindCount claim={claim} onPress={moves.onMinds} /> : null}
+        {live ? (
+          // The row's symbols carry their own space above them.
+          <View style={s.heroMoves}>
+            <ClaimMoveRow claim={claim} moves={moves} />
+          </View>
+        ) : readable ? (
+          <MindCount claim={claim} onPress={moves.onMinds} />
+        ) : null}
         <StatusMark claim={claim} links={map.links} quiet />
       </View>
 
@@ -821,8 +874,15 @@ const s = StyleSheet.create({
     paddingBottom: 4,
   },
   uses: { paddingHorizontal: D.page, paddingTop: 12 },
-  use: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 30 },
-  useText: { ...sf.medium, flex: 1, fontSize: 13, color: D.soft },
+  use: { flexDirection: "row", gap: 8, minHeight: 30, paddingVertical: 6 },
+  // The chevron sits on the first of the line's two lines.
+  useText: {
+    ...sf.medium,
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    color: D.soft,
+  },
   focus: {
     paddingHorizontal: D.page,
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -831,6 +891,8 @@ const s = StyleSheet.create({
     paddingBottom: 16,
     gap: 12,
   },
+  useBack: { height: 18, justifyContent: "center" },
+  heroMoves: { marginTop: -10 },
   who: { flexDirection: "row", alignItems: "center", gap: 10 },
   whoName: { ...sf.semibold, fontSize: 16, color: D.name },
   whoRecord: { ...sf.medium, fontSize: 13, color: D.soft, marginTop: 1 },

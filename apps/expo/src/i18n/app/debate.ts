@@ -81,9 +81,9 @@ export const debateStrings = {
     zh: "添加一个理由…",
   },
   "debate.backUp": {
-    en: "Back it up",
-    es: "Respaldar",
-    zh: "提供支持",
+    en: "Back it up…",
+    es: "Respáldelo…",
+    zh: "提供支持…",
   },
   "debate.challenges": {
     en: "Challenges",
@@ -101,34 +101,30 @@ export const debateStrings = {
     zh: "由他人添加",
   },
   "debate.meta.unanswered": {
-    en: "{count} unanswered",
-    es: "{count} sin respuesta",
-    zh: "{count} 条待回应",
-  },
-  "debate.backs": {
-    en: "Backs",
-    es: "Respalda",
-    zh: "支持",
-  },
-  "debate.disputes": {
-    en: "Challenges",
-    es: "Cuestiona",
-    zh: "质疑",
+    en: {
+      one: "{count} challenge unanswered",
+      other: "{count} challenges unanswered",
+    },
+    es: {
+      one: "{count} objeción sin respuesta",
+      other: "{count} objeciones sin respuesta",
+    },
+    zh: "{count} 条质疑待回应",
   },
   "debate.aim.truth": {
-    en: "That isn't so",
-    es: "Eso no es así",
-    zh: "事实并非如此",
+    en: "It isn't true",
+    es: "No es cierto",
+    zh: "这不属实",
   },
   "debate.aim.step": {
-    en: "That doesn't follow",
-    es: "Eso no se deduce",
+    en: "It doesn't lead there",
+    es: "No lleva a eso",
     zh: "推不出这个结论",
   },
   "debate.aim.source": {
-    en: "The source doesn't show that",
-    es: "La fuente no lo demuestra",
-    zh: "来源并未说明这一点",
+    en: "Its source doesn't show it",
+    es: "Su fuente no lo demuestra",
+    zh: "它的来源没有说明这一点",
   },
   "debate.status.untested": {
     en: "Not challenged yet",
@@ -231,9 +227,9 @@ export const debateStrings = {
     zh: "质疑",
   },
   "debate.newBacking": {
-    en: "Back it up",
-    es: "Respaldo",
-    zh: "支持依据",
+    en: "Back this up",
+    es: "Respaldarlo",
+    zh: "支持它",
   },
   "debate.placeholder.reason": {
     en: "One reason, in a sentence or two",
@@ -811,9 +807,9 @@ export const debateStrings = {
     zh: "它支持哪个回答？",
   },
   "debate.pickAim": {
-    en: "What are you challenging?",
-    es: "¿Qué cuestiona?",
-    zh: "你质疑的是什么？",
+    en: "What's wrong with it?",
+    es: "¿Qué falla?",
+    zh: "它哪里有问题？",
   },
   "debate.quoteBillNote": {
     en: "We check it matches the bill word for word.",
@@ -886,7 +882,7 @@ export const debateStrings = {
     zh: "回复 {name}",
   },
   "debate.reply.support": {
-    en: "Support this",
+    en: "Back this up",
     es: "Respaldarlo",
     zh: "支持它",
   },
@@ -1116,9 +1112,9 @@ export const debateStrings = {
     zh: "头像 {number}／{total}",
   },
   "debate.aim.assumes": {
-    en: "Assumption",
-    es: "Supuesto",
-    zh: "假设",
+    en: "It assumes something",
+    es: "Da algo por supuesto",
+    zh: "它预设了前提",
   },
   "debate.placeholder.assumption": {
     en: "It takes for granted that…",
@@ -1144,11 +1140,6 @@ export const debateStrings = {
     en: "Conditions",
     es: "Condiciones",
     zh: "条件",
-  },
-  "debate.limits": {
-    en: "Condition on",
-    es: "Condición sobre",
-    zh: "条件针对",
   },
   "debate.reply.proof": {
     en: "Ask for proof",
@@ -1331,16 +1322,6 @@ export const debateStrings = {
     es: "¿Retirar su punto?",
     zh: "要放弃你的观点吗？",
   },
-  "debate.concede.challenged": {
-    en: "{name} challenged",
-    es: "{name} cuestionó",
-    zh: "{name}提出质疑",
-  },
-  "debate.concede.condition": {
-    en: "{name} added a condition",
-    es: "{name} añadió una condición",
-    zh: "{name} 补充了条件",
-  },
   "debate.concede.body.challenge": {
     en: {
       one: "Your challenge and the {count} reply under it stay visible, marked conceded, and close to new replies for good.",
@@ -1401,9 +1382,9 @@ export const debateStrings = {
     zh: "依据需要说明什么？（可选）",
   },
   "debate.quote.pick": {
-    en: "Drag the handles, or tap a word, to mark the words you’re answering.",
-    es: "Arrastre los tiradores, o toque una palabra, para marcar las palabras a las que responde.",
-    zh: "拖动两端的标记或点按词语，选出你要回应的词句。",
+    en: "Drag or tap to pick the words you’re answering.",
+    es: "Arrastre o toque para marcar a qué responde.",
+    zh: "拖动或点按，选出你要回应的词句。",
   },
   "debate.quote.a11y": {
     en: "Answering: {words}",
@@ -1534,5 +1515,95 @@ export const debateStrings = {
     en: "Words {name} quoted",
     es: "Palabras que citó {name}",
     zh: "{name} 引用的原话",
+  },
+  "debate.context.yes": {
+    en: "Arguing Yes on",
+    es: "Defiende el sí a",
+    zh: "主张“是”：",
+  },
+  "debate.context.no": {
+    en: "Arguing No on",
+    es: "Defiende el no a",
+    zh: "主张“否”：",
+  },
+  "debate.context.challenges": {
+    en: "Challenging {name}:",
+    es: "Cuestiona a {name}:",
+    zh: "质疑 {name}：",
+  },
+  "debate.context.condition": {
+    en: "Adding a condition to {name}:",
+    es: "Pone una condición a {name}:",
+    zh: "为 {name} 补充条件：",
+  },
+  "debate.context.backs": {
+    en: "Backing up {name}:",
+    es: "Respalda a {name}:",
+    zh: "支持 {name}：",
+  },
+  "debate.concede.means.challenge": {
+    en: "You agree {name} has a point and stop defending your challenge.",
+    es: "Usted reconoce que {name} tiene parte de razón y deja de defender su objeción.",
+    zh: "你认可 {name} 说得有道理，不再为你的质疑辩护。",
+  },
+  "debate.concede.means.argument": {
+    en: "You agree {name} has a point and stop defending your argument.",
+    es: "Usted reconoce que {name} tiene parte de razón y deja de defender su argumento.",
+    zh: "你认可 {name} 说得有道理，不再为你的论点辩护。",
+  },
+  "debate.concede.means.point": {
+    en: "You agree {name} has a point and stop defending your point.",
+    es: "Usted reconoce que {name} tiene parte de razón y deja de defender su punto.",
+    zh: "你认可 {name} 说得有道理，不再为你的观点辩护。",
+  },
+  "debate.concede.meansAlone.challenge": {
+    en: "You stop defending your challenge.",
+    es: "Usted deja de defender su objeción.",
+    zh: "你不再为你的质疑辩护。",
+  },
+  "debate.concede.meansAlone.argument": {
+    en: "You stop defending your argument.",
+    es: "Usted deja de defender su argumento.",
+    zh: "你不再为你的论点辩护。",
+  },
+  "debate.concede.meansAlone.point": {
+    en: "You stop defending your point.",
+    es: "Usted deja de defender su punto.",
+    zh: "你不再为你的观点辩护。",
+  },
+  "debate.concede.credit": {
+    en: "{name} gets credit for changing your mind.",
+    es: "{name} recibe el reconocimiento por hacerle cambiar de opinión.",
+    zh: "{name} 会被记为改变了你的看法。",
+  },
+  "debate.mind.conceded": {
+    en: "Conceded to this",
+    es: "Retiró su postura ante esto",
+    zh: "因这条回复放弃了自己的主张",
+  },
+  "debate.record.answered.hint": {
+    en: "Challenges replied to, out of all received",
+    es: "Objeciones contestadas, del total recibido",
+    zh: "收到的质疑中已回应的数量",
+  },
+  "debate.record.quotes.hint": {
+    en: "Quotes Billion matched to the bill’s text",
+    es: "Citas que Billion comprobó en el texto del proyecto",
+    zh: "Billion 已在法案原文中核对的引文",
+  },
+  "debate.record.minds.hint": {
+    en: "People who said a post changed their mind",
+    es: "Personas a quienes una publicación hizo cambiar de opinión",
+    zh: "表示被帖子改变看法的人数",
+  },
+  "debate.record.gaveUp.hint": {
+    en: "Posts given up when someone made a better point",
+    es: "Publicaciones retiradas ante un argumento mejor",
+    zh: "因他人说得更有道理而放弃的帖子",
+  },
+  "debate.record.consistency.hint": {
+    en: "Whether positions on different bills agree",
+    es: "Si las posturas en distintos proyectos concuerdan",
+    zh: "对不同法案的立场是否一致",
   },
 } satisfies Catalog;

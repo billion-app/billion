@@ -3,7 +3,7 @@
  * can read who was persuaded and by what. There is no count without reasons.
  */
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useMutation } from "@tanstack/react-query";
 
 import { DEBATE_NOTE_MAX, mindChangeParts } from "@acme/validators/debate";
@@ -14,7 +14,7 @@ import { debateErrorKey, refreshDebate } from "~/hooks/useDebate";
 import { sf } from "~/styles";
 import { trpc } from "~/utils/api";
 import { claimName } from "./ClaimPost";
-import { D, Face, Field, Glyph, Sheet, TextButton } from "./parts";
+import { BottomSheet, D, Face, Field, Glyph, Sheet, TextButton } from "./parts";
 
 export function MindSheet({
   map,
@@ -140,28 +140,35 @@ export function MindListSheet({
 }) {
   const { t } = useAppTranslation();
   return (
-    <Sheet
-      title={t("debate.mind.count", { count: claim.changedMinds.length })}
-      onClose={onClose}
-      closeLabel={t("debate.close")}
-    >
-      {claim.changedMinds.map((change, index) => (
-        <View key={index} style={s.row}>
-          <Face name={change.name} mascot={change.mascot} size={36} />
-          <View style={{ flex: 1, gap: 6 }}>
-            <Text style={s.name}>
-              {change.mine ? t("debate.you") : (change.name ?? "")}
-            </Text>
-            {change.parts.map((part) => (
-              <View key={part} style={s.because}>
-                <Text style={s.becauseText}>“{part}”</Text>
-              </View>
-            ))}
-            {change.note ? <Text style={s.words}>{change.note}</Text> : null}
+    // A short list, so a short sheet with the post still in view behind it.
+    <BottomSheet onClose={onClose} dismissTestID="debate-minds-dismiss">
+      <Text style={s.title} accessibilityRole="header">
+        {t("debate.mind.count", { count: claim.changedMinds.length })}
+      </Text>
+      <ScrollView style={s.list}>
+        {claim.changedMinds.map((change, index) => (
+          <View key={index} style={s.row}>
+            <Face name={change.name} mascot={change.mascot} size={36} />
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text style={s.name}>
+                {change.mine ? t("debate.you") : (change.name ?? "")}
+              </Text>
+              {change.conceded ? (
+                // Conceding names the whole reply, so there are no parts.
+                <Text style={s.becauseText}>{t("debate.mind.conceded")}</Text>
+              ) : (
+                change.parts.map((part) => (
+                  <View key={part} style={s.because}>
+                    <Text style={s.becauseText}>“{part}”</Text>
+                  </View>
+                ))
+              )}
+              {change.note ? <Text style={s.words}>{change.note}</Text> : null}
+            </View>
           </View>
-        </View>
-      ))}
-    </Sheet>
+        ))}
+      </ScrollView>
+    </BottomSheet>
   );
 }
 
@@ -200,12 +207,14 @@ const s = StyleSheet.create({
   count: { ...sf.medium, fontSize: 13, color: D.soft, textAlign: "right" },
   final: { ...sf.medium, fontSize: 13, color: D.soft, paddingTop: 16 },
   error: { ...sf.semibold, fontSize: 15, color: D.error, paddingTop: 16 },
+  title: { ...sf.semibold, fontSize: 18, color: D.text, paddingBottom: 4 },
+  list: { maxHeight: 420 },
   row: {
     flexDirection: "row",
     gap: 12,
-    padding: D.page,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: D.line,
+    paddingVertical: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: D.line,
   },
   name: { ...sf.semibold, fontSize: 15, lineHeight: 20, color: D.name },
   because: { paddingLeft: 10, borderLeftWidth: 2, borderLeftColor: D.thread },
