@@ -130,6 +130,15 @@ h1{font:700 23px/1.22 -apple-system;letter-spacing:-.02em;text-wrap:balance}
 .act .ctx{font-size:13px;color:var(--t2);margin-top:1px}
 .said{margin-top:8px;border-left:2px solid #48484a;padding-left:10px;color:var(--t2);font-size:14px}
 .their{margin-top:6px}
+.r.dim .body,.r.dim .bar,.r.dim .srcq,.r.dim .vlab.c-ch{opacity:.5}
+.cstat{font-size:13px;color:var(--t);background:var(--card);border-radius:10px;padding:8px 12px;margin-bottom:4px;line-height:1.5}
+.r.dim .vlab{opacity:.5}
+.csheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--sheet);border-radius:14px 14px 0 0;padding:8px var(--m) 34px;display:flex;flex-direction:column;gap:10px}
+.csheet .grab{width:36px;height:5px;border-radius:3px;background:#48484a;margin:0 auto 6px}
+.csheet .ct{font:600 19px -apple-system;letter-spacing:-.01em}
+.csheet .cq{border-left:2px solid #48484a;padding-left:10px;color:var(--t2);font-size:14px}
+.csheet .cb{font-size:15px;color:var(--t2);margin-bottom:6px}
+.b.big{height:50px;border-radius:25px;font-size:16px}
 #sw{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:2px;background:#1c1c1ecc;backdrop-filter:blur(20px);border-radius:999px;padding:4px;z-index:20;max-width:96vw;overflow-x:auto}
 #sw button{border:0;background:none;color:#999;font:600 12px -apple-system;padding:7px 10px;border-radius:999px;white-space:nowrap}
 #sw button.is-on{background:#fff;color:#000}
@@ -154,8 +163,8 @@ const vb=(k,extra)=>`<span class="b"><i style="background:${V[k][2]}"></i>${V[k]
 const vbar=(what,post)=>`<div class="vbar"><div class="lbl"><span class="who2">${post?'<span class="mini">DK</span>':'<span class="mini doc">'+I.doc+'</span>'}<span>Respond to <span class="tgt">${what}</span></span></span>${post?'<span class="x">✕</span>':''}</div><div class="grid">${['ch','up','ask','q'].map(k=>vb(k)).join('')}</div></div>`;
 const kb=`<div class="kb">${['qwertyuiop','asdfghjkl','⇧zxcvbnm⌫'].map(r=>`<div class="kr">${[...r].map(c=>`<span class="key${'⇧⌫'.includes(c)?' sp':''}">${c}</span>`).join('')}</div>`).join('')}<div class="kr"><span class="key sp" style="width:88px">123</span><span class="key" style="width:186px;font-size:15px">space</span><span class="key sp" style="width:88px">return</span></div></div>`;
 const respondBtn=`<span class="b">Respond</span>`;const respondAct=`<span class="b live">Respond</span>`;
-function post(o){const v=V[o.verb];return `<div class="post">${av(o.name)}<div class="r">
- <div class="rowf"><span class="nm">${o.name}</span><span class="vlab ${v[3]}">${v[0]}</span><span class="tm">${o.t}</span></div>
+function post(o){const v=V[o.verb];return `<div class="post">${av(o.name)}<div class="r${o.dim?' dim':''}">
+ <div class="rowf"><span class="nm">${o.name}</span><span class="vlab ${v[3]}">${v[0]}</span>${o.tag?`<span class="vlab g">· ${o.tag}</span>`:''}<span class="tm">${o.t}</span></div>
  ${o.on?`<div class="bar">“${o.on}”</div>`:''}
  <div class="body">${o.text}</div>
  ${o.src?`<div class="srcq">“${o.src[0]}”<div class="from">${o.src[1]}<span>${I.chev}</span></div></div>`:''}
@@ -163,6 +172,11 @@ function post(o){const v=V[o.verb];return `<div class="post">${av(o.name)}<div c
  ${o.kids?`<div class="kids">${o.kids}</div>`:''}
  </div></div>`}
 const mindBtn=n=>`<span class="b">Changed my mind</span>`;
+const argHead=`<div class="argpost">${tile}<div><div class="who"><b>Prop 40 opponents</b> <span class="g">· official voter guide</span></div><div class="side n">Argues No on 40</div><div class="q">“A study by Stanford University economists found the tax will cost California $25 billion as the tax drives companies and wealthy residents out-of-state.”</div><div class="meta" style="margin-top:10px">See its 3 steps ›</div></div></div><div class="hair"></div>`;
+const youText={name:'You',verb:'ch',on:'as the tax drives companies and wealthy residents out-of-state',text:'Moving out doesn’t get anyone out of this tax. Who owes it was fixed on January 1, 2026.',src:['‘Tax obligation date’ means January 1, 2026.','Prop 40’s text, §50308(n)']};
+const youPost=()=>post({...youText,t:'3d',btns:`<span class="mind" style="margin-bottom:10px">3 changed their mind ›</span>`,kids:post({name:'Maya R.',t:'<span class="due">Waiting on you</span>',verb:'ask',on:'Who owes it was fixed on January 1, 2026',text:'The quote only gives a date. Where does it say that moving later doesn’t get you out of it?',btns:`<span class="b pri">Add proof</span>`})+post({name:'Sam T.',t:'<span class="due">Waiting on you</span>',verb:'q',on:'fixed on January 1, 2026',text:'Only if courts keep that date. Prop 42 bans retroactive taxes and could move it.',btns:`<span class="b">Challenge</span><span class="b">Concede my challenge</span>`})});
+const devonPost=()=>post({name:'Devon K.',t:'2d',verb:'up',on:'the tax will cost California',text:'The state’s budget analyst also expects some loss when people move away:',src:['For example, some billionaires may decide to leave California. The income taxes they currently pay to the state also would go away.','State budget analyst'],btns:respondBtn+mindBtn()});
+
 const S={};
 const argRow=(avatar,who,side,claim,meta)=>`<div class="row2">${avatar}<div><div class="who">${who}</div><div class="side ${side[0]}">${side[1]}</div><div class="claim">${claim}</div><div class="meta">${meta}</div></div><span class="chev">${I.chev}</span></div><div class="hair"></div>`;
 S.q40=['Question',()=>status+nav('Prop 40','Tax on billionaires’ wealth',2)+`
@@ -181,14 +195,23 @@ S.arg40=['Its steps (secondary)',()=>status+nav('The argument in 3 steps','Worde
  ${stepRow('2','When they leave, California loses tax money.','No responses yet')}
  ${stepRow('3','So, the tax will cost California $25 billion, a Stanford study found.','1 response')}`];
 S.step40=['Argument + replies',()=>status+nav('Opponents’ argument','Prop 40',2)+`<div class="scroller" style="bottom:162px"><div style="padding-top:10px"><div class="argpost">${tile}<div><div class="who"><b>Prop 40 opponents</b> <span class="g">· official voter guide</span></div><div class="side n">Argues No on 40</div><div class="q">“A study by Stanford University economists found the tax will cost California $25 billion as the tax drives companies and wealthy residents out-of-state.”</div><div class="meta" style="margin-top:10px">See its 3 steps ›</div></div></div><div class="hair"></div>
- ${post({name:'You',t:'3d',verb:'ch',on:'as the tax drives companies and wealthy residents out-of-state',text:'Moving out doesn’t get anyone out of this tax. Who owes it was fixed on January 1, 2026.',src:['‘Tax obligation date’ means January 1, 2026.','Prop 40’s text, §50308(n)'],btns:`<span class="mind" style="margin-bottom:10px">3 changed their mind ›</span>`,kids:post({name:'Maya R.',t:'<span class="due">Waiting on you</span>',verb:'ask',on:'Who owes it was fixed on January 1, 2026',text:'The quote only gives a date. Where does it say that moving later doesn’t get you out of it?',btns:`<span class="b pri">Add proof</span><span class="b">I don’t have proof</span>`})+post({name:'Sam T.',t:'<span class="due">Waiting on you</span>',verb:'q',on:'fixed on January 1, 2026',text:'Only if courts keep that date. Prop 42 bans retroactive taxes and could move it.',btns:`<span class="b">Accept it</span><span class="b">Challenge</span>`})})}<div class="hair"></div>${post({name:'Devon K.',t:'2d',verb:'up',on:'the tax will cost California',text:'The state’s budget analyst also expects some loss when people move away:',src:['For example, some billionaires may decide to leave California. The income taxes they currently pay to the state also would go away.','State budget analyst'],btns:respondBtn+mindBtn()})}</div></div>
+ ${youPost()}<div class="hair"></div>${post({name:'Devon K.',t:'2d',verb:'up',on:'the tax will cost California',text:'The state’s budget analyst also expects some loss when people move away:',src:['For example, some billionaires may decide to leave California. The income taxes they currently pay to the state also would go away.','State budget analyst'],btns:respondBtn+mindBtn()})}</div></div>
  ${vbar('the opponents’ argument')}`];
-S.retarget=['Respond to a post',()=>status+nav('Opponents’ argument','Prop 40',2)+`<div class="scroller" style="bottom:162px"><div style="margin-top:-655px"><div class="argpost">${tile}<div><div class="who"><b>Prop 40 opponents</b> <span class="g">· official voter guide</span></div><div class="side n">Argues No on 40</div><div class="q">“A study by Stanford University economists found the tax will cost California $25 billion as the tax drives companies and wealthy residents out-of-state.”</div><div class="meta" style="margin-top:10px">See its 3 steps ›</div></div></div><div class="hair"></div>${post({name:'You',t:'3d',verb:'ch',on:'as the tax drives companies and wealthy residents out-of-state',text:'Moving out doesn’t get anyone out of this tax. Who owes it was fixed on January 1, 2026.',src:['‘Tax obligation date’ means January 1, 2026.','Prop 40’s text, §50308(n)'],btns:`<span class="mind" style="margin-bottom:10px">3 changed their mind ›</span>`,kids:post({name:'Maya R.',t:'<span class="due">Waiting on you</span>',verb:'ask',on:'Who owes it was fixed on January 1, 2026',text:'The quote only gives a date. Where does it say that moving later doesn’t get you out of it?',btns:`<span class="b pri">Add proof</span><span class="b">I don’t have proof</span>`})+post({name:'Sam T.',t:'<span class="due">Waiting on you</span>',verb:'q',on:'fixed on January 1, 2026',text:'Only if courts keep that date. Prop 42 bans retroactive taxes and could move it.',btns:`<span class="b">Accept it</span><span class="b">Challenge</span>`})})}</div><div class="hair"></div>
+S.retarget=['Respond to a post',()=>status+nav('Opponents’ argument','Prop 40',2)+`<div class="scroller" style="bottom:162px"><div style="margin-top:-655px"><div class="argpost">${tile}<div><div class="who"><b>Prop 40 opponents</b> <span class="g">· official voter guide</span></div><div class="side n">Argues No on 40</div><div class="q">“A study by Stanford University economists found the tax will cost California $25 billion as the tax drives companies and wealthy residents out-of-state.”</div><div class="meta" style="margin-top:10px">See its 3 steps ›</div></div></div><div class="hair"></div>${youPost()}</div><div class="hair"></div>
  <div class="post" style="background:#1c1c1e">${av('Devon K.')}<div class="r"><div class="rowf"><span class="nm">Devon K.</span><span class="vlab c-up">backed up</span><span class="tm">2d</span></div>
   <div class="bar">“the tax will cost California”</div>
   <div class="body">The state’s budget analyst also expects some loss when people move away:</div>
   <div class="srcq">“For example, some billionaires may decide to leave California. The income taxes they currently pay to the state also would go away.”<div class="from">State budget analyst<span>${I.chev}</span></div></div><div class="foot">${respondAct}${mindBtn()}</div></div></div></div>
  ${vbar('Devon K.’s reply',1)}`];
+S.kConcede=['Concede',()=>status+nav('Opponents’ argument','Prop 40',2)+`<div class="scroller" style="bottom:0"><div style="padding-top:10px">${argHead}${youPost()}</div></div>
+ <div class="scrim" style="background:rgba(0,0,0,.55)"></div>
+ <div class="csheet"><div class="grab"></div><div class="ct">Concede your challenge?</div>
+  <div class="cq"><span style="color:var(--t)">Sam T. added a condition:</span> “Only if courts keep that date. Prop 42 bans retroactive taxes and could move it.”</div>
+  <div class="cb">Your challenge and the 2 replies under it stay visible, marked conceded, and close to new replies. Maya R.’s proof request closes too. You can’t undo this.</div>
+  <span class="b pri big">Cancel</span><span class="b big" style="color:var(--ch)">Concede</span></div>`];
+S.conceded=['After conceding',()=>status+nav('Opponents’ argument','Prop 40',0)+`<div class="scroller" style="bottom:162px"><div style="padding-top:10px">${argHead}
+ ${post({...youText,t:'3d',dim:1,btns:`<div class="cstat">You conceded to Sam T.’s condition · just now<br>Closed to new replies · 3 had changed their mind</div>`,kids:post({name:'Sam T.',t:'3h',verb:'q',dim:1,on:'fixed on January 1, 2026',text:'Only if courts keep that date. Prop 42 bans retroactive taxes and could move it.'})+'<div class="mind" style="padding:10px 0 4px">1 more reply ›</div>'})}<div class="hair"></div>${devonPost()}</div></div>
+ ${vbar('the opponents’ argument')}`];
 const quote=(who,html)=>`<div class="quote"><div class="who">${who}</div>${html}</div>`;
 const hl=(k,txt)=>`<span class="handle s"></span><span class="hl" style="background:#ffd60a4d">${txt}</span><span class="handle e"></span>`;
 const typeBtn=k=>`<span class="b"><i style="background:${V[k][2]}"></i>${V[k][1]}<span class="ch">${I.updown}</span></span>`;
@@ -222,12 +245,12 @@ S.inbox=['Your turn',()=>status+`<div class="nav"><span class="ib">${I.back}</sp
   <div class="ctx">Prop 40 · opponents’ argument</div>
   <div class="said">You said: “Who owes it was fixed on January 1, 2026.”</div>
   <div class="their">The quote only gives a date. Where does it say that moving later doesn’t get you out of it?</div>
-  <div class="foot"><span class="b pri">Add proof</span><span class="b">I don’t have proof</span></div></div><span></span></div>
+  <div class="foot"><span class="b pri">Add proof</span></div></div><span></span></div>
  <div class="act">${av('Sam T.')}<div class="r"><div class="rowf"><span class="nm">Sam T.</span><span class="vlab c-q">added a condition</span><span class="tm">3h</span></div>
   <div class="ctx">Prop 40 · opponents’ argument</div>
   <div class="said">You said: “…fixed on January 1, 2026.”</div>
   <div class="their">Only if courts keep that date. Prop 42 bans retroactive taxes and could move it.</div>
-  <div class="foot"><span class="b">Accept it</span><span class="b">Challenge</span></div></div><span></span></div>`];
+  <div class="foot"><span class="b">Challenge</span><span class="b">Concede my challenge</span></div></div><span></span></div>`];
 S.stepAb=['Example (abortion): step',()=>status+nav('Jordan P.’s argument','Ban abortion after 15 weeks?',0)+`
  <div class="parent"><div class="stepbadge"><span></span><div class="k">Not Jordan’s words · Jordan agreed</div></div><div class="stepbadge" style="margin-top:4px"><span class="num">3</span><div class="tx" style="margin:0">The law should forbid what is wrong.</div></div></div><div class="hair"></div>
  ${post({name:'Chris L.',t:'1h',verb:'ch',text:'Lying is wrong, and it’s mostly legal. Something being wrong isn’t enough reason to ban it.',btns:respondBtn+mindBtn(0)})}
@@ -239,9 +262,9 @@ S.kAb=['Example (abortion): compose',()=>status+`<div class="sheet"><div class="
  <div class="draft">A fetus at 15 weeks isn’t a person yet.<span class="caret"></span></div>
  <div class="sugg2"><div><span class="gs">Billion suggests:</span> this sounds like it answers step 1, “Abortion ends a human life.”<div class="acts"><span class="b">Move to step 1</span></div></div><span class="x">✕</span></div>
  ${tbar('ch')}</div>${kb}`];
-const keys=['q40','step40','kArg','retarget','kChallenge','kNudge','kMind','kProof','inbox','arg40','stepAb','kAb'].filter(k=>S[k]);
+const keys=['q40','step40','kArg','retarget','kChallenge','kNudge','kMind','kProof','inbox','kConcede','conceded','arg40','stepAb','kAb'].filter(k=>S[k]);
 const app=document.getElementById('app'),sw=document.getElementById('sw');
-app.innerHTML=keys.map(k=>`<section class="screen${['q40','step40','retarget','stepAb'].includes(k)?' vp':''}" id="${k}">${S[k][1]()}</section>`).join('');
+app.innerHTML=keys.map(k=>`<section class="screen${['q40','step40','retarget','stepAb','kConcede','conceded'].includes(k)?' vp':''}" id="${k}">${S[k][1]()}</section>`).join('');
 sw.innerHTML=keys.map(k=>`<button data-k="${k}">${S[k][0]}</button>`).join('');
 function show(k){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('is-on',s.id===k));sw.querySelectorAll('button').forEach(b=>b.classList.toggle('is-on',b.dataset.k===k))}
 sw.onclick=e=>e.target.dataset.k&&show(e.target.dataset.k);
