@@ -960,5 +960,42 @@ void test(
         );
       },
     );
+    await t.test(
+      "Your turn counts a concession as answered and drops the requests it closed",
+      async () => {
+        const card = (
+          await writes.postArgument(
+            {
+              debateId,
+              side: "no",
+              body: "Schools lose money when rich people move away.",
+              steps: [],
+            },
+            await as(sam),
+          )
+        ).id;
+        const ask = (
+          verb: "challenge" | "condition",
+          by: Awaited<ReturnType<typeof as>>,
+        ) =>
+          writes.respond(
+            {
+              targetPostId: card,
+              verb,
+              quote: { start: 0, end: 12, text: "Schools lose" },
+              body: `A ${verb} on the schools claim.`,
+            },
+            by,
+          );
+        const challenge = await ask("challenge", await as(priya));
+        await ask("condition", await as(devon));
+        const before = (await reads.inbox(await as(sam))).record;
+
+        await writes.concede({ requestId: challenge.id }, await as(sam));
+        const after = (await reads.inbox(await as(sam))).record;
+        assert.equal(after.answered, before.answered + 1);
+        assert.equal(after.of, before.of - 1);
+      },
+    );
   },
 );

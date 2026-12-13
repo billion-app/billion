@@ -369,11 +369,13 @@ export async function inbox(viewer: Viewer & { userId: string }) {
       createdAt: r.createdAt,
     }));
 
+  // Conceding is a way of responding, so it counts as answered. Requests a
+  // concession closed were never yours to answer, so they leave the total.
   const parent = alias(DebatePost, "parent");
   const [record] = await db
     .select({
-      of: count(),
-      answered: sql<number>`count(*) filter (where ${DebatePost.resolution} = 'answered')::int`,
+      of: sql<number>`count(*) filter (where ${DebatePost.resolution} is distinct from 'closed')::int`,
+      answered: sql<number>`count(*) filter (where ${DebatePost.resolution} in ('answered', 'conceded'))::int`,
     })
     .from(DebatePost)
     .innerJoin(parent, eq(parent.id, DebatePost.parentId))
