@@ -46,22 +46,31 @@ this section is what the branch does. Schema changes are in migration `0037`.
   already says what the reply is. A reply's name line holds the name, the
   label, its source badge, the time and the menu. The name is never cut short:
   the badge gives way first. A challenge says what is wrong with the words it
-  quotes: “It isn't true”, “It doesn't lead there”, “It assumes something” or
-  “Its source doesn't show it”. The composer asks “What's wrong with it?” with
-  the same words, and they sit on the reply's quote line. A page that opens one
-  post starts with whose words it answers, such as “Challenging Opponents: ‘would
-  replace stronger state laws’”, and that line goes back to them.
+  quotes: “It isn’t true”, “It doesn’t lead there”, “It assumes something” or
+  “Its source doesn’t show it”. The composer asks “What’s wrong with it?” with
+  the same words, above the field and with none picked, and **Post** waits
+  until the writer picks one (`draftReady` in
+  [`debate-map.ts`](../apps/expo/src/utils/debate-map.ts)). The server already
+  refuses a challenge without one. The choice sits on the reply's quote line. A
+  page that opens one post starts with whose words it answers, such as
+  “Challenging Opponents: ‘would replace stronger state laws’”, and that line
+  goes back to them. Its first words take the colour the thread uses: blue or
+  pink for an answer, red for a challenge, green for backing. Once the post is
+  conceded the line is in the past tense: “Challenged Opponents: …”.
 - **Proof requests are replies with a name.** A request shows who asked, the
   words they want proved and an optional note. The “Proof asked” mark described
   under [Assumptions and proof](#assumptions-and-proof) stays on an argument in
-  the question's list, and the claim's own page shows the request instead.
+  the question's list, and the claim's own page shows the request instead. The
+  mark is left off the reader's own post while its amber “2 waiting on you”
+  shows, because that count already includes the request.
 - **Your turn lists what you owe, oldest first.** A challenge or a condition on
   your claim offers **Challenge** and **Concede my challenge** (or “argument” or
   “point”, by what your post is). A proof request offers only **Add proof**:
   unproven is where a claim starts, so there is nothing to decline. The same
   buttons replace a reply's usual moves in the thread, and the buttons are the
   only sign that the reply waits. On “Your thinking” the turns sit under their
-  bill's name, said once. `turnsOwed` in
+  bill's name, said once, and a row sets the quoted words and the reply as the
+  thread does (`QuoteBar`). `turnsOwed` in
   `lib/debate.ts` decides what waits, and `DEBATE_TURN_BUTTONS` in the
   validators names the buttons. A condition therefore now waits on the writer
   it narrows, although it still changes no standing.
@@ -77,11 +86,15 @@ this section is what the branch does. Schema changes are in migration `0037`.
   (`proofRequestStanding`). Closure is worked out on read by `closedClaims`. A
   claim that also argues the question, or answers something still open, stays
   open. A conceded claim is struck through and carries one line everywhere:
-  “Conceded to Sam T.’s condition”, or “You conceded to…” for its writer. This
-  replaces the map's “Given up after Sam replied”.
+  “Conceded to Sam T.’s condition”, or “You conceded to…” for its writer. On
+  its own page that line continues “· Closed to new replies” and wraps, and the
+  writer's record is left off. This replaces the map's “Given up after Sam
+  replied”.
 - **Changed my mind.** On a reply that is not their own, a reader can pick
   which sentences or quoted source changed their mind and add a note
-  (`debate_mind_change`). It cannot be taken back. The post shows “3 changed
+  (`debate_mind_change`). The sheet first says what this means: “You now think
+  Priya S. has a point. Priya S. gets credit for changing your mind.” It cannot
+  be taken back. The post shows “3 changed
   their mind”, which opens who they were and what persuaded them. Conceding to
   a reply records one for that reply, and the list shows it as “Conceded to
   this” in place of picked parts (`changedByConceding`). The button is left
@@ -113,7 +126,12 @@ this section is what the branch does. Schema changes are in migration `0037`.
   people in that count, nearest replies first (`repliersUnder`). On the
   question page each argument also shows one status, the most pressing first:
   how many wait on the reader, in amber, then “1 challenge unanswered”, then
-  “Both sides back this”.
+  “Both sides back this”. A post's own page says “1 challenge unanswered” in
+  the same place, at the end of its moves (`unansweredNote`).
+- **An empty track record is one line.** On “Your thinking”, a record whose
+  every row would read none or zero shows “Your track record starts when
+  someone replies to you.” (`recordIsEmpty`). A writer's short record reads
+  “Answered 1 of 1 challenges”.
 - **Backing has one verb.** The reply sheet offers “Back this up”, the reply
   is labelled “backed up”, and the field under the reader's own post reads
   “Back it up…”.
