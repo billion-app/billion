@@ -27,6 +27,7 @@ import type { DebateMascot } from "@acme/validators/debate";
 
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { DigestPalette as P, sf } from "~/styles";
+import { Glyph } from "./glyphs";
 import { Mascot } from "./Mascot";
 
 /** Black ground, white words, one grey and a hairline. */
@@ -45,14 +46,26 @@ export const D = {
   thread: "#35383B",
   /** Words their writer no longer holds, left to recede. */
   faded: "#71717A",
-  yes: "#34D399",
-  no: "#FF6B5E",
-  /** A challenge nobody has answered. */
-  open: "#FF6B5E",
+  /**
+   * The two answers to the question. Blue and pink, so neither reads as
+   * approval or warning, and neither is mistaken for a kind of reply.
+   */
+  yes: "#0A84FF",
+  no: "#FF4FA0",
+  /** Red and green mean only what a reply does: challenges or backs up. */
+  challenge: "#FF453A",
+  backUp: "#30D158",
+  /** Something waits on the reader. */
+  due: "#FF9F0A",
+  /** A refused action or a field over its limit. */
+  error: "#FF6B5E",
+  /** The words a reply answers, marked in its target. */
+  marked: "rgba(255,214,10,0.30)",
+  handle: "#FFD60A",
   page: 16,
 } as const;
 
-export { Glyph } from "./glyphs";
+export { Glyph };
 export type { DebateSymbol } from "./glyphs";
 
 /** A writer's picture; Billion wears its initial on the theme colour. */
@@ -60,11 +73,14 @@ export function Face({
   name,
   mascot,
   billion,
+  official,
   size = 36,
 }: {
   name: string | null;
   mascot?: DebateMascot | null;
   billion?: boolean;
+  /** An official source is a document, not a person. */
+  official?: boolean;
   size?: number;
 }) {
   return (
@@ -82,7 +98,9 @@ export function Face({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {billion ? (
+      {official ? (
+        <Glyph name="document" size={size * 0.6} color={D.soft} />
+      ) : billion ? (
         <Text
           allowFontScaling={false}
           style={{ ...sf.bold, fontSize: size * 0.44, color: "#000000" }}

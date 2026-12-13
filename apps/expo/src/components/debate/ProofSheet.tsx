@@ -70,5 +70,5 @@ const s = StyleSheet.create({
   page: { paddingHorizontal: D.page, paddingTop: 16 },
   claim: { ...sf.medium, fontSize: 17, lineHeight: 23, color: D.text },
   note: { ...sf.medium, fontSize: 13, color: D.soft, paddingTop: 20 },
-  error: { ...sf.semibold, fontSize: 15, color: D.open, paddingTop: 16 },
+  error: { ...sf.semibold, fontSize: 15, color: D.error, paddingTop: 16 },
 });

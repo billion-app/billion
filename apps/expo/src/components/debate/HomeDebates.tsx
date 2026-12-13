@@ -36,7 +36,11 @@ const EDGE = 20;
 function Card({ item, width }: { item: Highlight; width: number }) {
   const { t } = useAppTranslation();
   const router = useRouter();
-  const name = item.byBillion ? t("debate.billion") : (item.author ?? "");
+  const name = item.byBillion
+    ? t("debate.billion")
+    : item.officialSource
+      ? t(`debate.official.${item.side}`)
+      : (item.author ?? "");
   const age = ageOf(item.createdAt);
   const side = t(item.side === "no" ? "debate.arguesNo" : "debate.arguesYes");
   const picture = contentImageSource(item.thumbnailUrl ?? undefined);
@@ -67,6 +71,7 @@ function Card({ item, width }: { item: Highlight; width: number }) {
           name={item.author}
           mascot={item.mascot}
           billion={item.byBillion}
+          official={!!item.officialSource}
           size={28}
         />
         <Text style={s.name} numberOfLines={1}>
@@ -142,7 +147,7 @@ export function HomeDebates() {
 
   return (
     <View style={s.section}>
-      {/* One, the newest: Home points the way and Your thinking lists all. */}
+      {/* One, the oldest: Home points the way and Your thinking lists all. */}
       <YourTurn limit={1} inset={EDGE} />
       <View style={s.title}>
         <Text style={s.heading} accessibilityRole="header">

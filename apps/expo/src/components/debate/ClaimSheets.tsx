@@ -1,4 +1,5 @@
-/** A writer's record, and saying openly that a claim is no longer held. */
+/** A writer's record, and conceding a claim openly. */
+import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { SymbolView } from "expo-symbols";
 
@@ -12,7 +13,7 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { sf } from "~/styles";
 import { claimName } from "./ClaimPost";
 import { mascotColor } from "./Mascot";
-import { D, Face, Sheet } from "./parts";
+import { D, Face, Sheet, SolidButton } from "./parts";
 
 type Record_ = NonNullable<DebateClaim["author"]>["record"];
 
@@ -118,58 +119,137 @@ export function RecordSheet({
   );
 }
 
-export function GiveUpSheet({
+/**
+ * Conceding a claim. It is final, so the sheet says what closes with it
+ * before the reader confirms. Opened from a reply's own button the reply is
+ * known; from the menu the reader first says which reply changed their mind.
+ */
+export function ConcedeSheet({
   map,
   claim,
+  becauseId,
   actions,
   onClose,
 }: {
   map: DebateMap;
   claim: DebateClaim;
+  /** The challenge or condition being conceded to, when the reader chose it. */
+  becauseId?: string;
   actions: ReturnType<typeof useDebateActions>;
   onClose: () => void;
 }) {
   const { t } = useAppTranslation();
-  const challengers = map.links
-    .filter((link) => link.relation === "challenges" && link.toId === claim.id)
-    .flatMap(
-      (link) => map.claims.find((other) => other.id === link.fromId) ?? [],
+  const [choice, setChoice] = useState<{ id?: string } | null>(
+    becauseId ? { id: becauseId } : null,
+  );
+  const repliers = map.links
+    .filter(
+      (link) =>
+        link.toId === claim.id &&
+        (link.relation === "challenges" || link.relation === "condition"),
     )
-    .filter((other) => !other.mine && other.body);
-  const give = (becauseId?: string) => {
-    actions.giveUp.mutate({ claimId: claim.id, becauseId });
-    onClose();
-  };
-  return (
-    <Sheet title={t("debate.giveUp")} onClose={onClose}>
-      <View style={s.intro}>
-        <Text style={s.question} accessibilityRole="header">
-          {t("debate.giveUpTitle")}
-        </Text>
-        <Text style={s.note2}>{t("debate.giveUpBody")}</Text>
-      </View>
-      {challengers.map((other) => (
+    .flatMap((link) => {
+      const reply = map.claims.find((other) => other.id === link.fromId);
+      return reply && !reply.mine && reply.body ? [{ link, reply }] : [];
+    });
+
+  if (!choice)
+    return (
+      <Sheet title={t("debate.giveUp")} onClose={onClose}>
+        <View style={s.intro}>
+          <Text style={s.question} accessibilityRole="header">
+            {t("debate.giveUpTitle")}
+          </Text>
+          <Text style={s.note2}>{t("debate.giveUpBody")}</Text>
+        </View>
+        {repliers.map(({ reply }) => (
+          <Pressable
+            key={reply.id}
+            style={({ pressed }) => [s.option, pressed && { opacity: 0.5 }]}
+            onPress={() => setChoice({ id: reply.id })}
+            accessibilityRole="button"
+          >
+            <Face
+              name={reply.author?.name ?? null}
+              mascot={reply.author?.mascot}
+              billion={reply.byBillion}
+            />
+            <View style={{ flex: 1 }}>
+              <Text style={s.optionName}>{claimName(reply, t)}</Text>
+              <Text style={s.optionBody}>{reply.body}</Text>
+            </View>
+          </Pressable>
+        ))}
         <Pressable
-          key={other.id}
           style={({ pressed }) => [s.option, pressed && { opacity: 0.5 }]}
-          onPress={() => give(other.id)}
+          onPress={() => setChoice({})}
           accessibilityRole="button"
+          testID="debate-give-up-other"
         >
-          <Face name={other.author?.name ?? null} billion={other.byBillion} />
-          <View style={{ flex: 1 }}>
-            <Text style={s.optionName}>{claimName(other, t)}</Text>
-            <Text style={s.optionBody}>{other.body}</Text>
-          </View>
+          <Text style={s.optionName}>{t("debate.giveUpOther")}</Text>
         </Pressable>
-      ))}
-      <Pressable
-        style={({ pressed }) => [s.option, pressed && { opacity: 0.5 }]}
-        onPress={() => give()}
-        accessibilityRole="button"
-        testID="debate-give-up-other"
-      >
-        <Text style={s.optionName}>{t("debate.giveUpOther")}</Text>
-      </Pressable>
+      </Sheet>
+    );
+
+  const because = repliers.find(({ reply }) => reply.id === choice.id);
+  const askers = claim.proofAskers;
+  return (
+    <Sheet title={t("debate.concede.confirm")} onClose={onClose}>
+      <View style={s.confirm}>
+        <Text style={s.question} accessibilityRole="header">
+          {t(`debate.concede.title.${claim.noun}`)}
+        </Text>
+        {because ? (
+          <Text style={s.replied}>
+            <Text style={{ color: D.text }}>
+              {t(
+                because.link.relation === "condition"
+                  ? "debate.concede.condition"
+                  : "debate.concede.challenged",
+                { name: claimName(because.reply, t) },
+              )}
+            </Text>{" "}
+            “{because.reply.body}”
+          </Text>
+        ) : null}
+        <Text style={s.note2}>
+          {[
+            claim.repliesUnder
+              ? t(`debate.concede.body.${claim.noun}`, {
+                  count: claim.repliesUnder,
+                })
+              : t(`debate.concede.alone.${claim.noun}`),
+            askers.length === 1
+              ? t("debate.concede.proofOne", { name: askers[0] ?? "" })
+              : askers.length
+                ? t("debate.concede.proofMany", { count: askers.length })
+                : null,
+            t("debate.concede.final"),
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        </Text>
+        {/* Keeping the claim is the safe choice, so it is the bold one. */}
+        <SolidButton
+          label={t("debate.cancel")}
+          onPress={onClose}
+          testID="debate-concede-cancel"
+        />
+        <Pressable
+          style={({ pressed }) => [s.concede, pressed && { opacity: 0.6 }]}
+          onPress={() => {
+            actions.concede.mutate({
+              claimId: claim.id,
+              becauseId: because?.reply.id,
+            });
+            onClose();
+          }}
+          accessibilityRole="button"
+          testID="debate-concede-confirm"
+        >
+          <Text style={s.concedeText}>{t("debate.concede.confirm")}</Text>
+        </Pressable>
+      </View>
     </Sheet>
   );
 }
@@ -194,7 +274,7 @@ export function claimMenu(
         },
       ]);
     Alert.alert(claimName(claim, t), undefined, [
-      ...(claim.status === "given_up"
+      ...(claim.status === "given_up" || claim.closed
         ? []
         : [{ text: t("debate.giveUp"), onPress: onGiveUp }]),
       {
@@ -262,6 +342,17 @@ const s = StyleSheet.create({
     textAlign: "center",
   },
   intro: { padding: D.page, paddingTop: 24, gap: 8 },
+  confirm: { padding: D.page, paddingTop: 24, gap: 16 },
+  replied: { ...sf.medium, fontSize: 15, lineHeight: 21, color: D.soft },
+  concede: {
+    minHeight: 48,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: D.edge,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  concedeText: { ...sf.semibold, fontSize: 16, color: D.text },
   question: { ...sf.semibold, fontSize: 18, color: D.text },
   note2: { ...sf.medium, fontSize: 15, color: D.soft },
   option: {

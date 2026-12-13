@@ -55,7 +55,7 @@ export function BillPassages({
             <Text style={[s.words, on && s.on]} numberOfLines={on ? 8 : 3}>
               {passage}
             </Text>
-            {on ? <Glyph name="checked" size={16} color={D.yes} /> : null}
+            {on ? <Glyph name="checked" size={16} color={D.text} /> : null}
           </Pressable>
         );
       })}

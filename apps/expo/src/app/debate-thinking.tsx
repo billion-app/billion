@@ -642,19 +642,19 @@ const s = StyleSheet.create({
   nodeOpen: {
     backgroundColor: "transparent",
     borderWidth: 2,
-    borderColor: D.open,
+    borderColor: D.challenge,
   },
   broken: {
     flex: 1,
     borderLeftWidth: 2,
     borderStyle: "dashed",
-    borderColor: D.open,
+    borderColor: D.challenge,
     marginVertical: 5,
   },
   clashText: { flex: 1, paddingBottom: 14 },
   lead: { ...sf.medium, fontSize: 13, color: D.soft, marginBottom: 3 },
   words: { ...sf.medium, fontSize: 15, lineHeight: 21, color: D.text },
-  but: { ...sf.semibold, fontSize: 15, color: D.open, marginTop: 6 },
+  but: { ...sf.semibold, fontSize: 15, color: D.challenge, marginTop: 6 },
   quiet: { fontSize: 15, color: D.soft },
   explained: { paddingLeft: 30 },
   settle: {

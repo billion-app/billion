@@ -16,8 +16,8 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { sf } from "~/styles";
 import { D, Glyph } from "./parts";
 
-/** The same pair as yes and no, first and second. */
-const BARS = [D.yes, D.no] as const;
+/** Two neutral bars: a comparison's numbers are not the question's answers. */
+const BARS = [D.text, D.faded] as const;
 
 /** A result bar that grows to its share. */
 function PollFill({ share, picked }: { share: number; picked: boolean }) {

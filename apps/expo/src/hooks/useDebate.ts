@@ -17,6 +17,7 @@ import { useAppTranslation } from "./useAppTranslation";
 export type DebateMap = RouterOutputs["debate"]["map"];
 export type DebateClaim = DebateMap["claims"][number];
 export type DebateLink = DebateMap["links"][number];
+export type DebateTurn = DebateMap["turns"][number];
 export type DebateRecord = NonNullable<DebateClaim["author"]>["record"];
 
 /** The server answers with a code; this is its sentence. */
@@ -138,7 +139,7 @@ export function useDebateActions(billId: string) {
     onSuccess: () => void refreshDebate(),
   };
   const askProof = useMutation(trpc.debate.askProof.mutationOptions(plain));
-  const giveUp = useMutation(trpc.debate.giveUp.mutationOptions(plain));
+  const concede = useMutation(trpc.debate.concede.mutationOptions(plain));
   const remove = useMutation(trpc.debate.remove.mutationOptions(plain));
   const block = useMutation(trpc.debate.block.mutationOptions(plain));
   const report = useMutation(
@@ -151,5 +152,5 @@ export function useDebateActions(billId: string) {
     }),
   );
 
-  return { answer, hold, vote, askProof, giveUp, remove, block, report };
+  return { answer, hold, vote, askProof, concede, remove, block, report };
 }

@@ -105,6 +105,7 @@ export function ReplySheet({
               name={claim.author?.name ?? null}
               mascot={claim.author?.mascot}
               billion={claim.byBillion}
+              official={!!claim.official}
               size={36}
             />
             <View style={s.words}>
@@ -118,7 +119,7 @@ export function ReplySheet({
           </View>
           <Choice
             symbol="plus.bubble.fill"
-            color={D.yes}
+            color={D.backUp}
             title={t("debate.reply.support")}
             hint={t("debate.reply.supportHint")}
             onPress={onSupport}
@@ -136,7 +137,7 @@ export function ReplySheet({
           {claim.mine ? null : (
             <Choice
               symbol="exclamationmark.bubble.fill"
-              color={D.no}
+              color={D.challenge}
               title={t("debate.reply.challenge")}
               hint={t("debate.reply.challengeHint")}
               onPress={onChallenge}

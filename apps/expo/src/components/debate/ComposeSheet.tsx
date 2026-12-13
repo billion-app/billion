@@ -7,12 +7,17 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import type { DebateMascot } from "@acme/validators/debate";
-import type { DebateAim } from "@acme/validators/debate";
+import type {
+  DebateAim,
+  DebateMascot,
+  DebateSuggestion,
+} from "@acme/validators/debate";
 import {
   DEBATE_AIMS,
   DEBATE_CLAIM_MAX,
+  DEBATE_NOTE_MAX,
   DebateAttachmentSchema,
+  debateSuggestion,
 } from "@acme/validators/debate";
 
 import type { DebateMap } from "~/hooks/useDebate";
@@ -22,6 +27,7 @@ import { useDebounced } from "~/hooks/useDebounce";
 import { sf } from "~/styles";
 import { trpc } from "~/utils/api";
 import { similarClaims } from "~/utils/debate-map";
+import { wholeQuote } from "~/utils/quote-words";
 import {
   AttachmentFields,
   EMPTY_EXTRA,
@@ -30,9 +36,11 @@ import {
 import { claimName } from "./ClaimPost";
 import { Choice, D, Face, Field, Glyph, Sheet, TextButton } from "./parts";
 import { citationInput, emptyCitation, QuoteFields } from "./QuoteFields";
+import { QuoteSelector } from "./QuoteSelector";
 
 export interface Draft {
-  mode: "reason" | "challenge" | "support" | "condition";
+  /** A request for proof is written here too: it quotes words like a reply. */
+  mode: "reason" | "challenge" | "support" | "condition" | "proof";
   /** `null` argues an answer to the question. */
   toId: string | null;
   side?: "yes" | "no";
@@ -45,6 +53,16 @@ const TITLES = {
   challenge: "debate.newChallenge",
   support: "debate.newBacking",
   condition: "debate.reply.condition",
+  proof: "debate.reply.proof",
+} as const;
+
+/** What each draft is, for a suggestion about its form. */
+const KINDS = {
+  reason: "reason",
+  challenge: "challenged",
+  support: "backed_up",
+  condition: "condition",
+  proof: "proof",
 } as const;
 
 const PLACEHOLDERS = {
@@ -52,6 +70,7 @@ const PLACEHOLDERS = {
   challenge: "debate.placeholder.challenge",
   support: "debate.placeholder.backing",
   condition: "debate.placeholder.condition",
+  proof: "debate.placeholder.proof",
 } as const;
 
 export function ComposeSheet({
@@ -78,6 +97,10 @@ export function ComposeSheet({
   const [belief, setBelief] = useState("");
   const [beliefId, setBeliefId] = useState<string | null>(null);
   const [extra, setExtra] = useState(EMPTY_EXTRA);
+  const [range, setRange] = useState(wholeQuote(target?.body ?? ""));
+  const [dismissed, setDismissed] = useState<DebateSuggestion | null>(null);
+  const targetQuote = target?.body.slice(range.start, range.end);
+  const asking = draft.mode === "proof";
 
   const beliefQuery = useDebounced(belief.trim(), 300);
   const beliefs = useQuery({
@@ -93,8 +116,9 @@ export function ComposeSheet({
   };
   const add = useMutation(trpc.debate.add.mutationOptions(done));
   const reuse = useMutation(trpc.debate.reuse.mutationOptions(done));
-  const busy = add.isPending || reuse.isPending;
-  const error = add.error ?? reuse.error;
+  const ask = useMutation(trpc.debate.askProof.mutationOptions(done));
+  const busy = add.isPending || reuse.isPending || ask.isPending;
+  const error = add.error ?? reuse.error ?? ask.error;
 
   const relation =
     draft.mode === "reason"
@@ -103,15 +127,24 @@ export function ComposeSheet({
         ? ("supports" as const)
         : draft.mode === "condition"
           ? ("condition" as const)
-          : ("challenges" as const);
+          : draft.mode === "challenge"
+            ? ("challenges" as const)
+            : undefined;
   const placement = relation
     ? {
         billId: map.bill.id,
         toId: draft.toId,
         relation,
         aim: draft.mode === "challenge" ? aim : undefined,
+        targetQuote,
       }
     : null;
+  const suggested = debateSuggestion({
+    text: body,
+    kind: KINDS[draft.mode],
+    targetName: target?.author?.name,
+  });
+  const suggestion = suggested === dismissed ? null : suggested;
   // Naming what a claim takes for granted is one kind of challenge.
   const naming = draft.mode === "challenge" && aim === "assumes";
   const placeholder = t(
@@ -120,14 +153,24 @@ export function ComposeSheet({
   const length = Array.from(body.trim()).length;
   // A chart or poll that has been started has to be finished or removed.
   const attached = DebateAttachmentSchema.safeParse(toAttachment(extra));
-  const ready =
-    !!placement &&
-    length > 0 &&
-    length <= DEBATE_CLAIM_MAX &&
-    (!extra.kind || attached.success) &&
-    !busy;
+  const limit = asking ? DEBATE_NOTE_MAX : DEBATE_CLAIM_MAX;
+  const ready = asking
+    ? !!targetQuote && length <= limit && !busy
+    : !!placement &&
+      length > 0 &&
+      length <= limit &&
+      (!extra.kind || attached.success) &&
+      !busy;
 
   const post = () => {
+    if (asking && target && targetQuote)
+      return ask.mutate({
+        asked: true,
+        claimId: target.id,
+        billId: map.bill.id,
+        quote: targetQuote,
+        note: body,
+      });
     if (!placement) return;
     add.mutate({
       ...placement,
@@ -176,13 +219,22 @@ export function ComposeSheet({
               name={target.author?.name ?? null}
               mascot={target.author?.mascot}
               billion={target.byBillion}
+              official={!!target.official}
               size={34}
             />
             <View style={s.thread} />
           </View>
           <View style={s.column}>
             <Text style={s.name}>{claimName(target, t)}</Text>
-            <Text style={s.targetWords}>{target.body}</Text>
+            {/* The words being answered sit between the handles. */}
+            <View style={s.quoteCard}>
+              <QuoteSelector
+                text={target.body}
+                range={range}
+                onChange={setRange}
+              />
+            </View>
+            <Text style={s.note}>{t("debate.quote.pick")}</Text>
           </View>
         </View>
       ) : null}
@@ -194,6 +246,27 @@ export function ComposeSheet({
         </View>
         <View style={s.column}>
           <Text style={s.name}>{myName}</Text>
+          {suggestion ? (
+            <View style={s.suggest} testID="debate-suggestion">
+              <Text style={s.suggestText}>
+                <Text style={s.suggestLead}>{t("debate.suggest.lead")} </Text>
+                {suggestion === "person" && target?.author
+                  ? t("debate.suggest.personNamed", {
+                      name: target.author.name,
+                    })
+                  : t(`debate.suggest.${suggestion}`)}
+              </Text>
+              <Pressable
+                onPress={() => setDismissed(suggestion)}
+                hitSlop={12}
+                accessibilityRole="button"
+                accessibilityLabel={t("debate.suggest.dismiss")}
+                testID="debate-suggestion-dismiss"
+              >
+                <Glyph name="close" size={14} color={D.soft} />
+              </Pressable>
+            </View>
+          ) : null}
           <Field
             autoFocus
             multiline
@@ -204,14 +277,12 @@ export function ComposeSheet({
             accessibilityLabel={placeholder}
             testID="debate-body"
           />
-          {length > DEBATE_CLAIM_MAX - 80 ? (
-            <Text
-              style={[s.count, length > DEBATE_CLAIM_MAX && { color: D.open }]}
-            >
-              {DEBATE_CLAIM_MAX - length}
+          {length > limit - 80 ? (
+            <Text style={[s.count, length > limit && { color: D.error }]}>
+              {limit - length}
             </Text>
           ) : null}
-          <View style={s.icons}>
+          <View style={[s.icons, asking && { display: "none" }]}>
             <Pressable
               style={s.icon}
               onPress={() => setQuoting((value) => !value)}
@@ -362,7 +433,7 @@ export function ComposeSheet({
         </View>
       </View>
 
-      {already.length && placement ? (
+      {already.length && placement && !asking ? (
         <View style={s.suggestions}>
           <Text style={s.label}>{t("debate.alreadySaid")}</Text>
           {already.map((claim) => (
@@ -414,6 +485,32 @@ const s = StyleSheet.create({
     color: D.text,
     marginTop: 2,
   },
+  quoteCard: {
+    marginTop: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: D.field,
+  },
+  suggest: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    marginTop: 8,
+    marginBottom: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: D.field,
+  },
+  suggestText: {
+    ...sf.medium,
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    color: D.text,
+  },
+  suggestLead: { ...sf.semibold, color: D.soft },
   prompt: {
     ...sf.semibold,
     fontSize: 17,
@@ -484,7 +581,7 @@ const s = StyleSheet.create({
   error: {
     ...sf.semibold,
     fontSize: 15,
-    color: D.open,
+    color: D.error,
     paddingHorizontal: D.page,
     paddingTop: 20,
   },

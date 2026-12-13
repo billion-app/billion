@@ -7,7 +7,12 @@
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import Reanimated, { LinearTransition } from "react-native-reanimated";
 
-import type { DebateClaim, DebateRecord } from "~/hooks/useDebate";
+import type {
+  DebateReplyKind,
+  DebateTurnButton,
+} from "@acme/validators/debate";
+
+import type { DebateClaim, DebateRecord, DebateTurn } from "~/hooks/useDebate";
 import type { AppTranslate } from "~/i18n/app-strings";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { sf } from "~/styles";
@@ -15,9 +20,12 @@ import { ageOf } from "~/utils/debate-map";
 import { Attachment } from "./Attachment";
 import { CitationPill } from "./CitationPill";
 import { D, Face, Glyph } from "./parts";
+import { KindLabel, OnQuote, TurnButtons } from "./Turns";
 
 export function claimName(claim: DebateClaim, t: AppTranslate): string {
   if (claim.byBillion) return t("debate.billion");
+  // An official argument is named by its side, never as a person.
+  if (claim.official) return t(`debate.official.${claim.official.side}`);
   return claim.author?.name ?? t("debate.status.removed");
 }
 
@@ -52,11 +60,40 @@ export function StatusMark({ claim }: { claim: DebateClaim }) {
   const { status } = claim;
   const color =
     status === "unanswered"
-      ? D.open
+      ? D.challenge
       : status === "holding" || (claim.commonGround && status !== "disputed")
         ? D.text
         : D.soft;
-  return <Text style={[s.meta, { color }]}>{standingText(claim, t)}</Text>;
+  return (
+    <Text style={[s.meta, { color }]}>
+      {standingText(claim, t)}
+      {claim.closed ? ` · ${t("debate.closed")}` : ""}
+    </Text>
+  );
+}
+
+/** "3 changed their mind ›": who they were, and which parts did it. */
+export function MindCount({
+  claim,
+  onPress,
+}: {
+  claim: DebateClaim;
+  onPress: () => void;
+}) {
+  const { t } = useAppTranslation();
+  const count = claim.changedMinds.length;
+  if (!count) return null;
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={8}
+      accessibilityRole="button"
+      style={({ pressed }) => [s.minds, pressed && { opacity: 0.5 }]}
+      testID={`debate-minds-${claim.id}`}
+    >
+      <Text style={s.mindsText}>{t("debate.mind.count", { count })} ›</Text>
+    </Pressable>
+  );
 }
 
 /** The quoted words in full, with where they came from. */
@@ -80,7 +117,7 @@ export function Quote({ claim }: { claim: DebateClaim }) {
         </Pressable>
       ) : claim.quoteChecked ? (
         <View style={s.source}>
-          <Glyph name="checked" size={13} color={D.yes} />
+          <Glyph name="checked" size={13} color={D.text} />
           <Text style={[s.meta, { flexShrink: 1 }]}>
             {t("debate.fromBill")}
           </Text>
@@ -102,7 +139,7 @@ function standing(
   if (claim.status === "unanswered")
     return {
       text: t("debate.meta.unanswered", { count: claim.openChallenges }),
-      color: D.open,
+      color: D.challenge,
     };
   if (claim.status === "disputed")
     return { text: t("debate.status.disputed"), color: D.soft };
@@ -157,6 +194,9 @@ export interface ClaimMoves {
   onMenu: () => void;
   onRecord: () => void;
   onVote: (option: number) => void;
+  /** Says this post changed the reader's mind. Absent on their own posts. */
+  onChangeMind?: () => void;
+  onMinds: () => void;
 }
 
 export function ClaimMoveRow({
@@ -204,6 +244,17 @@ export function ClaimMoveRow({
         onPress={moves.onReply}
         testID={`debate-reply-${claim.id}`}
       />
+      {moves.onChangeMind ? (
+        <Pressable
+          onPress={moves.onChangeMind}
+          accessibilityRole="button"
+          hitSlop={{ top: 4, bottom: 4 }}
+          style={({ pressed }) => [s.move, pressed && { opacity: 0.4 }]}
+          testID={`debate-change-mind-${claim.id}`}
+        >
+          <Text style={s.mindButton}>{t("debate.mind.button")}</Text>
+        </Pressable>
+      ) : null}
       {note ? (
         <Text style={[s.note, { color: note.color }]} numberOfLines={1}>
           {note.text}
@@ -217,7 +268,12 @@ export function ClaimPost({
   claim,
   tag,
   tagColor,
+  did,
+  on,
   replies = [],
+  responses,
+  turn,
+  onTurn,
   onOpen,
   moves,
 }: {
@@ -225,8 +281,16 @@ export function ClaimPost({
   /** One or two words on what the claim does here, such as "Yes". */
   tag?: string;
   tagColor?: string;
+  /** What this reply did to the claim above it, and to which of its words. */
+  did?: { kind: DebateReplyKind; detail?: string };
+  on?: string | null;
   /** Claims that challenge or back this one, shown as faces under the line. */
   replies?: DebateClaim[];
+  /** Every response under an argument, where the list shows only the top. */
+  responses?: number;
+  /** The reader owes this reply an answer: its buttons replace the moves. */
+  turn?: DebateTurn;
+  onTurn?: (button: DebateTurnButton) => void;
   onOpen: () => void;
   moves: ClaimMoves;
 }) {
@@ -237,17 +301,24 @@ export function ClaimPost({
   const faces = replies.slice(0, 2);
   const shownTag = claim.kind === "belief" ? t("debate.belief") : tag;
   const state = standing(claim, t);
-  const moving = readable && claim.status !== "given_up";
-  // Only a crossed-out claim needs words under it, to say why.
+  const moving = readable && claim.status !== "given_up" && !claim.closed;
+  // A conceded claim says why, and that its thread is over.
   const foot =
     claim.status === "given_up"
-      ? claim.gaveUpFor
-        ? t("debate.status.gaveUpFor", { name: claim.gaveUpFor })
-        : t("debate.status.given_up")
+      ? `${
+          claim.gaveUpFor
+            ? t("debate.status.gaveUpFor", { name: claim.gaveUpFor })
+            : t("debate.status.given_up")
+        } · ${t("debate.closed")}`
       : undefined;
+  const count = responses ?? replies.length;
 
   return (
-    <Reanimated.View layout={LinearTransition.duration(240)}>
+    <Reanimated.View
+      layout={LinearTransition.duration(240)}
+      // Everything under a conceded claim recedes with it.
+      style={claim.closed && { opacity: 0.5 }}
+    >
       <Pressable
         onPress={onOpen}
         style={({ pressed }) => [s.post, pressed && { opacity: 0.75 }]}
@@ -259,6 +330,7 @@ export function ClaimPost({
             name={claim.author?.name ?? null}
             mascot={claim.author?.mascot}
             billion={claim.byBillion}
+            official={!!claim.official}
             size={36}
           />
           {faces.length ? (
@@ -291,9 +363,15 @@ export function ClaimPost({
               style={{ flexShrink: 1 }}
             >
               <Text style={s.name} numberOfLines={1}>
-                {name}
+                {claim.mine ? t("debate.you") : name}
               </Text>
             </Pressable>
+            {claim.official ? (
+              <Text style={s.tag} numberOfLines={1}>
+                · {claim.official.source}
+              </Text>
+            ) : null}
+            {did ? <KindLabel kind={did.kind} detail={did.detail} /> : null}
             {shownTag ? (
               <Text
                 style={[s.tag, tagColor && { color: tagColor }]}
@@ -311,7 +389,7 @@ export function ClaimPost({
                 ? t("debate.now")
                 : t(`debate.${age.unit}`, { count: age.count })}
             </Text>
-            {readable && !claim.byBillion ? (
+            {readable && !claim.byBillion && !claim.official ? (
               <Pressable
                 onPress={moves.onMenu}
                 hitSlop={12}
@@ -327,13 +405,16 @@ export function ClaimPost({
             accessibilityRole="button"
             accessibilityLabel={[
               name,
+              did ? t(`debate.did.${did.kind}`) : null,
               shownTag,
+              readable && on ? t("debate.onQuote", { quote: on }) : null,
               readable ? claim.body : null,
               state?.text ?? foot,
             ]
               .filter(Boolean)
               .join(". ")}
           >
+            {readable ? <OnQuote quote={on} /> : null}
             <Text
               style={[
                 s.words,
@@ -349,13 +430,26 @@ export function ClaimPost({
             </Text>
           </Pressable>
           {readable ? <Attachment claim={claim} onVote={moves.onVote} /> : null}
-          {moving ? (
+          {moving && turn && onTurn ? (
+            <>
+              <Text style={s.due}>{t("debate.turn.waiting")}</Text>
+              <TurnButtons kind={turn.kind} noun={turn.noun} onPress={onTurn} />
+            </>
+          ) : moving ? (
             <ClaimMoveRow
               claim={claim}
               moves={moves}
-              replies={replies.length}
+              replies={count}
               note={state}
             />
+          ) : null}
+          {moving && claim.waitingOnYou > 0 && !turn ? (
+            <Text style={s.due} testID={`debate-waiting-${claim.id}`}>
+              {t("debate.turn.waitingCount", { count: claim.waitingOnYou })}
+            </Text>
+          ) : null}
+          {readable ? (
+            <MindCount claim={claim} onPress={moves.onMinds} />
           ) : null}
           {foot ? <Text style={s.foot}>{foot}</Text> : null}
         </View>
@@ -455,6 +549,10 @@ const s = StyleSheet.create({
     fontSize: 13,
     textAlign: "right",
   },
+  mindButton: { ...sf.semibold, fontSize: 13, color: D.text },
+  minds: { alignSelf: "flex-start", marginTop: 8 },
+  mindsText: { ...sf.medium, fontSize: 13, color: D.soft },
+  due: { ...sf.semibold, fontSize: 13, color: D.due, marginTop: 8 },
   foot: {
     ...sf.medium,
     fontSize: 15,

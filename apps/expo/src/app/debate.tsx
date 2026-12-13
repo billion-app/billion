@@ -5,7 +5,7 @@
  * map in any direction and comes back the way they went.
  */
 import type { Href } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -20,21 +20,31 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
+import type { DebateTurnButton } from "@acme/validators/debate";
+import { replyKind } from "@acme/validators/debate";
+
 import type { Draft } from "~/components/debate/ComposeSheet";
-import type { DebateClaim, DebateLink, DebateMap } from "~/hooks/useDebate";
+import type { TurnAct } from "~/components/debate/YourTurn";
+import type {
+  DebateClaim,
+  DebateLink,
+  DebateMap,
+  DebateTurn,
+} from "~/hooks/useDebate";
 import { Attachment } from "~/components/debate/Attachment";
 import { CitationPill } from "~/components/debate/CitationPill";
 import {
   ClaimMoveRow,
   claimName,
   ClaimPost,
+  MindCount,
   Quote,
   shortRecord,
   StatusMark,
 } from "~/components/debate/ClaimPost";
 import {
   claimMenu,
-  GiveUpSheet,
+  ConcedeSheet,
   RecordSheet,
 } from "~/components/debate/ClaimSheets";
 import { ComposeSheet } from "~/components/debate/ComposeSheet";
@@ -47,10 +57,12 @@ import {
 import { DebateIntro, useDebateIntro } from "~/components/debate/DebateIntro";
 import { JoinSheet } from "~/components/debate/JoinSheet";
 import { MapSheet } from "~/components/debate/MapSheet";
+import { MindListSheet, MindSheet } from "~/components/debate/MindSheets";
 import { D, Face, Glyph, TextButton } from "~/components/debate/parts";
 import { PlainPost } from "~/components/debate/PlainPost";
 import { ProofSheet } from "~/components/debate/ProofSheet";
 import { ReplySheet } from "~/components/debate/ReplySheet";
+import { ProofAskPost } from "~/components/debate/Turns";
 import { createRouteErrorBoundary } from "~/components/RouteErrorBoundary";
 import { Glass } from "~/components/ui/Glass";
 import { SubjectArt } from "~/components/viz/SubjectArt";
@@ -83,19 +95,36 @@ export default function DebateScreen() {
   const params = useLocalSearchParams<{
     billId?: string | string[];
     claim?: string | string[];
+    act?: string | string[];
+    reply?: string | string[];
   }>();
   const billId = one(params.billId);
   const claimId = one(params.claim);
+  const act = one(params.act);
   return (
     <Debate
       key={`${billId}:${claimId}`}
       billId={billId ?? ""}
       claimId={claimId}
+      // A button in Your turn opens the page with its action already chosen.
+      arriving={
+        act === "proof" || act === "challenge" || act === "concede"
+          ? { act, replyId: one(params.reply) }
+          : undefined
+      }
     />
   );
 }
 
-function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
+function Debate({
+  billId,
+  claimId,
+  arriving,
+}: {
+  billId: string;
+  claimId?: string;
+  arriving?: { act: TurnAct; replyId?: string };
+}) {
   const { t } = useAppTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -110,7 +139,12 @@ function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
 
   const [draft, setDraft] = useState<Draft | null>(null);
   const [record, setRecord] = useState<DebateClaim | null>(null);
-  const [givingUp, setGivingUp] = useState<DebateClaim | null>(null);
+  const [conceding, setConceding] = useState<{
+    claim: DebateClaim;
+    becauseId?: string;
+  } | null>(null);
+  const [minding, setMinding] = useState<DebateClaim | null>(null);
+  const [minds, setMinds] = useState<DebateClaim | null>(null);
   const [drawing, setDrawing] = useState(false);
   const barScroll = useTabBarScroll();
   const intro = useDebateIntro();
@@ -156,6 +190,39 @@ function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
   const answer = (mode: Exclude<Draft["mode"], "reason">, toId: string) =>
     afterReply(() => compose({ mode, toId }));
 
+  /** One turn's button does the same thing in the thread and from Your turn. */
+  const takeTurn = (
+    button: DebateTurnButton,
+    yours: DebateClaim,
+    replyId?: string | null,
+  ) => {
+    if (button === "add_proof") setProving(yours);
+    else if (!replyId) return;
+    else if (button === "challenge")
+      compose({ mode: "challenge", toId: replyId });
+    else setConceding({ claim: yours, becauseId: replyId });
+  };
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (!arriving || !focus?.mine || !membership.name || arrived.current)
+      return;
+    arrived.current = true;
+    const button = (
+      {
+        proof: "add_proof",
+        challenge: "challenge",
+        concede: "concede",
+      } as const
+    )[arriving.act];
+    // Let the page settle before a sheet rises over it.
+    const timer = setTimeout(
+      () => takeTurn(button, focus, arriving.replyId),
+      350,
+    );
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, when the claim first loads
+  }, [arriving, focus?.id, membership.name]);
+
   const movesFor = (claim: DebateClaim) => ({
     onHold: (holds: boolean | null) =>
       membership.asMember(() =>
@@ -164,8 +231,17 @@ function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
     onReply: () => setReplying(claim),
     onMenu: () =>
       claimMenu(claim, actions, membership.asMember, t, () =>
-        setGivingUp(claim),
+        setConceding({ claim }),
       ),
+    // Not on your own post, not twice, and not once its thread has closed.
+    onChangeMind:
+      claim.mine ||
+      !claim.author ||
+      claim.closed ||
+      claim.changedMinds.some((change) => change.mine)
+        ? undefined
+        : () => membership.asMember(() => setMinding(claim)),
+    onMinds: () => setMinds(claim),
     onRecord: () => setRecord(claim),
     onVote: (option: number) =>
       membership.asMember(() =>
@@ -177,12 +253,35 @@ function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
     const claim = map?.claims.find((item) => item.id === link.fromId);
     if (!map || !claim) return null;
     const joined = linksInto(map.links, map.claims, claim.id);
+    const target = map.claims.find((item) => item.id === link.toId);
+    const turn: DebateTurn | undefined = map.turns.find(
+      (item) => item.replyId === claim.id && item.claimId === link.toId,
+    );
     return (
       <ClaimPost
         key={link.id}
         claim={claim}
         tag={tag}
         tagColor={color}
+        did={
+          link.relation === "yes" || link.relation === "no"
+            ? undefined
+            : {
+                kind: replyKind(link.relation),
+                detail: link.aim ? t(`debate.aim.${link.aim}`) : undefined,
+              }
+        }
+        on={link.targetQuote}
+        // An argument's total counts every response under it.
+        responses={
+          link.toId ? undefined : claim.repliesUnder + claim.proofAskers.length
+        }
+        turn={turn}
+        onTurn={
+          turn && target
+            ? (button) => takeTurn(button, target, claim.id)
+            : undefined
+        }
         replies={joined.flatMap(
           (reply) => map.claims.find((item) => item.id === reply.fromId) ?? [],
         )}
@@ -222,7 +321,7 @@ function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
     );
 
   const field =
-    focus?.body && focus.status !== "given_up" ? (
+    focus?.body && focus.status !== "given_up" && !focus.closed ? (
       <Glass style={s.barField}>
         <Pressable
           style={({ pressed }) => [s.barPress, pressed && { opacity: 0.6 }]}
@@ -290,6 +389,9 @@ function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
             claim={focus}
             moves={movesFor(focus)}
             onProve={() => setProving(focus)}
+            onTakeBack={() =>
+              actions.askProof.mutate({ claimId: focus.id, asked: false })
+            }
             onOpen={open}
             post={post}
           />
@@ -345,14 +447,14 @@ function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
           onChallenge={() => answer("challenge", replying.id)}
           onCondition={() => answer("condition", replying.id)}
           onAskProof={() =>
-            afterReply(() =>
-              membership.asMember(() =>
-                actions.askProof.mutate({
-                  claimId: replying.id,
-                  asked: !replying.askedProof,
-                }),
-              ),
-            )
+            replying.askedProof
+              ? afterReply(() =>
+                  actions.askProof.mutate({
+                    claimId: replying.id,
+                    asked: false,
+                  }),
+                )
+              : answer("proof", replying.id)
           }
           onAddProof={() => afterReply(() => setProving(replying))}
         />
@@ -367,13 +469,20 @@ function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
       {record ? (
         <RecordSheet claim={record} onClose={() => setRecord(null)} />
       ) : null}
-      {givingUp ? (
-        <GiveUpSheet
+      {conceding ? (
+        <ConcedeSheet
           map={map}
-          claim={givingUp}
+          claim={conceding.claim}
+          becauseId={conceding.becauseId}
           actions={actions}
-          onClose={() => setGivingUp(null)}
+          onClose={() => setConceding(null)}
         />
+      ) : null}
+      {minding ? (
+        <MindSheet map={map} claim={minding} onClose={() => setMinding(null)} />
+      ) : null}
+      {minds ? (
+        <MindListSheet claim={minds} onClose={() => setMinds(null)} />
       ) : null}
       {drawing ? (
         <MapSheet
@@ -498,6 +607,7 @@ function Focus({
   claim,
   moves,
   onProve,
+  onTakeBack,
   onOpen,
   post,
 }: {
@@ -505,12 +615,15 @@ function Focus({
   claim: DebateClaim;
   moves: React.ComponentProps<typeof ClaimPost>["moves"];
   onProve: () => void;
+  /** Takes back the reader's own request for proof. */
+  onTakeBack: () => void;
   onOpen: (id?: string) => void;
   post: Post;
 }) {
   const { t } = useAppTranslation();
   const readable = !claim.hidden && claim.status !== "removed";
-  const live = readable && claim.status !== "given_up";
+  const live = readable && claim.status !== "given_up" && !claim.closed;
+  const asks = map.proofRequests.filter((row) => row.claimId === claim.id);
   const uses = linksFrom(map.links, claim.id);
   const challenges = linksInto(map.links, map.claims, claim.id, ["challenges"]);
   const supports = linksInto(map.links, map.claims, claim.id, ["supports"]);
@@ -561,7 +674,9 @@ function Focus({
                   >
                     {label}
                   </Text>
-                  {target ? `  ${target.body}` : ""}
+                  {target
+                    ? `  ${link.targetQuote ? `“${link.targetQuote}”` : target.body}`
+                    : ""}
                   {link.borrowed ? `  · ${t("debate.placed")}` : ""}
                 </Text>
                 <Glyph name="go" size={12} color={D.soft} />
@@ -577,6 +692,7 @@ function Focus({
             name={claim.author?.name ?? null}
             mascot={claim.author?.mascot}
             billion={claim.byBillion}
+            official={!!claim.official}
             size={36}
           />
           <Pressable
@@ -591,9 +707,11 @@ function Focus({
               <Text style={s.whoRecord}>
                 {shortRecord(claim.author.record, t)}
               </Text>
+            ) : claim.official ? (
+              <Text style={s.whoRecord}>{claim.official.source}</Text>
             ) : null}
           </Pressable>
-          {readable && !claim.byBillion ? (
+          {readable && !claim.byBillion && !claim.official ? (
             <Pressable
               onPress={moves.onMenu}
               hitSlop={14}
@@ -632,17 +750,30 @@ function Focus({
           />
         ) : null}
         {live ? <ClaimMoveRow claim={claim} moves={moves} /> : null}
+        {readable ? <MindCount claim={claim} onPress={moves.onMinds} /> : null}
         <View style={s.state}>
           <StatusMark claim={claim} />
         </View>
       </View>
 
       <Text style={s.section}>{t("debate.challenges")}</Text>
-      {challenges.map((link) =>
-        post(link, link.aim ? t(`debate.aim.${link.aim}`) : undefined, D.open),
-      )}
+      {challenges.map((link) => post(link))}
       {!challenges.length ? (
         <Text style={s.none}>{t("debate.noChallenges")}</Text>
+      ) : null}
+      {asks.length ? (
+        <>
+          <Text style={s.section}>{t("debate.proofRequests")}</Text>
+          {asks.map((request, index) => (
+            <ProofAskPost
+              key={index}
+              request={request}
+              owed={claim.mine}
+              onAddProof={onProve}
+              onTakeBack={onTakeBack}
+            />
+          ))}
+        </>
       ) : null}
       {conditions.length ? (
         <>

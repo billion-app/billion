@@ -54,7 +54,7 @@ export function CitationPill({
       <Glyph
         name={url ? "link" : "checked"}
         size={13}
-        color={url ? D.soft : D.yes}
+        color={url ? D.soft : D.text}
       />
       <Text style={s.text} numberOfLines={1}>
         {short}

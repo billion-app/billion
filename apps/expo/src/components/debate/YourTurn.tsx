@@ -1,22 +1,39 @@
 /**
- * What waits on you: unanswered challenges to your claims, and claims someone
- * asked you to prove. These are what a debate really asks you to come back for.
- * A challenge opens where its reply field is, a request where proof is added.
+ * What waits on you, oldest first: challenges and conditions on your claims,
+ * and requests to prove one. Each row shows the words of yours it answers and
+ * the same buttons the thread shows, which open the debate with that action.
  * Nothing shows when nothing waits.
  */
 import type { Href } from "expo-router";
 import { useCallback } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import { useQuery } from "@tanstack/react-query";
+
+import type { DebateTurnButton } from "@acme/validators/debate";
 
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useDebateOpen } from "~/hooks/useDebate";
 import { sf } from "~/styles";
 import { trpc } from "~/utils/api";
 import { authClient } from "~/utils/auth";
-import { D, Face, Glyph } from "./parts";
+import { ageOf } from "~/utils/debate-map";
+import { D, Face } from "./parts";
+import { KindLabel, TurnButtons } from "./Turns";
+
+/** The action a turn's button opens the debate with. */
+export const TURN_ACTS = {
+  add_proof: "proof",
+  challenge: "challenge",
+  concede: "concede",
+} as const satisfies Record<DebateTurnButton, string>;
+export type TurnAct = (typeof TURN_ACTS)[DebateTurnButton];
+
+const KINDS = {
+  proof: "proof",
+  challenge: "challenged",
+  condition: "condition",
+} as const;
 
 export function YourTurn({
   limit,
@@ -50,77 +67,81 @@ export function YourTurn({
         {t("debate.turn.title")}
       </Text>
       {turns.map((turn) => {
-        const asked = turn.kind === "proof";
-        const headline = asked
-          ? t("debate.turn.proof")
-          : t("debate.turn.challenged", {
-              name: turn.byBillion ? t("debate.billion") : (turn.author ?? ""),
-            });
-        const action = t(asked ? "debate.reply.addProof" : "debate.reply");
+        const name = turn.byBillion ? t("debate.billion") : (turn.author ?? "");
+        const age = ageOf(turn.at);
         // The reader's own words, then what was said back: the order it happened.
-        const said = t("debate.turn.yours", { body: turn.yours });
+        const said = t("debate.turn.yours", { body: turn.quote ?? turn.yours });
+        const go = (act?: TurnAct) =>
+          router.push({
+            pathname: "/debate",
+            params: {
+              billId: turn.billId,
+              claim: turn.claimId,
+              ...(act ? { act } : {}),
+              ...(turn.replyId ? { reply: turn.replyId } : {}),
+            },
+          } as unknown as Href);
         return (
-          <Pressable
-            key={turn.kind + turn.claimId + turn.billId}
-            style={({ pressed }) => [s.row, pressed && { opacity: 0.6 }]}
-            onPress={() =>
-              router.push({
-                pathname: "/debate",
-                params: { billId: turn.billId, claim: turn.claimId },
-              } as unknown as Href)
-            }
-            accessibilityRole="button"
-            accessibilityLabel={[
-              headline,
-              said,
-              asked ? null : turn.body,
-              turn.billTitle,
-              action,
-            ]
-              .filter(Boolean)
-              .join(". ")}
-            testID={`debate-turn-${turn.claimId}`}
+          <View
+            key={turn.kind + turn.claimId + (turn.replyId ?? name)}
+            style={s.row}
+            testID={`debate-turn-${turn.replyId ?? turn.claimId}`}
           >
-            {asked ? (
-              // Nobody's face: a request never says who made it.
-              <View style={s.proof}>
-                <SymbolView
-                  name="doc.text.magnifyingglass"
-                  size={20}
-                  tintColor={D.text}
-                  resizeMode="scaleAspectFit"
-                  fallback={<Glyph name="quote" size={18} />}
-                />
-              </View>
-            ) : (
-              <Face
-                name={turn.author}
-                mascot={turn.mascot}
-                billion={turn.byBillion}
-                size={36}
-              />
-            )}
+            <Face
+              name={turn.author}
+              mascot={turn.mascot}
+              billion={turn.byBillion}
+              size={36}
+            />
             <View style={s.words}>
-              <Text style={s.name} numberOfLines={1}>
-                {headline}
-              </Text>
-              {/* Barred, so the reader's words never pass for the reply. */}
-              <View style={s.mine}>
-                <Text style={s.yours} numberOfLines={2}>
-                  {said}
+              <Pressable
+                onPress={() => go()}
+                accessibilityRole="button"
+                accessibilityLabel={[
+                  name,
+                  t(`debate.did.${KINDS[turn.kind]}`),
+                  turn.billTitle,
+                  said,
+                  turn.body,
+                ]
+                  .filter(Boolean)
+                  .join(". ")}
+                style={({ pressed }) => [s.read, pressed && { opacity: 0.6 }]}
+              >
+                <View style={s.head}>
+                  <Text style={s.name} numberOfLines={1}>
+                    {name}
+                  </Text>
+                  <KindLabel kind={KINDS[turn.kind]} />
+                  <View style={{ flex: 1 }} />
+                  <Text style={s.age}>
+                    {age.unit === "now"
+                      ? t("debate.now")
+                      : t(`debate.${age.unit}`, { count: age.count })}
+                  </Text>
+                </View>
+                <Text style={s.context} numberOfLines={1}>
+                  {turn.billTitle}
                 </Text>
-              </View>
-              {asked ? null : (
-                <Text style={s.body} numberOfLines={2}>
-                  {turn.body}
-                </Text>
-              )}
-              {/* Says what tapping will do. The whole row is the button. */}
-              <View style={s.action}>
-                <Text style={s.actionText}>{action}</Text>
-              </View>
+                {/* Barred, so the reader's words never pass for the reply. */}
+                <View style={s.mine}>
+                  <Text style={s.yours} numberOfLines={3}>
+                    {said}
+                  </Text>
+                </View>
+                {turn.body ? (
+                  <Text style={s.body} numberOfLines={4}>
+                    {turn.body}
+                  </Text>
+                ) : null}
+              </Pressable>
+              <TurnButtons
+                kind={turn.kind}
+                noun={turn.noun}
+                onPress={(button) => go(TURN_ACTS[button])}
+              />
             </View>
-          </Pressable>
+          </View>
         );
       })}
     </View>
@@ -131,7 +152,7 @@ const s = StyleSheet.create({
   heading: {
     ...sf.semibold,
     fontSize: 15,
-    color: D.no,
+    color: D.due,
     paddingTop: 8,
     paddingBottom: 4,
   },
@@ -143,27 +164,12 @@ const s = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: D.line,
   },
-  // The size and corners of a face, so the rows line up.
-  proof: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: D.field,
-  },
-  words: { flex: 1, gap: 8 },
+  words: { flex: 1 },
+  read: { gap: 6 },
+  head: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 20 },
+  age: { ...sf.medium, fontSize: 15, color: D.soft },
+  context: { ...sf.medium, fontSize: 13, color: D.soft },
   mine: { paddingLeft: 10, borderLeftWidth: 2, borderLeftColor: D.thread },
-  action: {
-    alignSelf: "flex-start",
-    justifyContent: "center",
-    minHeight: 32,
-    paddingHorizontal: 16,
-    marginTop: 2,
-    borderRadius: 16,
-    backgroundColor: D.text,
-  },
-  actionText: { ...sf.semibold, fontSize: 13, color: "#000000" },
   name: { ...sf.semibold, fontSize: 15, lineHeight: 20, color: D.name },
   body: { ...sf.medium, fontSize: 15, lineHeight: 20, color: D.text },
   yours: { ...sf.medium, fontSize: 15, lineHeight: 20, color: D.soft },
