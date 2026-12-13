@@ -218,6 +218,11 @@ export const debateStrings = {
     es: "{name} concedió la {kind} de {other}",
     zh: "{name} 向 {other} 的{kind}认输了",
   },
+  "debate.conceded.toYou": {
+    en: "{name} conceded to your {kind}",
+    es: "{name} concedió tu {kind}",
+    zh: "{name} 向你的{kind}认输了",
+  },
   "debate.conceded.closed": {
     en: "Closed to new replies",
     es: "Cerrado a nuevas respuestas",

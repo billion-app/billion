@@ -486,11 +486,16 @@ export function ConcededLine({ post }: { post: PostView }) {
       <Text style={styles.concededMain} accessibilityLiveRegion="polite">
         {yours
           ? t("debate.conceded.you", { name, kind })
-          : t("debate.conceded.them", {
-              name: authorName(post.author),
-              other: name,
-              kind,
-            })}
+          : concession.author.kind === "person" && concession.author.isYou
+            ? t("debate.conceded.toYou", {
+                name: authorName(post.author),
+                kind,
+              })
+            : t("debate.conceded.them", {
+                name: authorName(post.author),
+                other: name,
+                kind,
+              })}
         {" · "}
         <AgeText when={concession.at} />
       </Text>
