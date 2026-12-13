@@ -267,7 +267,7 @@ export interface DebateRecord {
   challenged: number;
   /** Credibility: quotes found word for word in a bill. */
   checkedQuotes: number;
-  /** Credibility: times another writer gave up a claim because of theirs. */
+  /** Credibility: readers whose minds they changed, once per debate each. */
   changedMinds: number;
   /** Consistency: claims they gave up openly. */
   gaveUp: number;
@@ -505,21 +505,127 @@ export function controversy(
 }
 
 /**
- * The challenges waiting on a writer: aimed at one of their live claims, and
- * still standing. Replying to a challenge or giving the claim up ends the turn.
+ * Claims closed to new replies on one bill. Conceding is final and takes the
+ * whole chain with it: the conceded claim, and every claim whose only uses on
+ * the bill answer a closed one. A claim that also argues the question, or
+ * answers something still open, stays open.
  */
-export function waitingOn<T extends MapLink>(
-  mine: ReadonlySet<string>,
-  links: readonly T[],
-  statuses: ReadonlyMap<string, DebateStatus>,
-): T[] {
-  return links.filter((link) => {
-    if (link.relation !== "challenges" || !link.toId) return false;
-    if (!mine.has(link.toId) || mine.has(link.fromId)) return false;
+export function closedClaims(
+  conceded: ReadonlySet<string>,
+  links: readonly MapLink[],
+): Set<string> {
+  const uses = new Map<string, (string | null)[]>();
+  for (const link of links)
+    uses.set(link.fromId, [...(uses.get(link.fromId) ?? []), link.toId]);
+  const closed = new Set(conceded);
+  let moved = true;
+  while (moved) {
+    moved = false;
+    for (const [id, targets] of uses) {
+      if (closed.has(id)) continue;
+      if (targets.every((toId) => toId !== null && closed.has(toId))) {
+        closed.add(id);
+        moved = true;
+      }
+    }
+  }
+  return closed;
+}
+
+/** Every claim that answers `rootId`, directly or through another answer. */
+export function threadUnder(
+  rootId: string,
+  links: readonly MapLink[],
+): Set<string> {
+  const answers = new Map<string, string[]>();
+  for (const link of links)
+    if (link.toId)
+      answers.set(link.toId, [...(answers.get(link.toId) ?? []), link.fromId]);
+  const found = new Set<string>();
+  const queue = [rootId];
+  for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
+    for (const fromId of answers.get(id) ?? []) {
+      if (fromId === rootId || found.has(fromId)) continue;
+      found.add(fromId);
+      queue.push(fromId);
+    }
+  }
+  return found;
+}
+
+export type Turn<L, R> = { claimId: string; at: Date } & (
+  | { kind: "proof"; request: R }
+  | { kind: "challenge" | "condition"; link: L }
+);
+
+/**
+ * What waits on a writer, oldest first: challenges and conditions on their
+ * claims that nobody has knocked out, and requests to prove a claim that still
+ * shows no proof. A claim that is given up, removed or closed owes nothing.
+ */
+export function turnsOwed<
+  L extends MapLink & { createdAt: Date },
+  R extends { claimId: string; createdAt: Date },
+>(facts: {
+  mine: ReadonlySet<string>;
+  links: readonly L[];
+  requests: readonly R[];
+  statuses: ReadonlyMap<string, DebateStatus>;
+  closed: ReadonlySet<string>;
+  /** Claims that show no quote, link or comparison. */
+  unproven: ReadonlySet<string>;
+}): Turn<L, R>[] {
+  const { mine, statuses, closed } = facts;
+  const owes = (id: string) =>
+    mine.has(id) && live(statuses.get(id)) && !closed.has(id);
+  const turns: Turn<L, R>[] = [];
+  for (const link of facts.links) {
+    if (link.relation !== "challenges" && link.relation !== "condition")
+      continue;
+    if (!link.toId || !owes(link.toId) || mine.has(link.fromId)) continue;
     const status = statuses.get(link.fromId);
-    return (
-      live(statuses.get(link.toId)) &&
-      (status === "untested" || status === "holding")
-    );
-  });
+    if (status !== "untested" && status !== "holding") continue;
+    turns.push({
+      kind: link.relation === "challenges" ? "challenge" : "condition",
+      claimId: link.toId,
+      at: link.createdAt,
+      link,
+    });
+  }
+  for (const request of facts.requests) {
+    if (!owes(request.claimId) || !facts.unproven.has(request.claimId))
+      continue;
+    turns.push({
+      kind: "proof",
+      claimId: request.claimId,
+      at: request.createdAt,
+      request,
+    });
+  }
+  return turns.sort((a, b) => a.at.getTime() - b.at.getTime());
+}
+
+/**
+ * How many minds each writer changed. A reader counts once for each writer in
+ * each debate, so two people trading concessions earn nothing new, and nobody
+ * changes their own mind for credit.
+ */
+export function mindChangeCredits(
+  changes: readonly {
+    /** Who wrote the post that changed a mind. */
+    authorId: string | null;
+    userId: string;
+    debateId: string;
+  }[],
+): Map<string, number> {
+  const seen = new Set<string>();
+  const credits = new Map<string, number>();
+  for (const change of changes) {
+    if (!change.authorId || change.authorId === change.userId) continue;
+    const key = [change.authorId, change.userId, change.debateId].join("\n");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    credits.set(change.authorId, (credits.get(change.authorId) ?? 0) + 1);
+  }
+  return credits;
 }

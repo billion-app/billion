@@ -1754,10 +1754,16 @@ export const DebateClaim = pgTable(
     /** A chart or a poll sent with the words. */
     attachment: t.jsonb().$type<DebateAttachment>(),
     byBillion: t.boolean().notNull().default(false),
+    /**
+     * Set on an argument copied from an official source, such as "Official
+     * voter guide". It has no author and only the server writes one.
+     */
+    officialSource: t.varchar({ length: 60 }),
+    officialUrl: t.text(),
     createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
-    /** Its author no longer holds it. */
+    /** Its author no longer holds it. Final: nothing clears this. */
     withdrawnAt: t.timestamp({ withTimezone: true }),
-    /** The challenge that changed their mind. */
+    /** The reply they conceded to. */
     withdrawnForId: t
       .uuid()
       .references((): AnyPgColumn => DebateClaim.id, { onDelete: "set null" }),
@@ -1770,6 +1776,10 @@ export const DebateClaim = pgTable(
     index("debate_claim_kind_idx").on(table.kind, table.createdAt),
     check("debate_claim_kind", sql`${table.kind} in ('point', 'belief')`),
     check("debate_claim_length", sql`char_length(${table.body}) <= 280`),
+    check(
+      "debate_claim_official",
+      sql`${table.officialSource} is null or (${table.authorId} is null and not ${table.byBillion})`,
+    ),
   ],
 ).enableRLS();
 
@@ -1792,6 +1802,11 @@ export const DebateLink = pgTable(
     toId: t.uuid().references(() => DebateClaim.id, { onDelete: "cascade" }),
     relation: t.varchar({ length: 12 }).$type<DebateRelation>().notNull(),
     aim: t.varchar({ length: 8 }).$type<DebateAim>(),
+    /**
+     * The words of the target that this reply answers, found in its body.
+     * Null on links to the question and on rows older than the column.
+     */
+    targetQuote: t.text(),
     authorId: t.text().references(() => user.id, { onDelete: "set null" }),
     createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
   }),
@@ -1808,6 +1823,10 @@ export const DebateLink = pgTable(
     check(
       "debate_link_shape",
       sql`(${table.toId} is null and ${table.relation} in ('yes', 'no') and ${table.aim} is null) or (${table.toId} is not null and ${table.toId} <> ${table.fromId} and ((${table.relation} in ('supports', 'condition') and ${table.aim} is null) or (${table.relation} = 'challenges' and ${table.aim} in ('truth', 'step', 'source', 'assumes'))))`,
+    ),
+    check(
+      "debate_link_target_quote",
+      sql`${table.targetQuote} is null or ${table.toId} is not null`,
     ),
   ],
 ).enableRLS();
@@ -1827,9 +1846,41 @@ export const DebateProofRequest = pgTable(
       .text()
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    /** The words of the claim that need proof. Null on older rows. */
+    quote: t.text(),
+    note: t.text(),
     createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
   }),
-  (table) => [primaryKey({ columns: [table.claimId, table.userId] })],
+  (table) => [
+    primaryKey({ columns: [table.claimId, table.userId] }),
+    check("debate_proof_request_note", sql`char_length(${table.note}) <= 280`),
+  ],
+).enableRLS();
+
+/**
+ * A reader saying a post changed their mind, and which parts of it did. Final:
+ * there is no taking it back. Conceding to a reply writes one for that reply.
+ */
+export const DebateMindChange = pgTable(
+  "debate_mind_change",
+  (t) => ({
+    claimId: t
+      .uuid()
+      .notNull()
+      .references(() => DebateClaim.id, { onDelete: "cascade" }),
+    userId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    parts: t.jsonb().$type<string[]>().notNull(),
+    note: t.text(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    primaryKey({ columns: [table.claimId, table.userId] }),
+    index("debate_mind_change_user_idx").on(table.userId),
+    check("debate_mind_change_note", sql`char_length(${table.note}) <= 280`),
+  ],
 ).enableRLS();
 
 /** One reader's choice in a claim's poll. Only totals are shown to others. */

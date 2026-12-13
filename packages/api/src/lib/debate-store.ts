@@ -3,18 +3,26 @@
  * reader's own positions. The rules applied to them are in `./debate`.
  */
 import type { DebateAnswer } from "@acme/validators";
-import { and, desc, inArray, isNotNull, max, or } from "@acme/db";
+import { desc, inArray, max, or } from "@acme/db";
 import { db } from "@acme/db/client";
 import {
   DebateBillAnswer,
   DebateClaim,
   DebateExplanation,
   DebateLink,
+  DebateMindChange,
   DebatePosition,
 } from "@acme/db/schema";
+import { DEBATE_CLAIM_MAX, tidyDebateText } from "@acme/validators";
 
 import type { Clash, DebateRecord, MapClaim } from "./debate";
-import { claimStatuses, EMPTY_RECORD, findClashes } from "./debate";
+import {
+  claimStatuses,
+  closedClaims,
+  EMPTY_RECORD,
+  findClashes,
+  mindChangeCredits,
+} from "./debate";
 
 /** A map larger than this needs paging before it needs to be drawn. */
 const LINKS_PER_BILL = 600;
@@ -31,6 +39,57 @@ export function goneState(
 
 export function toMapClaim(claim: ClaimRow): MapClaim {
   return { id: claim.id, gone: goneState(claim) };
+}
+
+/** Where each claim stands on one bill, and which are closed to replies. */
+export function billState(
+  claims: readonly ClaimRow[],
+  links: readonly LinkRow[],
+) {
+  return {
+    statuses: claimStatuses(claims.map(toMapClaim), links),
+    closed: closedClaims(
+      new Set(claims.filter((c) => c.withdrawnAt).map((c) => c.id)),
+      links,
+    ),
+  };
+}
+
+/**
+ * Adds an argument from an official source, such as a ballot's voter guide, to
+ * a bill's question. It has no author, so it is never conceded and waits on
+ * nobody. Nothing in the app calls this yet: only California measures have
+ * voter-guide arguments, and debates attach to bills.
+ */
+export async function addOfficialArgument(
+  billId: string,
+  side: "yes" | "no",
+  body: string,
+  label: string,
+  url: string | null = null,
+): Promise<{ id: string }> {
+  const words = tidyDebateText(body);
+  const source = tidyDebateText(label);
+  if (!words || Array.from(words).length > DEBATE_CLAIM_MAX)
+    throw new Error("An official argument needs 1 to 280 characters.");
+  if (!source) throw new Error("An official argument needs a source label.");
+  return db.transaction(async (tx) => {
+    const [claim] = await tx
+      .insert(DebateClaim)
+      .values({
+        kind: "point",
+        body: words,
+        originBillId: billId,
+        officialSource: source,
+        officialUrl: url,
+      })
+      .returning({ id: DebateClaim.id });
+    if (!claim) throw new Error("The official argument was not saved.");
+    await tx
+      .insert(DebateLink)
+      .values({ billId, fromId: claim.id, toId: null, relation: side });
+    return claim;
+  });
 }
 
 export async function linksOnBills(billIds: string[]): Promise<LinkRow[]> {
@@ -211,29 +270,26 @@ export async function recordsFor(
   }
 
   if (authoredIds.length) {
-    const persuaded = await db
+    const changed = await db
       .select({
-        authorId: DebateClaim.authorId,
-        withdrawnForId: DebateClaim.withdrawnForId,
+        claimId: DebateMindChange.claimId,
+        userId: DebateMindChange.userId,
       })
-      .from(DebateClaim)
-      .where(
-        and(
-          inArray(DebateClaim.withdrawnForId, authoredIds),
-          isNotNull(DebateClaim.withdrawnAt),
-        ),
-      );
-    // One change of mind per pair of writers, so two friends giving up claim
-    // after claim to each other count once.
-    const pairs = new Set<string>();
-    for (const row of persuaded) {
-      const persuader = owner.get(row.withdrawnForId ?? "");
-      if (!persuader || !row.authorId || row.authorId === persuader) continue;
-      pairs.add(`${persuader}\n${row.authorId}`);
-    }
-    for (const pair of pairs) {
-      const record = records.get(pair.split("\n")[0] ?? "");
-      if (record) record.changedMinds += 1;
+      .from(DebateMindChange)
+      .where(inArray(DebateMindChange.claimId, authoredIds));
+    const debateOf = new Map(
+      authored.map((claim) => [claim.id, claim.originBillId ?? claim.id]),
+    );
+    const credits = mindChangeCredits(
+      changed.map((row) => ({
+        authorId: owner.get(row.claimId) ?? null,
+        userId: row.userId,
+        debateId: debateOf.get(row.claimId) ?? row.claimId,
+      })),
+    );
+    for (const [authorId, total] of credits) {
+      const record = records.get(authorId);
+      if (record) record.changedMinds = total;
     }
 
     const bills = await db

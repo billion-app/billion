@@ -70,6 +70,8 @@ export type DebateReportReason = z.infer<typeof DebateReportReasonSchema>;
 export const DEBATE_CLAIM_MAX = 280;
 export const DEBATE_QUOTE_MIN = 12;
 export const DEBATE_QUOTE_MAX = 500;
+/** A note beside a proof request or a change of mind. */
+export const DEBATE_NOTE_MAX = 280;
 export const DEBATE_NAME_MIN = 2;
 export const DEBATE_NAME_MAX = 24;
 /** Positions a reader must record before consistency says anything about them. */
@@ -95,6 +97,8 @@ export const DEBATE_ERRORS = [
   "bad_source",
   "bad_attachment",
   "has_proof",
+  "quote_mismatch",
+  "closed_to_replies",
 ] as const;
 export type DebateError = (typeof DEBATE_ERRORS)[number];
 
@@ -169,4 +173,117 @@ export function isValidDebateName(name: string): boolean {
     /[\p{L}\p{N}]/u.test(tidy) &&
     !RESERVED_NAME.test(tidy)
   );
+}
+
+/**
+ * What a reply did to the claim it answers, in the past tense it is read in.
+ * A proof request is a reply too, though it is not a claim.
+ */
+export const DEBATE_REPLY_KINDS = [
+  "challenged",
+  "backed_up",
+  "condition",
+  "proof",
+] as const;
+export type DebateReplyKind = (typeof DEBATE_REPLY_KINDS)[number];
+
+export function replyKind(
+  relation: "supports" | "challenges" | "condition",
+): DebateReplyKind {
+  return relation === "challenges"
+    ? "challenged"
+    : relation === "supports"
+      ? "backed_up"
+      : "condition";
+}
+
+/**
+ * What a reader can do about each thing that waits on them. A proof request
+ * has no way to decline: unproven is where a claim starts, so it just waits.
+ */
+export const DEBATE_TURN_BUTTONS = {
+  proof: ["add_proof"],
+  challenge: ["challenge", "concede"],
+  condition: ["challenge", "concede"],
+} as const;
+export type DebateTurnKind = keyof typeof DEBATE_TURN_BUTTONS;
+export type DebateTurnButton =
+  (typeof DEBATE_TURN_BUTTONS)[DebateTurnKind][number];
+
+/** What a writer's post is where it sits, for "Concede my challenge". */
+export type DebatePostNoun = "challenge" | "argument" | "point";
+
+export function postNoun(
+  uses: readonly { relation: DebateRelation }[],
+): DebatePostNoun {
+  if (uses.some((use) => use.relation === "challenges")) return "challenge";
+  if (uses.some((use) => use.relation === "yes" || use.relation === "no"))
+    return "argument";
+  return "point";
+}
+
+/** Whether a reply quotes its target word for word. Only spacing is forgiven. */
+export function quotesTarget(target: string, quote: string): boolean {
+  const words = tidyDebateText(quote);
+  return words.length > 0 && tidyDebateText(target).includes(words);
+}
+
+/**
+ * The parts of a post a reader can say changed their mind: each sentence, then
+ * the words it quotes from a source.
+ */
+export function mindChangeParts(post: {
+  body: string;
+  quote: string | null;
+}): string[] {
+  const sentences = (
+    tidyDebateText(post.body).match(/.+?(?:[.!?]+(?=\s|$)|[。！？]+|$)/g) ?? []
+  )
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+  const quote = post.quote ? tidyDebateText(post.quote) : "";
+  return [...new Set(quote ? [...sentences, quote] : sentences)];
+}
+
+/** How a draft could argue better. Billion suggests; it never blocks a post. */
+export const DEBATE_SUGGESTIONS = [
+  "person",
+  "dismissal",
+  "leap",
+  "bare",
+] as const;
+export type DebateSuggestion = (typeof DEBATE_SUGGESTIONS)[number];
+
+const ABOUT_PERSON =
+  /\b(spoken like|shills?|you people|people like you|you('re| are) just|you just want|typical (liberal|conservative|leftist|right[- ]winger))\b/i;
+const DISMISSAL = /\b(cope|copium|lol|lmao|ok boomer|cry more|touch grass)\b/i;
+const LEAP =
+  /\b(surely|obviously|clearly|everyone knows|everybody knows|it'?s common sense)\b/i;
+const BARE =
+  /^(that'?s |this is |it'?s |you'?re |so )?(just |simply |flat[- ]out |totally )?(wrong|false|untrue|a lie|nonsense|not true)$/i;
+
+/**
+ * At most one suggestion about a draft's form, never about its side or whether
+ * it is true. This is a word list standing in for the small model the design
+ * calls for, so it misses most cases and the writer can always dismiss it.
+ */
+export function debateSuggestion(draft: {
+  text: string;
+  /** A reason is expected of every reply but a request for proof. */
+  kind: DebateReplyKind | "reason";
+  /** The name of whoever wrote the post being answered. */
+  targetName?: string | null;
+}): DebateSuggestion | null {
+  const text = tidyDebateText(draft.text).replace(/[‘’]/g, "'");
+  if (!text) return null;
+  const firstName = draft.targetName?.match(/[\p{L}]{3,}/u)?.[0];
+  const namesThem =
+    !!firstName &&
+    new RegExp(`(^|[^\\p{L}])${firstName}([^\\p{L}]|$)`, "iu").test(text);
+  if (namesThem || ABOUT_PERSON.test(text)) return "person";
+  if (DISMISSAL.test(text)) return "dismissal";
+  if (LEAP.test(text)) return "leap";
+  if (draft.kind !== "proof" && BARE.test(text.replace(/[.!?]+$/, "")))
+    return "bare";
+  return null;
 }
