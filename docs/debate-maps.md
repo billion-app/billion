@@ -43,9 +43,14 @@ this section is what the branch does. Schema changes are in migration `0037`.
   green only backing. The two answers to the question are blue and a magenta
   pink, so an answer is never mistaken for a kind of reply. A claim's page
   shows its replies as one thread, oldest first, with no headings: each label
-  already says what the reply is. A reply's name line holds only the name, the
-  label, the time and the menu, so the name is never cut short. What a
-  challenge disputes sits on the quote line, and a source sits under the words.
+  already says what the reply is. A reply's name line holds the name, the
+  label, its source badge, the time and the menu. The name is never cut short:
+  the badge gives way first. A challenge says what is wrong with the words it
+  quotes: “It isn't true”, “It doesn't lead there”, “It assumes something” or
+  “Its source doesn't show it”. The composer asks “What's wrong with it?” with
+  the same words, and they sit on the reply's quote line. A page that opens one
+  post starts with whose words it answers, such as “Challenging Opponents: ‘would
+  replace stronger state laws’”, and that line goes back to them.
 - **Proof requests are replies with a name.** A request shows who asked, the
   words they want proved and an optional note. The “Proof asked” mark described
   under [Assumptions and proof](#assumptions-and-proof) stays on an argument in
@@ -61,8 +66,10 @@ this section is what the branch does. Schema changes are in migration `0037`.
   validators names the buttons. A condition therefore now waits on the writer
   it narrows, although it still changes no standing.
 - **Conceding is final.** “I no longer hold this” became **Concede**. A short
-  sheet names the reply being conceded to and how many replies close with the
-  claim, requests for proof included. Nothing sets a conceded claim standing
+  sheet names the reply being conceded to, says what conceding means (“You
+  agree Sam T. has a point and stop defending your challenge. Sam T. gets
+  credit for changing your mind.”) and how many replies close with the claim,
+  requests for proof included. Nothing sets a conceded claim standing
   again. The claim and every reply under it stay visible, dimmed, and are
   closed: the server refuses new replies, proof requests and changes of mind
   there (`closed_to_replies`), and their open requests leave Your turn. A
@@ -76,7 +83,9 @@ this section is what the branch does. Schema changes are in migration `0037`.
   which sentences or quoted source changed their mind and add a note
   (`debate_mind_change`). It cannot be taken back. The post shows “3 changed
   their mind”, which opens who they were and what persuaded them. Conceding to
-  a reply records one for that reply.
+  a reply records one for that reply, and the list shows it as “Conceded to
+  this” in place of picked parts (`changedByConceding`). The button is left
+  off a reply that backs up the reader's own post.
 - **Minds changed counts each reader once per writer per debate**
   (`mindChangeCredits`), so two people trading concessions earn nothing new.
   This replaces the count of claims given up because of a writer's reply.
@@ -97,10 +106,17 @@ this section is what the branch does. Schema changes are in migration `0037`.
   nothing in the app calls the function yet: only California measures have
   voter-guide arguments, and debates attach to bills. An official argument is
   limited to 280 characters like any claim, so it holds an excerpt.
-- **Arguments show what is under them.** On the question page each argument
-  shows the total of responses at any depth and one status, the most pressing
-  first: how many wait on the reader, in amber, then unanswered, then “Both
-  sides back this”.
+- **Posts show what is under them.** Every post in a list shows one count:
+  the replies under it at any depth, requests for proof included
+  (`responsesUnder`). The concede sheet uses the same count, and a closed post
+  keeps it. The small faces on a post's thread line are up to three of the
+  people in that count, nearest replies first (`repliersUnder`). On the
+  question page each argument also shows one status, the most pressing first:
+  how many wait on the reader, in amber, then “1 challenge unanswered”, then
+  “Both sides back this”.
+- **Backing has one verb.** The reply sheet offers “Back this up”, the reply
+  is labelled “backed up”, and the field under the reader's own post reads
+  “Back it up…”.
 
 Kept from the debate map although the Trillion design decided otherwise: the
 private thumbs up and down, the All / Yes / No bar, the single “Challenge
