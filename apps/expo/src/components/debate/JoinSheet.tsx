@@ -255,5 +255,5 @@ const s = StyleSheet.create({
     lineHeight: 20,
     color: D.text,
   },
-  error: { ...sf.semibold, fontSize: 15, color: D.open },
+  error: { ...sf.semibold, fontSize: 15, color: D.error },
 });

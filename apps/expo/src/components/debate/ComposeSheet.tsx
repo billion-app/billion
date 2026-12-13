@@ -7,21 +7,28 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import type { DebateMascot } from "@acme/validators/debate";
-import type { DebateAim } from "@acme/validators/debate";
+import type {
+  DebateAim,
+  DebateMascot,
+  DebateSuggestion,
+} from "@acme/validators/debate";
 import {
   DEBATE_AIMS,
   DEBATE_CLAIM_MAX,
+  DEBATE_NOTE_MAX,
   DebateAttachmentSchema,
+  debateSuggestion,
 } from "@acme/validators/debate";
 
+import type { DebateSymbol } from "./parts";
 import type { DebateMap } from "~/hooks/useDebate";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { debateErrorKey, refreshDebate } from "~/hooks/useDebate";
 import { useDebounced } from "~/hooks/useDebounce";
 import { sf } from "~/styles";
 import { trpc } from "~/utils/api";
-import { similarClaims } from "~/utils/debate-map";
+import { draftReady, similarClaims } from "~/utils/debate-map";
+import { wholeQuote } from "~/utils/quote-words";
 import {
   AttachmentFields,
   EMPTY_EXTRA,
@@ -30,9 +37,11 @@ import {
 import { claimName } from "./ClaimPost";
 import { Choice, D, Face, Field, Glyph, Sheet, TextButton } from "./parts";
 import { citationInput, emptyCitation, QuoteFields } from "./QuoteFields";
+import { QuoteSelector } from "./QuoteSelector";
 
 export interface Draft {
-  mode: "reason" | "challenge" | "support" | "condition";
+  /** A request for proof is written here too: it quotes words like a reply. */
+  mode: "reason" | "challenge" | "support" | "condition" | "proof";
   /** `null` argues an answer to the question. */
   toId: string | null;
   side?: "yes" | "no";
@@ -40,11 +49,58 @@ export interface Draft {
   prompt?: string;
 }
 
+/** One of the composer's extras: a quiet symbol with its name beside it. */
+function Tool({
+  glyph,
+  label,
+  hint,
+  on,
+  onPress,
+  testID,
+}: {
+  glyph: DebateSymbol;
+  label: string;
+  /** The full action, for a screen reader. */
+  hint: string;
+  on: boolean;
+  onPress: () => void;
+  testID: string;
+}) {
+  return (
+    <Pressable
+      style={s.tool}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={hint}
+      accessibilityState={{ expanded: on }}
+      testID={testID}
+    >
+      <Glyph name={glyph} size={16} color={on ? D.text : D.soft} />
+      <Text
+        style={[s.toolText, on && { color: D.text }]}
+        maxFontSizeMultiplier={1.2}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 const TITLES = {
   reason: "debate.newReason",
   challenge: "debate.newChallenge",
   support: "debate.newBacking",
   condition: "debate.reply.condition",
+  proof: "debate.reply.proof",
+} as const;
+
+/** What each draft is, for a suggestion about its form. */
+const KINDS = {
+  reason: "reason",
+  challenge: "challenged",
+  support: "backed_up",
+  condition: "condition",
+  proof: "proof",
 } as const;
 
 const PLACEHOLDERS = {
@@ -52,6 +108,7 @@ const PLACEHOLDERS = {
   challenge: "debate.placeholder.challenge",
   support: "debate.placeholder.backing",
   condition: "debate.placeholder.condition",
+  proof: "debate.placeholder.proof",
 } as const;
 
 export function ComposeSheet({
@@ -71,13 +128,18 @@ export function ComposeSheet({
   const target = map.claims.find((claim) => claim.id === draft.toId);
   const [body, setBody] = useState("");
   const [side, setSide] = useState(draft.side);
-  const [aim, setAim] = useState<DebateAim>("truth");
+  // Nothing is picked for the writer: a challenge says what it disputes.
+  const [aim, setAim] = useState<DebateAim | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [citation, setCitation] = useState(emptyCitation(map.bill.hasText));
   const [believing, setBelieving] = useState(false);
   const [belief, setBelief] = useState("");
   const [beliefId, setBeliefId] = useState<string | null>(null);
   const [extra, setExtra] = useState(EMPTY_EXTRA);
+  const [range, setRange] = useState(wholeQuote(target?.body ?? ""));
+  const [dismissed, setDismissed] = useState<DebateSuggestion | null>(null);
+  const targetQuote = target?.body.slice(range.start, range.end);
+  const asking = draft.mode === "proof";
 
   const beliefQuery = useDebounced(belief.trim(), 300);
   const beliefs = useQuery({
@@ -93,8 +155,9 @@ export function ComposeSheet({
   };
   const add = useMutation(trpc.debate.add.mutationOptions(done));
   const reuse = useMutation(trpc.debate.reuse.mutationOptions(done));
-  const busy = add.isPending || reuse.isPending;
-  const error = add.error ?? reuse.error;
+  const ask = useMutation(trpc.debate.askProof.mutationOptions(done));
+  const busy = add.isPending || reuse.isPending || ask.isPending;
+  const error = add.error ?? reuse.error ?? ask.error;
 
   const relation =
     draft.mode === "reason"
@@ -103,15 +166,24 @@ export function ComposeSheet({
         ? ("supports" as const)
         : draft.mode === "condition"
           ? ("condition" as const)
-          : ("challenges" as const);
+          : draft.mode === "challenge"
+            ? ("challenges" as const)
+            : undefined;
   const placement = relation
     ? {
         billId: map.bill.id,
         toId: draft.toId,
         relation,
-        aim: draft.mode === "challenge" ? aim : undefined,
+        aim: draft.mode === "challenge" ? (aim ?? undefined) : undefined,
+        targetQuote,
       }
     : null;
+  const suggested = debateSuggestion({
+    text: body,
+    kind: KINDS[draft.mode],
+    targetName: target?.author?.name,
+  });
+  const suggestion = suggested === dismissed ? null : suggested;
   // Naming what a claim takes for granted is one kind of challenge.
   const naming = draft.mode === "challenge" && aim === "assumes";
   const placeholder = t(
@@ -120,14 +192,28 @@ export function ComposeSheet({
   const length = Array.from(body.trim()).length;
   // A chart or poll that has been started has to be finished or removed.
   const attached = DebateAttachmentSchema.safeParse(toAttachment(extra));
+  const limit = asking ? DEBATE_NOTE_MAX : DEBATE_CLAIM_MAX;
   const ready =
-    !!placement &&
-    length > 0 &&
-    length <= DEBATE_CLAIM_MAX &&
-    (!extra.kind || attached.success) &&
-    !busy;
+    !busy &&
+    draftReady({
+      mode: draft.mode,
+      length,
+      limit,
+      side,
+      aim,
+      quoted: !!targetQuote,
+      attachmentReady: !extra.kind || attached.success,
+    });
 
   const post = () => {
+    if (asking && target && targetQuote)
+      return ask.mutate({
+        asked: true,
+        claimId: target.id,
+        billId: map.bill.id,
+        quote: targetQuote,
+        note: body,
+      });
     if (!placement) return;
     add.mutate({
       ...placement,
@@ -176,13 +262,22 @@ export function ComposeSheet({
               name={target.author?.name ?? null}
               mascot={target.author?.mascot}
               billion={target.byBillion}
+              official={!!target.official}
               size={34}
             />
             <View style={s.thread} />
           </View>
           <View style={s.column}>
             <Text style={s.name}>{claimName(target, t)}</Text>
-            <Text style={s.targetWords}>{target.body}</Text>
+            {/* The words being answered sit between the handles. */}
+            <View style={s.quoteCard}>
+              <QuoteSelector
+                text={target.body}
+                range={range}
+                onChange={setRange}
+              />
+            </View>
+            <Text style={s.note}>{t("debate.quote.pick")}</Text>
           </View>
         </View>
       ) : null}
@@ -194,6 +289,50 @@ export function ComposeSheet({
         </View>
         <View style={s.column}>
           <Text style={s.name}>{myName}</Text>
+          {/* Asked before the words, so the words answer it. */}
+          {draft.mode === "challenge" ? (
+            <View style={s.aims}>
+              <Text style={s.label}>{t("debate.pickAim")}</Text>
+              <View style={s.choices}>
+                {DEBATE_AIMS.filter(
+                  (value) =>
+                    value !== "source" ||
+                    !!(target?.quote ?? target?.sourceUrl),
+                ).map((value) => (
+                  <Choice
+                    key={value}
+                    small
+                    label={t(`debate.aim.${value}`)}
+                    selected={aim === value}
+                    onPress={() => setAim(value)}
+                    testID={`debate-aim-${value}`}
+                  />
+                ))}
+              </View>
+            </View>
+          ) : null}
+          {suggestion ? (
+            <View style={s.suggest} testID="debate-suggestion">
+              <Face name={null} billion size={20} />
+              <Text style={s.suggestText}>
+                <Text style={s.suggestLead}>{t("debate.suggest.lead")} </Text>
+                {suggestion === "person" && target?.author
+                  ? t("debate.suggest.personNamed", {
+                      name: target.author.name,
+                    })
+                  : t(`debate.suggest.${suggestion}`)}
+              </Text>
+              <Pressable
+                onPress={() => setDismissed(suggestion)}
+                hitSlop={12}
+                accessibilityRole="button"
+                accessibilityLabel={t("debate.suggest.dismiss")}
+                testID="debate-suggestion-dismiss"
+              >
+                <Glyph name="close" size={14} color={D.soft} />
+              </Pressable>
+            </View>
+          ) : null}
           <Field
             autoFocus
             multiline
@@ -204,52 +343,44 @@ export function ComposeSheet({
             accessibilityLabel={placeholder}
             testID="debate-body"
           />
-          {length > DEBATE_CLAIM_MAX - 80 ? (
-            <Text
-              style={[s.count, length > DEBATE_CLAIM_MAX && { color: D.open }]}
-            >
-              {DEBATE_CLAIM_MAX - length}
+          {length > limit - 80 ? (
+            <Text style={[s.count, length > limit && { color: D.error }]}>
+              {limit - length}
             </Text>
           ) : null}
-          <View style={s.icons}>
-            <Pressable
-              style={s.icon}
+          <View style={[s.icons, asking && { display: "none" }]}>
+            {/* Each tool is named in words; the symbols alone were a guess. */}
+            <Tool
+              glyph="quote"
+              label={t("debate.tool.quote")}
+              hint={t("debate.addQuote")}
+              on={quoting}
               onPress={() => setQuoting((value) => !value)}
-              accessibilityRole="button"
-              accessibilityLabel={t("debate.addQuote")}
-              accessibilityState={{ expanded: quoting }}
               testID="debate-add-quote"
-            >
-              <Glyph name="quote" size={18} color={quoting ? D.text : D.soft} />
-            </Pressable>
+            />
             {(["chart", "poll"] as const).map((kind) => (
-              <Pressable
+              <Tool
                 key={kind}
-                style={s.icon}
+                glyph={kind}
+                label={t(`debate.tool.${kind}`)}
+                hint={t(
+                  kind === "chart" ? "debate.addChart" : "debate.addPoll",
+                )}
+                on={extra.kind === kind}
                 onPress={() =>
                   setExtra((value) => ({
                     ...value,
                     kind: value.kind === kind ? null : kind,
                   }))
                 }
-                accessibilityRole="button"
-                accessibilityLabel={t(
-                  kind === "chart" ? "debate.addChart" : "debate.addPoll",
-                )}
-                accessibilityState={{ expanded: extra.kind === kind }}
                 testID={`debate-add-${kind}`}
-              >
-                <Glyph
-                  name={kind}
-                  size={20}
-                  color={extra.kind === kind ? D.text : D.soft}
-                />
-              </Pressable>
+              />
             ))}
-            {/* Worded, because no symbol says "this takes something for granted". */}
-            {naming ? null : (
+            {/* A challenge names what its target assumes with the choice
+                above, so only a writer's own claim offers this. */}
+            {draft.mode === "challenge" ? null : (
               <Pressable
-                style={[s.assumes, believing && s.assumesOn]}
+                style={s.tool}
                 onPress={() => {
                   setBelieving((value) => !value);
                   setBeliefId(null);
@@ -260,7 +391,7 @@ export function ComposeSheet({
                 testID="debate-add-belief"
               >
                 <Text
-                  style={[s.assumesText, believing && { color: D.text }]}
+                  style={[s.toolText, believing && { color: D.text }]}
                   maxFontSizeMultiplier={1.2}
                 >
                   {t("debate.addBelief")}
@@ -282,28 +413,6 @@ export function ComposeSheet({
                     color={value === "yes" ? D.yes : D.no}
                     onPress={() => setSide(value)}
                     testID={`debate-side-${value}`}
-                  />
-                ))}
-              </View>
-            </View>
-          ) : null}
-
-          {draft.mode === "challenge" ? (
-            <View style={s.block}>
-              <Text style={s.label}>{t("debate.pickAim")}</Text>
-              <View style={s.choices}>
-                {DEBATE_AIMS.filter(
-                  (value) =>
-                    value !== "source" ||
-                    !!(target?.quote ?? target?.sourceUrl),
-                ).map((value) => (
-                  <Choice
-                    key={value}
-                    small
-                    label={t(`debate.aim.${value}`)}
-                    selected={aim === value}
-                    onPress={() => setAim(value)}
-                    testID={`debate-aim-${value}`}
                   />
                 ))}
               </View>
@@ -362,7 +471,7 @@ export function ComposeSheet({
         </View>
       </View>
 
-      {already.length && placement ? (
+      {already.length && placement && !asking ? (
         <View style={s.suggestions}>
           <Text style={s.label}>{t("debate.alreadySaid")}</Text>
           {already.map((claim) => (
@@ -414,6 +523,28 @@ const s = StyleSheet.create({
     color: D.text,
     marginTop: 2,
   },
+  quoteCard: {
+    marginTop: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: D.field,
+  },
+  // No card: the quoted words above sit in one, and this is Billion talking.
+  suggest: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    marginTop: 10,
+  },
+  suggestText: {
+    ...sf.medium,
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    color: D.text,
+  },
+  suggestLead: { ...sf.semibold, color: D.soft },
   prompt: {
     ...sf.semibold,
     fontSize: 17,
@@ -427,8 +558,13 @@ const s = StyleSheet.create({
     fontSize: 15,
     lineHeight: 21,
     color: D.text,
-    minHeight: 44,
-    paddingTop: 3,
+    minHeight: 76,
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: D.edge,
     textAlignVertical: "top",
   },
   count: { ...sf.medium, fontSize: 13, color: D.soft, textAlign: "right" },
@@ -436,27 +572,18 @@ const s = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    gap: 6,
-    marginLeft: -10,
+    columnGap: 18,
+    marginTop: 4,
   },
-  assumes: {
-    height: 32,
-    justifyContent: "center",
-    paddingHorizontal: 12,
-    marginLeft: 6,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: D.line,
-  },
-  assumesOn: { borderColor: D.text },
-  assumesText: { ...sf.medium, fontSize: 13, color: D.soft },
-  icon: {
-    width: 40,
-    height: 40,
+  tool: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    gap: 5,
+    height: 36,
   },
+  toolText: { ...sf.medium, fontSize: 13, color: D.soft },
   block: { paddingTop: 16, gap: 10 },
+  aims: { paddingTop: 8, paddingBottom: 4, gap: 8 },
   label: { ...sf.medium, fontSize: 13, color: D.soft },
   choices: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   suggestions: { paddingHorizontal: D.page, paddingTop: 24 },
@@ -484,7 +611,7 @@ const s = StyleSheet.create({
   error: {
     ...sf.semibold,
     fontSize: 15,
-    color: D.open,
+    color: D.error,
     paddingHorizontal: D.page,
     paddingTop: 20,
   },

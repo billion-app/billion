@@ -23,6 +23,125 @@ the most popular voice on top. A debate map changes all three:
 - **Nothing counts supporters.** There are no likes, votes, follower counts or
   headcounts. A reader's own answer and positions are private.
 
+## Comparison branch: mechanisms from the Trillion debate design
+
+**This section describes the `trillion-port-into-640` branch only.** The branch
+exists so the two debate builds can be compared: it keeps the debate map's look
+and adds the mechanisms of the [Trillion debate design](trillion-design.md)
+(issue #455, sections 6 and 7.3). Where a later section of this page disagrees,
+this section is what the branch does. Schema changes are in migration `0037`.
+
+- **A reply quotes the words it answers.** Backing, a challenge, a condition
+  and a request for proof each carry words picked from the target claim
+  (`debate_link.target_quote`, `debate_proof_request.quote`). The composer shows
+  the target in a card with two handles
+  ([`QuoteSelector.tsx`](../apps/expo/src/components/debate/QuoteSelector.tsx)),
+  starting with the whole claim. The server refuses words that are not in the
+  claim (`quote_mismatch`), and the posted reply shows them as “on ‘…’”.
+- **Replies say what they did.** Each reply is labelled “challenged”, “backed
+  up”, “added a condition” or “asked for proof”. Red marks only a challenge and
+  green only backing. The two answers to the question are blue and a magenta
+  pink, so an answer is never mistaken for a kind of reply. A claim's page
+  shows its replies as one thread, oldest first, with no headings: each label
+  already says what the reply is. A reply's name line holds the name, the
+  label, its source badge, the time and the menu. The name is never cut short:
+  the badge gives way first. A challenge says what is wrong with the words it
+  quotes: “It isn’t true”, “It doesn’t lead there”, “It assumes something” or
+  “Its source doesn’t show it”. The composer asks “What’s wrong with it?” with
+  the same words, above the field and with none picked, and **Post** waits
+  until the writer picks one (`draftReady` in
+  [`debate-map.ts`](../apps/expo/src/utils/debate-map.ts)). The server already
+  refuses a challenge without one. The choice sits on the reply's quote line. A
+  page that opens one post starts with whose words it answers, such as
+  “Challenging Opponents: ‘would replace stronger state laws’”, and that line
+  goes back to them. Its first words take the colour the thread uses: blue or
+  pink for an answer, red for a challenge, green for backing. Once the post is
+  conceded the line is in the past tense: “Challenged Opponents: …”.
+- **Proof requests are replies with a name.** A request shows who asked, the
+  words they want proved and an optional note. The “Proof asked” mark described
+  under [Assumptions and proof](#assumptions-and-proof) stays on an argument in
+  the question's list, and the claim's own page shows the request instead. The
+  mark is left off the reader's own post while its amber “2 waiting on you”
+  shows, because that count already includes the request.
+- **Your turn lists what you owe, oldest first.** A challenge or a condition on
+  your claim offers **Challenge** and **Concede my challenge** (or “argument” or
+  “point”, by what your post is). A proof request offers only **Add proof**:
+  unproven is where a claim starts, so there is nothing to decline. The same
+  buttons replace a reply's usual moves in the thread, and the buttons are the
+  only sign that the reply waits. On “Your thinking” the turns sit under their
+  bill's name, said once, and a row sets the quoted words and the reply as the
+  thread does (`QuoteBar`). `turnsOwed` in
+  `lib/debate.ts` decides what waits, and `DEBATE_TURN_BUTTONS` in the
+  validators names the buttons. A condition therefore now waits on the writer
+  it narrows, although it still changes no standing.
+- **Conceding is final.** “I no longer hold this” became **Concede**. A short
+  sheet names the reply being conceded to, says what conceding means (“You
+  agree Sam T. has a point and stop defending your challenge. Sam T. gets
+  credit for changing your mind.”) and how many replies close with the claim,
+  requests for proof included. Nothing sets a conceded claim standing
+  again. The claim and every reply under it stay visible, dimmed, and are
+  closed: the server refuses new replies, proof requests and changes of mind
+  there (`closed_to_replies`), and their open requests leave Your turn. A
+  request for proof on a closed claim stays in the thread and asks nothing
+  (`proofRequestStanding`). Closure is worked out on read by `closedClaims`. A
+  claim that also argues the question, or answers something still open, stays
+  open. A conceded claim is struck through and carries one line everywhere:
+  “Conceded to Sam T.’s condition”, or “You conceded to…” for its writer. On
+  its own page that line continues “· Closed to new replies” and wraps, and the
+  writer's record is left off. This replaces the map's “Given up after Sam
+  replied”.
+- **Changed my mind.** On a reply that is not their own, a reader can pick
+  which sentences or quoted source changed their mind and add a note
+  (`debate_mind_change`). The sheet first says what this means: “You now think
+  Priya S. has a point. Priya S. gets credit for changing your mind.” It cannot
+  be taken back. The post shows “3 changed
+  their mind”, which opens who they were and what persuaded them. Conceding to
+  a reply records one for that reply, and the list shows it as “Conceded to
+  this” in place of picked parts (`changedByConceding`). The button is left
+  off a reply that backs up the reader's own post.
+- **Minds changed counts each reader once per writer per debate**
+  (`mindChangeCredits`), so two people trading concessions earn nothing new.
+  This replaces the count of claims given up because of a writer's reply.
+- **Billion suggests, and never blocks.** While a reader writes,
+  `debateSuggestion` in the validators offers at most one note on the draft's
+  form: it is about a person, it waves the point away, it skips a step, or it
+  says “wrong” without a reason. The note sits above the field and can be
+  closed. It is a short word list standing in for the model the design calls
+  for. Only structure refuses a post: a target, a kind and matching quoted
+  words.
+- **Official arguments are rows.** `addOfficialArgument` in `debate-store.ts`
+  adds an argument with no author, labelled by its source
+  (`debate_claim.official_source`). It is listed with readers' arguments as
+  “Supporters” or “Opponents”, can be replied to, and is never conceded,
+  reported out of view or asked for proof. It cannot answer a challenge, so it
+  is never marked unanswered: the mark would sit on one side for good. No
+  client call creates one, and
+  nothing in the app calls the function yet: only California measures have
+  voter-guide arguments, and debates attach to bills. An official argument is
+  limited to 280 characters like any claim, so it holds an excerpt.
+- **Posts show what is under them.** Every post in a list shows one count:
+  the replies under it at any depth, requests for proof included
+  (`responsesUnder`). The concede sheet uses the same count, and a closed post
+  keeps it. The small faces on a post's thread line are up to three of the
+  people in that count, nearest replies first (`repliersUnder`). On the
+  question page each argument also shows one status, the most pressing first:
+  how many wait on the reader, in amber, then “1 challenge unanswered”, then
+  “Both sides back this”. A post's own page says “1 challenge unanswered” in
+  the same place, at the end of its moves (`unansweredNote`).
+- **An empty track record is one line.** On “Your thinking”, a record whose
+  every row would read none or zero shows “Your track record starts when
+  someone replies to you.” (`recordIsEmpty`). A writer's short record reads
+  “Answered 1 of 1 challenges”.
+- **Backing has one verb.** The reply sheet offers “Back this up”, the reply
+  is labelled “backed up”, and the field under the reader's own post reads
+  “Back it up…”.
+
+Kept from the debate map although the Trillion design decided otherwise: the
+private thumbs up and down, the All / Yes / No bar, the single “Challenge
+this…” field with its four-choice reply sheet, the drawing of the whole debate,
+mascots and the standing words. Not ported: karma points, the reasoning check,
+passkeys and “See its steps”.
+
 ## First visit
 
 A reader's first debate opens with four pages
@@ -200,7 +319,7 @@ private positions.
 
 | Part                        | File                                                                                                               |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Tables                      | `Debate*` in [`schema.ts`](../packages/db/src/schema.ts), migration `0036`                                         |
+| Tables                      | `Debate*` in [`schema.ts`](../packages/db/src/schema.ts), migrations `0036` and `0037`                             |
 | Rules and database reads    | [`lib/debate.ts`](../packages/api/src/lib/debate.ts), [`debate-store.ts`](../packages/api/src/lib/debate-store.ts) |
 | API                         | [`router/debate.ts`](../packages/api/src/router/debate.ts)                                                         |
 | Email-code sign-in          | [`auth`](../packages/auth/src/index.ts), [`sign-in-code.ts`](../apps/nextjs/src/auth/sign-in-code.ts)              |

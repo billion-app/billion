@@ -4,7 +4,52 @@
  * already say what a writer is typing. Pure, so it is tested without a device.
  */
 
+import { DEBATE_CONSISTENCY_MIN } from "@acme/validators/debate";
+
 export type Relation = "yes" | "no" | "supports" | "challenges" | "condition";
+
+/**
+ * Whether a draft has what its kind of post needs. A reason names its side
+ * and a challenge names what it disputes, so neither is posted on a default
+ * the writer never chose. A request for proof needs only the words it asks
+ * about: its note is optional.
+ */
+export function draftReady(draft: {
+  mode: "reason" | "challenge" | "support" | "condition" | "proof";
+  /** Characters written, and how many the post may hold. */
+  length: number;
+  limit: number;
+  side?: "yes" | "no";
+  aim?: string | null;
+  /** Words of the target are picked. */
+  quoted: boolean;
+  /** No chart or poll was started and left unfinished. */
+  attachmentReady: boolean;
+}): boolean {
+  if (draft.length > draft.limit) return false;
+  if (draft.mode === "proof") return draft.quoted;
+  if (draft.length === 0 || !draft.attachmentReady) return false;
+  if (draft.mode === "reason") return !!draft.side;
+  if (draft.mode === "challenge") return !!draft.aim;
+  return true;
+}
+
+/** A record with nothing to show yet: every row would read none or zero. */
+export function recordIsEmpty(record: {
+  challenged: number;
+  checkedQuotes: number;
+  changedMinds: number;
+  gaveUp: number;
+  positions: number;
+}): boolean {
+  return (
+    record.challenged === 0 &&
+    record.checkedQuotes === 0 &&
+    record.changedMinds === 0 &&
+    record.gaveUp === 0 &&
+    record.positions < DEBATE_CONSISTENCY_MIN
+  );
+}
 
 export interface LinkShape {
   id: string;
@@ -44,6 +89,50 @@ export function linksFrom<L extends LinkShape>(
   fromId: string,
 ): L[] {
   return links.filter((link) => link.fromId === fromId);
+}
+
+/** One reply to a claim: another claim, or a request for proof. */
+export interface Answer<Face> {
+  toId: string;
+  /** Set when the reply is itself a claim, which can be answered in turn. */
+  claimId?: string;
+  at: Date;
+  /** Who wrote it; `null` when there is nobody to show. */
+  person: string | null;
+  face: Face;
+}
+
+/**
+ * Everyone who replied under a claim at any depth: nearest replies first,
+ * oldest first among those, and each person once.
+ */
+export function repliersUnder<Face>(
+  rootId: string,
+  answers: readonly Answer<Face>[],
+): Face[] {
+  const faces = new Map<string, Face>();
+  const visited = new Set([rootId]);
+  let level = [rootId];
+  while (level.length) {
+    const found = answers
+      .filter(
+        (answer) =>
+          level.includes(answer.toId) &&
+          !(answer.claimId && visited.has(answer.claimId)),
+      )
+      .sort((a, b) => a.at.getTime() - b.at.getTime());
+    level = [];
+    for (const answer of found) {
+      if (answer.claimId) {
+        if (visited.has(answer.claimId)) continue;
+        visited.add(answer.claimId);
+        level.push(answer.claimId);
+      }
+      if (answer.person && !faces.has(answer.person))
+        faces.set(answer.person, answer.face);
+    }
+  }
+  return [...faces.values()];
 }
 
 /** The two answers take turns, so neither one owns the top of the page. */

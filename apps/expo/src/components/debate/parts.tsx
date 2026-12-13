@@ -20,6 +20,11 @@ import {
   TextInput,
   View,
 } from "react-native";
+import Reanimated, {
+  Easing,
+  FadeIn,
+  SlideInDown,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 
@@ -27,6 +32,7 @@ import type { DebateMascot } from "@acme/validators/debate";
 
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { DigestPalette as P, sf } from "~/styles";
+import { Glyph } from "./glyphs";
 import { Mascot } from "./Mascot";
 
 /** Black ground, white words, one grey and a hairline. */
@@ -45,14 +51,27 @@ export const D = {
   thread: "#35383B",
   /** Words their writer no longer holds, left to recede. */
   faded: "#71717A",
-  yes: "#34D399",
-  no: "#FF6B5E",
-  /** A challenge nobody has answered. */
-  open: "#FF6B5E",
+  /**
+   * The two answers to the question. Blue and pink, so neither reads as
+   * approval or warning. The pink leans to magenta, well clear of the red a
+   * challenge wears.
+   */
+  yes: "#0A84FF",
+  no: "#E84FE0",
+  /** Red and green mean only what a reply does: challenges or backs up. */
+  challenge: "#FF453A",
+  backUp: "#30D158",
+  /** Something waits on the reader. */
+  due: "#FF9F0A",
+  /** A refused action or a field over its limit. */
+  error: "#FF6B5E",
+  /** The words a reply answers, marked in its target. */
+  marked: "rgba(255,214,10,0.30)",
+  handle: "#FFD60A",
   page: 16,
 } as const;
 
-export { Glyph } from "./glyphs";
+export { Glyph };
 export type { DebateSymbol } from "./glyphs";
 
 /** A writer's picture; Billion wears its initial on the theme colour. */
@@ -60,11 +79,14 @@ export function Face({
   name,
   mascot,
   billion,
+  official,
   size = 36,
 }: {
   name: string | null;
   mascot?: DebateMascot | null;
   billion?: boolean;
+  /** An official source is a document, not a person. */
+  official?: boolean;
   size?: number;
 }) {
   return (
@@ -82,7 +104,9 @@ export function Face({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {billion ? (
+      {official ? (
+        <Glyph name="document" size={size * 0.6} color={D.soft} />
+      ) : billion ? (
         <Text
           allowFontScaling={false}
           style={{ ...sf.bold, fontSize: size * 0.44, color: "#000000" }}
@@ -111,10 +135,19 @@ export function Field(props: TextInputProps) {
     <TextInput
       placeholderTextColor={D.soft}
       {...props}
+      // On the web the Trillion reader's stylesheet shares the document and
+      // rings every focused field in gold, wider than the field and through
+      // whatever sits above it. reader.css leaves fields marked this way alone;
+      // the caret already shows where typing goes.
+      {...WEB_FIELD}
       selectionColor={caret}
     />
   );
 }
+
+/** react-native-web turns this into `data-debate-field`; native ignores it. */
+const WEB_FIELD: object =
+  Platform.OS === "web" ? { dataSet: { debateField: "" } } : {};
 
 /** An outline choice that fills white when picked. */
 export function Choice({
@@ -292,7 +325,11 @@ export function Sheet({
               style={sf.regular}
             />
           </View>
-          <Text style={s.sheetTitle} accessibilityRole="header">
+          <Text
+            style={s.sheetTitle}
+            accessibilityRole="header"
+            numberOfLines={1}
+          >
             {title}
           </Text>
           <View style={[s.sheetSide, { alignItems: "flex-end" }]}>
@@ -313,7 +350,75 @@ export function Sheet({
   );
 }
 
+/**
+ * A short sheet from the bottom with the page still in view behind it, for a
+ * choice or a confirmation.
+ */
+export function BottomSheet({
+  onClose,
+  children,
+  dismissTestID,
+}: {
+  onClose: () => void;
+  children: ReactNode;
+  dismissTestID?: string;
+}) {
+  const { t } = useAppTranslation();
+  const insets = useSafeAreaInsets();
+  return (
+    // Each part moves by itself: fading the whole modal would let the page show
+    // through the sheet while it rises.
+    <Modal transparent visible animationType="none" onRequestClose={onClose}>
+      <View style={s.bottomScreen} accessibilityViewIsModal>
+        <Reanimated.View entering={FadeIn.duration(180)} style={s.backdrop}>
+          <Pressable
+            style={{ flex: 1 }}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel={t("debate.cancel")}
+            testID={dismissTestID}
+          />
+        </Reanimated.View>
+        <Reanimated.View
+          // A short glide that settles where it lands: no spring, no bounce.
+          entering={SlideInDown.duration(220).easing(Easing.out(Easing.cubic))}
+          style={[s.panel, { paddingBottom: Math.max(insets.bottom, 16) }]}
+        >
+          <View style={s.grabber} />
+          {children}
+        </Reanimated.View>
+      </View>
+    </Modal>
+  );
+}
+
 const s = StyleSheet.create({
+  bottomScreen: { flex: 1, justifyContent: "flex-end" },
+  backdrop: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: "rgba(0,0,0,0.66)",
+  },
+  panel: {
+    backgroundColor: "#19191B",
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderColor: D.edge,
+    paddingTop: 8,
+    paddingHorizontal: D.page,
+  },
+  grabber: {
+    alignSelf: "center",
+    width: 36,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: D.edge,
+    marginBottom: 16,
+  },
   choice: {
     minHeight: 40,
     minWidth: 64,
@@ -354,7 +459,8 @@ const s = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: D.line,
   },
-  sheetSide: { width: 84 },
+  // Narrow enough that a five-word title stays on one line.
+  sheetSide: { minWidth: 60 },
   sheetTitle: {
     ...sf.bold,
     flex: 1,

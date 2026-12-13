@@ -4,8 +4,11 @@ import test from "node:test";
 import type { LinkShape } from "./debate-map";
 import {
   ageOf,
+  draftReady,
   layoutMap,
   linksInto,
+  recordIsEmpty,
+  repliersUnder,
   similarClaims,
   takeTurns,
 } from "./debate-map";
@@ -118,4 +121,102 @@ void test("ages are short", () => {
     unit: "days",
     count: 2,
   });
+});
+
+void test("repliers under a claim are the nearest first, then the oldest, each once", () => {
+  const at = (day: number) => new Date(2026, 0, day);
+  const reply = (
+    person: string | null,
+    toId: string,
+    day: number,
+    claimId?: string,
+  ) => ({ toId, claimId, at: at(day), person, face: person });
+  const answers = [
+    reply("jordan", "devons", 2, "jordans"),
+    reply("sam", "root", 5, "sams"),
+    reply("devon", "root", 3, "devons"),
+    // A request for proof is a reply, though not a claim.
+    reply("maya", "root", 4),
+    // Devon again, deeper down, and a reply whose writer is gone.
+    reply("devon", "sams", 6, "devons2"),
+    reply(null, "root", 1, "removed"),
+    reply("priya", "elsewhere", 1, "priyas"),
+    // A claim placed under its own reply must not loop.
+    reply("alex", "jordans", 7, "root"),
+  ];
+  assert.deepEqual(repliersUnder("root", answers), [
+    "devon",
+    "maya",
+    "sam",
+    "jordan",
+  ]);
+  assert.deepEqual(repliersUnder("priyas", answers), []);
+});
+
+void test("a challenge cannot be posted until it says what is wrong", () => {
+  const written = {
+    length: 40,
+    limit: 280,
+    quoted: true,
+    attachmentReady: true,
+  };
+  assert.equal(draftReady({ ...written, mode: "challenge", aim: null }), false);
+  assert.equal(
+    draftReady({ ...written, mode: "challenge", aim: "step" }),
+    true,
+  );
+  assert.equal(
+    draftReady({ ...written, mode: "challenge", aim: "step", length: 0 }),
+    false,
+  );
+  // Backing and a condition have no aim to pick.
+  assert.equal(draftReady({ ...written, mode: "support" }), true);
+  assert.equal(draftReady({ ...written, mode: "condition" }), true);
+});
+
+void test("a reason needs a side, and a proof request needs only quoted words", () => {
+  const written = {
+    length: 40,
+    limit: 280,
+    quoted: false,
+    attachmentReady: true,
+  };
+  assert.equal(draftReady({ ...written, mode: "reason" }), false);
+  assert.equal(draftReady({ ...written, mode: "reason", side: "no" }), true);
+  assert.equal(draftReady({ ...written, mode: "proof" }), false);
+  assert.equal(
+    draftReady({ ...written, mode: "proof", quoted: true, length: 0 }),
+    true,
+  );
+});
+
+void test("no draft posts over its limit or with a half-made chart", () => {
+  const draft = {
+    mode: "support",
+    length: 281,
+    limit: 280,
+    quoted: true,
+    attachmentReady: true,
+  } as const;
+  assert.equal(draftReady(draft), false);
+  assert.equal(draftReady({ ...draft, mode: "proof" }), false);
+  assert.equal(
+    draftReady({ ...draft, length: 20, attachmentReady: false }),
+    false,
+  );
+});
+
+void test("a record is empty until one of its rows has something to say", () => {
+  const empty = {
+    challenged: 0,
+    checkedQuotes: 0,
+    changedMinds: 0,
+    gaveUp: 0,
+    positions: 4,
+  };
+  assert.equal(recordIsEmpty(empty), true);
+  assert.equal(recordIsEmpty({ ...empty, challenged: 1 }), false);
+  assert.equal(recordIsEmpty({ ...empty, changedMinds: 1 }), false);
+  // Enough positions for "No clashes" to mean something.
+  assert.equal(recordIsEmpty({ ...empty, positions: 5 }), false);
 });

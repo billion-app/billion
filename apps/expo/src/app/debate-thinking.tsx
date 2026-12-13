@@ -48,6 +48,7 @@ import {
 import { sf } from "~/styles";
 import { queryClient, trpc } from "~/utils/api";
 import { authClient } from "~/utils/auth";
+import { recordIsEmpty } from "~/utils/debate-map";
 
 export const ErrorBoundary = createRouteErrorBoundary("debate-thinking");
 
@@ -125,6 +126,11 @@ export default function ThinkingScreen() {
         }}
       >
         {data ? (
+          <Text style={s.pageTitle} accessibilityRole="header">
+            {t("debate.thinking")}
+          </Text>
+        ) : null}
+        {data ? (
           <View style={s.who}>
             <Pressable
               onPress={() => setPicturing(true)}
@@ -132,11 +138,9 @@ export default function ThinkingScreen() {
               accessibilityLabel={t("debate.picture.change")}
               testID="thinking-picture"
             >
-              <Face name={data.name} mascot={data.mascot} size={56} />
+              <Face name={data.name} mascot={data.mascot} size={40} />
             </Pressable>
-            <Text style={s.name} accessibilityRole="header">
-              {data.name}
-            </Text>
+            <Text style={s.name}>{data.name}</Text>
           </View>
         ) : (
           <Text style={s.pageTitle} accessibilityRole="header">
@@ -235,8 +239,19 @@ export default function ThinkingScreen() {
             ) : null}
 
             <Text style={s.section}>{t("debate.record")}</Text>
-            <Text style={[s.soft, s.seen]}>{t("debate.record.public")}</Text>
-            <RecordRows record={data.record} />
+            {recordIsEmpty(data.record) ? (
+              // Five rows of nothing say less than one line.
+              <Text style={[s.soft, s.seen]} testID="thinking-record-empty">
+                {t("debate.record.empty")}
+              </Text>
+            ) : (
+              <>
+                <Text style={[s.soft, s.seen]}>
+                  {t("debate.record.public")}
+                </Text>
+                <RecordRows record={data.record} compact />
+              </>
+            )}
           </>
         )}
 
@@ -607,7 +622,7 @@ const s = StyleSheet.create({
     paddingHorizontal: D.page,
     paddingVertical: 10,
   },
-  name: { ...sf.semibold, fontSize: 20, color: D.text },
+  name: { ...sf.semibold, fontSize: 17, color: D.text },
   pictures: {
     alignItems: "center",
     gap: 24,
@@ -642,19 +657,19 @@ const s = StyleSheet.create({
   nodeOpen: {
     backgroundColor: "transparent",
     borderWidth: 2,
-    borderColor: D.open,
+    borderColor: D.challenge,
   },
   broken: {
     flex: 1,
     borderLeftWidth: 2,
     borderStyle: "dashed",
-    borderColor: D.open,
+    borderColor: D.challenge,
     marginVertical: 5,
   },
   clashText: { flex: 1, paddingBottom: 14 },
   lead: { ...sf.medium, fontSize: 13, color: D.soft, marginBottom: 3 },
   words: { ...sf.medium, fontSize: 15, lineHeight: 21, color: D.text },
-  but: { ...sf.semibold, fontSize: 15, color: D.open, marginTop: 6 },
+  but: { ...sf.semibold, fontSize: 15, color: D.challenge, marginTop: 6 },
   quiet: { fontSize: 15, color: D.soft },
   explained: { paddingLeft: 30 },
   settle: {

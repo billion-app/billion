@@ -72,7 +72,7 @@ export function MapSheet({
                 : edge.relation === "no"
                   ? D.no
                   : edge.relation === "challenges"
-                    ? D.open
+                    ? D.challenge
                     : "#8A8A8A";
             // A second use bows out to one side, clear of the tree.
             const bend = `M${from.x} ${from.y} Q${(from.x + to.x) / 2 + (from.y - to.y) * 0.35} ${(from.y + to.y) / 2 - (from.x - to.x) * 0.35} ${to.x} ${to.y}`;
@@ -118,13 +118,18 @@ export function MapSheet({
                 ? P.spark
                 : claim.author
                   ? mascotColor(claim.author.name, claim.author.mascot)
-                  : "#444444";
+                  : claim.official
+                    ? // An official argument wears its side's colour.
+                      claim.official.side === "no"
+                      ? D.no
+                      : D.yes
+                    : "#444444";
             const selected = picked === node.id;
             const r = node.depth === 1 ? 18 : 14;
             const ring = selected
               ? P.spark
               : claim.status === "unanswered"
-                ? D.open
+                ? D.challenge
                 : claim.status === "holding"
                   ? D.text
                   : "transparent";
@@ -202,10 +207,10 @@ export function MapSheet({
             [
               "debate.mapChallenge",
               zigzag({ x: 2, y: 6 }, { x: 26, y: 6 }, 6),
-              D.open,
+              D.challenge,
               undefined,
             ],
-            ["debate.mapOpen", "M2 6 L26 6", D.open, "3 4"],
+            ["debate.mapOpen", "M2 6 L26 6", D.challenge, "3 4"],
           ] as const
         ).map(([key, path, color, dash]) => (
           <View key={key} style={s.legendItem}>
@@ -230,7 +235,7 @@ export function MapSheet({
             {chosen.body ||
               t(chosen.hidden ? "debate.hiddenByYou" : "debate.status.removed")}
           </Text>
-          <StatusMark claim={chosen} />
+          <StatusMark claim={chosen} links={map.links} />
           <SolidButton
             label={t("debate.open")}
             onPress={() => onOpen(chosen.id)}

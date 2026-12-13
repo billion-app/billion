@@ -67,14 +67,14 @@ const RIBBONS = [
   {
     id: "yes",
     color: D.yes,
-    ink: "#06261A",
+    ink: "#03182E",
     pace: 1,
     d: "M-60 164C40 276 150 276 222 210S372 132 460 228",
   },
   {
     id: "no",
     color: D.no,
-    ink: "#2E0703",
+    ink: "#2E0318",
     pace: -1,
     d: "M-60 378C50 288 150 296 224 348S368 408 460 312",
   },
@@ -337,7 +337,7 @@ export function ProofDemo({ active }: { active: boolean }) {
           >
             {step === 3 ? (
               <Reanimated.View entering={ZoomIn.duration(300)} style={s.pill}>
-                <Glyph name="checked" size={14} color={D.yes} />
+                <Glyph name="checked" size={14} color={D.text} />
                 <Text style={s.pillText}>{t("debate.billText")}</Text>
               </Reanimated.View>
             ) : (
@@ -378,7 +378,7 @@ const s = StyleSheet.create({
   name: { ...sf.semibold, fontSize: 15, lineHeight: 20, color: D.name },
   side: { ...sf.medium },
   body: { ...sf.medium, fontSize: 15, lineHeight: 21, color: D.text },
-  open: { ...sf.medium, fontSize: 13, color: D.no, marginTop: 6 },
+  open: { ...sf.medium, fontSize: 13, color: D.challenge, marginTop: 6 },
   rule: { height: StyleSheet.hairlineWidth, backgroundColor: D.line },
   reply: {
     flexDirection: "row",
@@ -390,7 +390,7 @@ const s = StyleSheet.create({
     borderRadius: 23,
     backgroundColor: D.field,
   },
-  replyOn: { borderWidth: 1, borderColor: D.no },
+  replyOn: { borderWidth: 1, borderColor: D.challenge },
   replyText: {
     ...sf.medium,
     flex: 1,
@@ -405,7 +405,7 @@ const s = StyleSheet.create({
     bottom: 0,
     left: 0,
     borderRadius: 6,
-    backgroundColor: `${D.yes}38`,
+    backgroundColor: D.marked,
   },
   quote: { ...sf.medium, fontSize: 17, lineHeight: 25, color: D.text },
   pill: {
@@ -418,7 +418,7 @@ const s = StyleSheet.create({
     marginTop: 12,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: D.yes,
+    borderColor: D.edge,
   },
   pillSpace: { height: 40 },
   pillText: { ...sf.medium, fontSize: 13, color: D.text },

@@ -16,6 +16,7 @@ import {
   gt,
   ilike,
   inArray,
+  isNotNull,
   isNull,
   or,
   sql,
@@ -30,6 +31,7 @@ import {
   DebateClaim,
   DebateExplanation,
   DebateLink,
+  DebateMindChange,
   DebatePollVote,
   DebatePosition,
   DebateProfile,
@@ -44,6 +46,7 @@ import {
 } from "@acme/db/schema";
 import {
   DEBATE_CLAIM_MAX,
+  DEBATE_NOTE_MAX,
   DebateAimSchema,
   DebateAnswerSchema,
   DebateAttachmentSchema,
@@ -52,16 +55,22 @@ import {
   DebateReportReasonSchema,
   deriveBillLifecycle,
   isValidDebateName,
+  mindChangeParts,
+  postNoun,
+  quotesTarget,
   tidyDebateName,
   tidyDebateText,
 } from "@acme/validators";
 
+import type { ClaimRow, LinkRow } from "../lib/debate-store";
 import {
   backedClaims,
   billPassages,
+  changedByConceding,
   CLAIMS_PER_DAY,
   CLAIMS_PER_MINUTE,
   claimStatuses,
+  closedClaims,
   commonGround,
   compareClaims,
   controversy,
@@ -72,12 +81,15 @@ import {
   isSourceUrl,
   openChallenges,
   pollShares,
+  proofRequestStanding,
   quoteAppears,
   REPORTS_TO_HIDE,
   screenText,
-  waitingOn,
+  threadUnder,
+  turnsOwed,
 } from "../lib/debate";
 import {
+  billState,
   claimIdsIn,
   claimsById,
   debatedBills,
@@ -195,6 +207,43 @@ async function refuseSecondChallenge(
   if (open) fail("already_challenged", "CONFLICT");
 }
 
+/**
+ * Refuses a reply to a claim that is closed: one whose writer conceded, or
+ * that sits under a conceded claim on this bill.
+ */
+async function refuseClosed(tx: Transaction, billId: string, claimId: string) {
+  const links = await tx
+    .select()
+    .from(DebateLink)
+    .where(eq(DebateLink.billId, billId));
+  const ids = claimIdsIn(links);
+  const conceded = ids.length
+    ? await tx
+        .select({ id: DebateClaim.id })
+        .from(DebateClaim)
+        .where(
+          and(inArray(DebateClaim.id, ids), isNotNull(DebateClaim.withdrawnAt)),
+        )
+    : [];
+  const closed = closedClaims(new Set(conceded.map((row) => row.id)), links);
+  if (closed.has(claimId)) fail("closed_to_replies", "CONFLICT");
+}
+
+/** The words of a claim that a reply answers, exactly as they stand in it. */
+function quotedFrom(target: { body: string }, quote: string | undefined) {
+  const words = tidyDebateText(quote ?? "");
+  if (!quotesTarget(target.body, words)) fail("quote_mismatch");
+  return words;
+}
+
+/** An optional note of a sentence or two; blank is no note. */
+function screenNote(raw: string | undefined): string | null {
+  if (!tidyDebateText(raw ?? "")) return null;
+  const screened = screenText(raw ?? "", DEBATE_NOTE_MAX);
+  if (!screened.ok) fail(screened.error);
+  return screened.body;
+}
+
 async function refuseFlood(tx: Transaction, userId: string, adding: number) {
   const since = async (milliseconds: number) => {
     const [row] = await tx
@@ -289,6 +338,8 @@ const placement = z
     toId: id.nullable(),
     relation: DebateRelationSchema,
     aim: DebateAimSchema.optional(),
+    /** The words of the target claim that this reply answers. */
+    targetQuote: z.string().max(600).optional(),
   })
   .refine(
     (value) =>
@@ -316,8 +367,87 @@ async function hiddenFor(viewerId: string | undefined) {
     : [[], []];
   const writers = new Set(blocked.map((row) => row.id));
   const claims = new Set(reported.map((row) => row.id));
-  return (claim: { id: string; authorId: string | null }) =>
-    claims.has(claim.id) || (!!claim.authorId && writers.has(claim.authorId));
+  return {
+    writer: (userId: string) => writers.has(userId),
+    claim: (claim: { id: string; authorId: string | null }) =>
+      claims.has(claim.id) || (!!claim.authorId && writers.has(claim.authorId)),
+  };
+}
+
+type RequestRow = typeof DebateProofRequest.$inferSelect;
+
+/**
+ * What waits on one reader on one bill, oldest first. A reply or a request
+ * from someone the reader blocked asks nothing of them.
+ */
+function turnsOnBill(input: {
+  viewerId: string;
+  billId: string;
+  claims: readonly ClaimRow[];
+  links: readonly LinkRow[];
+  requests: readonly RequestRow[];
+  hidden: Awaited<ReturnType<typeof hiddenFor>>;
+}) {
+  const { viewerId, billId, claims, links, hidden } = input;
+  const claimOf = new Map(claims.map((claim) => [claim.id, claim]));
+  const turns = turnsOwed({
+    mine: new Set(
+      claims.filter((c) => c.authorId === viewerId).map((c) => c.id),
+    ),
+    links,
+    requests: input.requests,
+    ...billState(claims, links),
+    unproven: new Set(claims.filter((c) => !hasProof(c)).map((c) => c.id)),
+  });
+  return turns.flatMap((turn) => {
+    const yours = claimOf.get(turn.claimId);
+    if (!yours) return [];
+    const shared = {
+      billId,
+      at: turn.at,
+      claimId: yours.id,
+      yours: yours.body,
+      noun: postNoun(links.filter((link) => link.fromId === yours.id)),
+    };
+    if (turn.kind === "proof")
+      return hidden.writer(turn.request.userId)
+        ? []
+        : {
+            ...shared,
+            kind: turn.kind,
+            replyId: null,
+            quote: turn.request.quote,
+            body: turn.request.note,
+            writerId: turn.request.userId as string | null,
+            byBillion: false,
+          };
+    const reply = claimOf.get(turn.link.fromId);
+    if (!reply || hidden.claim(reply)) return [];
+    return {
+      ...shared,
+      kind: turn.kind,
+      replyId: reply.id as string | null,
+      quote: turn.link.targetQuote,
+      body: reply.body as string | null,
+      writerId: reply.authorId,
+      byBillion: reply.byBillion,
+    };
+  });
+}
+
+/** Swaps each turn's writer id for the name and picture others see. */
+async function namedTurns(turns: ReturnType<typeof turnsOnBill>) {
+  const names = await namesOf([
+    ...new Set(turns.flatMap((turn) => turn.writerId ?? [])),
+  ]);
+  return turns.map(({ writerId, ...turn }) => {
+    const writer = writerId ? names.get(writerId) : undefined;
+    return {
+      ...turn,
+      author: writer?.name ?? null,
+      mascot: writer?.mascot ?? null,
+    };
+  });
 }
 
 async function namesOf(userIds: string[]) {
@@ -389,59 +519,61 @@ export const debateRouter = {
       const authorIds = [
         ...new Set(claims.flatMap((c) => (c.authorId ? [c.authorId] : []))),
       ];
+      const claimIds = claims.map((claim) => claim.id);
+      const [requests, minds, hidden] = await Promise.all([
+        claimIds.length
+          ? db
+              .select()
+              .from(DebateProofRequest)
+              .where(inArray(DebateProofRequest.claimId, claimIds))
+              .orderBy(DebateProofRequest.createdAt)
+          : [],
+        claimIds.length
+          ? db
+              .select()
+              .from(DebateMindChange)
+              .where(inArray(DebateMindChange.claimId, claimIds))
+              .orderBy(DebateMindChange.createdAt)
+          : [],
+        hiddenFor(viewerId),
+      ]);
 
-      const [briefRows, names, records, blocked, reported, mine, answers] =
-        await Promise.all([
-          db
-            .select({ brief: ContentBrief.brief })
-            .from(ContentBrief)
-            .where(
-              and(
-                eq(ContentBrief.contentType, "bill"),
-                eq(ContentBrief.contentId, bill.id),
-              ),
+      const [briefRows, names, records, mine, answers] = await Promise.all([
+        db
+          .select({ brief: ContentBrief.brief })
+          .from(ContentBrief)
+          .where(
+            and(
+              eq(ContentBrief.contentType, "bill"),
+              eq(ContentBrief.contentId, bill.id),
             ),
-          authorIds.length
-            ? db
-                .select({
-                  userId: DebateProfile.userId,
-                  name: DebateProfile.displayName,
-                  mascot: DebateProfile.mascot,
-                })
-                .from(DebateProfile)
-                .where(inArray(DebateProfile.userId, authorIds))
-            : [],
-          recordsFor(authorIds),
-          viewerId
-            ? db
-                .select({ id: DebateBlock.blockedId })
-                .from(DebateBlock)
-                .where(eq(DebateBlock.blockerId, viewerId))
-            : [],
-          viewerId
-            ? db
-                .select({ id: DebateReport.claimId })
-                .from(DebateReport)
-                .where(eq(DebateReport.reporterId, viewerId))
-            : [],
-          viewerId
-            ? db
-                .select()
-                .from(DebatePosition)
-                .where(eq(DebatePosition.userId, viewerId))
-            : [],
-          viewerId
-            ? db
-                .select({ answer: DebateBillAnswer.answer })
-                .from(DebateBillAnswer)
-                .where(
-                  and(
-                    eq(DebateBillAnswer.userId, viewerId),
-                    eq(DebateBillAnswer.billId, bill.id),
-                  ),
-                )
-            : [],
-        ]);
+          ),
+        namesOf([
+          ...new Set([
+            ...authorIds,
+            ...requests.map((row) => row.userId),
+            ...minds.map((row) => row.userId),
+          ]),
+        ]),
+        recordsFor(authorIds),
+        viewerId
+          ? db
+              .select()
+              .from(DebatePosition)
+              .where(eq(DebatePosition.userId, viewerId))
+          : [],
+        viewerId
+          ? db
+              .select({ answer: DebateBillAnswer.answer })
+              .from(DebateBillAnswer)
+              .where(
+                and(
+                  eq(DebateBillAnswer.userId, viewerId),
+                  eq(DebateBillAnswer.billId, bill.id),
+                ),
+              )
+          : [],
+      ]);
 
       const pollIds = claims
         .filter((claim) => claim.attachment?.type === "poll")
@@ -453,19 +585,6 @@ export const debateRouter = {
             .where(inArray(DebatePollVote.claimId, pollIds))
         : [];
 
-      const requests = claims.length
-        ? await db
-            .select()
-            .from(DebateProofRequest)
-            .where(
-              inArray(
-                DebateProofRequest.claimId,
-                claims.map((claim) => claim.id),
-              ),
-            )
-        : [];
-
-      const writerOf = new Map(names.map((row) => [row.userId, row]));
       const bothSides = commonGround(
         claims.map((claim) => ({
           ...toMapClaim(claim),
@@ -473,14 +592,43 @@ export const debateRouter = {
         })),
         links,
       );
-      const blockedIds = new Set(blocked.map((row) => row.id));
-      const reportedIds = new Set(reported.map((row) => row.id));
       const held = new Map(mine.map((row) => [row.claimId, row.holds]));
 
       // Standing is the same for everyone: hiding a challenger for yourself
       // does not answer it.
-      const statuses = claimStatuses(claims.map(toMapClaim), links);
+      const { statuses, closed } = billState(claims, links);
       const backed = backedClaims(claims, links, statuses);
+      const claimOf = new Map(claims.map((claim) => [claim.id, claim]));
+      const unreadable = (claim: ClaimRow) =>
+        hidden.claim(claim) || statuses.get(claim.id) === "removed";
+
+      // A request on a closed claim stays in view with its thread, but it no
+      // longer asks anything.
+      const shownRequests = requests.flatMap((row) => {
+        const claim = claimOf.get(row.claimId);
+        if (!claim || hidden.writer(row.userId)) return [];
+        const standing = proofRequestStanding({
+          unreadable: unreadable(claim),
+          closed: closed.has(claim.id),
+          proven: hasProof(claim),
+        });
+        return standing === "gone" ? [] : [{ ...row, standing }];
+      });
+      const openRequests = shownRequests.filter(
+        (row) => row.standing === "open",
+      );
+      const turns = viewerId
+        ? await namedTurns(
+            turnsOnBill({
+              viewerId,
+              billId: bill.id,
+              claims,
+              links,
+              requests,
+              hidden,
+            }),
+          )
+        : [];
 
       const ranked = claims
         .map((claim) => ({
@@ -514,22 +662,22 @@ export const debateRouter = {
         },
         answer: answers[0]?.answer ?? null,
         claims: ranked.map(({ claim, status, record }) => {
-          const hidden =
-            (!!claim.authorId && blockedIds.has(claim.authorId)) ||
-            reportedIds.has(claim.id);
-          const unreadable = hidden || status === "removed";
-          const writer = claim.authorId
-            ? writerOf.get(claim.authorId)
-            : undefined;
+          const hiddenFromViewer = hidden.claim(claim);
+          const blank = unreadable(claim);
+          const writer = claim.authorId ? names.get(claim.authorId) : undefined;
+          const thread = threadUnder(claim.id, links);
+          const side = links.find(
+            (link) => link.fromId === claim.id && !link.toId,
+          )?.relation;
           return {
             id: claim.id,
             kind: claim.kind,
-            body: unreadable ? "" : claim.body,
-            quote: unreadable ? null : claim.quote,
-            sourceUrl: unreadable ? null : claim.sourceUrl,
-            attachment: unreadable ? null : claim.attachment,
+            body: blank ? "" : claim.body,
+            quote: blank ? null : claim.quote,
+            sourceUrl: blank ? null : claim.sourceUrl,
+            attachment: blank ? null : claim.attachment,
             poll:
-              !unreadable && claim.attachment?.type === "poll"
+              !blank && claim.attachment?.type === "poll"
                 ? pollShares(
                     claim.attachment.options.length,
                     votes.filter((vote) => vote.claimId === claim.id),
@@ -537,59 +685,115 @@ export const debateRouter = {
                     !!viewerId && claim.authorId === viewerId,
                   )
                 : null,
-            quoteChecked: !unreadable && claim.quoteChecked,
+            quoteChecked: !blank && claim.quoteChecked,
             status,
             backed: backed.has(claim.id),
             openChallenges: openChallenges(claim.id, links, statuses),
             createdAt: claim.createdAt,
             byBillion: claim.byBillion,
+            // An argument copied from an official source, named by its side.
+            official:
+              !blank && claim.officialSource
+                ? {
+                    source: claim.officialSource,
+                    url: claim.officialUrl,
+                    side: side === "no" ? ("no" as const) : ("yes" as const),
+                  }
+                : null,
             author:
-              !unreadable && writer
+              !blank && writer
                 ? { name: writer.name, mascot: writer.mascot, record }
                 : null,
             mine: !!viewerId && claim.authorId === viewerId,
-            hidden,
+            hidden: hiddenFromViewer,
             holds: held.get(claim.id) ?? null,
             // A reader's claim, still standing, with nothing to show for it.
             canProve:
-              !unreadable &&
+              !blank &&
               status !== "given_up" &&
+              !closed.has(claim.id) &&
               claim.kind === "point" &&
               !!claim.authorId &&
               !hasProof(claim),
-            proofAsked:
-              !unreadable &&
-              status !== "given_up" &&
-              !hasProof(claim) &&
-              requests.some((row) => row.claimId === claim.id),
-            askedProof: requests.some(
+            proofAsked: openRequests.some((row) => row.claimId === claim.id),
+            askedProof: openRequests.some(
               (row) => row.claimId === claim.id && row.userId === viewerId,
             ),
             withdrawnForId: claim.withdrawnForId,
-            // Who changed the writer's mind: the one reply that is credited.
+            // Who the writer conceded to: the one reply that is credited.
             gaveUpFor: (() => {
-              const persuader = claims.find(
-                (item) => item.id === claim.withdrawnForId,
-              );
+              const persuader = claimOf.get(claim.withdrawnForId ?? "");
               return persuader?.authorId
-                ? (writerOf.get(persuader.authorId)?.name ?? null)
+                ? (names.get(persuader.authorId)?.name ?? null)
                 : null;
             })(),
-            commonGround: !unreadable && bothSides.has(claim.id),
+            commonGround: !blank && bothSides.has(claim.id),
+            /** Conceded, or under a conceded claim: read-only from here on. */
+            closed: closed.has(claim.id),
+            /** What the post is where it sits: "Concede my challenge". */
+            noun: postNoun(links.filter((link) => link.fromId === claim.id)),
+            /** Claims answering this one at any depth, still in view. */
+            repliesUnder: [...thread].filter(
+              (id) => statuses.get(id) !== "removed",
+            ).length,
+            /** Who asked for proof of this claim or of a reply under it. */
+            proofAskers: shownRequests
+              .filter(
+                (row) => row.claimId === claim.id || thread.has(row.claimId),
+              )
+              .map((row) => names.get(row.userId)?.name ?? ""),
+            waitingOnYou: turns.filter(
+              (turn) => turn.claimId === claim.id || thread.has(turn.claimId),
+            ).length,
+            changedMinds: blank
+              ? []
+              : minds
+                  .filter(
+                    (row) =>
+                      row.claimId === claim.id && !hidden.writer(row.userId),
+                  )
+                  .map((row) => ({
+                    name: names.get(row.userId)?.name ?? null,
+                    mascot: names.get(row.userId)?.mascot ?? null,
+                    parts: row.parts,
+                    note: row.note,
+                    /** Recorded by conceding to this post, not by picking parts. */
+                    conceded: changedByConceding(row, claims),
+                    mine: row.userId === viewerId,
+                  })),
           };
         }),
-        links: links.map((link) => ({
-          id: link.id,
-          fromId: link.fromId,
-          toId: link.toId,
-          relation: link.relation,
-          aim: link.aim,
-          mine: !!viewerId && link.authorId === viewerId,
-          // Someone other than the claim's writer put it here.
-          borrowed:
-            link.authorId !==
-            claims.find((claim) => claim.id === link.fromId)?.authorId,
+        links: links.map((link) => {
+          const target = link.toId ? claimOf.get(link.toId) : undefined;
+          return {
+            id: link.id,
+            fromId: link.fromId,
+            toId: link.toId,
+            relation: link.relation,
+            aim: link.aim,
+            createdAt: link.createdAt,
+            /** The words of the target this reply answers. */
+            targetQuote:
+              target && !unreadable(target) ? link.targetQuote : null,
+            mine: !!viewerId && link.authorId === viewerId,
+            // Someone other than the claim's writer put it here.
+            borrowed: link.authorId !== claimOf.get(link.fromId)?.authorId,
+          };
+        }),
+        /** Requests for proof, shown in the thread as replies. */
+        proofRequests: shownRequests.map((row) => ({
+          claimId: row.claimId,
+          /** Its claim was conceded, so nobody owes it an answer. */
+          closed: row.standing === "closed",
+          name: names.get(row.userId)?.name ?? null,
+          mascot: names.get(row.userId)?.mascot ?? null,
+          quote: row.quote,
+          note: row.note,
+          createdAt: row.createdAt,
+          mine: row.userId === viewerId,
         })),
+        /** What waits on this reader here, oldest first. */
+        turns,
       };
     }),
 
@@ -621,7 +825,10 @@ export const debateRouter = {
           .filter((link) => {
             const claim = claimOf.get(link.fromId);
             return (
-              !link.toId && claim && !goneState(claim) && !hiddenFrom(claim)
+              !link.toId &&
+              claim &&
+              !goneState(claim) &&
+              !hiddenFrom.claim(claim)
             );
           })
           .sort((a, b) => challenges(b.fromId) - challenges(a.fromId))[0];
@@ -650,6 +857,7 @@ export const debateRouter = {
         body: claim.body,
         createdAt: claim.createdAt,
         byBillion: claim.byBillion,
+        officialSource: claim.officialSource,
         author: writer?.name ?? null,
         mascot: writer?.mascot ?? null,
         side: lead.relation === "no" ? ("no" as const) : ("yes" as const),
@@ -662,8 +870,8 @@ export const debateRouter = {
   }),
 
   /**
-   * What waits on this reader, newest first: challenges to their claims that
-   * still stand, and claims of theirs that someone asked them to prove.
+   * What waits on this reader, oldest first: challenges and conditions on
+   * their claims that still stand, and requests to prove a claim.
    */
   yourTurn: publicProcedure.query(async ({ ctx }) => {
     const viewerId = ctx.session?.user.id;
@@ -673,111 +881,56 @@ export const debateRouter = {
       .from(DebateClaim)
       .where(eq(DebateClaim.authorId, viewerId));
     if (!authored.length) return [];
-    const mine = new Set(authored.map((claim) => claim.id));
-    const [used, requests] = await Promise.all([
+    const mine = authored.map((claim) => claim.id);
+    const [used, requests, hidden] = await Promise.all([
       db
         .selectDistinct({ billId: DebateLink.billId })
         .from(DebateLink)
-        .where(inArray(DebateLink.toId, [...mine])),
+        .where(
+          or(inArray(DebateLink.fromId, mine), inArray(DebateLink.toId, mine)),
+        ),
       db
         .select()
         .from(DebateProofRequest)
-        .where(inArray(DebateProofRequest.claimId, [...mine]))
-        .orderBy(desc(DebateProofRequest.createdAt)),
+        .where(inArray(DebateProofRequest.claimId, mine)),
+      hiddenFor(viewerId),
     ]);
-    const [links, askedClaims, askedLinks, blocked, hiddenFrom] =
-      await Promise.all([
-        linksOnBills(used.map((row) => row.billId)),
-        claimsById([...new Set(requests.map((row) => row.claimId))]),
-        requests.length
-          ? db
-              .select()
-              .from(DebateLink)
-              .where(
-                inArray(
-                  DebateLink.fromId,
-                  requests.map((row) => row.claimId),
-                ),
-              )
-          : [],
-        db
-          .select({ id: DebateBlock.blockedId })
-          .from(DebateBlock)
-          .where(eq(DebateBlock.blockerId, viewerId)),
-        hiddenFor(viewerId),
-      ]);
-    const claims = links.length ? await claimsById(claimIdsIn(links)) : [];
+    const links = await linksOnBills(used.map((row) => row.billId));
+    const claims = await claimsById(claimIdsIn(links));
     const claimOf = new Map(claims.map((claim) => [claim.id, claim]));
-    const statuses = claimStatuses(claims.map(toMapClaim), links);
-    const challenges = waitingOn(mine, links, statuses).filter((link) => {
-      const claim = claimOf.get(link.fromId);
-      return claim && !hiddenFrom(claim);
-    });
+    // A reused claim is asked about once, on the bill it was written for
+    // while it is still used there.
+    const homeOf = (claimId: string) => {
+      const uses = links.filter((link) => link.fromId === claimId);
+      const origin = claimOf.get(claimId)?.originBillId;
+      return (uses.find((link) => link.billId === origin) ?? uses[0])?.billId;
+    };
 
-    // One row for each claim, however many asked, and never saying who.
-    const blockedIds = new Set(blocked.map((row) => row.id));
-    const seen = new Set<string>();
-    const proofs = requests.flatMap((request) => {
-      if (blockedIds.has(request.userId) || seen.has(request.claimId))
-        return [];
-      const claim = askedClaims.find((item) => item.id === request.claimId);
-      if (!claim || goneState(claim) || hasProof(claim)) return [];
-      // Opened on the bill it was written for, while it is still used there.
-      const uses = askedLinks.filter((link) => link.fromId === claim.id);
-      const use =
-        uses.find((link) => link.billId === claim.originBillId) ?? uses[0];
-      if (!use) return [];
-      seen.add(claim.id);
-      return { at: request.createdAt, billId: use.billId, claim };
-    });
-
-    const turns = [
-      ...challenges.map((link) => ({
-        at: link.createdAt,
-        billId: link.billId,
-        link,
-      })),
-      ...proofs,
-    ]
-      .sort((a, b) => b.at.getTime() - a.at.getTime())
+    const turns = used
+      .flatMap(({ billId }) => {
+        const onBill = links.filter((link) => link.billId === billId);
+        const ids = new Set(claimIdsIn(onBill));
+        return turnsOnBill({
+          viewerId,
+          billId,
+          links: onBill,
+          claims: claims.filter((claim) => ids.has(claim.id)),
+          requests: requests.filter((row) => homeOf(row.claimId) === billId),
+          hidden,
+        });
+      })
+      .sort((a, b) => a.at.getTime() - b.at.getTime())
       .slice(0, 20);
     if (!turns.length) return [];
 
-    const [bills, names] = await Promise.all([
+    const [bills, named] = await Promise.all([
       billCards(turns.map((turn) => turn.billId)),
-      namesOf(
-        challenges.flatMap((link) => claimOf.get(link.fromId)?.authorId ?? []),
-      ),
+      namedTurns(turns),
     ]);
-    return turns.flatMap((turn) => {
-      const shared = {
-        billId: turn.billId,
-        billTitle: bills.get(turn.billId)?.title ?? "",
-      };
-      if (!("link" in turn))
-        return {
-          ...shared,
-          kind: "proof" as const,
-          claimId: turn.claim.id,
-          yours: turn.claim.body,
-        };
-      const challenge = claimOf.get(turn.link.fromId);
-      const yours = turn.link.toId ? claimOf.get(turn.link.toId) : undefined;
-      if (!challenge || !yours) return [];
-      const writer = challenge.authorId
-        ? names.get(challenge.authorId)
-        : undefined;
-      return {
-        ...shared,
-        kind: "challenge" as const,
-        claimId: challenge.id,
-        body: challenge.body,
-        yours: yours.body,
-        byBillion: challenge.byBillion,
-        author: writer?.name ?? null,
-        mascot: writer?.mascot ?? null,
-      };
-    });
+    return named.map((turn) => ({
+      ...turn,
+      billTitle: bills.get(turn.billId)?.title ?? "",
+    }));
   }),
 
   /** The bill's sentences, for a writer to pick one to quote. */
@@ -967,8 +1120,11 @@ export const debateRouter = {
       }
 
       return asWriter(userId, async (tx) => {
+        let targetQuote: string | null = null;
         if (input.toId) {
           const target = await liveClaimOnBill(tx, input.billId, input.toId);
+          targetQuote = quotedFrom(target, input.targetQuote);
+          await refuseClosed(tx, input.billId, target.id);
           if (input.relation === "challenges") {
             if (target.authorId === userId) fail("own_claim");
             await refuseSecondChallenge(tx, input.billId, target.id, userId);
@@ -997,6 +1153,7 @@ export const debateRouter = {
           toId: input.toId,
           relation: input.relation,
           aim: input.relation === "challenges" ? input.aim : null,
+          targetQuote,
           authorId: userId,
         });
         // Writing a claim is holding it.
@@ -1035,9 +1192,23 @@ export const debateRouter = {
       });
     }),
 
-  /** Asks a claim's writer for proof, or takes the asking back. */
+  /**
+   * Asks a claim's writer to prove the words quoted from it, or takes the
+   * asking back. Asking again replaces the earlier request.
+   */
   askProof: memberProcedure
-    .input(z.object({ claimId: id, asked: z.boolean() }))
+    .input(
+      z.discriminatedUnion("asked", [
+        z.object({ asked: z.literal(false), claimId: id }),
+        z.object({
+          asked: z.literal(true),
+          claimId: id,
+          billId: id,
+          quote: z.string().max(600),
+          note: z.string().max(2000).optional(),
+        }),
+      ]),
+    )
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
       await asWriter(userId, async (tx) => {
@@ -1052,15 +1223,57 @@ export const debateRouter = {
             );
           return;
         }
-        const claim = await liveClaim(tx, input.claimId);
+        const claim = await liveClaimOnBill(tx, input.billId, input.claimId);
         if (claim.authorId === userId) fail("own_claim");
-        // A value is not proved, and Billion's questions have no writer.
+        // A value is not proved, and official arguments and Billion's
+        // questions have no writer to answer.
         if (claim.kind !== "point" || !claim.authorId)
           fail("claim_unavailable");
         if (hasProof(claim)) fail("has_proof", "CONFLICT");
+        const asking = {
+          quote: quotedFrom(claim, input.quote),
+          note: screenNote(input.note),
+        };
+        await refuseClosed(tx, input.billId, claim.id);
         await tx
           .insert(DebateProofRequest)
-          .values({ claimId: claim.id, userId })
+          .values({ claimId: claim.id, userId, ...asking })
+          .onConflictDoUpdate({
+            target: [DebateProofRequest.claimId, DebateProofRequest.userId],
+            set: asking,
+          });
+      });
+      return { success: true };
+    }),
+
+  /**
+   * Says a post changed the reader's mind, and which of its parts did. There
+   * is no taking it back, and nobody says it of their own post.
+   */
+  changeMind: memberProcedure
+    .input(
+      z.object({
+        claimId: id,
+        billId: id,
+        parts: z.array(z.string().max(600)).min(1).max(12),
+        note: z.string().max(2000).optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const userId = ctx.session.user.id;
+      await asWriter(userId, async (tx) => {
+        const claim = await liveClaimOnBill(tx, input.billId, input.claimId);
+        if (claim.authorId === userId) fail("own_claim");
+        if (!claim.authorId) fail("claim_unavailable");
+        const offered = mindChangeParts(claim);
+        const parts = [...new Set(input.parts.map(tidyDebateText))];
+        if (!parts.every((part) => offered.includes(part)))
+          fail("quote_mismatch");
+        const note = screenNote(input.note);
+        await refuseClosed(tx, input.billId, claim.id);
+        await tx
+          .insert(DebateMindChange)
+          .values({ claimId: claim.id, userId, parts, note })
           .onConflictDoNothing();
       });
       return { success: true };
@@ -1126,9 +1339,12 @@ export const debateRouter = {
       await billOnRecord(input.billId);
       return asWriter(userId, async (tx) => {
         await liveClaim(tx, input.claimId);
+        let targetQuote: string | null = null;
         if (input.toId) {
           if (input.toId === input.claimId) fail("already_linked", "CONFLICT");
           const target = await liveClaimOnBill(tx, input.billId, input.toId);
+          targetQuote = quotedFrom(target, input.targetQuote);
+          await refuseClosed(tx, input.billId, target.id);
           if (input.relation === "challenges") {
             if (target.authorId === userId) fail("own_claim");
             await refuseSecondChallenge(tx, input.billId, target.id, userId);
@@ -1142,6 +1358,7 @@ export const debateRouter = {
             toId: input.toId,
             relation: input.relation,
             aim: input.relation === "challenges" ? input.aim : null,
+            targetQuote,
             authorId: userId,
           })
           .onConflictDoNothing()
@@ -1151,37 +1368,46 @@ export const debateRouter = {
       });
     }),
 
-  /** Says openly "I no longer hold this", crediting what changed their mind. */
-  giveUp: memberProcedure
+  /**
+   * Says openly "I no longer hold this". Final: nothing sets a claim standing
+   * again, and it and every reply under it close to new replies. Conceding to
+   * a challenge or a condition credits that reply with a changed mind.
+   */
+  concede: memberProcedure
     .input(z.object({ claimId: id, becauseId: id.optional() }))
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
       await asWriter(userId, async (tx) => {
         const claim = await liveClaim(tx, input.claimId);
         if (claim.authorId !== userId) fail("not_yours", "FORBIDDEN");
-        let because: string | null = null;
+        let because: ClaimRow | null = null;
         if (input.becauseId) {
-          const [challenge] = await tx
-            .select({ authorId: DebateClaim.authorId })
+          const [reply] = await tx
+            .select({ claim: DebateClaim })
             .from(DebateLink)
             .innerJoin(DebateClaim, eq(DebateClaim.id, DebateLink.fromId))
             .where(
               and(
                 eq(DebateLink.fromId, input.becauseId),
                 eq(DebateLink.toId, claim.id),
-                eq(DebateLink.relation, "challenges"),
+                inArray(DebateLink.relation, ["challenges", "condition"]),
               ),
             )
             .limit(1);
-          if (!challenge || challenge.authorId === userId)
+          if (!reply || reply.claim.authorId === userId)
             fail("claim_unavailable");
-          because = input.becauseId;
+          because = reply.claim;
         }
         await tx
           .update(DebateClaim)
-          .set({ withdrawnAt: new Date(), withdrawnForId: because })
+          .set({ withdrawnAt: new Date(), withdrawnForId: because?.id ?? null })
           .where(eq(DebateClaim.id, claim.id));
         await hold(tx, userId, claim.id, false);
+        if (because?.authorId && because.body)
+          await tx
+            .insert(DebateMindChange)
+            .values({ claimId: because.id, userId, parts: [because.body] })
+            .onConflictDoNothing();
       });
       return { success: true };
     }),
@@ -1216,11 +1442,16 @@ export const debateRouter = {
       const reporterId = ctx.session.user.id;
       await db.transaction(async (tx) => {
         const [claim] = await tx
-          .select({ authorId: DebateClaim.authorId })
+          .select({
+            authorId: DebateClaim.authorId,
+            officialSource: DebateClaim.officialSource,
+          })
           .from(DebateClaim)
           .where(eq(DebateClaim.id, input.claimId))
           .for("update");
-        if (!claim) fail("claim_unavailable", "NOT_FOUND");
+        // Reports from readers must not take an official argument out of view.
+        if (!claim || claim.officialSource)
+          fail("claim_unavailable", "NOT_FOUND");
         if (claim.authorId === reporterId) fail("own_claim");
         await tx
           .insert(DebateReport)

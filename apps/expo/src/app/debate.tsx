@@ -5,7 +5,7 @@
  * map in any direction and comes back the way they went.
  */
 import type { Href } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -20,21 +20,35 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
+import type { DebateTurnButton } from "@acme/validators/debate";
+import { replyKind } from "@acme/validators/debate";
+
+import type { Replier } from "~/components/debate/ClaimPost";
 import type { Draft } from "~/components/debate/ComposeSheet";
-import type { DebateClaim, DebateLink, DebateMap } from "~/hooks/useDebate";
+import type { TurnAct } from "~/components/debate/YourTurn";
+import type {
+  DebateClaim,
+  DebateLink,
+  DebateMap,
+  DebateTurn,
+} from "~/hooks/useDebate";
+import type { Answer } from "~/utils/debate-map";
 import { Attachment } from "~/components/debate/Attachment";
 import { CitationPill } from "~/components/debate/CitationPill";
 import {
   ClaimMoveRow,
   claimName,
   ClaimPost,
+  concededLine,
+  MindCount,
   Quote,
   shortRecord,
   StatusMark,
+  unansweredNote,
 } from "~/components/debate/ClaimPost";
 import {
   claimMenu,
-  GiveUpSheet,
+  ConcedeSheet,
   RecordSheet,
 } from "~/components/debate/ClaimSheets";
 import { ComposeSheet } from "~/components/debate/ComposeSheet";
@@ -47,10 +61,12 @@ import {
 import { DebateIntro, useDebateIntro } from "~/components/debate/DebateIntro";
 import { JoinSheet } from "~/components/debate/JoinSheet";
 import { MapSheet } from "~/components/debate/MapSheet";
+import { MindListSheet, MindSheet } from "~/components/debate/MindSheets";
 import { D, Face, Glyph, TextButton } from "~/components/debate/parts";
 import { PlainPost } from "~/components/debate/PlainPost";
 import { ProofSheet } from "~/components/debate/ProofSheet";
 import { ReplySheet } from "~/components/debate/ReplySheet";
+import { KIND_COLOR, ProofAskPost } from "~/components/debate/Turns";
 import { createRouteErrorBoundary } from "~/components/RouteErrorBoundary";
 import { Glass } from "~/components/ui/Glass";
 import { SubjectArt } from "~/components/viz/SubjectArt";
@@ -67,6 +83,7 @@ import {
   linksFrom,
   linksInto,
   opensWithYes,
+  repliersUnder,
   takeTurns,
 } from "~/utils/debate-map";
 import { subjectFor } from "~/utils/subject-art";
@@ -79,23 +96,78 @@ type Tab = (typeof TABS)[number];
 const one = (value?: string | string[]) =>
   Array.isArray(value) ? value[0] : value;
 
+/** Every reply on the map, for the small faces under a post's thread line. */
+function answersOn(map: DebateMap): Answer<Replier>[] {
+  const claims = new Map(map.claims.map((claim) => [claim.id, claim]));
+  return [
+    ...map.links.flatMap((link) => {
+      const reply = claims.get(link.fromId);
+      if (!link.toId || !reply) return [];
+      const person = reply.byBillion
+        ? "billion"
+        : reply.status === "removed"
+          ? null
+          : (reply.author?.name ?? null);
+      return {
+        toId: link.toId,
+        claimId: reply.id,
+        at: new Date(link.createdAt),
+        person,
+        face: {
+          key: person ?? reply.id,
+          name: reply.author?.name ?? null,
+          mascot: reply.author?.mascot,
+          billion: reply.byBillion,
+        },
+      };
+    }),
+    ...map.proofRequests.map((request) => ({
+      toId: request.claimId,
+      at: new Date(request.createdAt),
+      person: request.name,
+      face: {
+        key: request.name ?? "",
+        name: request.name,
+        mascot: request.mascot,
+      },
+    })),
+  ];
+}
+
 export default function DebateScreen() {
   const params = useLocalSearchParams<{
     billId?: string | string[];
     claim?: string | string[];
+    act?: string | string[];
+    reply?: string | string[];
   }>();
   const billId = one(params.billId);
   const claimId = one(params.claim);
+  const act = one(params.act);
   return (
     <Debate
       key={`${billId}:${claimId}`}
       billId={billId ?? ""}
       claimId={claimId}
+      // A button in Your turn opens the page with its action already chosen.
+      arriving={
+        act === "proof" || act === "challenge" || act === "concede"
+          ? { act, replyId: one(params.reply) }
+          : undefined
+      }
     />
   );
 }
 
-function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
+function Debate({
+  billId,
+  claimId,
+  arriving,
+}: {
+  billId: string;
+  claimId?: string;
+  arriving?: { act: TurnAct; replyId?: string };
+}) {
   const { t } = useAppTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -110,7 +182,12 @@ function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
 
   const [draft, setDraft] = useState<Draft | null>(null);
   const [record, setRecord] = useState<DebateClaim | null>(null);
-  const [givingUp, setGivingUp] = useState<DebateClaim | null>(null);
+  const [conceding, setConceding] = useState<{
+    claim: DebateClaim;
+    becauseId?: string;
+  } | null>(null);
+  const [minding, setMinding] = useState<DebateClaim | null>(null);
+  const [minds, setMinds] = useState<DebateClaim | null>(null);
   const [drawing, setDrawing] = useState(false);
   const barScroll = useTabBarScroll();
   const intro = useDebateIntro();
@@ -156,6 +233,39 @@ function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
   const answer = (mode: Exclude<Draft["mode"], "reason">, toId: string) =>
     afterReply(() => compose({ mode, toId }));
 
+  /** One turn's button does the same thing in the thread and from Your turn. */
+  const takeTurn = (
+    button: DebateTurnButton,
+    yours: DebateClaim,
+    replyId?: string | null,
+  ) => {
+    if (button === "add_proof") setProving(yours);
+    else if (!replyId) return;
+    else if (button === "challenge")
+      compose({ mode: "challenge", toId: replyId });
+    else setConceding({ claim: yours, becauseId: replyId });
+  };
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (!arriving || !focus?.mine || !membership.name || arrived.current)
+      return;
+    arrived.current = true;
+    const button = (
+      {
+        proof: "add_proof",
+        challenge: "challenge",
+        concede: "concede",
+      } as const
+    )[arriving.act];
+    // Let the page settle before a sheet rises over it.
+    const timer = setTimeout(
+      () => takeTurn(button, focus, arriving.replyId),
+      350,
+    );
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, when the claim first loads
+  }, [arriving, focus?.id, membership.name]);
+
   const movesFor = (claim: DebateClaim) => ({
     onHold: (holds: boolean | null) =>
       membership.asMember(() =>
@@ -164,8 +274,17 @@ function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
     onReply: () => setReplying(claim),
     onMenu: () =>
       claimMenu(claim, actions, membership.asMember, t, () =>
-        setGivingUp(claim),
+        setConceding({ claim }),
       ),
+    // Not on your own post, not twice, and not once its thread has closed.
+    onChangeMind:
+      claim.mine ||
+      !claim.author ||
+      claim.closed ||
+      claim.changedMinds.some((change) => change.mine)
+        ? undefined
+        : () => membership.asMember(() => setMinding(claim)),
+    onMinds: () => setMinds(claim),
     onRecord: () => setRecord(claim),
     onVote: (option: number) =>
       membership.asMember(() =>
@@ -173,21 +292,49 @@ function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
       ),
   });
 
+  const answers = map ? answersOn(map) : [];
   const post: Post = (link, tag, color) => {
     const claim = map?.claims.find((item) => item.id === link.fromId);
     if (!map || !claim) return null;
-    const joined = linksInto(map.links, map.claims, claim.id);
+    const target = map.claims.find((item) => item.id === link.toId);
+    const turn: DebateTurn | undefined = map.turns.find(
+      (item) => item.replyId === claim.id && item.claimId === link.toId,
+    );
     return (
       <ClaimPost
         key={link.id}
         claim={claim}
         tag={tag}
         tagColor={color}
-        replies={joined.flatMap(
-          (reply) => map.claims.find((item) => item.id === reply.fromId) ?? [],
-        )}
+        did={
+          link.relation === "yes" || link.relation === "no"
+            ? undefined
+            : {
+                kind: replyKind(link.relation),
+                detail: link.aim ? t(`debate.aim.${link.aim}`) : undefined,
+              }
+        }
+        on={link.targetQuote}
+        conceded={
+          claim.status === "given_up"
+            ? concededLine(claim, map.links, t)
+            : undefined
+        }
+        turn={turn}
+        onTurn={
+          turn && target
+            ? (button) => takeTurn(button, target, claim.id)
+            : undefined
+        }
+        repliers={repliersUnder(claim.id, answers)}
         onOpen={() => open(claim.id)}
-        moves={movesFor(claim)}
+        moves={{
+          ...movesFor(claim),
+          // Backing for your own post cannot change your mind about it.
+          ...(link.relation === "supports" && target?.mine
+            ? { onChangeMind: undefined }
+            : {}),
+        }}
       />
     );
   };
@@ -222,7 +369,7 @@ function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
     );
 
   const field =
-    focus?.body && focus.status !== "given_up" ? (
+    focus?.body && focus.status !== "given_up" && !focus.closed ? (
       <Glass style={s.barField}>
         <Pressable
           style={({ pressed }) => [s.barPress, pressed && { opacity: 0.6 }]}
@@ -290,6 +437,9 @@ function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
             claim={focus}
             moves={movesFor(focus)}
             onProve={() => setProving(focus)}
+            onTakeBack={() =>
+              actions.askProof.mutate({ claimId: focus.id, asked: false })
+            }
             onOpen={open}
             post={post}
           />
@@ -345,14 +495,14 @@ function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
           onChallenge={() => answer("challenge", replying.id)}
           onCondition={() => answer("condition", replying.id)}
           onAskProof={() =>
-            afterReply(() =>
-              membership.asMember(() =>
-                actions.askProof.mutate({
-                  claimId: replying.id,
-                  asked: !replying.askedProof,
-                }),
-              ),
-            )
+            replying.askedProof
+              ? afterReply(() =>
+                  actions.askProof.mutate({
+                    claimId: replying.id,
+                    asked: false,
+                  }),
+                )
+              : answer("proof", replying.id)
           }
           onAddProof={() => afterReply(() => setProving(replying))}
         />
@@ -367,13 +517,20 @@ function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
       {record ? (
         <RecordSheet claim={record} onClose={() => setRecord(null)} />
       ) : null}
-      {givingUp ? (
-        <GiveUpSheet
+      {conceding ? (
+        <ConcedeSheet
           map={map}
-          claim={givingUp}
+          claim={conceding.claim}
+          becauseId={conceding.becauseId}
           actions={actions}
-          onClose={() => setGivingUp(null)}
+          onClose={() => setConceding(null)}
         />
+      ) : null}
+      {minding ? (
+        <MindSheet map={map} claim={minding} onClose={() => setMinding(null)} />
+      ) : null}
+      {minds ? (
+        <MindListSheet claim={minds} onClose={() => setMinds(null)} />
       ) : null}
       {drawing ? (
         <MapSheet
@@ -390,6 +547,18 @@ function Debate({ billId, claimId }: { billId: string; claimId?: string }) {
     </View>
   );
 }
+
+/**
+ * The colour of a post's first line: its answer, or the kind of reply it is,
+ * in the colours the thread uses for the same words.
+ */
+const USE_COLOR: Record<DebateLink["relation"], string> = {
+  yes: D.yes,
+  no: D.no,
+  challenges: KIND_COLOR.challenged,
+  supports: KIND_COLOR.backed_up,
+  condition: D.text,
+};
 
 type Post = (
   link: DebateLink,
@@ -498,6 +667,7 @@ function Focus({
   claim,
   moves,
   onProve,
+  onTakeBack,
   onOpen,
   post,
 }: {
@@ -505,20 +675,47 @@ function Focus({
   claim: DebateClaim;
   moves: React.ComponentProps<typeof ClaimPost>["moves"];
   onProve: () => void;
+  /** Takes back the reader's own request for proof. */
+  onTakeBack: () => void;
   onOpen: (id?: string) => void;
   post: Post;
 }) {
   const { t } = useAppTranslation();
   const readable = !claim.hidden && claim.status !== "removed";
-  const live = readable && claim.status !== "given_up";
+  const live = readable && claim.status !== "given_up" && !claim.closed;
+  const conceded = claim.status === "given_up";
   const uses = linksFrom(map.links, claim.id);
-  const challenges = linksInto(map.links, map.claims, claim.id, ["challenges"]);
-  const supports = linksInto(map.links, map.claims, claim.id, ["supports"]);
-  const conditions = linksInto(map.links, map.claims, claim.id, ["condition"]);
   const isBelief = (link: DebateLink) =>
     map.claims.find((item) => item.id === link.fromId)?.kind === "belief";
-  const backing = supports.filter((link) => !isBelief(link));
-  const beliefs = supports.filter(isBelief);
+  const joined = linksInto(map.links, map.claims, claim.id);
+  const beliefs = joined.filter(isBelief);
+  // One thread, oldest first. Each reply says what it did, so the thread
+  // needs no headings.
+  const thread = [
+    ...joined
+      .filter((link) => !isBelief(link))
+      .map((link) => ({ at: link.createdAt, row: post(link) })),
+    ...map.proofRequests
+      .filter((request) => request.claimId === claim.id)
+      .map((request, index) => ({
+        at: request.createdAt,
+        row: (
+          <ProofAskPost
+            key={`ask-${index}`}
+            request={request}
+            owed={claim.mine}
+            onAddProof={onProve}
+            onTakeBack={onTakeBack}
+          />
+        ),
+      })),
+  ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+  // The writer's record says how they answer challenges. Where this post's
+  // own line already says that, the record would only repeat it.
+  // A conceded post is no place to weigh its writer either.
+  const showsRecord = readable && claim.status !== "unanswered" && !conceded;
+  const cited =
+    readable && !claim.quote && !claim.proofAsked && !!claim.sourceUrl;
 
   return (
     <>
@@ -526,19 +723,28 @@ function Focus({
         <View style={s.uses}>
           {uses.map((link) => {
             const target = map.claims.find((item) => item.id === link.toId);
-            const label = !link.toId
+            const answer = link.relation === "yes" || link.relation === "no";
+            // Says whose words this post answers, so the line reads as the
+            // way back to them.
+            // A conceded post no longer argues, so its line is in the past.
+            const tense = conceded ? ".past" : "";
+            const label = answer
               ? t(
-                  link.relation === "no"
-                    ? "debate.arguesNo"
-                    : "debate.arguesYes",
+                  `debate.context.${link.relation === "no" ? "no" : "yes"}${tense}`,
                 )
               : t(
-                  link.relation === "challenges"
-                    ? "debate.disputes"
-                    : link.relation === "condition"
-                      ? "debate.limits"
-                      : "debate.backs",
+                  `debate.context.${
+                    link.relation === "challenges"
+                      ? "challenges"
+                      : link.relation === "condition"
+                        ? "condition"
+                        : "backs"
+                  }${tense}`,
+                  { name: target ? claimName(target, t) : "" },
                 );
+            const words = answer
+              ? t(map.bill.isLaw ? "debate.questionLaw" : "debate.question")
+              : (link.targetQuote ?? target?.body);
             return (
               <Pressable
                 key={link.id}
@@ -547,24 +753,21 @@ function Focus({
                 accessibilityRole="button"
                 testID="debate-use"
               >
-                <Text style={s.useText} numberOfLines={1}>
+                <View style={s.useBack}>
+                  <Glyph name="back" size={12} color={D.soft} />
+                </View>
+                <Text style={s.useText} numberOfLines={2}>
                   <Text
                     style={{
                       ...sf.semibold,
-                      color:
-                        link.relation === "yes"
-                          ? D.yes
-                          : link.relation === "no"
-                            ? D.no
-                            : D.text,
+                      color: USE_COLOR[link.relation],
                     }}
                   >
                     {label}
                   </Text>
-                  {target ? `  ${target.body}` : ""}
+                  {words ? ` “${words}”` : ""}
                   {link.borrowed ? `  · ${t("debate.placed")}` : ""}
                 </Text>
-                <Glyph name="go" size={12} color={D.soft} />
               </Pressable>
             );
           })}
@@ -572,11 +775,13 @@ function Focus({
       ) : null}
 
       <View style={s.focus}>
-        <View style={s.who}>
+        {/* A conceded or closed post recedes whole: face, name and menu. */}
+        <View style={[s.who, !live && { opacity: 0.5 }]}>
           <Face
             name={claim.author?.name ?? null}
             mascot={claim.author?.mascot}
             billion={claim.byBillion}
+            official={!!claim.official}
             size={36}
           />
           <Pressable
@@ -587,13 +792,15 @@ function Focus({
             testID="debate-record"
           >
             <Text style={s.whoName}>{claimName(claim, t)}</Text>
-            {claim.author ? (
+            {claim.author && showsRecord ? (
               <Text style={s.whoRecord}>
                 {shortRecord(claim.author.record, t)}
               </Text>
+            ) : claim.official ? (
+              <Text style={s.whoRecord}>{claim.official.source}</Text>
             ) : null}
           </Pressable>
-          {readable && !claim.byBillion ? (
+          {readable && !claim.byBillion && !claim.official ? (
             <Pressable
               onPress={moves.onMenu}
               hitSlop={14}
@@ -606,7 +813,7 @@ function Focus({
           ) : null}
         </View>
         <Text
-          style={[s.words, !live && { color: D.soft }]}
+          style={[s.words, !live && { color: D.soft }, conceded && s.conceded]}
           selectable={readable}
         >
           {claim.hidden
@@ -616,46 +823,31 @@ function Focus({
               : t("debate.status.removed")}
         </Text>
         {readable ? <Quote claim={claim} /> : null}
-        {readable && !claim.quote ? (
+        {/* A request for proof shows in the thread below, so it is not
+            repeated here as a chip. */}
+        {cited ? (
           // A row, so the pill stays as wide as its words.
           <View style={{ flexDirection: "row" }}>
             <CitationPill claim={claim} onOpenQuote={moves.onRecord} />
           </View>
         ) : null}
         {readable ? <Attachment claim={claim} onVote={moves.onVote} /> : null}
-        {/* The writer's own way to answer a request, in plain sight. */}
-        {claim.mine && claim.canProve ? (
-          <TextButton
-            label={t("debate.reply.addProof")}
-            onPress={onProve}
-            testID="debate-add-proof"
-          />
+        {live ? (
+          // The row's symbols carry their own space above them.
+          <View style={s.heroMoves}>
+            <ClaimMoveRow
+              claim={claim}
+              moves={moves}
+              note={unansweredNote(claim, t)}
+            />
+          </View>
+        ) : readable ? (
+          <MindCount claim={claim} onPress={moves.onMinds} />
         ) : null}
-        {live ? <ClaimMoveRow claim={claim} moves={moves} /> : null}
-        <View style={s.state}>
-          <StatusMark claim={claim} />
-        </View>
+        <StatusMark claim={claim} links={map.links} quiet />
       </View>
 
-      <Text style={s.section}>{t("debate.challenges")}</Text>
-      {challenges.map((link) =>
-        post(link, link.aim ? t(`debate.aim.${link.aim}`) : undefined, D.open),
-      )}
-      {!challenges.length ? (
-        <Text style={s.none}>{t("debate.noChallenges")}</Text>
-      ) : null}
-      {conditions.length ? (
-        <>
-          <Text style={s.section}>{t("debate.conditions")}</Text>
-          {conditions.map((link) => post(link))}
-        </>
-      ) : null}
-      {backing.length ? (
-        <>
-          <Text style={s.section}>{t("debate.backing")}</Text>
-          {backing.map((link) => post(link))}
-        </>
-      ) : null}
+      {thread.map((item) => item.row)}
       {beliefs.length ? (
         <>
           <Text style={s.section}>{t("debate.restsOn")}</Text>
@@ -699,8 +891,15 @@ const s = StyleSheet.create({
     paddingBottom: 4,
   },
   uses: { paddingHorizontal: D.page, paddingTop: 12 },
-  use: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 30 },
-  useText: { ...sf.medium, flex: 1, fontSize: 13, color: D.soft },
+  use: { flexDirection: "row", gap: 8, minHeight: 30, paddingVertical: 6 },
+  // The chevron sits on the first of the line's two lines.
+  useText: {
+    ...sf.medium,
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    color: D.soft,
+  },
   focus: {
     paddingHorizontal: D.page,
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -709,23 +908,13 @@ const s = StyleSheet.create({
     paddingBottom: 16,
     gap: 12,
   },
+  useBack: { height: 18, justifyContent: "center" },
+  heroMoves: { marginTop: -10 },
   who: { flexDirection: "row", alignItems: "center", gap: 10 },
   whoName: { ...sf.semibold, fontSize: 16, color: D.name },
   whoRecord: { ...sf.medium, fontSize: 13, color: D.soft, marginTop: 1 },
   words: { ...sf.medium, fontSize: 17, lineHeight: 25, color: D.text },
-  state: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  none: {
-    ...sf.medium,
-    fontSize: 15,
-    color: D.soft,
-    paddingHorizontal: D.page,
-    paddingVertical: 16,
-  },
+  conceded: { color: D.faded, textDecorationLine: "line-through" },
   barField: { flex: 1, borderRadius: 40, overflow: "hidden" },
   barPress: {
     flex: 1,
