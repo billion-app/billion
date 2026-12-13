@@ -101,6 +101,11 @@ export const debateStrings = {
     es: "a {name}",
     zh: "回应 {name}",
   },
+  "debate.toYou": {
+    en: "to you",
+    es: "a ti",
+    zh: "回应你",
+  },
   "debate.respond": {
     en: "Respond",
     es: "Responder",

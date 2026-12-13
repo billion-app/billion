@@ -680,7 +680,9 @@ export function ReplyRow({
             {answers ? (
               <Text style={styles.via}>
                 {" "}
-                {t("debate.toName", { name: answers })}
+                {targetIsYours
+                  ? t("debate.toYou")
+                  : t("debate.toName", { name: answers })}
               </Text>
             ) : null}
           </Text>
