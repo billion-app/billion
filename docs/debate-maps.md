@@ -40,29 +40,40 @@ this section is what the branch does. Schema changes are in migration `0037`.
   claim (`quote_mismatch`), and the posted reply shows them as “on ‘…’”.
 - **Replies say what they did.** Each reply is labelled “challenged”, “backed
   up”, “added a condition” or “asked for proof”. Red marks only a challenge and
-  green only backing. The two answers to the question are blue and pink, so an
-  answer is never mistaken for a kind of reply.
+  green only backing. The two answers to the question are blue and a magenta
+  pink, so an answer is never mistaken for a kind of reply. A claim's page
+  shows its replies as one thread, oldest first, with no headings: each label
+  already says what the reply is. A reply's name line holds only the name, the
+  label, the time and the menu, so the name is never cut short. What a
+  challenge disputes sits on the quote line, and a source sits under the words.
 - **Proof requests are replies with a name.** A request shows who asked, the
-  words they want proved and an optional note. This replaces the anonymous
-  “Proof asked” mark described under
-  [Assumptions and proof](#assumptions-and-proof).
+  words they want proved and an optional note. The “Proof asked” mark described
+  under [Assumptions and proof](#assumptions-and-proof) stays on an argument in
+  the question's list, and the claim's own page shows the request instead.
 - **Your turn lists what you owe, oldest first.** A challenge or a condition on
   your claim offers **Challenge** and **Concede my challenge** (or “argument” or
   “point”, by what your post is). A proof request offers only **Add proof**:
   unproven is where a claim starts, so there is nothing to decline. The same
-  buttons replace a reply's usual moves in the thread. `turnsOwed` in
+  buttons replace a reply's usual moves in the thread, and the buttons are the
+  only sign that the reply waits. On “Your thinking” the turns sit under their
+  bill's name, said once. `turnsOwed` in
   `lib/debate.ts` decides what waits, and `DEBATE_TURN_BUTTONS` in the
   validators names the buttons. A condition therefore now waits on the writer
   it narrows, although it still changes no standing.
-- **Conceding is final.** “I no longer hold this” became conceding. Nothing
-  sets a conceded claim standing again. The claim and every reply under it stay
-  visible, dimmed, and are closed: the server refuses new replies, proof
-  requests and changes of mind there (`closed_to_replies`), and their open
-  requests leave Your turn. Closure is worked out on read by `closedClaims`. A
+- **Conceding is final.** “I no longer hold this” became **Concede**. A short
+  sheet names the reply being conceded to and how many replies close with the
+  claim, requests for proof included. Nothing sets a conceded claim standing
+  again. The claim and every reply under it stay visible, dimmed, and are
+  closed: the server refuses new replies, proof requests and changes of mind
+  there (`closed_to_replies`), and their open requests leave Your turn. A
+  request for proof on a closed claim stays in the thread and asks nothing
+  (`proofRequestStanding`). Closure is worked out on read by `closedClaims`. A
   claim that also argues the question, or answers something still open, stays
-  open.
-- **Changed my mind.** On any post but their own, a reader can pick which
-  sentences or quoted source changed their mind and add a note
+  open. A conceded claim is struck through and carries one line everywhere:
+  “Conceded to Sam T.’s condition”, or “You conceded to…” for its writer. This
+  replaces the map's “Given up after Sam replied”.
+- **Changed my mind.** On a reply that is not their own, a reader can pick
+  which sentences or quoted source changed their mind and add a note
   (`debate_mind_change`). It cannot be taken back. The post shows “3 changed
   their mind”, which opens who they were and what persuaded them. Conceding to
   a reply records one for that reply.
@@ -80,13 +91,16 @@ this section is what the branch does. Schema changes are in migration `0037`.
   adds an argument with no author, labelled by its source
   (`debate_claim.official_source`). It is listed with readers' arguments as
   “Supporters” or “Opponents”, can be replied to, and is never conceded,
-  reported out of view or asked for proof. No client call creates one, and
+  reported out of view or asked for proof. It cannot answer a challenge, so it
+  is never marked unanswered: the mark would sit on one side for good. No
+  client call creates one, and
   nothing in the app calls the function yet: only California measures have
   voter-guide arguments, and debates attach to bills. An official argument is
   limited to 280 characters like any claim, so it holds an excerpt.
 - **Arguments show what is under them.** On the question page each argument
-  shows the total of responses at any depth and, in amber, how many of them
-  wait on the reader.
+  shows the total of responses at any depth and one status, the most pressing
+  first: how many wait on the reader, in amber, then unanswered, then “Both
+  sides back this”.
 
 Kept from the debate map although the Trillion design decided otherwise: the
 private thumbs up and down, the All / Yes / No bar, the single “Challenge
