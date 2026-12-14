@@ -256,12 +256,13 @@ export function DebateBar({
   const { t } = useAppTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  useEffect(() => () => barInset.set(0), []);
+  const [bar] = useState(() => Symbol("debate-bar"));
+  useEffect(() => () => barInset.set(bar, null), [bar]);
   return (
     <View
       pointerEvents="box-none"
       style={[s.bar, { paddingBottom: Math.max(insets.bottom - 8, 12) }]}
-      onLayout={(event) => barInset.set(event.nativeEvent.layout.height)}
+      onLayout={(event) => barInset.set(bar, event.nativeEvent.layout.height)}
     >
       {/* The page fades under the bar, so it never competes with the words. */}
       <LinearGradient

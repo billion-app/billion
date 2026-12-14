@@ -74,10 +74,16 @@ export function useToastInset() {
  * shows; 0 otherwise. Toasts rise above it instead of covering it.
  */
 const barCover = createStore(0);
+// Each mounted bar's height, so a bar leaving a stacked screen can't clear
+// the one still showing.
+const bars = new Map<symbol, number>();
 
 export const barInset = {
-  set: (points: number) => {
-    if (barCover.get() !== points) barCover.set(points);
+  set: (bar: symbol, points: number | null) => {
+    if (points === null) bars.delete(bar);
+    else bars.set(bar, points);
+    const tallest = Math.max(0, ...bars.values());
+    if (barCover.get() !== tallest) barCover.set(tallest);
   },
 };
 
