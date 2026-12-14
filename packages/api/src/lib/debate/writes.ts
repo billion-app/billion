@@ -15,6 +15,7 @@ import {
   Debate,
   DebateAiUsage,
   DebateMindChange,
+  DebatePosition,
   DebatePost,
   DebateReport,
   DebateReview,
@@ -356,6 +357,39 @@ export async function remove(postId: string, writer: Writer) {
     .set({ removedAt: new Date() })
     .where(and(eq(DebatePost.id, postId), isNull(DebatePost.removedAt)));
   return { removed: true as const };
+}
+
+/**
+ * Records, changes or (with null) clears the writer's private agree or
+ * disagree. The clash returned is one the writer's agreements now make with
+ * this post, for a private prompt that is shown to nobody else.
+ */
+export async function position(
+  input: { postId: string; holds: boolean | null },
+  writer: Writer,
+) {
+  const { post } = await viewsOfPost(input.postId, writer);
+  if (post.removedAt) throw debateError("TARGET_REMOVED");
+  if (post.authorId === writer.userId) throw debateError("OWN_POST");
+  if (input.holds === null)
+    await db
+      .delete(DebatePosition)
+      .where(
+        and(
+          eq(DebatePosition.postId, post.id),
+          eq(DebatePosition.userId, writer.userId),
+        ),
+      );
+  else
+    await db
+      .insert(DebatePosition)
+      .values({ postId: post.id, userId: writer.userId, holds: input.holds })
+      .onConflictDoUpdate({
+        target: [DebatePosition.postId, DebatePosition.userId],
+        set: { holds: input.holds, updatedAt: new Date() },
+      });
+  const views = await viewsOfDebate(post.debateId, writer);
+  return { clash: views.clashFor(post.id) };
 }
 
 /** Suggestions per person per hour; past it, the composer just gets none. */

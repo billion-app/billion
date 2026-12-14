@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type { ProfileStat } from "@acme/validators";
+import type { DebateMascot, ProfileStat } from "@acme/validators";
 
 import { useRequireSignIn } from "~/components/account/SignInRequest";
 import { LoadFailed } from "~/components/debate/karma/parts";
@@ -41,7 +41,9 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 import { authClient } from "~/utils/auth";
 
-type Settings = Record<ProfileStat, boolean>;
+type Settings = Record<ProfileStat, boolean> & {
+  mascot: DebateMascot | null;
+};
 
 export default function PublicProfileSettings() {
   const { t } = useAppTranslation();
@@ -83,7 +85,9 @@ function Preview({ userId }: { userId: string }) {
       onMutate: async (next) => {
         await queryClient.cancelQueries({ queryKey: key });
         const before = queryClient.getQueryData<Settings>(key);
-        queryClient.setQueryData(key, next);
+        queryClient.setQueryData<Settings>(key, (old) =>
+          old ? { ...old, ...next } : old,
+        );
         return { before };
       },
       onError: (_error, _next, context) => {

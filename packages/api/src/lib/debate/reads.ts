@@ -1,4 +1,5 @@
 import type {
+  DebateMascot,
   Framework,
   KarmaFact,
   MindPart,
@@ -34,6 +35,7 @@ import {
 import {
   computeKarma,
   CONCEDABLE_KINDS,
+  DebateMascotSchema,
   HIDDEN_PROFILE_STATS,
   OBLIGATING_KINDS,
   profileSkills,
@@ -78,9 +80,13 @@ function partsText(body: string, parts: readonly MindPart[]): string {
 }
 
 export async function viewsOfDebate(debateId: string, viewer: Viewer) {
-  const snapshot = await loadSnapshot(debateId);
+  const snapshot = await loadSnapshot(debateId, viewer.userId);
   if (!snapshot) throw debateError("NOT_FOUND");
   return debateViews(snapshot, viewer);
+}
+
+export async function map(debateId: string, viewer: Viewer) {
+  return (await viewsOfDebate(debateId, viewer)).map();
 }
 
 /** Views of the debate holding `postId`, and that post. */
@@ -301,10 +307,12 @@ export async function viewerSummary(
       skillsPassed: [] as Skill[],
       askProofLeft: null,
       owedCount: 0,
+      mascot: null,
     };
-  const [viewer, passedAt, skills, owed] = await Promise.all([
+  const [viewer, passedAt, mascot, skills, owed] = await Promise.all([
     loadViewer(session.id),
     checkPassedAt(session.id),
+    mascotOf(session.id),
     db
       .select({ skill: SkillsCheckSkill.skill })
       .from(SkillsCheckSkill)
@@ -316,6 +324,7 @@ export async function viewerSummary(
     userId: session.id,
     name: publicName(session.name),
     checkPassedAt: passedAt,
+    mascot,
     skillsPassed: skills.map((s) => s.skill),
     askProofLeft: viewer.askProofLeft,
     owedCount: owed.length,
@@ -394,12 +403,36 @@ export async function inbox(viewer: Viewer & { userId: string }) {
   };
 }
 
-export async function profileSettings(userId: string) {
+export async function mascotOf(userId: string): Promise<DebateMascot | null> {
   const [row] = await db
-    .select({ stats: DebateProfile.stats })
+    .select({ mascot: DebateProfile.mascot })
     .from(DebateProfile)
     .where(eq(DebateProfile.userId, userId));
-  return { ...HIDDEN_PROFILE_STATS, ...row?.stats };
+  return DebateMascotSchema.safeParse(row?.mascot).data ?? null;
+}
+
+export async function profileSettings(userId: string) {
+  const [row] = await db
+    .select({ stats: DebateProfile.stats, mascot: DebateProfile.mascot })
+    .from(DebateProfile)
+    .where(eq(DebateProfile.userId, userId));
+  return {
+    ...HIDDEN_PROFILE_STATS,
+    ...row?.stats,
+    mascot: DebateMascotSchema.safeParse(row?.mascot).data ?? null,
+  };
+}
+
+/** Null goes back to the picture derived from the name. */
+export async function setMascot(userId: string, mascot: DebateMascot | null) {
+  await db
+    .insert(DebateProfile)
+    .values({ userId, stats: HIDDEN_PROFILE_STATS, mascot })
+    .onConflictDoUpdate({
+      target: DebateProfile.userId,
+      set: { mascot, updatedAt: new Date() },
+    });
+  return { mascot };
 }
 
 export async function setProfileSettings(

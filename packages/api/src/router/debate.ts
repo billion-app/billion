@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 import {
   argumentInputSchema,
   changeMindInputSchema,
+  DebateMascotSchema,
   FRAMEWORKS,
   POST_KINDS,
   profileSettingsInputSchema,
@@ -116,6 +117,24 @@ export const debateRouter = {
     .input(profileSettingsInputSchema)
     .mutation(({ ctx, input }) =>
       reads.setProfileSettings(ctx.session.user.id, input),
+    ),
+
+  setMascot: protectedProcedure
+    .input(z.object({ mascot: DebateMascotSchema.nullable() }))
+    .mutation(({ ctx, input }) =>
+      reads.setMascot(ctx.session.user.id, input.mascot),
+    ),
+
+  map: publicProcedure
+    .input(z.object({ debateId: z.uuid() }))
+    .query(async ({ ctx, input }) =>
+      reads.map(input.debateId, await viewerOf(ctx)),
+    ),
+
+  position: protectedProcedure
+    .input(z.object({ postId: z.uuid(), holds: z.boolean().nullable() }))
+    .mutation(async ({ ctx, input }) =>
+      writes.position(input, await writerOf(ctx)),
     ),
 
   searchDebates: publicProcedure

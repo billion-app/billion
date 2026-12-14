@@ -4,6 +4,7 @@ import { db } from "@acme/db/client";
 import {
   Debate,
   DebateMindChange,
+  DebatePosition,
   DebatePost,
   DebateProfile,
   DebateReview,
@@ -11,6 +12,7 @@ import {
   user,
 } from "@acme/db/schema";
 import {
+  DebateMascotSchema,
   FRAMEWORK_DEBATES,
   FRAMEWORKS,
   keepsOfficialWording,
@@ -93,11 +95,32 @@ export async function loadPeople(ids: Iterable<string>) {
       id: user.id,
       name: user.name,
       checkPassedAt: DebateProfile.checkPassedAt,
+      mascot: DebateProfile.mascot,
     })
     .from(user)
     .leftJoin(DebateProfile, eq(DebateProfile.userId, user.id))
     .where(inArray(user.id, wanted));
-  return new Map(rows.map((r) => [r.id, r]));
+  return new Map(
+    rows.map((r) => [
+      r.id,
+      { ...r, mascot: DebateMascotSchema.safeParse(r.mascot).data ?? null },
+    ]),
+  );
+}
+
+/** The viewer's own positions on posts in one debate; nobody else's are read. */
+async function loadPositions(userId: string | null, postIds: string[]) {
+  if (!userId || !postIds.length) return new Map<string, boolean>();
+  const rows = await db
+    .select({ postId: DebatePosition.postId, holds: DebatePosition.holds })
+    .from(DebatePosition)
+    .where(
+      and(
+        eq(DebatePosition.userId, userId),
+        inArray(DebatePosition.postId, postIds),
+      ),
+    );
+  return new Map(rows.map((r) => [r.postId, r.holds]));
 }
 
 /** Arguments per debate, for debates shown as steps or search results. */
@@ -119,6 +142,7 @@ export async function argumentCounts(debateIds: string[]) {
 
 export async function loadSnapshot(
   debateId: string,
+  viewerId: string | null,
 ): Promise<DebateSnapshot | null> {
   const [debate] = await db
     .select()
@@ -155,7 +179,7 @@ export async function loadSnapshot(
       steps.flatMap((s) => (s.linkedDebateId ? [s.linkedDebateId] : [])),
     ),
   ];
-  const [people, linkedRows, counts] = await Promise.all([
+  const [people, linkedRows, counts, positions] = await Promise.all([
     loadPeople([
       ...posts.flatMap((p) => (p.authorId ? [p.authorId] : [])),
       ...mindChanges.map((m) => m.userId),
@@ -167,6 +191,7 @@ export async function loadSnapshot(
           .where(inArray(Debate.id, linkedIds))
       : [],
     argumentCounts(linkedIds),
+    loadPositions(viewerId, postIds),
   ]);
   return {
     debate,
@@ -176,6 +201,7 @@ export async function loadSnapshot(
     people,
     mindChanges,
     reviews,
+    positions,
     linked: new Map(
       linkedRows.map((d) => [
         d.id,

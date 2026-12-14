@@ -6,6 +6,7 @@ import type {
   DebateStep,
 } from "@acme/db/schema";
 import type {
+  DebateMascot,
   Framework,
   MindPart,
   PostKind,
@@ -22,6 +23,8 @@ import {
   splitSentences,
 } from "@acme/validators";
 
+import type { Clash } from "./positions";
+import { clashInvolving } from "./positions";
 import { isOwed } from "./rules";
 
 /**
@@ -39,6 +42,8 @@ export interface DebateSnapshot {
   reviews: (typeof DebateReview.$inferSelect)[];
   /** Debates used as steps here. */
   linked: ReadonlyMap<string, LinkedDebate>;
+  /** The viewer's own agree (true) or disagree (false) per post. Nobody else's is ever loaded. */
+  positions: ReadonlyMap<string, boolean>;
 }
 export type PostRow = typeof DebatePost.$inferSelect;
 export type StepRow = typeof DebateStep.$inferSelect;
@@ -47,6 +52,7 @@ export interface Person {
   id: string;
   name: string;
   checkPassedAt: Date | null;
+  mascot: DebateMascot | null;
 }
 export interface MeasureRef {
   number: string;
@@ -79,6 +85,7 @@ export type AuthorView =
       name: string;
       isYou: boolean;
       checkPassedAt: Date | null;
+      mascot: DebateMascot | null;
     };
 
 /** The challenge or condition a post's author conceded to. */
@@ -107,7 +114,26 @@ export interface ArgumentCard {
   conceded: Concession | null;
   /** This post or one of its ancestors was conceded: dimmed and closed. */
   closed: boolean;
+  /** Up to three people who replied anywhere under it, the latest last. */
+  repliers: { id: string; name: string; mascot: DebateMascot | null }[];
+  /** Direct challenges and conditions still waiting for an answer; 0 once closed, and for official arguments. */
+  openChallenges: number;
+  /** A direct ask for proof is still open. */
+  proofAsked: boolean;
+  viewer: { position: boolean | null };
   createdAt: Date;
+}
+
+/** One post as the map of a debate draws it. */
+export interface MapNode {
+  id: string;
+  parentId: string | null;
+  kind: PostKind;
+  side: Side | null;
+  author: AuthorView;
+  body: string;
+  closed: boolean;
+  removed: boolean;
 }
 
 export interface DebateSummary {
@@ -138,6 +164,7 @@ export interface PostView extends ArgumentCard {
   quote: QuotedWords | null;
   signals: Signals;
   viewer: {
+    position: boolean | null;
     mindChanged: boolean;
     canReview: boolean;
     reviewed: boolean;
@@ -164,7 +191,7 @@ export interface ReplyView {
   /** This reply or one of its ancestors was conceded. */
   closed: boolean;
   signals: Signals;
-  viewer: { mindChanged: boolean };
+  viewer: { mindChanged: boolean; position: boolean | null };
   removed: boolean;
   createdAt: Date;
 }
@@ -207,6 +234,18 @@ export interface WhyView {
 
 const oldestFirst = (a: PostRow, b: PostRow) =>
   a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id);
+
+const REPLIERS_SHOWN = 3;
+const MAP_BODY_MAX = 140;
+
+/** Cuts at the last whole word that fits, marking the cut. */
+export function trimAtWord(text: string, max = MAP_BODY_MAX): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= max) return flat;
+  const cut = flat.slice(0, max - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > 0 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
 
 function authorName(author: AuthorView): string {
   return author.kind === "deleted" ? "Deleted account" : author.name;
@@ -317,6 +356,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       name: publicName(person?.name ?? ""),
       isYou: id === viewer.userId,
       checkPassedAt: person?.checkPassedAt ?? null,
+      mascot: person?.mascot ?? null,
     };
   };
 
@@ -347,9 +387,35 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       (m) => m.postId === post.id && m.userId === viewer.userId,
     );
 
+  const positionOf = (post: PostRow) => snapshot.positions.get(post.id) ?? null;
+
+  const repliersUnder = (under: PostRow[]): ArgumentCard["repliers"] => {
+    const latest: ArgumentCard["repliers"] = [];
+    const seen = new Set<string>();
+    for (const reply of [...under].reverse()) {
+      if (latest.length === REPLIERS_SHOWN) break;
+      if (removed(reply) || reply.official || !reply.authorId) continue;
+      if (seen.has(reply.authorId)) continue;
+      seen.add(reply.authorId);
+      const person = snapshot.people.get(reply.authorId);
+      latest.push({
+        id: reply.authorId,
+        name: publicName(person?.name ?? ""),
+        mascot: person?.mascot ?? null,
+      });
+    }
+    return latest.reverse();
+  };
+
   const card = (post: PostRow): ArgumentCard => {
     const under = descendants(post.id);
     const gone = removed(post);
+    const isClosed = closed(post);
+    const direct = children.get(post.id) ?? [];
+    const open = (kinds: readonly PostKind[]) =>
+      direct.filter(
+        (c) => kinds.includes(c.kind) && c.resolution === null && !removed(c),
+      ).length;
     return {
       id: post.id,
       author: author(post),
@@ -362,7 +428,12 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       stepCount: snapshot.steps.filter((s) => s.postId === post.id).length,
       removed: gone,
       conceded: concession(post),
-      closed: closed(post),
+      closed: isClosed,
+      repliers: repliersUnder(under),
+      openChallenges:
+        isClosed || post.official ? 0 : open(["challenge", "condition"]),
+      proofAsked: open(["ask_proof"]) > 0,
+      viewer: { position: positionOf(post) },
       createdAt: post.createdAt,
     };
   };
@@ -389,7 +460,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       owedByYou: owedByYou(post),
       closed: closed(post),
       signals: signals(post),
-      viewer: { mindChanged: youChangedMind(post) },
+      viewer: { mindChanged: youChangedMind(post), position: positionOf(post) },
       removed: gone,
       createdAt: post.createdAt,
     };
@@ -404,6 +475,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       quote: quoteOf(post),
       signals: signals(post),
       viewer: {
+        position: positionOf(post),
         mindChanged: youChangedMind(post),
         reviewed: snapshot.reviews.some(
           (r) => r.postId === post.id && r.reviewerId === viewer.userId,
@@ -463,6 +535,38 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
     postView,
     closed,
     concession,
+
+    /** The clash `postId` makes with the viewer's other agreements, if any. */
+    clashFor(postId: string): Clash | null {
+      const agreed = new Set(
+        [...snapshot.positions].flatMap(([id, holds]) => (holds ? [id] : [])),
+      );
+      return clashInvolving(
+        postId,
+        snapshot.posts.map((p) => ({
+          id: p.id,
+          parentId: p.parentId,
+          kind: p.kind,
+          inactive: removed(p) || closed(p),
+          name: authorName(author(p)),
+          body: p.body,
+        })),
+        agreed,
+      );
+    },
+
+    map(): MapNode[] {
+      return snapshot.posts.filter(visible).map((p) => ({
+        id: p.id,
+        parentId: p.parentId,
+        kind: p.kind,
+        side: p.side,
+        author: author(p),
+        body: removed(p) ? "" : trimAtWord(p.body),
+        closed: closed(p),
+        removed: removed(p),
+      }));
+    },
 
     debate(): DebateView {
       const shown = snapshot.posts
@@ -564,6 +668,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
                 name: publicName(person?.name ?? ""),
                 isYou: m.userId === viewer.userId,
                 checkPassedAt: person?.checkPassedAt ?? null,
+                mascot: person?.mascot ?? null,
               },
               parts: m.parts.map((part) => ({
                 ...part,
