@@ -742,7 +742,8 @@ export function ReplyRow({
                 postId={reply.id}
               />
             ) : null}
-            {!isYou ? (
+            {/* A request for proof asks a question; it can't change a mind. */}
+            {!isYou && reply.kind !== "ask_proof" ? (
               <View style={styles.mindSlot}>
                 <MindButton
                   postId={reply.id}
