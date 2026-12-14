@@ -11,9 +11,10 @@ import { useQuery } from "@tanstack/react-query";
 
 import { failWith, refreshDebates } from "~/components/debate/actions";
 import { D, fadeIn, haptic, PressScale } from "~/components/debate/kit";
+import { VerbPast } from "~/components/debate/Post";
 import { useFitSheetStyle } from "~/components/debate/sheet-fit";
 import { toast } from "~/components/debate/store";
-import { useAuthorName } from "~/components/debate/ui";
+import { Avatar, useAuthorName } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc, trpcClient } from "~/utils/api";
 
@@ -91,18 +92,25 @@ export default function ConcedeSheet() {
         </Text>
         {request && open ? (
           <>
-            <View style={styles.quote}>
-              <Text style={styles.quoteWho}>
-                {t(
-                  request.kind === "condition"
-                    ? "debate.concede.addedCondition"
-                    : "debate.concede.challenged",
-                  { name },
-                )}
-              </Text>
-              <Text style={styles.quoteText}>“{request.body}”</Text>
+            <View style={styles.request}>
+              <Avatar author={request.author} size={36} />
+              <View style={styles.requestWords}>
+                <Text style={styles.requestWho} maxFontSizeMultiplier={1.8}>
+                  {name} <VerbPast kind={request.kind} />
+                </Text>
+                <Text style={styles.requestText} maxFontSizeMultiplier={1.8}>
+                  {request.body}
+                </Text>
+              </View>
             </View>
-            <Text style={styles.body}>
+            <View style={styles.line} />
+            <Text style={styles.lead} maxFontSizeMultiplier={1.8}>
+              {t("debate.concede.agree", {
+                name,
+                kind: t(`debate.noun.${targetKind ?? "argument"}`),
+              })}
+            </Text>
+            <Text style={styles.body} maxFontSizeMultiplier={1.8}>
               {t("debate.concede.body", {
                 count: below.length,
                 n: String(below.length),
@@ -118,7 +126,6 @@ export default function ConcedeSheet() {
                       n: String(others.length),
                     })}`
                   : ""}
-              {` ${t("debate.concede.credit", { name })}`}
               {` ${t("debate.concede.final")}`}
             </Text>
             <View style={styles.buttons}>
@@ -185,29 +192,45 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
     marginBottom: 12,
   },
-  quote: {
-    borderLeftWidth: 2,
-    borderLeftColor: "#48484A",
-    paddingLeft: 10,
-    gap: 2,
-    marginBottom: 12,
+  request: { flexDirection: "row", gap: 12, marginBottom: 16 },
+  requestWords: { flex: 1, minWidth: 0, gap: 2 },
+  requestWho: {
+    color: D.name,
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: "600",
   },
-  quoteWho: { color: D.text, fontSize: 14, fontWeight: "500" },
-  quoteText: { color: D.secondary, fontSize: 14, lineHeight: 20 },
-  body: { color: D.secondary, fontSize: 15, lineHeight: 21, marginBottom: 18 },
-  buttons: { gap: 10 },
+  requestText: {
+    color: D.text,
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: "500",
+  },
+  line: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: D.line,
+    marginBottom: 16,
+  },
+  lead: { color: D.text, fontSize: 16, lineHeight: 22, marginBottom: 10 },
+  body: { color: D.soft, fontSize: 15, lineHeight: 21, marginBottom: 20 },
+  buttons: { flexDirection: "row", gap: 12 },
   button: {
+    flex: 1,
     minHeight: 50,
-    borderRadius: 25,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 16,
   },
-  cancel: { backgroundColor: D.button },
-  cancelText: { color: D.text, fontSize: 16, fontWeight: "600" },
+  cancel: {
+    backgroundColor: "transparent",
+    borderWidth: 1,
+    borderColor: D.edge,
+  },
+  cancelText: { color: D.text, fontSize: 17, fontWeight: "600" },
   // White, like the thread's other primary pills (Add proof): conceding is
   // the person's own choice, not the condition's or challenge's colour.
-  confirm: { backgroundColor: "#FFFFFF" },
-  concedeText: { color: "#000000", fontSize: 16, fontWeight: "600" },
+  confirm: { flex: 1.2, backgroundColor: "#FFFFFF" },
+  concedeText: { color: "#000000", fontSize: 17, fontWeight: "700" },
   disabled: { opacity: 0.5 },
 });

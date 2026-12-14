@@ -99,6 +99,11 @@ export default function MindRoute() {
           automaticallyAdjustKeyboardInsets
           contentContainerStyle={{ padding: M }}
         >
+          {post.author.kind === "person" ? (
+            <Text style={styles.credit}>
+              {t("debate.mind.credit", { name })}
+            </Text>
+          ) : null}
           <Text style={styles.whose}>{whose}</Text>
           <Text style={styles.hint}>{t("debate.mind.hint")}</Text>
           <View accessibilityRole="list" style={{ marginTop: 4 }}>
@@ -178,6 +183,7 @@ const styles = StyleSheet.create({
   },
   postText: { color: "#000", fontSize: 15, fontWeight: "700" },
   hair: { height: StyleSheet.hairlineWidth, backgroundColor: D.hair },
+  credit: { color: D.text, fontSize: 15, lineHeight: 21, marginBottom: 12 },
   whose: { color: D.muted, fontSize: 13 },
   hint: { color: D.muted, fontSize: 13, marginTop: 2 },
   note: {
