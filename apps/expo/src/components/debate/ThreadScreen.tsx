@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
@@ -197,7 +198,11 @@ export function ThreadScreen({
           accessibilityLabel={t("debate.back")}
         >
           <Glyph name="back" size={16} color={D.soft} />
-          <Text style={styles.crumbText} numberOfLines={2}>
+          <Text
+            style={styles.crumbText}
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.4}
+          >
             <Text style={styles.crumbTitle}>{title}</Text>
             {subtitle ? ` · ${subtitle}` : ""}
           </Text>
@@ -278,6 +283,12 @@ export function ThreadScreen({
               );
             }}
           />
+          {/* Words scrolling up soften under the breadcrumb, not slice. */}
+          <LinearGradient
+            pointerEvents="none"
+            colors={[D.bg, "rgba(0,0,0,0)"]}
+            style={styles.crumbFade}
+          />
         </Animated.View>
       ) : error ? (
         <ErrorState error={error} onRetry={onRetry} />
@@ -345,6 +356,7 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
     gap: 8,
   },
+  crumbFade: { position: "absolute", top: 0, left: 0, right: 0, height: 16 },
   crumb: {
     flex: 1,
     flexDirection: "row",

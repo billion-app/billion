@@ -50,6 +50,9 @@ import {
   useAuthorName,
 } from "./ui";
 
+/** Post words grow with Dynamic Type, but stop where a line still holds a few words. */
+const BODY_MAX_SCALE = 1.8;
+
 export type Reply = RouterOutputs["debate"]["thread"]["replies"][number];
 export type PostView = RouterOutputs["debate"]["thread"]["post"];
 export type Measure = RouterOutputs["debate"]["thread"]["debate"]["measure"];
@@ -169,6 +172,7 @@ export function PostBody({
     <View>
       <Text
         style={style}
+        maxFontSizeMultiplier={BODY_MAX_SCALE}
         numberOfLines={open ? undefined : lines}
         accessibilityLabel={clamped && !open ? shown : undefined}
       >
@@ -191,6 +195,7 @@ export function PostBody({
       {!open ? (
         <Text
           style={[style, styles.measure]}
+          maxFontSizeMultiplier={BODY_MAX_SCALE}
           onTextLayout={(event) =>
             setClamped(
               clampForMore(
@@ -257,9 +262,13 @@ export function FlashText({
     return () => cancelAnimationFrame(frame);
   }, [key, reduce]);
   if (!flash || level <= 0 || flash.end > text.length)
-    return <Text style={style}>{open + text + close}</Text>;
+    return (
+      <Text style={style} maxFontSizeMultiplier={BODY_MAX_SCALE}>
+        {open + text + close}
+      </Text>
+    );
   return (
-    <Text style={style}>
+    <Text style={style} maxFontSizeMultiplier={BODY_MAX_SCALE}>
       {open}
       {text.slice(0, flash.start)}
       <Text
@@ -401,7 +410,11 @@ export function SignalLines({
 export function WaitingHeader({ count }: { count: number }) {
   const { t } = useAppTranslation();
   return (
-    <Text style={styles.waitingHeader} accessibilityRole="header">
+    <Text
+      style={styles.waitingHeader}
+      accessibilityRole="header"
+      maxFontSizeMultiplier={1.6}
+    >
       {t("debate.waitingOnYou", { count })}
     </Text>
   );
@@ -411,7 +424,11 @@ export function WaitingHeader({ count }: { count: number }) {
 export function OthersHeader() {
   const { t } = useAppTranslation();
   return (
-    <Text style={styles.othersHeader} accessibilityRole="header">
+    <Text
+      style={styles.othersHeader}
+      accessibilityRole="header"
+      maxFontSizeMultiplier={1.6}
+    >
       {t("debate.otherReplies")}
     </Text>
   );
