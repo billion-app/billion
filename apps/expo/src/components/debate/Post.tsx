@@ -693,7 +693,9 @@ export function ReplyRow({
             <Text style={styles.headText} maxFontSizeMultiplier={1.8}>
               <Text style={rowStyles.name}>{name}</Text>{" "}
               {reply.kind === "ask_proof" && targetIsYours ? (
-                <Text style={[styles.verbLabel, { color: VERB.ask_proof.color }]}>
+                <Text
+                  style={[styles.verbLabel, { color: VERB.ask_proof.color }]}
+                >
                   {t("debate.askedYouForProof")}
                 </Text>
               ) : (
