@@ -93,7 +93,15 @@ export default function MapRoute() {
               {t("debate.tab.no")}
             </Text>
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            // Opens on the question, with both sides reaching out of view.
+            contentOffset={{
+              x: Math.max(0, drawing.root.x * scale - width / 2),
+              y: 0,
+            }}
+          >
             <Svg
               width={drawing.width * scale}
               height={drawing.height * scale}
@@ -142,7 +150,7 @@ export default function MapRoute() {
               {drawing.nodes.map((node) => {
                 const post = byId.get(node.id);
                 if (!post) return null;
-                const gone = post.closed || post.removed;
+                const gone = post.removed;
                 const person =
                   post.author.kind === "person" ? post.author : null;
                 const color = gone
@@ -157,6 +165,8 @@ export default function MapRoute() {
                     key={node.id}
                     onPress={() => setPicked(node.id)}
                     accessibilityLabel={post.body}
+                    // A conceded post stays in place, receded like its thread.
+                    opacity={post.closed ? 0.4 : 1}
                   >
                     <Circle
                       cx={node.x}
