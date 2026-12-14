@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import type { RouterOutputs } from "~/utils/api";
 import { SourceEvidence } from "~/components/debate/evidence";
-import { D, DebateSymbol, SYMBOL } from "~/components/debate/kit";
+import { SYMBOL } from "~/components/debate/kit";
 import { isAccessibilitySize } from "~/components/debate/model/text-size";
 import {
   ArgumentHead,
@@ -15,14 +15,9 @@ import {
   SignalLines,
   VerbPast,
 } from "~/components/debate/Post";
+import { MoveRow, Thumbs } from "~/components/debate/Row";
 import { ThreadScreen } from "~/components/debate/ThreadScreen";
-import {
-  Avatar,
-  Chip,
-  FrameworkTag,
-  useAuthorName,
-} from "~/components/debate/ui";
-import { miniStyles } from "~/components/debate/VerbBar";
+import { Chip, FrameworkTag, useAuthorName } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 
@@ -111,31 +106,19 @@ export default function PostThreadRoute() {
       error={query.error}
       onRetry={() => void query.refetch()}
       onRefresh={() => query.refetch()}
-      respondable={
-        !!post &&
+      field={
+        post &&
         !mine &&
         !post.removed &&
         !post.closed &&
         post.author.kind !== "deleted"
-      }
-      defaultTarget={
-        post
           ? {
-              key: post.id,
-              name: names(post).bar,
-              mini:
-                post.author.kind === "official" ? (
-                  <View style={miniStyles.doc}>
-                    <DebateSymbol
-                      name={SYMBOL.source}
-                      size={12}
-                      color={D.text}
-                    />
-                  </View>
-                ) : (
-                  <Avatar author={post.author} size={22} />
-                ),
-              retargeted: false,
+              root: {
+                id: post.id,
+                author: post.author,
+                name: names(post).bar,
+                body: post.body,
+              },
             }
           : null
       }
@@ -215,13 +198,16 @@ function PostHeader({
           !post.closed &&
           !mine &&
           post.author.kind !== "deleted" ? (
-            <View style={styles.foot}>
-              <MindButton
-                postId={post.id}
-                done={post.viewer.mindChanged}
-                name={name}
-              />
-            </View>
+            <MoveRow>
+              <Thumbs postId={post.id} position={post.viewer.position} />
+              <View style={styles.mind}>
+                <MindButton
+                  postId={post.id}
+                  done={post.viewer.mindChanged}
+                  name={name}
+                />
+              </View>
+            </MoveRow>
           ) : null}
         </ArgumentHead>
       </View>
@@ -232,6 +218,6 @@ function PostHeader({
 
 const styles = StyleSheet.create({
   chip: { marginTop: 10 },
-  foot: { flexDirection: "row", gap: 8, marginTop: 12 },
+  mind: { marginLeft: 4 },
   dim: { opacity: 0.5 },
 });

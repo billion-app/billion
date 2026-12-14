@@ -39,6 +39,7 @@ import {
 import { clampForMore } from "./model/format";
 import { shownSignals } from "./model/quiet";
 import { isAccessibilitySize } from "./model/text-size";
+import { MoveRow, Rail, ReplyMove, rowStyles, Thumbs } from "./Row";
 import {
   AgeText,
   Avatar,
@@ -136,7 +137,7 @@ function AuthorLine({ author, after }: { author: Author; after?: ReactNode }) {
 }
 
 /** Words that run long fold to `lines` with "more" in lists; threads show them whole. */
-function PostBody({
+export function PostBody({
   text,
   lines,
   large,
@@ -279,18 +280,15 @@ function RemovedBody() {
   return <Text style={styles.removed}>{t("debate.removed")}</Text>;
 }
 
-/** The words a reply answers, under a grey rule: “as the tax drives…”. */
+/** The words a reply answers, under a grey rule: on “as the tax drives…”. */
 export function QuoteBar({ text, step }: { text: string; step?: number }) {
   const { t } = useAppTranslation();
   return (
     <View style={styles.quoteBar}>
-      <Text style={styles.quoteText}>
-        {step ? (
-          <Text style={styles.quoteStep}>
-            {t("debate.onStep", { n: String(step) })}{" "}
-          </Text>
-        ) : null}
-        “{text}”
+      <Text style={styles.quoteText} maxFontSizeMultiplier={1.8}>
+        {step
+          ? t("debate.onStepQuote", { n: String(step), quote: text })
+          : t("debate.onQuote", { quote: text })}
       </Text>
     </View>
   );
@@ -569,7 +567,6 @@ export function RequestPair({
     <>
       <Pill
         label={t("debate.verb.challenge")}
-        dot="challenge"
         accessibilityLabel={t("debate.a11y.verbOn", {
           verb: t("debate.verb.challenge"),
           target: name,
@@ -646,7 +643,6 @@ export function ReplyRow({
   depth,
   answers,
   debateId,
-  targeted,
   onRespond,
   flash,
   targetIsYours,
@@ -655,7 +651,6 @@ export function ReplyRow({
   depth: 0 | 1;
   answers: string | null;
   debateId: string;
-  targeted: boolean;
   onRespond: (reply: Reply) => void;
   /** The words a just-arrived reply quoted from this one. */
   flash?: WordsFlash | null;
@@ -668,49 +663,50 @@ export function ReplyRow({
   const owed = reply.owedByYou;
   const isYou = reply.author.kind === "person" && reply.author.isYou;
   const small = depth === 1;
+  const live = !reply.removed && !reply.closed;
   return (
-    <View
-      style={[
-        styles.reply,
-        small && styles.replyNested,
-        targeted && styles.targeted,
-        reply.closed && styles.dim,
-      ]}
-    >
-      <Avatar author={reply.author} size={small ? 28 : 36} />
-      <View style={styles.replyMain}>
-        <View style={styles.headRow}>
-          <Text style={styles.name} maxFontSizeMultiplier={1.8}>
-            {name} <VerbPast kind={reply.kind} />
-            {answers ? (
-              <Text style={styles.via}>
-                {" "}
-                {targetIsYours
-                  ? t("debate.toYou")
-                  : t("debate.toName", { name: answers })}
+    <View style={[rowStyles.post, small && styles.replyNested]}>
+      <Rail author={reply.author} size={small ? 28 : 36} dim={reply.closed} />
+      <View style={rowStyles.body}>
+        <View style={reply.closed && styles.dim}>
+          <View style={styles.headRow}>
+            <Text style={styles.headText} maxFontSizeMultiplier={1.8}>
+              <Text style={rowStyles.name}>{name}</Text>{" "}
+              <VerbPast kind={reply.kind} />
+              {answers ? (
+                <Text style={styles.via}>
+                  {" "}
+                  {targetIsYours
+                    ? t("debate.toYou")
+                    : t("debate.toName", { name: answers })}
+                </Text>
+              ) : null}
+            </Text>
+            <View style={styles.headRight}>
+              <Text style={rowStyles.age}>
+                <AgeText when={reply.createdAt} />
               </Text>
-            ) : null}
-          </Text>
-          <View style={styles.headRight}>
-            <AgeText when={reply.createdAt} />
-            {!reply.removed ? (
-              <MoreButton postId={reply.id} mine={isYou} name={name} />
-            ) : null}
+              {!reply.removed ? (
+                <MoreButton postId={reply.id} mine={isYou} name={name} />
+              ) : null}
+            </View>
           </View>
+          {reply.quote ? (
+            <QuoteBar
+              text={reply.quote.text}
+              step={reply.target.isRoot ? reply.target.stepNumber : undefined}
+            />
+          ) : null}
+          {reply.removed ? (
+            <RemovedBody />
+          ) : (
+            <PostBody text={reply.body} flash={flash} />
+          )}
+          {reply.source ? <SourceEvidence source={reply.source} /> : null}
+          {reply.framework ? (
+            <FrameworkTag framework={reply.framework} />
+          ) : null}
         </View>
-        {reply.quote ? (
-          <QuoteBar
-            text={reply.quote.text}
-            step={reply.target.isRoot ? reply.target.stepNumber : undefined}
-          />
-        ) : null}
-        {reply.removed ? (
-          <RemovedBody />
-        ) : (
-          <PostBody text={reply.body} flash={flash} />
-        )}
-        {reply.source ? <SourceEvidence source={reply.source} /> : null}
-        {reply.framework ? <FrameworkTag framework={reply.framework} /> : null}
         <SignalLines postId={reply.id} signals={reply.signals} />
         {resolution ? (
           <RequestState
@@ -719,37 +715,42 @@ export function ReplyRow({
             name={reply.target.name}
           />
         ) : null}
-        {reply.removed || reply.closed ? null : (
+        {!live ? null : owed ? (
           <View style={styles.foot}>
-            {owed ? (
-              <RequestPair reply={reply} debateId={debateId} />
-            ) : (
-              <>
-                {!isYou ? (
-                  <Pill
-                    label={t("debate.respond")}
-                    tone={targeted ? "live" : "plain"}
-                    accessibilityLabel={t("debate.a11y.respondTo", { name })}
-                    onPress={() => onRespond(reply)}
-                  />
-                ) : null}
-                {!isYou ? (
-                  <MindButton
-                    postId={reply.id}
-                    done={reply.viewer.mindChanged}
-                    name={name}
-                  />
-                ) : null}
-              </>
-            )}
+            <RequestPair reply={reply} debateId={debateId} />
           </View>
+        ) : (
+          <MoveRow>
+            {!isYou ? (
+              <Thumbs postId={reply.id} position={reply.viewer.position} />
+            ) : null}
+            {!isYou ? (
+              <ReplyMove
+                count={0}
+                onPress={() => onRespond(reply)}
+                postId={reply.id}
+              />
+            ) : null}
+            {!isYou ? (
+              <View style={styles.mindSlot}>
+                <MindButton
+                  postId={reply.id}
+                  done={reply.viewer.mindChanged}
+                  name={name}
+                />
+              </View>
+            ) : null}
+          </MoveRow>
         )}
       </View>
     </View>
   );
 }
 
-/** The argument a thread or its steps hang from. */
+/**
+ * The post a thread or its steps hang from, as Nacho's focused post: the
+ * picture and name on one line, the words full width and larger beneath.
+ */
 export function ArgumentHead({
   author,
   side,
@@ -774,34 +775,36 @@ export function ArgumentHead({
   flash?: WordsFlash | null;
   /** Beside the name: the ··· menu. */
   aside?: ReactNode;
-  /** Between the side and the words: what a reply quotes. */
+  /** Between the name and the words: what a reply quotes. */
   before?: ReactNode;
 }) {
   const sideLabel = useSideLabel();
   return (
     <View style={styles.head}>
-      <Avatar author={author} />
-      <View style={styles.replyMain}>
-        <AuthorLine author={author} after={aside} />
-        {side ? (
-          <SideLabel side={side} label={sideLabel(side, measure)} />
-        ) : null}
-        {before}
-        <View style={{ marginTop: 6 }}>
-          {removed ? (
-            <RemovedBody />
-          ) : (
-            <PostBody
-              text={body}
-              large={large}
-              lines={lines}
-              flash={flash}
-              quoted={author.kind === "official"}
-            />
-          )}
+      <View style={styles.headIdentity}>
+        <Avatar author={author} size={40} />
+        <View style={styles.headWho}>
+          <AuthorLine author={author} after={aside} />
+          {side ? (
+            <SideLabel side={side} label={sideLabel(side, measure)} />
+          ) : null}
         </View>
-        {children}
       </View>
+      {before}
+      <View style={{ marginTop: 10 }}>
+        {removed ? (
+          <RemovedBody />
+        ) : (
+          <PostBody
+            text={body}
+            large={large}
+            lines={lines}
+            flash={flash}
+            quoted={author.kind === "official"}
+          />
+        )}
+      </View>
+      {children}
     </View>
   );
 }
@@ -815,23 +818,23 @@ const styles = StyleSheet.create({
   authorLine: { flexDirection: "row", alignItems: "flex-start" },
   authorText: { flexShrink: 1 },
   after: { marginLeft: "auto", paddingLeft: 8 },
-  name: { color: D.text, fontSize: 15, fontWeight: "600", flexShrink: 1 },
-  via: { color: D.muted, fontSize: 13, fontWeight: "400" },
+  name: { color: D.name, fontSize: 15, fontWeight: "600", flexShrink: 1 },
+  via: { color: D.soft, fontSize: 13, fontWeight: "500" },
   verbLabel: { fontSize: 13, fontWeight: "500" },
   inlineSymbol: { marginBottom: -2 },
-  body: { color: D.text, fontSize: 15, lineHeight: 21 },
-  bodyLarge: { fontSize: 17, lineHeight: 24 },
+  body: { color: D.text, fontSize: 15, lineHeight: 21, fontWeight: "500" },
+  bodyLarge: { fontSize: 18, lineHeight: 26 },
   measure: { position: "absolute", opacity: 0, left: 0, right: 0 },
   more: { color: D.secondary },
   removed: { color: D.faint, fontSize: 15, fontStyle: "italic" },
   quoteBar: {
-    marginTop: 6,
+    marginTop: 4,
     marginBottom: 4,
-    borderLeftWidth: 2,
-    borderLeftColor: "#48484A",
+    borderLeftWidth: 1.5,
+    borderLeftColor: D.edge,
     paddingLeft: 10,
   },
-  quoteText: { color: D.muted, fontSize: 14, lineHeight: 19 },
+  quoteText: { color: D.soft, fontSize: 14, lineHeight: 19, fontWeight: "500" },
   quoteStep: { color: D.faint },
   flash: { borderRadius: 4 },
   countedLine: { flexDirection: "row", alignItems: "flex-start" },
@@ -856,15 +859,9 @@ const styles = StyleSheet.create({
   },
   concededMain: { color: D.text, fontSize: 13, lineHeight: 19 },
   concededSub: { color: D.muted, fontSize: 13, lineHeight: 19 },
-  reply: {
-    flexDirection: "row",
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 14,
-  },
-  replyNested: { paddingLeft: 68, gap: 10, paddingTop: 10 },
-  targeted: { backgroundColor: D.card },
+  replyNested: { paddingLeft: 64, gap: 10, paddingTop: 10 },
+  headText: { flexShrink: 1, fontSize: 15, lineHeight: 20 },
+  mindSlot: { marginLeft: 4 },
   replyMain: { flex: 1, minWidth: 0 },
   headRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   headRight: {
@@ -896,10 +893,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   foot: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
-  head: {
-    flexDirection: "row",
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-  },
+  head: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16 },
+  headIdentity: { flexDirection: "row", alignItems: "center", gap: 12 },
+  headWho: { flex: 1, minWidth: 0 },
 });

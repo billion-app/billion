@@ -70,19 +70,19 @@ export default function StepThreadRoute() {
       error={query.error}
       onRetry={() => void query.refetch()}
       onRefresh={() => query.refetch()}
-      respondable={
-        !!thread &&
+      field={
+        thread &&
+        n &&
         !argumentIsYours &&
         !thread.argument.removed &&
         !thread.argument.closed
-      }
-      defaultTarget={
-        thread && n
           ? {
-              key: thread.step.id,
-              name: t("debate.bar.step", { n: String(n) }),
-              mini: <StepNumber label={String(n)} size={22} />,
-              retargeted: false,
+              root: {
+                id: thread.argument.id,
+                author: thread.argument.author,
+                name: t("debate.bar.step", { n: String(n) }),
+                body: thread.step.text,
+              },
             }
           : null
       }

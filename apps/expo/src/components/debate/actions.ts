@@ -141,3 +141,65 @@ export function useWriteGate() {
     [requireSignIn, router, t],
   );
 }
+
+type DebateGet = RouterOutputs["debate"]["get"];
+
+/** Every cached copy of a post wears the reader's new position at once. */
+function patchPosition(id: string, position: boolean | null) {
+  const set = <T extends { id: string; viewer: { position: boolean | null } }>(
+    post: T,
+  ): T =>
+    post.id === id ? { ...post, viewer: { ...post.viewer, position } } : post;
+  queryClient.setQueriesData<DebateGet>(
+    { queryKey: trpc.debate.get.pathKey() },
+    (data) => data && { ...data, arguments: data.arguments.map(set) },
+  );
+  queryClient.setQueriesData<Thread>(
+    { queryKey: trpc.debate.thread.pathKey() },
+    (data) =>
+      data && { ...data, post: set(data.post), replies: data.replies.map(set) },
+  );
+  queryClient.setQueriesData<StepThread>(
+    { queryKey: trpc.debate.stepThread.pathKey() },
+    (data) => data && { ...data, replies: data.replies.map(set) },
+  );
+}
+
+/**
+ * Agree or disagree, privately. When the new position pulls against another
+ * the reader holds, Billion asks which they mean.
+ */
+export function usePosition() {
+  const router = useRouter();
+  const requireSignIn = useRequireSignIn();
+  const { t } = useAppTranslation();
+  return useCallback(
+    (postId: string, holds: boolean | null) =>
+      requireSignIn(t("debate.signIn.position"), () => {
+        haptic.tap();
+        patchPosition(postId, holds);
+        trpcClient.debate.position
+          .mutate({ postId, holds })
+          .then(({ clash }) => {
+            if (!clash) return;
+            haptic.warning();
+            router.push({
+              pathname: "/debate/clash",
+              params: {
+                claimId: clash.claim.postId,
+                claimName: clash.claim.name,
+                claimBody: clash.claim.body,
+                challengeId: clash.challenge.postId,
+                challengeName: clash.challenge.name,
+                challengeBody: clash.challenge.body,
+              },
+            });
+          })
+          .catch((error: unknown) => {
+            void refreshDebates();
+            failWith(error, t);
+          });
+      }),
+    [requireSignIn, router, t],
+  );
+}

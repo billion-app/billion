@@ -53,6 +53,23 @@ export default function DebateLayout() {
             contentStyle: { backgroundColor: D.sheet },
           }}
         />
+        <Stack.Screen
+          name="clash"
+          options={{
+            presentation: "formSheet",
+            sheetAllowedDetents: "fitToContents",
+            sheetGrabberVisible: true,
+            sheetCornerRadius: 28,
+            contentStyle: { backgroundColor: D.sheet },
+          }}
+        />
+        <Stack.Screen
+          name="map"
+          options={{
+            presentation: "modal",
+            contentStyle: { backgroundColor: D.sheet },
+          }}
+        />
         <Stack.Screen name="review" options={REVIEW_SHEET} />
         <Stack.Screen name="share" options={shareSheetOptions} />
         <Stack.Screen

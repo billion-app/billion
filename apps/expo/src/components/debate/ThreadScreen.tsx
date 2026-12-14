@@ -1,9 +1,15 @@
 import type { ReactNode } from "react";
 import type { FlatList } from "react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { RefreshControl, StyleSheet, View } from "react-native";
-import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
-import { LinearGradient } from "expo-linear-gradient";
+import {
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import Animated from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
@@ -11,29 +17,31 @@ import type { ResponseVerb } from "@acme/validators";
 
 import type { ThreadItem } from "./model/quiet";
 import type { Reply, WordsFlash } from "./Post";
-import type { BarTarget } from "./VerbBar";
+import type { ReplyTarget } from "./ReplySheet";
 import { personName } from "~/components/skills-check/navigation";
+import { Glass } from "~/components/ui/Glass";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { expandTabBar, useTabBarScroll } from "~/hooks/useTabBarMinimize";
 import { trpc } from "~/utils/api";
 import { useWriteGate } from "./actions";
-import { D, DURATION, EASE_OUT, enterRow, listLayout } from "./kit";
+import { DEBATE_BAR_CLEARANCE, DebateBar } from "./DebateBar";
+import { Glyph } from "./glyphs";
+import { D, enterRow, listLayout } from "./kit";
+import { Mascot } from "./Mascot";
 import { threadItems } from "./model/quiet";
 import { threadRows } from "./model/thread";
 import { OthersHeader, ReplyRow, WaitingHeader } from "./Post";
 import { DebateNavActions } from "./QuestionScreen";
+import { ReplySheet } from "./ReplySheet";
 import {
-  Avatar,
   EmptyState,
   ErrorState,
-  NavBar,
   OfflineBanner,
   Skeleton,
-  styles as ui,
   useArrivals,
   useAuthorName,
   useCrossFade,
 } from "./ui";
-import { VerbBar } from "./VerbBar";
 
 export interface ThreadData {
   debateId: string;
@@ -47,9 +55,8 @@ export interface ThreadData {
   replies: Reply[];
 }
 
-const barIn = FadeInDown.duration(DURATION.enter)
-  .easing(EASE_OUT)
-  .reduceMotion(ReduceMotion.System);
+/** What the bottom field does: answer the post, or nothing. */
+export type ThreadField = { root: ReplyTarget } | null;
 
 export function ThreadScreen({
   title,
@@ -59,8 +66,7 @@ export function ThreadScreen({
   onRetry,
   onRefresh,
   header,
-  defaultTarget,
-  respondable,
+  field,
   emptyTitle,
   emptyBody,
 }: {
@@ -72,21 +78,26 @@ export function ThreadScreen({
   onRefresh: () => Promise<unknown>;
   /** The post or step; gets the words the newest reply quoted from it. */
   header: (flash: WordsFlash | null) => ReactNode;
-  defaultTarget: BarTarget | null;
-  /** The thread's own post can take responses from this viewer. */
-  respondable: boolean;
+  /** The thread's own post, when this viewer can answer it from the field. */
+  field: ThreadField;
   emptyTitle: string;
   emptyBody: string;
 }) {
   const { t } = useAppTranslation();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const gate = useWriteGate();
   const authorName = useAuthorName();
   const viewer = useQuery(trpc.debate.viewer.queryOptions()).data;
   const list = useRef<FlatList<ThreadItem<Reply>>>(null);
-  const [aimed, setAimed] = useState<Reply | null>(null);
+  const [answering, setAnswering] = useState<ReplyTarget | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const barScroll = useTabBarScroll();
   const entering = useCrossFade(!!data);
+  useEffect(() => {
+    expandTabBar();
+    return expandTabBar;
+  }, []);
 
   const replies = data?.replies;
   const items = useMemo(
@@ -125,25 +136,40 @@ export function ThreadScreen({
     return set;
   }, [data]);
 
-  const target: BarTarget | null = aimed
-    ? {
-        key: aimed.id,
-        name: t("debate.bar.reply", { name: authorName(aimed.author) }),
-        mini: <Avatar author={aimed.author} size={22} />,
-        retargeted: true,
-      }
-    : respondable
-      ? defaultTarget
-      : null;
+  // Nobody answers their own post, so on yours the field backs it up the one
+  // way our rules allow: proof for the oldest request still waiting on you.
+  const proofAsk = data?.rootIsYours
+    ? data.replies.find(
+        (r) =>
+          r.owedByYou &&
+          r.kind === "ask_proof" &&
+          r.target.postId === data.rootId,
+      )
+    : undefined;
+  const backUp = () => {
+    if (!data || !proofAsk) return;
+    gate("proof", () =>
+      router.push({
+        pathname: "/debate/compose",
+        params: {
+          mode: "proof",
+          debateId: data.debateId,
+          targetPostId: proofAsk.id,
+        },
+      }),
+    );
+  };
 
-  const respond = (verb: ResponseVerb) => {
+  const respond = (target: ReplyTarget, verb: ResponseVerb) => {
     if (!data) return;
-    const params = aimed
-      ? { targetPostId: aimed.id }
-      : {
+    const onRoot = target.id === data.rootId;
+    const params = onRoot
+      ? {
           targetPostId: data.rootId,
           ...(data.rootStepId ? { targetStepId: data.rootStepId } : {}),
-        };
+        }
+      : { targetPostId: target.id };
+    setAnswering(null);
     gate(
       verb,
       () =>
@@ -156,17 +182,28 @@ export function ThreadScreen({
             ...params,
           },
         }),
-      aimed ? personName(aimed.author) : data.rootAuthor,
+      target.author.kind === "person" ? personName(target.author) : undefined,
     );
   };
 
   return (
     <View style={styles.screen}>
-      <NavBar
-        title={title}
-        subtitle={subtitle}
-        right={<DebateNavActions debateId={data?.debateId ?? null} />}
-      />
+      <View style={[styles.crumbBar, { paddingTop: insets.top }]}>
+        <Pressable
+          onPress={() => router.back()}
+          style={({ pressed }) => [styles.crumb, pressed && styles.pressed]}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t("debate.back")}
+        >
+          <Glyph name="back" size={16} color={D.soft} />
+          <Text style={styles.crumbText} numberOfLines={2}>
+            <Text style={styles.crumbTitle}>{title}</Text>
+            {subtitle ? ` · ${subtitle}` : ""}
+          </Text>
+        </Pressable>
+        <DebateNavActions debateId={data?.debateId ?? null} />
+      </View>
       <OfflineBanner />
       {data ? (
         <Animated.View entering={entering} style={styles.fill}>
@@ -177,7 +214,11 @@ export function ThreadScreen({
               item.type === "row" ? item.row.reply.id : item.type
             }
             itemLayoutAnimation={listLayout}
-            contentContainerStyle={{ paddingBottom: 24, flexGrow: 1 }}
+            {...barScroll}
+            contentContainerStyle={{
+              paddingBottom: DEBATE_BAR_CLEARANCE + insets.bottom,
+              flexGrow: 1,
+            }}
             onScrollToIndexFailed={({ averageItemLength, index }) =>
               list.current?.scrollToOffset({
                 offset: averageItemLength * index,
@@ -197,7 +238,7 @@ export function ThreadScreen({
             ListHeaderComponent={
               <View>
                 {header(flashFor(data.rootId))}
-                <View style={ui.hair} />
+                <View style={styles.line} />
               </View>
             }
             ListEmptyComponent={
@@ -212,23 +253,23 @@ export function ThreadScreen({
                 <Animated.View
                   entering={arrivals.isNew(reply.id) ? enterRow : undefined}
                 >
-                  {/* The list header ends with a line already, and the
-                      waiting header sits directly above its first reply. */}
                   {depth === 0 &&
                   index > 0 &&
                   items[index - 1]?.type === "row" ? (
-                    <View style={ui.hair} />
+                    <View style={styles.line} />
                   ) : null}
                   <ReplyRow
                     reply={reply}
                     depth={depth}
                     answers={answers}
                     debateId={data.debateId}
-                    targeted={aimed?.id === reply.id}
                     onRespond={(target) =>
-                      setAimed((current) =>
-                        current?.id === target.id ? null : target,
-                      )
+                      setAnswering({
+                        id: target.id,
+                        author: target.author,
+                        name: authorName(target.author),
+                        body: target.body,
+                      })
                     }
                     flash={flashFor(reply.id)}
                     targetIsYours={yours.has(reply.target.postId)}
@@ -237,32 +278,55 @@ export function ThreadScreen({
               );
             }}
           />
-          {target ? (
-            // A line cut by the verb bar softens into it instead of slicing.
-            <LinearGradient
-              pointerEvents="none"
-              colors={["rgba(0,0,0,0)", D.bg]}
-              style={styles.barFade}
-            />
-          ) : null}
         </Animated.View>
       ) : error ? (
         <ErrorState error={error} onRetry={onRetry} />
       ) : (
-        <View style={{ flex: 1 }}>
+        <View style={styles.fill}>
           <Skeleton shape="thread" />
         </View>
       )}
-      {target ? (
-        <Animated.View entering={barIn}>
-          <VerbBar
-            target={target}
-            onClear={() => setAimed(null)}
-            onVerb={respond}
-            locked={!!viewer?.signedIn && !viewer.checkPassedAt}
-            askProofLeft={viewer?.signedIn ? viewer.askProofLeft : null}
-          />
-        </Animated.View>
+      <DebateBar>
+        {field || proofAsk ? (
+          <Glass style={styles.field}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.fieldPress,
+                pressed && styles.pressed,
+              ]}
+              onPress={() => (field ? setAnswering(field.root) : backUp())}
+              accessibilityRole="button"
+              accessibilityLabel={
+                field
+                  ? t("debate.field.challenge.a11y", { name: field.root.name })
+                  : t("debate.field.backUp.a11y")
+              }
+              testID="debate-field"
+            >
+              {viewer?.signedIn ? (
+                <View style={styles.fieldFace}>
+                  <Mascot name={viewer.name} mascot={viewer.mascot} size={24} />
+                </View>
+              ) : null}
+              <Text
+                style={styles.fieldText}
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.4}
+              >
+                {field ? t("debate.field.challenge") : t("debate.field.backUp")}
+              </Text>
+            </Pressable>
+          </Glass>
+        ) : null}
+      </DebateBar>
+      {answering ? (
+        <ReplySheet
+          target={answering}
+          locked={!!viewer?.signedIn && !viewer.checkPassedAt}
+          askProofLeft={viewer?.signedIn ? viewer.askProofLeft : null}
+          onVerb={(verb) => respond(answering, verb)}
+          onClose={() => setAnswering(null)}
+        />
       ) : null}
     </View>
   );
@@ -271,5 +335,34 @@ export function ThreadScreen({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: D.bg },
   fill: { flex: 1 },
-  barFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 28 },
+  line: { height: StyleSheet.hairlineWidth, backgroundColor: D.line },
+  crumbBar: {
+    backgroundColor: D.bg,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingLeft: 16,
+    paddingRight: 8,
+    paddingBottom: 4,
+    gap: 8,
+  },
+  crumb: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 44,
+  },
+  crumbText: { flex: 1, color: D.soft, fontSize: 15, lineHeight: 20 },
+  crumbTitle: { color: D.text, fontWeight: "600" },
+  pressed: { opacity: 0.5 },
+  field: { flex: 1, borderRadius: 32, overflow: "hidden" },
+  fieldPress: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 18,
+  },
+  fieldFace: { width: 24, height: 24, borderRadius: 7, overflow: "hidden" },
+  fieldText: { flex: 1, color: D.soft, fontSize: 17 },
 });
