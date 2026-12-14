@@ -70,6 +70,7 @@ function Move({
   glyph,
   label,
   hint,
+  note,
   selected,
   count,
   onPress,
@@ -78,6 +79,8 @@ function Move({
   glyph: Parameters<typeof Glyph>[0]["name"];
   label: string;
   hint?: string;
+  /** Said after the label while selected. */
+  note?: string;
   selected?: boolean;
   count?: number;
   onPress: () => void;
@@ -98,6 +101,7 @@ function Move({
       {selected ? (
         <Text style={s.moveText} maxFontSizeMultiplier={1.6}>
           {label}
+          {note ? <Text style={s.private}>{` · ${note}`}</Text> : null}
         </Text>
       ) : null}
       {count ? (
@@ -130,6 +134,7 @@ export function Thumbs({
         glyph={agrees ? "holdOn" : "hold"}
         label={t(agrees ? "debate.position.youAgree" : "debate.position.agree")}
         hint={t("debate.position.private")}
+        note={t("debate.position.onlyYou")}
         selected={agrees}
         onPress={() => hold(postId, agrees ? null : true)}
         testID={`debate-agree-${postId}`}
@@ -142,20 +147,11 @@ export function Thumbs({
             : "debate.position.disagree",
         )}
         hint={t("debate.position.private")}
+        note={t("debate.position.onlyYou")}
         selected={disagrees}
         onPress={() => hold(postId, disagrees ? null : false)}
         testID={`debate-disagree-${postId}`}
       />
-      {agrees || disagrees ? (
-        <Text
-          style={s.private}
-          maxFontSizeMultiplier={1.6}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-        >
-          {t("debate.position.onlyYou")}
-        </Text>
-      ) : null}
     </>
   );
 }
@@ -318,7 +314,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 8,
   },
   moveText: { color: D.text, fontSize: 13, fontWeight: "600" },
-  private: { color: D.soft, fontSize: 13, fontWeight: "500", marginRight: 4 },
+  private: { color: D.soft, fontWeight: "500" },
   count: { color: D.soft, fontSize: 15, fontWeight: "500" },
   end: { flex: 1, minWidth: 120, alignItems: "flex-end", paddingLeft: 8 },
   note: { fontSize: 13, fontWeight: "500", textAlign: "right" },
