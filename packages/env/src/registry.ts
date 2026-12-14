@@ -240,6 +240,61 @@ export const envRegistry = [
     schema: string,
   }),
   define({
+    key: "AUTH_PASSKEY_RP_ID",
+    description:
+      "WebAuthn relying party id that passkeys are bound to for life; setting it turns passkey sign-up and sign-in on. Must match the app's webcredentials Associated Domain.",
+    group: "Authentication",
+    secret: false,
+    setupUrl:
+      "https://developer.apple.com/documentation/authenticationservices/supporting-passkeys",
+    example: "billion-news.app",
+    requirements: { nextjs: "recommended" },
+    schema: string,
+  }),
+  define({
+    key: "AUTH_PASSKEY_ORIGINS",
+    description:
+      "Comma-separated origins a passkey ceremony may come from. Defaults to https://<rpID> and https://www.<rpID>; set it for local work, such as http://localhost:3000.",
+    group: "Authentication",
+    secret: false,
+    example: "http://localhost:3000",
+    requirements: { nextjs: "optional" },
+    schema: string,
+  }),
+  define({
+    key: "APPLE_TEAM_ID",
+    description:
+      "Apple Developer Team ID. The site serves /.well-known/apple-app-site-association with it so iOS lets the app use passkeys for the rpID; without it that file is a 404.",
+    group: "Authentication",
+    secret: false,
+    setupUrl: "https://developer.apple.com/account#MembershipDetailsCard",
+    example: "ABCDE12345",
+    requirements: { nextjs: "recommended" },
+    schema: string.regex(/^[A-Z0-9]{10}$/, "must be a 10-character Team ID"),
+  }),
+  define({
+    key: "AUTH_APPLE_BUNDLE_ID",
+    description:
+      "iOS bundle id that Sign in with Apple ID tokens must name as their audience; setting it turns Apple sign-in on.",
+    group: "Authentication",
+    secret: false,
+    setupUrl:
+      "https://developer.apple.com/documentation/sign_in_with_apple/configuring-your-environment-for-sign-in-with-apple",
+    example: "app.billion-news.billion",
+    requirements: { nextjs: "recommended" },
+    schema: string,
+  }),
+  define({
+    key: "AUTH_DEV_PASSWORD_LOGIN",
+    description:
+      "Set to true to allow email and password sign-in for local testing. Ignored when NODE_ENV is production.",
+    group: "Authentication",
+    secret: false,
+    example: "true",
+    requirements: { nextjs: "optional" },
+    schema: z.enum(["true", "false"]),
+  }),
+  define({
     key: "RESEND_API_KEY",
     description:
       "Full-access Resend key for mailing-list contacts, feedback email and supervisor failure alerts.",
@@ -623,6 +678,43 @@ export const envRegistry = [
     group: "AI",
     secret: true,
     requirements: { scraper: "optional" },
+    schema: string,
+  }),
+  define({
+    key: "DEBATE_LOCAL_LLM_BASE_URL",
+    description:
+      "OpenAI-compatible endpoint of the owner's local model (Ollama's /v1) for debate composer advice and skills-check grading. Production reaches big-mac through a protected tunnel; when unset, advice is skipped and grading uses the hosted provider.",
+    group: "AI",
+    secret: false,
+    example: "https://ollama.example.com/v1",
+    requirements: { nextjs: "optional" },
+    schema: url,
+  }),
+  define({
+    key: "DEBATE_LOCAL_LLM_MODEL",
+    description: "Model the debate's local endpoint serves.",
+    group: "AI",
+    secret: false,
+    defaultValue: "billion-scraper:latest",
+    requirements: { nextjs: "optional" },
+    schema: string,
+  }),
+  define({
+    key: "DEBATE_LOCAL_LLM_API_KEY",
+    description:
+      "Optional bearer token for the debate's local endpoint; Ollama ignores the default placeholder.",
+    group: "AI",
+    secret: true,
+    requirements: { nextjs: "optional" },
+    schema: string,
+  }),
+  define({
+    key: "DEBATE_LOCAL_LLM_HEADERS",
+    description:
+      'Optional JSON object of extra headers the tunnel in front of the local model needs, such as {"CF-Access-Client-Id":"…","CF-Access-Client-Secret":"…"}.',
+    group: "AI",
+    secret: true,
+    requirements: { nextjs: "optional" },
     schema: string,
   }),
   define({

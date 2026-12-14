@@ -169,16 +169,65 @@ from Civic quotas.
 | `OPENAI_API_KEY`     | Optional fallback    | API-side civic text generation | Used when Groq and OpenRouter are absent; it is not used by the scraper.                                             | [OpenAI API keys](https://platform.openai.com/api-keys).         |
 | `DEEPSEEK_API_KEY`   | Deprecated fallback  | API-side civic text generation | Used only when Groq, OpenRouter, and OpenAI are absent; retained temporarily for credential migration compatibility. | [DeepSeek API platform](https://platform.deepseek.com/api_keys). |
 
+### Local model for debate advice and grading
+
+The Trillion debate's advisory calls run on the owner's local model so that a post costs nothing in model fees. These calls are the composer's suggestions and the "does this quote say what the post claims" check. Skills-check grading also prefers the local model. The model is the Ollama server on big-mac, the same one the scraper uses. It listens on port 11434, and the scraper reaches it on the host. The production model is `billion-scraper:latest`.
+
+The production API runs on Vercel, so it cannot reach big-mac directly. The owner exposes Ollama's `/v1` endpoint through a protected tunnel, such as a Cloudflare Tunnel behind Cloudflare Access. The API then sends the tunnel's credentials as extra headers. Until the tunnel is configured, leave `DEBATE_LOCAL_LLM_BASE_URL` unset. The advice calls are then skipped silently, and posting still works. Grading falls back to the hosted provider above.
+
+| Variable                    | Requirement          | Used for                               | Default / missing behavior                                                                                                                 |
+| --------------------------- | -------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DEBATE_LOCAL_LLM_BASE_URL` | Optional for Next.js | Debate advice and skills-check grading | Unset: no suggestions or source check; grading uses the hosted provider. Example: `https://ollama.example.com/v1`.                         |
+| `DEBATE_LOCAL_LLM_MODEL`    | Optional             | Model name on the local endpoint       | Defaults to `billion-scraper:latest`.                                                                                                      |
+| `DEBATE_LOCAL_LLM_API_KEY`  | Optional secret      | Bearer token for the local endpoint    | Defaults to a placeholder that Ollama ignores.                                                                                             |
+| `DEBATE_LOCAL_LLM_HEADERS`  | Optional secret      | Headers the tunnel requires            | A JSON object of strings, for example `{"CF-Access-Client-Id":"…","CF-Access-Client-Secret":"…"}`. Invalid JSON is ignored with a warning. |
+
+To try the local model from a development machine, forward the port and point the API at it:
+
+```sh
+ssh -f -N -L 11435:localhost:11434 big-mac
+DEBATE_LOCAL_LLM_BASE_URL=http://localhost:11435/v1 pnpm dev
+```
+
+Check that no model is busy first with `ssh big-mac 'curl -s localhost:11434/api/ps'`. A non-interactive shell there does not have `ollama` on its `PATH`.
+
 ### Authentication providers and platform values
 
-| Variable                        | Requirement                     | Used for                                            | Notes                                                                                                                                                                                      |
-| ------------------------------- | ------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `AUTH_DISCORD_ID`               | Feature required                | Discord sign-in                                     | Set together with `AUTH_DISCORD_SECRET`; leaving both absent disables Discord as a provider. Create an app in the [Discord Developer Portal](https://discord.com/developers/applications). |
-| `AUTH_DISCORD_SECRET`           | Feature required                | Discord sign-in                                     | Server secret; never expose it to Expo or browser code.                                                                                                                                    |
-| `VERCEL_ENV`                    | Platform provided               | Selects production, preview, or local auth base URL | Vercel supplies it.                                                                                                                                                                        |
-| `VERCEL_URL`                    | Platform provided               | Preview deployment URL and server-side tRPC origin  | Vercel supplies it.                                                                                                                                                                        |
-| `VERCEL_PROJECT_PRODUCTION_URL` | Platform provided               | Stable production auth callback URL                 | Vercel supplies it. Confirm the project has a production domain before enabling OAuth.                                                                                                     |
-| `PORT`                          | Optional local/runtime override | Local Next.js/tRPC origin fallback                  | Defaults to `3000`.                                                                                                                                                                        |
+| Variable                        | Requirement                     | Used for                                            | Notes                                                                                                                                                                                                                                                                     |
+| ------------------------------- | ------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AUTH_DISCORD_ID`               | Feature required                | Discord sign-in                                     | Set together with `AUTH_DISCORD_SECRET`; leaving both absent disables Discord as a provider. Create an app in the [Discord Developer Portal](https://discord.com/developers/applications).                                                                                |
+| `AUTH_DISCORD_SECRET`           | Feature required                | Discord sign-in                                     | Server secret; never expose it to Expo or browser code.                                                                                                                                                                                                                   |
+| `AUTH_APPLE_BUNDLE_ID`          | Feature required                | Sign in with Apple                                  | The iOS bundle id, `app.billion-news.billion` in production. The app signs in natively and sends Apple's ID token; the server accepts it only when this is the token's audience. Leaving it absent hides the Apple button. See [Sign in with Apple](#sign-in-with-apple). |
+| `AUTH_DEV_PASSWORD_LOGIN`       | Optional local                  | Email and password sign-in for testing              | `true` turns it on for a local server so you can sign in without Apple or Discord. It is ignored when `NODE_ENV` is `production`, which includes Vercel previews.                                                                                                         |
+| `VERCEL_ENV`                    | Platform provided               | Selects production, preview, or local auth base URL | Vercel supplies it.                                                                                                                                                                                                                                                       |
+| `VERCEL_URL`                    | Platform provided               | Preview deployment URL and server-side tRPC origin  | Vercel supplies it.                                                                                                                                                                                                                                                       |
+| `VERCEL_PROJECT_PRODUCTION_URL` | Platform provided               | Stable production auth callback URL                 | Vercel supplies it. Confirm the project has a production domain before enabling OAuth.                                                                                                                                                                                    |
+| `PORT`                          | Optional local/runtime override | Local Next.js/tRPC origin fallback                  | Defaults to `3000`.                                                                                                                                                                                                                                                       |
+
+| `AUTH_PASSKEY_RP_ID` | Feature required | Passkey sign-up and sign-in | The domain passkeys are bound to for life: `billion-news.app` in production. Leaving it absent hides passkeys. See [Passkeys](#passkeys). |
+| `AUTH_PASSKEY_ORIGINS` | Optional | Origins a passkey ceremony may report | Comma-separated. Defaults to `https://<rpID>,https://www.<rpID>`, which covers the iOS app and both web hosts. Set `http://localhost:<port>` with `AUTH_PASSKEY_RP_ID=localhost` to test from a local browser. |
+| `APPLE_TEAM_ID` | Feature required | `/.well-known/apple-app-site-association` | The 10-character Apple Developer Team ID. Without it that file is a 404, and iOS won't let the app use passkeys. |
+
+The app asks `auth.methods` which of these the server offers and shows only those buttons.
+
+#### Passkeys
+
+A person can make an account with only a name and a passkey, and sign in with Face ID or Touch ID. [passkey.ts](../packages/auth/src/passkey.ts) configures Better Auth's passkey plugin. Sign-up uses the plugin's passkey-first registration: the server stores only a five-minute challenge until the passkey verifies, then creates the user, passkey and session in one transaction, so an abandoned sign-up leaves no account. Better Auth's rate limiter counts per client IP in the `rate_limit` table; passkey sign-up allows 20 verified registrations an hour per IP. `/passkey/remove` replaces the plugin's delete and refuses to remove a person's last way in. Deleting an account deletes its passkeys by foreign-key cascade.
+
+iOS lets the app use passkeys for `billion-news.app` only when that host serves `/.well-known/apple-app-site-association` naming the app, with no redirect. Production setup:
+
+1. Set `APPLE_TEAM_ID` and `AUTH_PASSKEY_RP_ID=billion-news.app` in Vercel production, then redeploy.
+2. Make `billion-news.app` serve this project instead of redirecting to `www` at Vercel's edge. [next.config.js](../apps/nextjs/next.config.js) then redirects every apex path except `/.well-known/` to `www`.
+3. Check `curl -i https://billion-news.app/.well-known/apple-app-site-association` returns 200 JSON, and that Apple's CDN has it: `curl https://app-site-association.cdn-apple.com/a/v1/billion-news.app`.
+4. Turn on Associated Domains for the App ID `app.billion-news.billion` (EAS Build syncs it from `ios.associatedDomains`), and ship a new store build: the native module and entitlement change the fingerprint, so an OTA can't deliver passkeys.
+
+Android is not offered passkeys yet: Android reports an `android:apk-key-hash:` origin and needs `/.well-known/assetlinks.json`.
+
+#### Sign in with Apple
+
+The app uses the native Apple sheet, so the server needs no Apple key or Services ID: Better Auth checks the ID token's signature against Apple's public keys and its audience against `AUTH_APPLE_BUNDLE_ID`. Apple Developer setup is the App ID `app.billion-news.billion` with the Sign in with Apple capability turned on; `ios.usesAppleSignIn` in the app config adds the entitlement at build time. Apple sends a person's name only on their first sign-in, so the app forwards it with the token.
+
+App Store guideline 5.1.1(v) requires account deletion in the app. Settings → Delete account calls Better Auth's `/delete-user`. In the same transaction that deletes the user row, [delete-account.ts](../packages/auth/src/delete-account.ts) deletes their saved items and the debate posts nobody answered; a post someone else answered keeps its place with its words erased and no author, so the replies stay readable.
 
 `AUTH_REDIRECT_PROXY_URL` is mentioned in older local-tunnel documentation and
 is present in `turbo.json`, but application code does not currently read it.
