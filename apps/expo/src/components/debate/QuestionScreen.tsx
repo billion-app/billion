@@ -326,6 +326,9 @@ function QuestionHeader({
               testID="debate-map"
             >
               <Glyph name="map" size={20} color={D.text} />
+              <Text style={styles.toolLabel} maxFontSizeMultiplier={1.4}>
+                {t("debate.map.short")}
+              </Text>
             </Pressable>
             <View style={{ flex: 1 }} />
             <DebateNavActions debateId={debate.id} />
@@ -375,6 +378,9 @@ export function DebateNavActions({ debateId }: { debateId: string | null }) {
         testID="debate-inbox"
       >
         <Glyph name="inbox" size={20} color={D.text} />
+        <Text style={styles.toolLabel} maxFontSizeMultiplier={1.4}>
+          {t("debate.inbox.title")}
+        </Text>
         {owed ? (
           <View style={styles.badge}>
             <Text style={styles.badgeText} maxFontSizeMultiplier={1.2}>
@@ -621,10 +627,8 @@ const styles = StyleSheet.create({
   toolCount: { color: D.soft, fontSize: 15, fontWeight: "500" },
   actions: { flexDirection: "row", alignItems: "center" },
   pressed: { opacity: 0.5 },
+  toolLabel: { color: D.text, fontSize: 15, fontWeight: "600" },
   badge: {
-    position: "absolute",
-    top: 0,
-    right: 0,
     minWidth: 18,
     height: 18,
     borderRadius: 9,
