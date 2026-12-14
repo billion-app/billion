@@ -136,6 +136,21 @@ export const debateLookStrings = {
     es: "Solo tú lo ves. No se cuenta ni se muestra a nadie.",
     zh: "只有你能看到。不会被计数，也不会给任何人看。",
   },
+  "debate.position.onlyYou": {
+    en: "only you see this",
+    es: "solo tú lo ves",
+    zh: "仅你可见",
+  },
+  "debate.position.heldAgree": {
+    en: "You agree. Only you see this; it isn’t counted or shown.",
+    es: "Estás de acuerdo. Solo tú lo ves; no se cuenta ni se muestra.",
+    zh: "你赞同。仅你可见，不计数也不公开。",
+  },
+  "debate.position.heldDisagree": {
+    en: "You disagree. Only you see this; it isn’t counted or shown.",
+    es: "No estás de acuerdo. Solo tú lo ves; no se cuenta ni se muestra.",
+    zh: "你不赞同。仅你可见，不计数也不公开。",
+  },
   "debate.signIn.position": {
     en: "Sign in to agree or disagree. Only you will see it.",
     es: "Inicia sesión para estar de acuerdo o no. Solo tú lo verás.",
@@ -183,6 +198,7 @@ export const debateLookStrings = {
     es: "Abrir el mapa del debate",
     zh: "打开辩论地图",
   },
+  "debate.map.short": { en: "Map", es: "Mapa", zh: "地图" },
   "debate.map.title": {
     en: "Debate map",
     es: "Mapa del debate",

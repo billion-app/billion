@@ -178,6 +178,14 @@ export function usePosition() {
       requireSignIn(t("debate.signIn.position"), () => {
         haptic.tap();
         patchPosition(postId, holds);
+        if (holds !== null)
+          toast.show({
+            message: t(
+              holds
+                ? "debate.position.heldAgree"
+                : "debate.position.heldDisagree",
+            ),
+          });
         trpcClient.debate.position
           .mutate({ postId, holds })
           .then(({ clash }) => {

@@ -146,6 +146,16 @@ export function Thumbs({
         onPress={() => hold(postId, disagrees ? null : false)}
         testID={`debate-disagree-${postId}`}
       />
+      {agrees || disagrees ? (
+        <Text
+          style={s.private}
+          maxFontSizeMultiplier={1.6}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        >
+          {t("debate.position.onlyYou")}
+        </Text>
+      ) : null}
     </>
   );
 }
@@ -308,6 +318,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 8,
   },
   moveText: { color: D.text, fontSize: 13, fontWeight: "600" },
+  private: { color: D.soft, fontSize: 13, fontWeight: "500", marginRight: 4 },
   count: { color: D.soft, fontSize: 15, fontWeight: "500" },
   end: { flex: 1, minWidth: 120, alignItems: "flex-end", paddingLeft: 8 },
   note: { fontSize: 13, fontWeight: "500", textAlign: "right" },
