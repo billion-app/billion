@@ -356,6 +356,24 @@ export function computeKarma(
   return totals;
 }
 
+/** The characters a reader can choose as their picture. Only the name is kept. */
+export const DEBATE_MASCOTS = [
+  "drop",
+  "clover",
+  "moon",
+  "cloud",
+  "peak",
+  "gem",
+  "sprout",
+  "comet",
+  "heart",
+  "cube",
+  "ears",
+  "bean",
+] as const;
+export const DebateMascotSchema = z.enum(DEBATE_MASCOTS);
+export type DebateMascot = z.infer<typeof DebateMascotSchema>;
+
 /** Public profile choices: everything starts hidden. */
 export const PROFILE_STATS = [
   "karma",

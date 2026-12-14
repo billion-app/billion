@@ -1915,8 +1915,34 @@ export const DebateProfile = pgTable("debate_profile", (t) => ({
     .references(() => user.id, { onDelete: "cascade" }),
   stats: t.jsonb().$type<Record<ProfileStat, boolean>>().notNull(),
   checkPassedAt: t.timestamp({ withTimezone: true }),
+  /** The picture the person chose; null means the one derived from their name. */
+  mascot: t.varchar({ length: 16 }),
   updatedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
 })).enableRLS();
+
+/**
+ * A reader's private take on a post: true agrees, false disagrees. Only its
+ * owner ever reads it back, and nothing counts or ranks by it.
+ */
+export const DebatePosition = pgTable(
+  "debate_position",
+  (t) => ({
+    postId: t
+      .uuid()
+      .notNull()
+      .references(() => DebatePost.id, { onDelete: "cascade" }),
+    userId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    holds: t.boolean().notNull(),
+    updatedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    primaryKey({ columns: [table.postId, table.userId] }),
+    index("debate_position_user_idx").on(table.userId),
+  ],
+).enableRLS();
 
 /** One sitting of the skills check. Questions and grading stay on the server. */
 export const SkillsCheckAttempt = pgTable(

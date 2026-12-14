@@ -323,6 +323,13 @@
       "when": 1797182459102,
       "tag": "0045_debate_concede",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797227527934,
+      "tag": "0046_debate_positions",
+      "breakpoints": true
     }
   ]
 }
