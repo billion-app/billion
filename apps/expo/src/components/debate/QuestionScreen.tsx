@@ -513,7 +513,11 @@ function ArgumentRow({ card }: { card: Card }) {
         ) : null}
         <MoveRow end={<StandingNote standing={note} />}>
           {live && !mine ? (
-            <Thumbs postId={card.id} position={card.viewer.position} />
+            <Thumbs
+              postId={card.id}
+              position={card.viewer.position}
+              compact
+            />
           ) : null}
           <ReplyMove
             count={card.responseCount}

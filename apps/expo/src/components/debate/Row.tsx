@@ -71,6 +71,7 @@ function Move({
   label,
   hint,
   privately,
+  compact,
   selected,
   count,
   onPress,
@@ -81,6 +82,8 @@ function Move({
   hint?: string;
   /** A lock after the selected label: only the reader sees this. */
   privately?: boolean;
+  /** Keep the selected label off, where the row has no room for it. */
+  compact?: boolean;
   selected?: boolean;
   count?: number;
   onPress: () => void;
@@ -100,9 +103,11 @@ function Move({
       <Glyph name={glyph} size={18} color={D.text} />
       {selected ? (
         <>
-          <Text style={s.moveText} maxFontSizeMultiplier={1.6}>
-            {label}
-          </Text>
+          {compact ? null : (
+            <Text style={s.moveText} maxFontSizeMultiplier={1.6}>
+              {label}
+            </Text>
+          )}
           {privately ? <Glyph name="lock" size={13} color={D.soft} /> : null}
         </>
       ) : null}
@@ -122,9 +127,12 @@ function Move({
 export function Thumbs({
   postId,
   position,
+  compact,
 }: {
   postId: string;
   position: boolean | null;
+  /** List rows show the held thumb and its lock without "You agree". */
+  compact?: boolean;
 }) {
   const { t } = useAppTranslation();
   const hold = usePosition();
@@ -137,6 +145,7 @@ export function Thumbs({
         label={t(agrees ? "debate.position.youAgree" : "debate.position.agree")}
         hint={t("debate.position.private")}
         privately
+        compact={compact}
         selected={agrees}
         onPress={() => hold(postId, agrees ? null : true)}
         testID={`debate-agree-${postId}`}
@@ -150,6 +159,7 @@ export function Thumbs({
         )}
         hint={t("debate.position.private")}
         privately
+        compact={compact}
         selected={disagrees}
         onPress={() => hold(postId, disagrees ? null : false)}
         testID={`debate-disagree-${postId}`}
