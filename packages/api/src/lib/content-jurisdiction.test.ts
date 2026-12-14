@@ -36,6 +36,11 @@ void test("uses a jurisdiction-correct official source label", () => {
   assert.equal(officialSourceLabel("nc"), "North Carolina General Assembly");
   assert.equal(officialSourceLabel("tx"), "Texas Legislature");
   assert.equal(officialSourceLabel("federal"), "congress.gov");
+  assert.equal(officialSourceLabel("federal", "congress.gov"), "congress.gov");
+  assert.equal(
+    officialSourceLabel("federal", "sarajacobs.house.gov"),
+    "sarajacobs.house.gov",
+  );
 });
 
 void test("provides codes and friendly current-session labels", () => {

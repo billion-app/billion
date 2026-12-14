@@ -10,6 +10,15 @@ export interface FetchWithRetryOptions extends RequestInit {
 // Per-host backoff: when a host returns 429/503, all subsequent requests
 // to that host wait before firing. Starts at 0 (no delay), ramps up on
 // rate-limit responses, decays back to 0 on success.
+//
+// The ceiling matters: concurrent workers each double the shared delay on
+// every failure, so an uncapped value reached 65,536s on Dec 8 when
+// malegislature.gov went down, and open-states-ma-daily hung until the
+// supervisor killed it. A host that stays down should cost minutes, not hours.
+const MAX_HOST_BACKOFF_MS = 60_000;
+// A Retry-After longer than this means the host wants us gone for a while;
+// fail the request so the caller can skip it instead of stalling the job.
+const MAX_RETRY_AFTER_MS = 120_000;
 const hostBackoff = new Map<string, number>();
 
 function getHost(url: string): string {
@@ -26,7 +35,10 @@ async function applyBackoff(host: string): Promise<void> {
 
 function increaseBackoff(host: string): void {
   const current = hostBackoff.get(host) ?? 0;
-  hostBackoff.set(host, Math.max(current * 2, 1000));
+  hostBackoff.set(
+    host,
+    Math.min(Math.max(current * 2, 1000), MAX_HOST_BACKOFF_MS),
+  );
 }
 
 function decreaseBackoff(host: string): void {
@@ -105,6 +117,11 @@ export async function fetchWithRetry(
               const diff = retryDate - Date.now();
               if (diff > 0) delayMs = Math.max(delayMs, diff);
             }
+          }
+          if (delayMs > MAX_RETRY_AFTER_MS) {
+            throw new Error(
+              `HTTP ${res.status}: ${host} asked to wait ${Math.round(delayMs / 1000)}s, longer than ${MAX_RETRY_AFTER_MS / 1000}s: ${url}`,
+            );
           }
         }
 

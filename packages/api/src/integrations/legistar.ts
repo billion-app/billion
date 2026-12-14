@@ -268,7 +268,10 @@ export class LegistarClient {
         endpoint,
       );
     }
-    return response.json() as Promise<T>;
+    // Some records contain U+0000, which Postgres text and jsonb reject.
+    return JSON.parse(await response.text(), (_key, value: unknown) =>
+      typeof value === "string" ? value.replaceAll("\0", "") : value,
+    ) as T;
   }
 
   private async fetchAll<T>(

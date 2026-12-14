@@ -378,6 +378,26 @@ requires an explicit output path, and production apply requires `--yes`.
 
 [Maintenance and reprocessing](../../docs/scraper.md#maintenance-backfill--reprocessing-scripts) explains write gates, source recovery, and retention behavior. The source hash and each asset's cache determine whether a rerun needs generation. `SCRAPER_FORCE_AI_REGEN=1` bypasses reuse, so use it only for an intentional regeneration.
 
+### Add a discussion draft
+
+Sponsors sometimes publish a bill's text for feedback before they introduce
+it. A draft has no bill number and no Congress.gov record, so no scraper finds
+it. `ingest-draft-bill.ts` stores one from the sponsor's PDF (it needs
+`pdftotext` from Poppler) and generates its brief like any other bill:
+
+```bash
+pnpm --filter @acme/scraper exec tsx src/ingest-draft-bill.ts \
+  --pdf https://sarajacobs.house.gov/imo/media/doc/safe_ai_act.pdf \
+  --name "SAFE AI Act" \
+  --title "Safe and Accountable Federal Evaluations on Artificial Intelligence Act" \
+  --sponsor "Sara Jacobs (D-CA)" --released 2026-12-02 --chamber House --dry
+```
+
+The row's bill number is `<name> (discussion draft)`, its status is
+`Discussion draft`, and the reader names the PDF's host as the source. Drop
+`--dry` to write. When the bill is introduced, the Congress.gov scraper stores
+it as a separate row under its real number.
+
 ## Ballot source collection
 
 `ca-regional-measures` collects the November 3, 2026 Regional Transit Measure

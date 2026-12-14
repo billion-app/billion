@@ -222,7 +222,8 @@ export async function extractPdf(
       const content = await page.getTextContent();
       pages.push(
         (content.items as { str?: string }[])
-          .map((item) => item.str?.trim())
+          // Some embedded fonts map glyphs to U+0000, which Postgres text rejects.
+          .map((item) => item.str?.replaceAll("\0", "").trim())
           .filter(Boolean)
           .join(" "),
       );
@@ -955,7 +956,10 @@ function createLegistarScraper(
           status: "failed",
           completedAt: new Date(),
           counts,
-          error: error instanceof Error ? error.message : String(error),
+          // Query errors echo every parameter, including document text.
+          error: (error instanceof Error ? error.message : String(error))
+            .replaceAll("\0", "")
+            .slice(0, 2_000),
         })
         .where(eq(LocalIngestionRun.id, run!.id));
       throw error;

@@ -54,3 +54,21 @@ test("caller cancellation is retained and never retried", async (t) => {
   );
   assert.equal(calls, 1);
 });
+
+test("a Retry-After longer than the cap fails instead of stalling the job", async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    calls += 1;
+    return new Response("busy", {
+      status: 503,
+      headers: { "Retry-After": "86400" },
+    });
+  });
+  const started = Date.now();
+  await assert.rejects(
+    fetchWithRetry("https://slow-host.test/bill.pdf", { maxRetries: 3 }),
+    /asked to wait 86400s/,
+  );
+  assert.equal(calls, 1);
+  assert.ok(Date.now() - started < 1000);
+});

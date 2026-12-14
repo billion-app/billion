@@ -256,7 +256,7 @@ export function toBillCard(
     chamber: bill.chamber ?? undefined,
     sponsor: bill.sponsor ?? undefined,
     sessionLabel: identity?.sessionLabel,
-    sourceLabel: officialSourceLabel(jurisdiction),
+    sourceLabel: officialSourceLabel(jurisdiction, bill.sourceWebsite),
   };
 }
 
