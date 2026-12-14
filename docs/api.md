@@ -100,6 +100,16 @@ Posting a challenge, a backing or an argument in a Trillion debate requires a pa
 - **Grading.** Written answers are graded by `llm` through the `WrittenAnswerGrader` interface in `grader.ts`. Only "holds together" counts toward passing. Each grading call is counted in `DebateAiUsage` against a daily limit per person. When `llm` is null, a written answer is refused with `grading_unavailable`. It is never passed.
 - **Puzzle.** The daily puzzle changes at midnight California time, and day one is No. 1 (`PUZZLE_EPOCH` in `puzzle-streak.ts`). The pool in `puzzles/` needs at least 30 puzzles, so none repeats within a month, and every puzzle has exactly four options: with two tries, three would let a blind guess win two times in three. Each option carries a `feedback` line, shown only once the day ends. Puzzles never appear in a graded sitting, because anyone can try every option without an account. A signed-in person's day is stored in `puzzle_play`: the server counts the tries (it ignores the client's `try`), a repeat of a ruled-out step spends nothing, and only today's puzzle is recorded, so a past day can't extend a streak. `puzzle.mine` returns where today stands and the current and best streak, or null when signed out. A signed-out device keeps its own days and derives the same streak with `puzzleStreak`.
 
+## Debate positions
+
+The thumbs on a debate post record a private agree or disagree in `debate_position` (migration 0046). They exist for readers who never post: Billion can still notice when two of their agrees pull against each other and ask which they mean. Three rules keep them from becoming likes.
+
+- **Only the reader sees them.** The snapshot in [store.ts](../packages/api/src/lib/debate/store.ts) loads the viewer's own positions and nobody else's. Views expose them as `viewer.position` only.
+- **Nothing counts or orders by them.** No response carries a total, and no list sorts by them.
+- **A clash is narrow.** `debate.position` returns a clash only when the reader agrees with a post and with a direct challenge to it, both still open ([positions.ts](../packages/api/src/lib/debate/positions.ts)). Conditions, proof requests, back-ups and arguments on the other side never clash.
+
+A reader's chosen picture is `debate_profile.mascot`; null means the one their name draws. `debate.map` returns every post in a debate for the map screen.
+
 ## Add or change a procedure
 
 Choose the existing router that owns the behavior. Define runtime input validation, choose public or authenticated access, and keep provider-specific transport and parsing in `lib/`. Register a new router in `root.ts` only when the behavior needs its own group.

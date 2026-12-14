@@ -160,6 +160,12 @@ reason to keep avoidable jargon. Supply meanings with the content so the same
 word can have the right meaning for that record. Do not put a defined paragraph
 inside another button: give the card its own separate navigation action.
 
+## Debate screens
+
+The debate screens use the visual language of Nacho's #640 on the mechanisms of the Trillion design ([#455](https://github.com/billion-app/billion/issues/455)). Writers appear as his mascots ([Mascot.tsx](../apps/expo/src/components/debate/Mascot.tsx)). A reader picks one on the public-profile settings; otherwise their name picks one. The question list and threads float his bar at the bottom ([DebateBar.tsx](../apps/expo/src/components/debate/DebateBar.tsx)): All, Yes and No on a question, and a "Challenge this…" field on a thread that opens the four-choice [ReplySheet](../apps/expo/src/components/debate/ReplySheet.tsx). Nobody answers their own post, so on yours the field reads "Back it up…" and adds proof for the oldest request waiting on you. It hides when there is none.
+
+[Row.tsx](../apps/expo/src/components/debate/Row.tsx) holds what every row shares: the picture with the faces of who replied, the private thumbs, and one status line chosen by [standing.ts](../apps/expo/src/components/debate/model/standing.ts). The map ([app/debate/map.tsx](../apps/expo/src/app/debate/map.tsx)) lays out the same posts with [map-layout.ts](../apps/expo/src/components/debate/model/map-layout.ts). Red and green mark only challenged and backed up; Yes is blue and No pink.
+
 ## Authentication
 
 [packages/auth/src/index.ts](../packages/auth/src/index.ts) configures Better Auth with the Drizzle adapter, the OAuth proxy, and the native callback bridge. [providers.ts](../packages/auth/src/providers.ts) decides from the environment which sign-in methods are on: native Sign in with Apple, Discord, and a local-only email and password login. Next.js exposes Better Auth through `/api/auth` and passes the resulting session into the tRPC context.
