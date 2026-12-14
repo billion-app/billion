@@ -48,6 +48,7 @@ import {
   QUOTE_SOURCE_ROUTE,
   useEvidenceDraft,
 } from "./evidence";
+import { Face } from "./karma/parts";
 import {
   D,
   DebateSymbol,
@@ -75,6 +76,7 @@ import { StepEditor } from "./StepEditor";
 import { StepNumber } from "./Steps";
 import { markStepActivity, toast } from "./store";
 import {
+  Avatar,
   FRAMEWORK_NAME,
   M,
   Pill,
@@ -394,62 +396,74 @@ export function Composer({
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: 32 }}
         >
-          {target.mode === "response" ? (
-            <Text style={styles.quoteHelp}>{t("debate.compose.dragHint")}</Text>
-          ) : null}
           {target.mode !== "argument" ? (
-            <View style={styles.quoteCard}>
-              {targetPost && targetText != null && state.quote ? (
-                <>
-                  <Text style={styles.quoteWho}>
-                    {stepId && step
-                      ? t("debate.compose.stepOf", {
-                          argument:
-                            targetPost.author.kind === "official"
-                              ? t(
-                                  targetPost.side === "yes"
-                                    ? "debate.post.title.supporters"
-                                    : targetPost.side === "no"
-                                      ? "debate.post.title.opponents"
-                                      : "debate.post.title.official",
-                                )
-                              : t("debate.post.title.person", {
-                                  name: authorName(targetPost.author),
-                                }),
-                          n: String(step.position + 1),
-                        })
-                      : targetPost.kind === "argument"
-                        ? authorName(targetPost.author)
-                        : `${authorName(targetPost.author)} ${t(VERB_PAST[targetPost.kind])}`}
-                  </Text>
-                  {target.mode === "proof" ? (
-                    <View>
-                      {targetPost.quote ? (
-                        <View style={styles.said}>
-                          <Text style={styles.saidText}>
-                            {t("debate.inbox.youSaid", {
-                              text: targetPost.quote.text,
-                            })}
-                          </Text>
+            <View style={styles.threadRow}>
+              <View style={styles.rail}>
+                {targetPost ? (
+                  <Avatar author={targetPost.author} size={36} />
+                ) : null}
+                <View style={styles.railLine} />
+              </View>
+              <View style={styles.threadMain}>
+                <View style={styles.quoteCard}>
+                  {targetPost && targetText != null && state.quote ? (
+                    <>
+                      <Text style={styles.quoteWho}>
+                        {stepId && step
+                          ? t("debate.compose.stepOf", {
+                              argument:
+                                targetPost.author.kind === "official"
+                                  ? t(
+                                      targetPost.side === "yes"
+                                        ? "debate.post.title.supporters"
+                                        : targetPost.side === "no"
+                                          ? "debate.post.title.opponents"
+                                          : "debate.post.title.official",
+                                    )
+                                  : t("debate.post.title.person", {
+                                      name: authorName(targetPost.author),
+                                    }),
+                              n: String(step.position + 1),
+                            })
+                          : targetPost.kind === "argument"
+                            ? authorName(targetPost.author)
+                            : `${authorName(targetPost.author)} ${t(VERB_PAST[targetPost.kind])}`}
+                      </Text>
+                      {target.mode === "proof" ? (
+                        <View>
+                          {targetPost.quote ? (
+                            <View style={styles.said}>
+                              <Text style={styles.saidText}>
+                                {t("debate.inbox.youSaid", {
+                                  text: targetPost.quote.text,
+                                })}
+                              </Text>
+                            </View>
+                          ) : null}
+                          <Text style={styles.theirWords}>{targetText}</Text>
                         </View>
-                      ) : null}
-                      <Text style={styles.theirWords}>{targetText}</Text>
-                    </View>
+                      ) : (
+                        <QuoteSelector
+                          text={targetText}
+                          range={state.quote}
+                          onChange={(range) =>
+                            dispatch({ type: "quoted", quote: range })
+                          }
+                        />
+                      )}
+                    </>
+                  ) : thread.isError || steps.isError ? (
+                    <Text style={styles.problem}>{t("debate.loadFailed")}</Text>
                   ) : (
-                    <QuoteSelector
-                      text={targetText}
-                      range={state.quote}
-                      onChange={(range) =>
-                        dispatch({ type: "quoted", quote: range })
-                      }
-                    />
+                    <Skeleton shape="quote" />
                   )}
-                </>
-              ) : thread.isError || steps.isError ? (
-                <Text style={styles.problem}>{t("debate.loadFailed")}</Text>
-              ) : (
-                <Skeleton shape="quote" />
-              )}
+                </View>
+                {target.mode === "response" ? (
+                  <Text style={styles.quoteHelp}>
+                    {t("debate.compose.dragHint")}
+                  </Text>
+                ) : null}
+              </View>
             </View>
           ) : (
             <SideChoice
@@ -462,26 +476,35 @@ export function Composer({
             />
           )}
 
-          <TextInput
-            value={state.body}
-            onChangeText={(text) => dispatch({ type: "typed", body: text })}
-            placeholder={t(PLACEHOLDER[state.verb])}
-            placeholderTextColor={D.faint}
-            multiline
-            autoFocus
-            maxLength={MAX_POST_CHARS}
-            editable={!sending}
-            selectionColor={D.accent}
-            style={styles.input}
-            accessibilityLabel={t(PLACEHOLDER[state.verb])}
-          />
-          {state.body.length > MAX_POST_CHARS - 200 ? (
-            <Text style={styles.counter}>
-              {t("debate.compose.left", {
-                count: MAX_POST_CHARS - state.body.length,
-              })}
-            </Text>
-          ) : null}
+          <View style={styles.threadRow}>
+            <View style={styles.rail}>
+              {viewer?.signedIn ? (
+                <Face name={viewer.name} mascot={viewer.mascot} size={36} />
+              ) : null}
+            </View>
+            <View style={styles.threadMain}>
+              <TextInput
+                value={state.body}
+                onChangeText={(text) => dispatch({ type: "typed", body: text })}
+                placeholder={t(PLACEHOLDER[state.verb])}
+                placeholderTextColor={D.faint}
+                multiline
+                autoFocus
+                maxLength={MAX_POST_CHARS}
+                editable={!sending}
+                selectionColor={D.accent}
+                style={styles.input}
+                accessibilityLabel={t(PLACEHOLDER[state.verb])}
+              />
+              {state.body.length > MAX_POST_CHARS - 200 ? (
+                <Text style={styles.counter}>
+                  {t("debate.compose.left", {
+                    count: MAX_POST_CHARS - state.body.length,
+                  })}
+                </Text>
+              ) : null}
+            </View>
+          </View>
 
           {source ? (
             <Animated.View
@@ -844,21 +867,39 @@ const styles = StyleSheet.create({
   postOff: { opacity: 0.35 },
   postText: { color: "#000", fontSize: 15, fontWeight: "700" },
   hair: { height: StyleSheet.hairlineWidth, backgroundColor: D.hair },
+  threadRow: {
+    flexDirection: "row",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+  },
+  rail: { width: 36, alignItems: "center" },
+  railLine: {
+    flex: 1,
+    width: 2,
+    borderRadius: 1,
+    backgroundColor: D.thread,
+    marginTop: 6,
+    marginBottom: -14,
+  },
+  threadMain: { flex: 1, minWidth: 0 },
   quoteCard: {
-    marginHorizontal: M,
-    marginTop: 12,
     padding: 14,
     borderRadius: 14,
     backgroundColor: D.card,
   },
-  quoteWho: { color: D.muted, fontSize: 13, marginBottom: 10 },
+  quoteWho: {
+    color: D.name,
+    fontSize: 15,
+    fontWeight: "600",
+    marginBottom: 10,
+  },
   quoteHelp: {
-    color: D.secondary,
+    color: D.soft,
     fontSize: 13,
     lineHeight: 18,
-    marginHorizontal: M,
-    marginTop: 12,
-    marginBottom: -4,
+    marginTop: 8,
+    marginBottom: 4,
   },
   said: {
     borderLeftWidth: 2,
@@ -871,8 +912,7 @@ const styles = StyleSheet.create({
   problem: { color: D.muted, fontSize: 14 },
   input: {
     minHeight: 120,
-    marginHorizontal: M,
-    marginTop: 14,
+    marginTop: 6,
     color: D.text,
     fontSize: 16,
     lineHeight: 22,
