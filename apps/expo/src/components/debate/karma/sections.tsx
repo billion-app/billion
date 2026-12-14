@@ -20,7 +20,12 @@ import Animated, {
 } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 
-import type { Framework, ProfileStat, Skill } from "@acme/validators";
+import type {
+  DebateMascot,
+  Framework,
+  ProfileStat,
+  Skill,
+} from "@acme/validators";
 import { KARMA_POINTS, SKILLS } from "@acme/validators";
 
 import type { ProfileStats } from "./profile-view";
@@ -259,15 +264,17 @@ export function SkillBadges({
 /** The avatar and name, with room on the right for Edit or a lock. */
 export function ProfileIdentity({
   name,
+  mascot,
   right,
 }: {
   name: string;
+  mascot?: DebateMascot | null;
   right?: ReactNode;
 }) {
   const largeText = useLargeText();
   const who = (
     <>
-      <Face name={name} size={60} />
+      <Face name={name} mascot={mascot} size={60} />
       <Text
         style={styles.name}
         accessibilityRole="header"

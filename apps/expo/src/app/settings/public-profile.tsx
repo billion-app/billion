@@ -36,6 +36,8 @@ import {
   SkeletonBlock,
   SYMBOL,
 } from "~/components/debate/kit";
+import { mascotFor } from "~/components/debate/Mascot";
+import { MascotPicker } from "~/components/debate/MascotPicker";
 import { Chip, NavBar } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
@@ -109,6 +111,31 @@ function Preview({ userId }: { userId: string }) {
     }),
   );
 
+  const pick = useMutation(
+    trpc.debate.setMascot.mutationOptions({
+      onMutate: async ({ mascot }) => {
+        await queryClient.cancelQueries({ queryKey: key });
+        const before = queryClient.getQueryData<Settings>(key);
+        queryClient.setQueryData<Settings>(key, (old) =>
+          old ? { ...old, mascot } : old,
+        );
+        return { before };
+      },
+      onError: (_error, _next, context) => {
+        if (context?.before) queryClient.setQueryData(key, context.before);
+        haptic.error();
+        AccessibilityInfo.announceForAccessibility(
+          t("karma.settings.saveFailed"),
+        );
+      },
+      // Every debate screen draws the new picture.
+      onSettled: () =>
+        void queryClient.invalidateQueries({
+          queryKey: trpc.debate.pathKey(),
+        }),
+    }),
+  );
+
   if (settings.isError || profile.isError)
     return (
       <LoadFailed
@@ -136,6 +163,7 @@ function Preview({ userId }: { userId: string }) {
       >
         <ProfileIdentity
           name={name}
+          mascot={current.mascot}
           right={
             <View style={styles.lock}>
               <DebateSymbol name={SYMBOL.lock} size={12} color={D.muted} />
@@ -144,6 +172,19 @@ function Preview({ userId }: { userId: string }) {
               </Text>
             </View>
           }
+        />
+      </View>
+      <View style={styles.picture}>
+        <Text style={styles.pictureTitle} accessibilityRole="header">
+          {t("debate.picture.title")}
+        </Text>
+        <Text style={styles.pictureHint}>{t("debate.picture.hint")}</Text>
+        <MascotPicker
+          value={mascotFor(name, current.mascot)}
+          onChange={(mascot) => {
+            haptic.tap();
+            pick.mutate({ mascot });
+          }}
         />
       </View>
       {skillsPassed.length > 0 ? (
@@ -241,6 +282,14 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 16 },
   intro: { color: D.muted, fontSize: 16, lineHeight: 22, marginBottom: 20 },
   lock: { flexDirection: "row", alignItems: "center", gap: 5 },
+  picture: { marginTop: 20, gap: 4 },
+  pictureTitle: { color: D.text, fontSize: 17, fontWeight: "600" },
+  pictureHint: {
+    color: D.muted,
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 10,
+  },
   lockText: { color: D.muted, fontSize: 13 },
   sections: { marginTop: 20 },
   skeletonIdentity: { flexDirection: "row", alignItems: "center", gap: 16 },

@@ -576,7 +576,11 @@ export async function karmaFacts(userId: string): Promise<KarmaFact[]> {
 
 export async function profile(userId: string, viewer: Viewer) {
   const [person] = await db
-    .select({ name: user.name, checkPassedAt: DebateProfile.checkPassedAt })
+    .select({
+      name: user.name,
+      checkPassedAt: DebateProfile.checkPassedAt,
+      mascot: DebateProfile.mascot,
+    })
     .from(user)
     .leftJoin(DebateProfile, eq(DebateProfile.userId, user.id))
     .where(eq(user.id, userId));
@@ -660,6 +664,7 @@ export async function profile(userId: string, viewer: Viewer) {
   ]);
   return {
     name: publicName(person.name),
+    mascot: DebateMascotSchema.safeParse(person.mascot).data ?? null,
     isYou,
     checkPassedAt: person.checkPassedAt,
     skillsPassed: profileSkills({

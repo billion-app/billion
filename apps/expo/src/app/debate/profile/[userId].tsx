@@ -86,7 +86,7 @@ function ProfileBody({ profile }: { profile: Profile }) {
 
   return (
     <View>
-      <ProfileIdentity name={profile.name} />
+      <ProfileIdentity name={profile.name} mascot={profile.mascot} />
       {profile.isYou ? (
         <PressScale
           style={styles.edit}
