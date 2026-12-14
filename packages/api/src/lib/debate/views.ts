@@ -182,6 +182,8 @@ export interface ReplyView {
   framework: Framework | null;
   target: {
     postId: string;
+    /** What the answered post is, so "Concede my argument" names it. */
+    kind: PostKind | null;
     name: string;
     isRoot: boolean;
     stepNumber?: number;
@@ -452,6 +454,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       framework: post.framework,
       target: {
         postId: target?.id ?? "",
+        kind: target?.kind ?? null,
         name: target ? authorName(author(target)) : "",
         isRoot: target?.id === rootId,
         ...(step ? { stepNumber: step.position + 1 } : {}),

@@ -107,9 +107,9 @@ export const debateStrings = {
     zh: "回应你",
   },
   "debate.concede.button": {
-    en: "Concede my challenge",
-    es: "Conceder mi objeción",
-    zh: "认输我的质疑",
+    en: "Concede my {kind}",
+    es: "Conceder mi {kind}",
+    zh: "认输我的{kind}",
   },
   "debate.concede.title": {
     en: "Concede your {kind}?",

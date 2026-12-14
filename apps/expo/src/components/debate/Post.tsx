@@ -550,7 +550,8 @@ export function RequestState({
 
 /**
  * What you owe on a request: "Add proof" for an ask, which just waits on you,
- * or "Challenge" and "Concede my challenge" for a challenge or condition.
+ * or "Challenge" and "Concede my argument" (naming your post) for a challenge
+ * or condition.
  */
 export function RequestPair({
   reply,
@@ -606,7 +607,9 @@ export function RequestPair({
         }
       />
       <Pill
-        label={t("debate.concede.button")}
+        label={t("debate.concede.button", {
+          kind: t(`debate.noun.${reply.target.kind ?? "argument"}`),
+        })}
         accessibilityLabel={t("debate.a11y.concede", {
           name,
           kind: t(`debate.noun.${reply.kind}`),
