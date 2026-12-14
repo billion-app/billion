@@ -106,11 +106,6 @@ export const debateStrings = {
     es: "a ti",
     zh: "回应你",
   },
-  "debate.respond": {
-    en: "Respond",
-    es: "Responder",
-    zh: "回应",
-  },
   "debate.concede.button": {
     en: "Concede my challenge",
     es: "Conceder mi objeción",
@@ -187,11 +182,6 @@ export const debateStrings = {
     en: "The other {count} requests close too.",
     es: "Las otras {count} peticiones también se cierran.",
     zh: "其他 {count} 个请求也会关闭。",
-  },
-  "debate.concede.credit": {
-    en: "{name} gets credit for changing your mind.",
-    es: "{name} recibe el mérito de hacerte cambiar de opinión.",
-    zh: "{name} 会因改变了你的想法而获得认可。",
   },
   "debate.concede.final": {
     en: "You can’t undo this.",
@@ -293,26 +283,6 @@ export const debateStrings = {
     en: "Challenge",
     es: "Cuestionar",
     zh: "质疑",
-  },
-  "debate.verb.challenge.short": {
-    en: "Challenge",
-    es: "Cuestionar",
-    zh: "质疑",
-  },
-  "debate.verb.back_up.short": {
-    en: "Back up",
-    es: "Respaldar",
-    zh: "支持",
-  },
-  "debate.verb.ask_proof.short": {
-    en: "Proof?",
-    es: "¿Pruebas?",
-    zh: "要证据",
-  },
-  "debate.verb.condition.short": {
-    en: "Condition",
-    es: "Condición",
-    zh: "加条件",
   },
   "debate.verb.back_up": {
     en: "Back up",
@@ -463,11 +433,6 @@ export const debateStrings = {
     es: "Ya dijiste que esto te hizo cambiar de opinión. Publicar de nuevo reemplaza lo que elegiste.",
     zh: "你已经说过这改变了你的看法。再次发布会替换你之前的选择。",
   },
-  "debate.bar.respondTo": {
-    en: "Respond to",
-    es: "Responder a",
-    zh: "回应",
-  },
   "debate.bar.supporters": {
     en: "the supporters’ argument",
     es: "el argumento a favor",
@@ -513,11 +478,6 @@ export const debateStrings = {
     es: "el paso {n}",
     zh: "第 {n} 步",
   },
-  "debate.bar.clear": {
-    en: "Respond to the post instead",
-    es: "Responder a la publicación",
-    zh: "改为回应原帖",
-  },
   "debate.bar.locked": {
     en: "Opens once you pass the skills check",
     es: "Se abre al aprobar la prueba de habilidades",
@@ -532,11 +492,6 @@ export const debateStrings = {
     en: "{verb}: {target}",
     es: "{verb}: {target}",
     zh: "{verb}：{target}",
-  },
-  "debate.a11y.respondTo": {
-    en: "Respond to {name}’s reply",
-    es: "Responder a {name}",
-    zh: "回应 {name}",
   },
   "debate.a11y.more": {
     en: "More for the post by {name}",
@@ -601,11 +556,6 @@ export const debateStrings = {
     en: "Today’s puzzle: find the missing step",
     es: "El acertijo de hoy: encuentra el paso que falta",
     zh: "今日谜题：找出缺失的一步",
-  },
-  "debate.addArgument": {
-    en: "Add an argument…",
-    es: "Añade un argumento…",
-    zh: "添加论点…",
   },
   "debate.addArgument.a11y": {
     en: "Add your own argument",
