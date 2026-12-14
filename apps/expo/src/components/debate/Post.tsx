@@ -495,7 +495,6 @@ export function ConcededLine({ post }: { post: PostView }) {
   const name = authorName(concession.author);
   const kind = t(`debate.noun.${concession.kind}`);
   const yours = post.author.kind === "person" && post.author.isYou;
-  const minds = post.signals.mindChanges;
   return (
     <Animated.View entering={fadeIn} style={styles.conceded}>
       <Text style={styles.concededMain} accessibilityLiveRegion="polite">
@@ -514,15 +513,7 @@ export function ConcededLine({ post }: { post: PostView }) {
         {" · "}
         <AgeText when={concession.at} />
       </Text>
-      <Text style={styles.concededSub}>
-        {t("debate.conceded.closed")}
-        {minds > 0
-          ? ` · ${t("debate.conceded.minds", {
-              count: minds,
-              n: String(minds),
-            })}`
-          : ""}
-      </Text>
+      <Text style={styles.concededSub}>{t("debate.conceded.closed")}</Text>
     </Animated.View>
   );
 }

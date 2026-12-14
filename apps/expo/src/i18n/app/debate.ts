@@ -218,17 +218,6 @@ export const debateStrings = {
     es: "Cerrado a nuevas respuestas",
     zh: "不再接受新回复",
   },
-  "debate.conceded.minds": {
-    en: {
-      one: "{n} had changed their mind",
-      other: "{n} had changed their mind",
-    },
-    es: {
-      one: "{n} había cambiado de opinión",
-      other: "{n} habían cambiado de opinión",
-    },
-    zh: { one: "{n} 人改变了看法", other: "{n} 人改变了看法" },
-  },
   "debate.age.now": {
     en: "now",
     es: "ahora",
@@ -1042,10 +1031,15 @@ export const debateStrings = {
     es: "Respondiste {answered} de {of}",
     zh: "已回应 {of} 条中的 {answered} 条",
   },
+  "debate.inbox.recordWaiting": {
+    en: "Answered {answered} of {of} · {waiting} waiting",
+    es: "Respondiste {answered} de {of} · {waiting} pendientes",
+    zh: "已回应 {of} 条中的 {answered} 条 · {waiting} 条待回应",
+  },
   "debate.inbox.private": {
-    en: "Only you see this.",
-    es: "Solo tú ves esto.",
-    zh: "只有你能看到。",
+    en: "Only you see this record. Conceding counts as answering.",
+    es: "Solo tú ves este registro. Conceder cuenta como responder.",
+    zh: "只有你能看到这份记录。认输也算作回应。",
   },
   "debate.inbox.empty": {
     en: "Nothing is waiting on you.",
