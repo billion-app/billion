@@ -611,6 +611,7 @@ const styles = StyleSheet.create({
   note: { color: D.soft, fontSize: 14, lineHeight: 20 },
   tools: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     marginTop: 10,
     marginLeft: -8,
