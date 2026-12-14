@@ -134,10 +134,16 @@ export default function InboxRoute() {
             {data.record.of ? (
               <View style={styles.record}>
                 <Text style={styles.recordText}>
-                  {t("debate.inbox.record", {
-                    answered: Math.min(data.record.answered, data.record.of),
-                    of: data.record.of,
-                  })}
+                  {t(
+                    items.length
+                      ? "debate.inbox.recordWaiting"
+                      : "debate.inbox.record",
+                    {
+                      answered: Math.min(data.record.answered, data.record.of),
+                      of: data.record.of,
+                      waiting: items.length,
+                    },
+                  )}
                 </Text>
                 <Text style={styles.private}>{t("debate.inbox.private")}</Text>
               </View>
@@ -254,7 +260,7 @@ function OwedItem({
           accessibilityRole="link"
           accessibilityLabel={t("debate.inbox.openA11y", { context })}
         >
-          <Text style={styles.context} numberOfLines={1}>
+          <Text style={styles.context} numberOfLines={2}>
             {context} ›
           </Text>
         </Pressable>
