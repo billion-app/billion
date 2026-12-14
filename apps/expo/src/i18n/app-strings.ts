@@ -13,19 +13,26 @@
  */
 import type { Catalog, Phrase } from "./app/types";
 import type { AppLanguage } from "./language";
+import { accountStrings } from "./app/account";
 import { auditStrings } from "./app/audit";
 import { ballotStrings } from "./app/ballot";
 import { commonStrings } from "./app/common";
+import { debateStrings } from "./app/debate";
+import { debateKarmaStrings } from "./app/debate-karma";
 import { electionStrings } from "./app/elections";
+import { evidenceStrings } from "./app/evidence";
 import { feedStrings } from "./app/feed";
 import { homeVisualStrings } from "./app/home-visual";
 import { voteGuideStrings } from "./app/how-to-vote-guide";
 import { howToVoteLookupStrings } from "./app/how-to-vote-lookup";
 import { localDetailStrings } from "./app/local-detail";
 import { localGovernmentStrings } from "./app/local-government";
+import { missingOptionStrings } from "./app/missing-option";
 import { onboardingStrings } from "./app/onboarding";
 import { pageStrings } from "./app/pages";
 import { settingsStrings } from "./app/settings";
+import { shareDebateStrings } from "./app/share-debate";
+import { skillsCheckStrings } from "./app/skills-check";
 import { updateStrings } from "./app/updates";
 import { votingStrings } from "./app/voting";
 import { formatNumber } from "./format";
@@ -46,6 +53,13 @@ export const CATALOG = {
   ...howToVoteLookupStrings,
   ...settingsStrings,
   ...onboardingStrings,
+  ...accountStrings,
+  ...skillsCheckStrings,
+  ...debateKarmaStrings,
+  ...shareDebateStrings,
+  ...debateStrings,
+  ...missingOptionStrings,
+  ...evidenceStrings,
 } satisfies Catalog;
 
 export type AppStringKey = keyof typeof CATALOG;

@@ -80,3 +80,6 @@ packages/db/seed-waitlist.sql
 
 output/
 tmp/
+
+# Written by `next dev`.
+apps/nextjs/AGENTS.md

@@ -6,6 +6,7 @@ import { useRouter } from "expo-router";
 import type { SymbolIconName } from "~/components/ui/Icon";
 import type { AppTranslate } from "~/i18n/app-strings";
 import type { StringKey } from "~/i18n/strings";
+import { AccountSection } from "~/components/account/AccountSection";
 import { SettingsCrest } from "~/components/digest/CraftMarks";
 import { Text } from "~/components/Themed";
 import { Kicker, SettingsRow, TabScreen } from "~/components/ui";
@@ -22,6 +23,7 @@ import {
   TAB_BAR_CLEARANCE,
 } from "~/styles";
 import { getAppVersion } from "~/utils/app-version";
+import { authClient } from "~/utils/auth";
 import { shortAddress } from "~/utils/voting";
 
 interface Item {
@@ -106,6 +108,13 @@ export default function SettingsScreen() {
   const onboarding = useOnboarding();
   const { address } = useUserAddress();
   const { language, t } = useLanguage();
+  const { data: session } = authClient.useSession();
+  // Apple can sign someone in without sharing a name.
+  const profileName =
+    session && session.user.name.length > 0
+      ? session.user.name
+      : t("settings.guest");
+  const profileMeta = session ? session.user.email : t("settings.guestMeta");
   const languageName =
     LANGUAGE_OPTIONS.find((option) => option.id === language)?.nativeName ??
     "English";
@@ -127,15 +136,17 @@ export default function SettingsScreen() {
         <View
           style={s.identity}
           accessibilityRole="text"
-          accessibilityLabel={`${t("settings.guest")}. ${t("settings.guestMeta")}`}
+          accessibilityLabel={`${profileName}. ${profileMeta}`}
         >
           <SettingsCrest size={56} />
           <View style={{ flex: 1 }}>
-            <Text style={s.profileName}>{t("settings.guest")}</Text>
-            <Text style={s.profileMeta}>{t("settings.guestMeta")}</Text>
+            <Text style={s.profileName}>{profileName}</Text>
+            <Text style={s.profileMeta}>{profileMeta}</Text>
           </View>
         </View>
       </View>
+
+      <AccountSection />
 
       {buildGroups(address, t, tx).map((g) => (
         <View key={g.title} style={s.section}>

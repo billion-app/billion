@@ -1,0 +1,951 @@
+import { useEffect, useReducer, useRef, useState } from "react";
+import {
+  AccessibilityInfo,
+  ActivityIndicator,
+  Alert,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+  ReduceMotion,
+  useAnimatedKeyboard,
+  useAnimatedStyle,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
+import { useNavigation, useRouter } from "expo-router";
+import { usePreventRemove } from "expo-router/build/react-navigation/core";
+import { useQuery } from "@tanstack/react-query";
+
+import type { Framework, ResponseVerb, Side } from "@acme/validators";
+import {
+  FRAMEWORKS,
+  GATED_KINDS,
+  MAX_POST_CHARS,
+  RESPONSE_VERBS,
+} from "@acme/validators";
+
+import type { ComposerTarget } from "./model/composer";
+import type { useSideLabel } from "./Post";
+import type { SegmentOption } from "./ui";
+import {
+  isLockedVerb,
+  openSkillsCheckLock,
+} from "~/components/skills-check/navigation";
+import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { trpc, trpcClient } from "~/utils/api";
+import { refreshDebates } from "./actions";
+import {
+  clearEvidenceDraft,
+  QUOTE_SOURCE_ROUTE,
+  useEvidenceDraft,
+} from "./evidence";
+import {
+  D,
+  DebateSymbol,
+  DURATION,
+  EASE_OUT,
+  haptic,
+  PressScale,
+  SIDE_COLOR,
+  SYMBOL,
+} from "./kit";
+import { MissingOptionRow } from "./MissingOptionRow";
+import {
+  argumentInput,
+  canPost,
+  composerReducer,
+  hasDraft,
+  initialComposer,
+  respondInput,
+} from "./model/composer";
+import { debateProblem, problemCopy } from "./model/problems";
+import { defaultQuote } from "./model/quote-words";
+import { VERB_NAME, VERB_PAST } from "./Post";
+import { QuoteSelector } from "./QuoteSelector";
+import { StepEditor } from "./StepEditor";
+import { StepNumber } from "./Steps";
+import { markStepActivity, toast } from "./store";
+import {
+  FRAMEWORK_NAME,
+  M,
+  Pill,
+  Segmented,
+  Skeleton,
+  useAuthorName,
+  useOffline,
+} from "./ui";
+
+const appear = FadeIn.duration(DURATION.enter)
+  .easing(EASE_OUT)
+  .reduceMotion(ReduceMotion.System);
+const leave = FadeOut.duration(DURATION.small).reduceMotion(
+  ReduceMotion.System,
+);
+const settle = LinearTransition.duration(DURATION.enter)
+  .easing(EASE_OUT)
+  .reduceMotion(ReduceMotion.System);
+
+const SUGGEST_AFTER_MS = 900;
+
+const PLACEHOLDER = {
+  challenge: "debate.compose.placeholder.challenge",
+  back_up: "debate.compose.placeholder.back_up",
+  ask_proof: "debate.compose.placeholder.ask_proof",
+  condition: "debate.compose.placeholder.condition",
+  proof: "debate.compose.placeholder.proof",
+  argument: "debate.compose.placeholder.argument",
+} as const;
+
+export function Composer({
+  target: opened,
+  verb: openedVerb,
+}: {
+  target: ComposerTarget;
+  verb?: ResponseVerb;
+}) {
+  const { t } = useAppTranslation();
+  const router = useRouter();
+  const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
+  const keyboard = useAnimatedKeyboard();
+  const avoidKeyboard = useAnimatedStyle(() => ({
+    paddingBottom: keyboard.height.value,
+  }));
+  const authorName = useAuthorName();
+  const offline = useOffline();
+  const [state, dispatch] = useReducer(
+    composerReducer,
+    initialComposer(opened, openedVerb),
+  );
+  const [draftKey] = useState(
+    () => `compose-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+  );
+  const [pickingVerb, setPickingVerb] = useState(false);
+  const afterSent = useRef<{ movedTo: number; stepId: string } | null>(null);
+  const scrollRef = useRef<ScrollView>(null);
+  const source = useEvidenceDraft(draftKey);
+  const viewer = useQuery(trpc.debate.viewer.queryOptions()).data;
+  const { target } = state;
+
+  const postId = target.mode === "argument" ? null : target.postId;
+  const stepId = target.mode === "response" ? target.stepId : null;
+  const thread = useQuery({
+    ...trpc.debate.thread.queryOptions({ postId: postId ?? "" }),
+    enabled: !!postId,
+  });
+  const wantSteps = !!stepId || !!state.suggestion?.moveToStepId;
+  const steps = useQuery({
+    ...trpc.debate.steps.queryOptions({ postId: postId ?? "" }),
+    enabled: !!postId && wantSteps,
+  });
+  const debate = useQuery({
+    ...trpc.debate.get.queryOptions({ id: target.debateId }),
+    enabled: target.mode === "argument",
+  });
+
+  // The inbox opens a response without knowing its debate; the thread does.
+  const debateId =
+    target.mode === "argument"
+      ? target.debateId
+      : (thread.data?.debate.id ?? target.debateId);
+  const step = stepId
+    ? steps.data?.steps.find((s) => s.id === stepId)
+    : undefined;
+  const targetText =
+    target.mode === "argument"
+      ? null
+      : stepId
+        ? step?.text
+        : thread.data?.post.body;
+
+  useEffect(() => {
+    if (targetText == null || state.quote) return;
+    dispatch({
+      type: "quoted",
+      quote:
+        target.mode === "proof"
+          ? { start: 0, end: targetText.length }
+          : defaultQuote(targetText),
+    });
+  }, [targetText, state.quote, target.mode]);
+
+  // Billion's suggestion: asked once the writer pauses, never waited on.
+  const { body, verb, quote } = state;
+  useEffect(() => {
+    if (body.trim().length < 12 || verb === "proof" || !debateId) return;
+    const timer = setTimeout(() => {
+      trpcClient.debate.suggest
+        .mutate({
+          debateId,
+          ...(postId ? { targetPostId: postId } : {}),
+          ...(stepId ? { targetStepId: stepId } : {}),
+          verb,
+          body: body.trim(),
+          ...(quote && targetText
+            ? {
+                quote: {
+                  ...quote,
+                  text: targetText.slice(quote.start, quote.end),
+                },
+              }
+            : {}),
+        })
+        .then((result) =>
+          dispatch({
+            type: "suggested",
+            forBody: body,
+            suggestion: result.suggestion
+              ? {
+                  message: result.suggestion.message,
+                  moveToStepId: result.suggestion.moveToStepId ?? null,
+                }
+              : null,
+          }),
+        )
+        .catch(() => undefined);
+    }, SUGGEST_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [body, verb, quote, debateId, postId, stepId, targetText]);
+
+  useEffect(() => {
+    if (state.send.status !== "sent") return;
+    router.back();
+    const moved = afterSent.current;
+    if (moved)
+      toast.show({
+        message: t("debate.toast.postedOnStep", { n: String(moved.movedTo) }),
+        action: {
+          label: t("debate.toast.open"),
+          run: () =>
+            router.push({
+              pathname: "/debate/step/[stepId]",
+              params: { stepId: moved.stepId },
+            }),
+        },
+      });
+  }, [state.send.status, router, t]);
+
+  usePreventRemove(hasDraft(state), ({ data }) => {
+    Alert.alert(t("debate.compose.discardTitle"), undefined, [
+      { text: t("debate.compose.keep"), style: "cancel" },
+      {
+        text: t("debate.compose.discard"),
+        style: "destructive",
+        onPress: () => {
+          clearEvidenceDraft(draftKey);
+          navigation.dispatch(data.action);
+        },
+      },
+    ]);
+  });
+
+  const post = async () => {
+    if (!canPost(state)) return;
+    dispatch({ type: "sendStarted" });
+    const sourceInput = source?.input ?? null;
+    try {
+      if (target.mode === "argument") {
+        const input = argumentInput(state, sourceInput);
+        if (!input) return;
+        await trpcClient.debate.postArgument.mutate(input);
+      } else {
+        const input =
+          targetText != null
+            ? respondInput(state, targetText, sourceInput)
+            : null;
+        if (!input) return;
+        await trpcClient.debate.respond.mutate(input);
+        if (input.targetStepId)
+          markStepActivity(input.targetStepId, input.verb);
+      }
+      haptic.commit();
+      clearEvidenceDraft(draftKey);
+      void refreshDebates();
+      AccessibilityInfo.announceForAccessibility(t("debate.toast.posted"));
+      const movedTo =
+        target.mode === "response" &&
+        opened.mode === "response" &&
+        target.stepId !== opened.stepId &&
+        step
+          ? step.position + 1
+          : null;
+      afterSent.current = movedTo && stepId ? { movedTo, stepId } : null;
+      dispatch({ type: "sent" });
+    } catch (error) {
+      const problem = debateProblem(error);
+      dispatch({ type: "sendFailed", problem });
+      if (
+        problem.kind === "rule" &&
+        problem.code === "CHECK_REQUIRED" &&
+        state.verb !== "proof" &&
+        state.verb !== "ask_proof"
+      ) {
+        openSkillsCheckLock(router, state.verb);
+        return;
+      }
+      haptic.warning();
+      AccessibilityInfo.announceForAccessibility(
+        t(problemCopy(problem, offline)),
+      );
+      if (problem.kind === "rule" && problem.code === "QUOTE_MISMATCH") {
+        await thread.refetch();
+        if (stepId) await steps.refetch();
+      }
+    }
+  };
+
+  const chooseVerb = (next: ResponseVerb) => {
+    haptic.tap();
+    setPickingVerb(false);
+    if (viewer?.signedIn && !viewer.checkPassedAt && isLockedVerb(next)) {
+      openSkillsCheckLock(router, next);
+      return;
+    }
+    if (next === "ask_proof" && viewer?.signedIn && viewer.askProofLeft === 0) {
+      haptic.warning();
+      toast.show({ message: t("debate.problem.askProofCap") });
+      return;
+    }
+    dispatch({ type: "verbChosen", verb: next });
+  };
+
+  const moveToStep = (id: string) => {
+    const to = steps.data?.steps.find((s) => s.id === id);
+    if (!to) return;
+    haptic.tap();
+    dispatch({ type: "movedToStep", stepId: id, quote: defaultQuote(to.text) });
+  };
+
+  const title =
+    target.mode === "argument"
+      ? t("debate.compose.title.argument")
+      : target.mode === "proof"
+        ? t("debate.verb.proof")
+        : "";
+  const sending = state.send.status === "sending";
+  const failed = state.send.status === "failed" ? state.send.problem : null;
+  const ready = canPost(state);
+  const targetPost = thread.data?.post;
+  const suggestionStep = state.suggestion?.moveToStepId
+    ? steps.data?.steps.find((s) => s.id === state.suggestion?.moveToStepId)
+    : undefined;
+
+  return (
+    // The sheet reaches the bottom of the screen, so the keyboard covers
+    // exactly its height. KeyboardAvoidingView measures from the window's top
+    // and misses the gap above a modal sheet.
+    <Animated.View
+      style={[styles.sheet, Platform.OS === "ios" ? avoidKeyboard : null]}
+    >
+      <View style={styles.top}>
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={8}
+          accessibilityRole="button"
+          style={styles.topSide}
+        >
+          <Text style={styles.cancel} maxFontSizeMultiplier={1.3}>
+            {t("debate.compose.cancel")}
+          </Text>
+        </Pressable>
+        <Text
+          style={styles.title}
+          accessibilityRole="header"
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.3}
+        >
+          {title}
+        </Text>
+        <View style={[styles.topSide, { alignItems: "flex-end" }]}>
+          <PressScale
+            onPress={() => void post()}
+            disabled={!ready}
+            style={[styles.post, !ready && !sending && styles.postOff]}
+            accessibilityRole="button"
+            accessibilityLabel={
+              sending ? t("debate.compose.posting") : t("debate.compose.post")
+            }
+            accessibilityState={{ disabled: !ready, busy: sending }}
+          >
+            {sending ? (
+              <ActivityIndicator color="#000" size="small" />
+            ) : (
+              <Text style={styles.postText} maxFontSizeMultiplier={1.3}>
+                {t("debate.compose.post")}
+              </Text>
+            )}
+          </PressScale>
+        </View>
+      </View>
+      <View style={styles.hair} />
+
+      <View style={styles.body}>
+        <ScrollView
+          ref={scrollRef}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingBottom: 32 }}
+        >
+          {target.mode === "response" ? (
+            <Text style={styles.quoteHelp}>{t("debate.compose.dragHint")}</Text>
+          ) : null}
+          {target.mode !== "argument" ? (
+            <View style={styles.quoteCard}>
+              {targetPost && targetText != null && state.quote ? (
+                <>
+                  <Text style={styles.quoteWho}>
+                    {stepId && step
+                      ? t("debate.compose.stepOf", {
+                          argument:
+                            targetPost.author.kind === "official"
+                              ? t(
+                                  targetPost.side === "yes"
+                                    ? "debate.post.title.supporters"
+                                    : targetPost.side === "no"
+                                      ? "debate.post.title.opponents"
+                                      : "debate.post.title.official",
+                                )
+                              : t("debate.post.title.person", {
+                                  name: authorName(targetPost.author),
+                                }),
+                          n: String(step.position + 1),
+                        })
+                      : targetPost.kind === "argument"
+                        ? authorName(targetPost.author)
+                        : `${authorName(targetPost.author)} ${t(VERB_PAST[targetPost.kind])}`}
+                  </Text>
+                  {target.mode === "proof" ? (
+                    <View>
+                      {targetPost.quote ? (
+                        <View style={styles.said}>
+                          <Text style={styles.saidText}>
+                            {t("debate.inbox.youSaid", {
+                              text: targetPost.quote.text,
+                            })}
+                          </Text>
+                        </View>
+                      ) : null}
+                      <Text style={styles.theirWords}>{targetText}</Text>
+                    </View>
+                  ) : (
+                    <QuoteSelector
+                      text={targetText}
+                      range={state.quote}
+                      onChange={(range) =>
+                        dispatch({ type: "quoted", quote: range })
+                      }
+                    />
+                  )}
+                </>
+              ) : thread.isError || steps.isError ? (
+                <Text style={styles.problem}>{t("debate.loadFailed")}</Text>
+              ) : (
+                <Skeleton shape="quote" />
+              )}
+            </View>
+          ) : (
+            <SideChoice
+              side={state.side}
+              measure={debate.data?.measure ?? null}
+              onChange={(side) => {
+                haptic.tap();
+                dispatch({ type: "sideChosen", side });
+              }}
+            />
+          )}
+
+          <TextInput
+            value={state.body}
+            onChangeText={(text) => dispatch({ type: "typed", body: text })}
+            placeholder={t(PLACEHOLDER[state.verb])}
+            placeholderTextColor={D.faint}
+            multiline
+            autoFocus
+            maxLength={MAX_POST_CHARS}
+            editable={!sending}
+            selectionColor={D.accent}
+            style={styles.input}
+            accessibilityLabel={t(PLACEHOLDER[state.verb])}
+          />
+          {state.body.length > MAX_POST_CHARS - 200 ? (
+            <Text style={styles.counter}>
+              {t("debate.compose.left", {
+                count: MAX_POST_CHARS - state.body.length,
+              })}
+            </Text>
+          ) : null}
+
+          {source ? (
+            <Animated.View
+              entering={appear}
+              exiting={leave}
+              layout={settle}
+              style={styles.source}
+            >
+              <Pressable
+                style={{ flex: 1 }}
+                onPress={() => openQuoteSource(router, draftKey, debateId)}
+                accessibilityRole="button"
+                accessibilityLabel={t("debate.compose.sourceA11y", {
+                  label: source.preview.label,
+                })}
+              >
+                <Text style={styles.sourceText}>“{source.preview.text}”</Text>
+                <Text style={styles.sourceLabel}>
+                  {source.preview.label} · {t("debate.compose.sourceChange")}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => clearEvidenceDraft(draftKey)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t("debate.compose.sourceRemove")}
+              >
+                <DebateSymbol name={SYMBOL.close} size={12} color={D.muted} />
+              </Pressable>
+            </Animated.View>
+          ) : null}
+
+          {target.mode === "argument" ? (
+            <>
+              <StepsSection
+                steps={state.steps}
+                debateId={target.debateId}
+                onAdd={(s) => dispatch({ type: "stepAdded", step: s })}
+                onRemove={(index) => dispatch({ type: "stepRemoved", index })}
+              />
+              <FrameworkChoice
+                debateId={target.debateId}
+                framework={state.framework}
+                onChange={(framework) => {
+                  haptic.tap();
+                  dispatch({ type: "frameworkChosen", framework });
+                }}
+              />
+            </>
+          ) : null}
+        </ScrollView>
+        {/* Words scrolled under the toolbar fade out instead of being cut
+          mid-line by its edge. */}
+        <LinearGradient
+          pointerEvents="none"
+          colors={["rgba(18,18,19,0)", D.sheet]}
+          style={styles.bodyFade}
+        />
+      </View>
+
+      {state.suggestion ? (
+        <Animated.View
+          entering={appear}
+          exiting={leave}
+          style={styles.suggestion}
+          accessibilityLiveRegion="polite"
+        >
+          <View style={{ flex: 1, gap: 8 }}>
+            <Text style={styles.suggestText}>
+              <Text style={styles.suggestLead}>
+                {t("debate.compose.suggests")}{" "}
+              </Text>
+              {state.suggestion.message}
+            </Text>
+            {suggestionStep && suggestionStep.id !== stepId ? (
+              <Pill
+                label={t("debate.compose.moveToStep", {
+                  n: String(suggestionStep.position + 1),
+                })}
+                onPress={() => moveToStep(suggestionStep.id)}
+              />
+            ) : null}
+          </View>
+          <Pressable
+            onPress={() => dispatch({ type: "suggestionClosed" })}
+            style={styles.close}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t("debate.compose.closeSuggestion")}
+          >
+            <DebateSymbol
+              name={SYMBOL.close}
+              size={12}
+              color={D.muted}
+              weight="semibold"
+            />
+          </Pressable>
+        </Animated.View>
+      ) : null}
+
+      {failed ? (
+        <Animated.View
+          entering={appear}
+          style={styles.failed}
+          accessibilityLiveRegion="assertive"
+        >
+          <DebateSymbol name={SYMBOL.error} size={14} color={D.owed} />
+          <Text style={styles.failedText}>
+            {t(problemCopy(failed, offline))}
+          </Text>
+        </Animated.View>
+      ) : null}
+
+      <View
+        style={[
+          styles.toolbar,
+          { paddingBottom: 8 + (Platform.OS === "ios" ? 0 : insets.bottom) },
+        ]}
+      >
+        {pickingVerb && target.mode === "response" ? (
+          <Animated.View entering={appear} style={styles.verbs}>
+            {RESPONSE_VERBS.map((v) => (
+              <Pill
+                key={v}
+                label={t(VERB_NAME[v])}
+                dot={v}
+                tone={v === state.verb ? "live" : "plain"}
+                symbol={
+                  viewer?.signedIn &&
+                  !viewer.checkPassedAt &&
+                  GATED_KINDS.has(v)
+                    ? SYMBOL.lock
+                    : undefined
+                }
+                onPress={() => chooseVerb(v)}
+              />
+            ))}
+          </Animated.View>
+        ) : (
+          <>
+            {target.mode === "response" &&
+            state.verb !== "proof" &&
+            state.verb !== "argument" ? (
+              <Pill
+                label={t(VERB_NAME[state.verb])}
+                dot={state.verb}
+                trailing={
+                  <DebateSymbol
+                    name="chevron.up.chevron.down"
+                    size={11}
+                    color={D.secondary}
+                  />
+                }
+                accessibilityLabel={t("debate.compose.kindA11y", {
+                  verb: t(VERB_NAME[state.verb]),
+                })}
+                onPress={() => {
+                  haptic.tap();
+                  setPickingVerb(true);
+                }}
+              />
+            ) : null}
+            <Pill
+              label={t("debate.compose.quoteSource")}
+              symbol={SYMBOL.source}
+              onPress={() => openQuoteSource(router, draftKey, debateId)}
+            />
+          </>
+        )}
+      </View>
+    </Animated.View>
+  );
+}
+
+function openQuoteSource(
+  router: ReturnType<typeof useRouter>,
+  draftKey: string,
+  debateId: string,
+) {
+  haptic.tap();
+  router.push({ pathname: QUOTE_SOURCE_ROUTE, params: { draftKey, debateId } });
+}
+
+function SideChoice({
+  side,
+  measure,
+  onChange,
+}: {
+  side: Side | null;
+  measure: Parameters<ReturnType<typeof useSideLabel>>[1];
+  onChange: (side: Side | null) => void;
+}) {
+  const { t } = useAppTranslation();
+  const options: SegmentOption<Side | null>[] = [
+    {
+      value: "yes",
+      dot: SIDE_COLOR.yes,
+      label: measure
+        ? t("debate.compose.side.yesOn", { number: measure.number })
+        : t("debate.compose.side.yes"),
+    },
+    {
+      value: "no",
+      dot: SIDE_COLOR.no,
+      label: measure
+        ? t("debate.compose.side.noOn", { number: measure.number })
+        : t("debate.compose.side.no"),
+    },
+    { value: null, label: t("debate.compose.side.neither") },
+  ];
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>{t("debate.compose.side.title")}</Text>
+      <View style={{ marginTop: 10 }}>
+        <Segmented
+          options={options}
+          value={side}
+          onChange={onChange}
+          role="radio"
+        />
+      </View>
+    </View>
+  );
+}
+
+function StepsSection({
+  steps,
+  debateId,
+  onAdd,
+  onRemove,
+}: {
+  steps: Parameters<typeof StepEditor>[0]["existing"];
+  debateId: string;
+  onAdd: Parameters<typeof StepEditor>[0]["onAdd"];
+  onRemove: (index: number) => void;
+}) {
+  const { t } = useAppTranslation();
+  const [editing, setEditing] = useState(false);
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>{t("debate.compose.steps.title")}</Text>
+      <Text style={styles.sectionHint}>{t("debate.compose.steps.hint")}</Text>
+      {steps.map((s, i) => (
+        <Animated.View
+          key={i}
+          entering={appear}
+          exiting={leave}
+          layout={settle}
+          style={styles.stepRow}
+        >
+          <StepNumber label={String(i + 1)} size={24} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.stepText}>
+              {s.type === "text" ? s.text : s.question}
+            </Text>
+            {s.type === "debate" ? (
+              <Text style={styles.sectionHint}>
+                {t("debate.steps.why", { reason: s.reason })}
+              </Text>
+            ) : null}
+          </View>
+          <Pressable
+            onPress={() => onRemove(i)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t("debate.compose.steps.remove", {
+              n: String(i + 1),
+            })}
+          >
+            <DebateSymbol name={SYMBOL.close} size={12} color={D.muted} />
+          </Pressable>
+        </Animated.View>
+      ))}
+      {editing ? (
+        <StepEditor
+          existing={steps}
+          debateId={debateId}
+          onAdd={(s) => {
+            haptic.tap();
+            onAdd(s);
+            setEditing(false);
+          }}
+          onCancel={() => setEditing(false)}
+        />
+      ) : steps.length < 6 ? (
+        <Pill
+          label={t("debate.compose.steps.add")}
+          symbol="plus"
+          onPress={() => {
+            haptic.tap();
+            setEditing(true);
+          }}
+          style={{ marginTop: 8 }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function FrameworkChoice({
+  debateId,
+  framework,
+  onChange,
+}: {
+  debateId: string;
+  framework: Framework | null;
+  onChange: (framework: Framework | null) => void;
+}) {
+  const { t } = useAppTranslation();
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>
+        {t("debate.compose.framework.title")}
+      </Text>
+      <Text style={styles.sectionHint}>
+        {t("debate.compose.framework.hint")}
+      </Text>
+      <View style={styles.chips}>
+        {FRAMEWORKS.map((f) => (
+          <Pill
+            key={f}
+            label={t(FRAMEWORK_NAME[f])}
+            selected={framework === f}
+            onPress={() => onChange(framework === f ? null : f)}
+          />
+        ))}
+        <MissingOptionRow list="framework" targetId={debateId} variant="chip" />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  sheet: { flex: 1, backgroundColor: D.sheet },
+  top: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: M,
+    paddingTop: 14,
+    paddingBottom: 12,
+  },
+  topSide: { width: 90 },
+  cancel: { color: D.text, fontSize: 16 },
+  title: {
+    flex: 1,
+    textAlign: "center",
+    color: D.text,
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  post: {
+    minWidth: 64,
+    height: 34,
+    paddingHorizontal: 16,
+    borderRadius: 17,
+    backgroundColor: D.text,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  postOff: { opacity: 0.35 },
+  postText: { color: "#000", fontSize: 15, fontWeight: "700" },
+  hair: { height: StyleSheet.hairlineWidth, backgroundColor: D.hair },
+  quoteCard: {
+    marginHorizontal: M,
+    marginTop: 12,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: D.card,
+  },
+  quoteWho: { color: D.muted, fontSize: 13, marginBottom: 10 },
+  quoteHelp: {
+    color: D.secondary,
+    fontSize: 13,
+    lineHeight: 18,
+    marginHorizontal: M,
+    marginTop: 12,
+    marginBottom: -4,
+  },
+  said: {
+    borderLeftWidth: 2,
+    borderLeftColor: "#48484A",
+    paddingLeft: 10,
+    marginBottom: 8,
+  },
+  saidText: { color: D.muted, fontSize: 14, lineHeight: 20 },
+  theirWords: { color: D.text, fontSize: 15, lineHeight: 21 },
+  problem: { color: D.muted, fontSize: 14 },
+  input: {
+    minHeight: 120,
+    marginHorizontal: M,
+    marginTop: 14,
+    color: D.text,
+    fontSize: 16,
+    lineHeight: 22,
+    textAlignVertical: "top",
+  },
+  counter: {
+    color: D.muted,
+    fontSize: 12,
+    marginHorizontal: M,
+    textAlign: "right",
+  },
+  source: {
+    flexDirection: "row",
+    gap: 10,
+    marginHorizontal: M,
+    marginTop: 12,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: D.card,
+  },
+  sourceText: { color: D.text, fontSize: 14, lineHeight: 20 },
+  sourceLabel: { color: D.muted, fontSize: 13, marginTop: 4 },
+  section: { marginHorizontal: M, marginTop: 20 },
+  sectionTitle: { color: D.text, fontSize: 15, fontWeight: "600" },
+  sectionHint: { color: D.muted, fontSize: 13, lineHeight: 18, marginTop: 2 },
+  stepRow: {
+    flexDirection: "row",
+    gap: 10,
+    alignItems: "flex-start",
+    marginTop: 10,
+  },
+  stepText: { color: D.text, fontSize: 15, lineHeight: 21 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
+  suggestion: {
+    flexDirection: "row",
+    gap: 10,
+    paddingHorizontal: M,
+    paddingVertical: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: D.hair,
+    backgroundColor: D.sheet,
+  },
+  suggestText: { color: D.text, fontSize: 14, lineHeight: 20 },
+  suggestLead: { color: D.muted },
+  close: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: D.button,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  failed: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: M,
+    paddingVertical: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: D.hair,
+  },
+  failedText: { flex: 1, color: D.text, fontSize: 14 },
+  body: { flex: 1 },
+  bodyFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 24 },
+  toolbar: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    paddingHorizontal: M,
+    paddingTop: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: D.hair,
+    backgroundColor: D.sheet,
+  },
+  verbs: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+});

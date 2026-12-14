@@ -10,7 +10,7 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { z, ZodError } from "zod/v4";
 
-import type { Auth } from "@acme/auth";
+import type { Auth, Session } from "@acme/auth";
 import { db } from "@acme/db/client";
 
 /**
@@ -26,11 +26,19 @@ import { db } from "@acme/db/client";
  * @see https://trpc.io/docs/server/context
  */
 
+/**
+ * The one Better Auth call procedures may make. Naming it keeps every
+ * plugin's types (passkeys bring WebAuthn's) out of the router's type.
+ */
+export interface SessionReader {
+  getSession: (opts: { headers: Headers }) => Promise<Session | null>;
+}
+
 export const createTRPCContext = async (opts: {
   headers: Headers;
   auth: Auth;
 }) => {
-  const authApi = opts.auth.api;
+  const authApi: SessionReader = opts.auth.api;
   const session = await authApi.getSession({
     headers: opts.headers,
   });

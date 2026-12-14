@@ -1,0 +1,2 @@
+ALTER TABLE "debate_post" DROP CONSTRAINT "debate_post_shape";--> statement-breakpoint
+ALTER TABLE "debate_post" ADD CONSTRAINT "debate_post_shape" CHECK (("debate_post"."kind" = 'argument') = ("debate_post"."parent_id" is null) and not ("debate_post"."author_id" is not null and "debate_post"."official" is not null) and ("debate_post"."author_id" is not null or "debate_post"."official" is not null or "debate_post"."removed_at" is not null));

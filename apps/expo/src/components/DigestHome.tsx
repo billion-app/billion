@@ -34,6 +34,7 @@ import {
 import { ART_CAPITOL } from "~/components/digest/staticAssets";
 import { DigestGreetingBar } from "~/components/DigestGreetingBar";
 import { LocalDecisionsHomeSection } from "~/components/local-government/LocalDecisionsHomeSection";
+import { PuzzleEntry } from "~/components/puzzle/PuzzleEntry";
 import { Glass } from "~/components/ui/Glass";
 import { StoryLink } from "~/components/ui/StoryLink";
 import { CasePlate } from "~/components/viz/CaseFaceOff";
@@ -472,6 +473,8 @@ export function DigestHome() {
             }}
           />
         </View>
+
+        <PuzzleEntry />
 
         {bills.length > 0 ? (
           <View style={s.ringsCard}>
