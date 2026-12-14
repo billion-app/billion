@@ -19,7 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { Toast } from "./store";
 import { D, DURATION, EASE_IN_OUT, SPRING } from "./kit";
-import { toast, toastInset, useToast } from "./store";
+import { toast, toastInset, useBarInset, useToast } from "./store";
 
 export function ToastHost() {
   const current = useToast();
@@ -30,7 +30,8 @@ const HIDDEN = 160;
 
 function ToastCard({ toast: shown }: { toast: Toast }) {
   const insets = useSafeAreaInsets();
-  const bottom = Math.max(insets.bottom, 12) + 8;
+  const bar = useBarInset();
+  const bottom = bar ? bar + 8 : Math.max(insets.bottom, 12) + 8;
   const reduce = useReducedMotion();
   const y = useSharedValue(reduce ? 0 : HIDDEN);
   const opacity = useSharedValue(reduce ? 0 : 1);

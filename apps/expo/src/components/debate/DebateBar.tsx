@@ -36,6 +36,7 @@ import {
   sf,
 } from "~/styles";
 import { Glyph } from "./glyphs";
+import { barInset } from "./store";
 
 // The home tab bar's own numbers, so the two bars match.
 const HEIGHT = DigestSpace.tabBarInnerHeight;
@@ -255,10 +256,12 @@ export function DebateBar({
   const { t } = useAppTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  useEffect(() => () => barInset.set(0), []);
   return (
     <View
       pointerEvents="box-none"
       style={[s.bar, { paddingBottom: Math.max(insets.bottom - 8, 12) }]}
+      onLayout={(event) => barInset.set(event.nativeEvent.layout.height)}
     >
       {/* The page fades under the bar, so it never competes with the words. */}
       <LinearGradient

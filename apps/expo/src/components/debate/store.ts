@@ -69,6 +69,22 @@ export function useToastInset() {
   return useSyncExternalStore(toastCover.subscribe, toastCover.get);
 }
 
+/**
+ * How tall the floating debate bar is from the screen's bottom edge while one
+ * shows; 0 otherwise. Toasts rise above it instead of covering it.
+ */
+const barCover = createStore(0);
+
+export const barInset = {
+  set: (points: number) => {
+    if (barCover.get() !== points) barCover.set(points);
+  },
+};
+
+export function useBarInset() {
+  return useSyncExternalStore(barCover.subscribe, barCover.get);
+}
+
 /** The kind of the latest response someone posted on a step, by step id. */
 const stepActivity = createStore<ReadonlyMap<string, PostKind>>(new Map());
 
