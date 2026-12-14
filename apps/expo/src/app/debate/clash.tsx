@@ -1,7 +1,7 @@
 /**
  * Billion's private question when two of a reader's agrees pull against each
- * other: a post, and a challenge to it. Picking one clears the other; "Both
- * fit" keeps both. Nobody else ever sees this, and nothing is counted.
+ * other: a post, and a challenge to it. Picking one clears the other; "I agree
+ * with both" keeps both. Nobody else ever sees this, and nothing is counted.
  */
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";

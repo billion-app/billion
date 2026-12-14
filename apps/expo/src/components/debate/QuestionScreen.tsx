@@ -300,6 +300,14 @@ function QuestionHeader({
           >
             {debate.question}
           </Text>
+          {measure ? (
+            <Text style={styles.sides} maxFontSizeMultiplier={1.6}>
+              <Text style={{ color: D.yes }}>{t("debate.tab.yes")}</Text>
+              {t("debate.question.yesMeans", { number: measure.number })}
+              <Text style={{ color: D.no }}>{t("debate.tab.no")}</Text>
+              {t("debate.question.noMeans")}
+            </Text>
+          ) : null}
           {framework ? <FrameworkNote framework={framework} /> : null}
           <View style={styles.tools}>
             <View
@@ -609,6 +617,13 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   note: { color: D.soft, fontSize: 14, lineHeight: 20 },
+  sides: {
+    color: D.soft,
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: "500",
+    marginTop: 6,
+  },
   tools: {
     flexDirection: "row",
     flexWrap: "wrap",

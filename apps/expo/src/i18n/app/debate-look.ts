@@ -5,6 +5,16 @@ export const debateLookStrings = {
   "debate.tab.all": { en: "All", es: "Todo", zh: "全部" },
   "debate.tab.yes": { en: "Yes", es: "Sí", zh: "赞成" },
   "debate.tab.no": { en: "No", es: "No", zh: "反对" },
+  "debate.question.yesMeans": {
+    en: " argues for Prop {number}. ",
+    es: " defiende la Prop {number}. ",
+    zh: " 表示支持第 {number} 号提案，",
+  },
+  "debate.question.noMeans": {
+    en: " argues against it.",
+    es: " está en contra.",
+    zh: " 表示反对。",
+  },
   "debate.question.emptySide": {
     en: "No arguments on this side yet.",
     es: "Todavía no hay argumentos de este lado.",
@@ -136,11 +146,6 @@ export const debateLookStrings = {
     es: "Solo tú lo ves. No se cuenta ni se muestra a nadie.",
     zh: "只有你能看到。不会被计数，也不会给任何人看。",
   },
-  "debate.position.onlyYou": {
-    en: "only you see this",
-    es: "solo tú lo ves",
-    zh: "仅你可见",
-  },
   "debate.position.heldAgree": {
     en: "You agree. Only you see this; it isn’t counted or shown.",
     es: "Estás de acuerdo. Solo tú lo ves; no se cuenta ni se muestra.",
@@ -163,9 +168,9 @@ export const debateLookStrings = {
     zh: "等一下，这两条对不上",
   },
   "debate.clash.body": {
-    en: "You agreed with a post and with a challenge to it. Which do you mean?",
-    es: "Estuviste de acuerdo con una publicación y con una objeción a ella. ¿Cuál quieres decir?",
-    zh: "你赞同了一条发言，也赞同了对它的质疑。你指的是哪一个？",
+    en: "You agreed with a post and with a challenge to it. Pick the one you mean, and your thumb comes off the other.",
+    es: "Estuviste de acuerdo con una publicación y con una objeción a ella. Elige la que quieres decir y tu pulgar se quita de la otra.",
+    zh: "你赞同了一条发言，也赞同了对它的质疑。选出你真正认同的那条，另一条上的赞同会被取消。",
   },
   "debate.clash.post": {
     en: "The post",
@@ -183,9 +188,9 @@ export const debateLookStrings = {
     zh: "我指的是这条",
   },
   "debate.clash.both": {
-    en: "Both fit. Keep both",
-    es: "Las dos encajan. Mantener ambas",
-    zh: "两条都成立，都保留",
+    en: "I agree with both. Keep both thumbs",
+    es: "Estoy de acuerdo con las dos. Mantener ambos",
+    zh: "两条我都赞同，都保留",
   },
   "debate.clash.private": {
     en: "Only you see this.",
