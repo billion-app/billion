@@ -137,11 +137,14 @@ export default function InboxRoute() {
                   {t(
                     items.length
                       ? "debate.inbox.recordWaiting"
-                      : "debate.inbox.record",
+                      : data.record.closed
+                        ? "debate.inbox.recordClosed"
+                        : "debate.inbox.record",
                     {
                       answered: Math.min(data.record.answered, data.record.of),
                       of: data.record.of,
                       waiting: items.length,
+                      closed: data.record.closed,
                     },
                   )}
                 </Text>

@@ -995,6 +995,7 @@ void test(
         const after = (await reads.inbox(await as(sam))).record;
         assert.equal(after.answered, before.answered + 1);
         assert.equal(after.of, before.of - 1);
+        assert.equal(after.closed, before.closed + 1);
       },
     );
   },

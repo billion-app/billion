@@ -518,7 +518,10 @@ export function ConcededLine({ post }: { post: PostView }) {
   );
 }
 
-/** A request answered with a reply says so: "You answered this". */
+/**
+ * A request answered with a reply says so: "You answered this". One a
+ * concession closed says why it no longer waits.
+ */
 export function RequestState({
   resolution,
   yours,
@@ -529,6 +532,12 @@ export function RequestState({
   name: string;
 }) {
   const { t } = useAppTranslation();
+  if (resolution === "closed")
+    return (
+      <Animated.Text style={styles.state} accessibilityLiveRegion="polite">
+        {t("debate.state.closed")}
+      </Animated.Text>
+    );
   if (resolution !== "answered") return null;
   return (
     <Animated.Text style={styles.state} accessibilityLiveRegion="polite">
@@ -683,8 +692,14 @@ export function ReplyRow({
           <View style={styles.headRow}>
             <Text style={styles.headText} maxFontSizeMultiplier={1.8}>
               <Text style={rowStyles.name}>{name}</Text>{" "}
-              <VerbPast kind={reply.kind} />
-              {answers ? (
+              {reply.kind === "ask_proof" && targetIsYours ? (
+                <Text style={[styles.verbLabel, { color: VERB.ask_proof.color }]}>
+                  {t("debate.askedYouForProof")}
+                </Text>
+              ) : (
+                <VerbPast kind={reply.kind} />
+              )}
+              {answers && !(reply.kind === "ask_proof" && targetIsYours) ? (
                 <Text style={styles.via}>
                   {" "}
                   {targetIsYours

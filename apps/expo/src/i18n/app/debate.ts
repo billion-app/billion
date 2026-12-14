@@ -372,6 +372,21 @@ export const debateStrings = {
     es: "Respondiste a esto",
     zh: "你已回应",
   },
+  "debate.state.closed": {
+    en: "Closed when this thread was conceded",
+    es: "Se cerró cuando se concedió este hilo",
+    zh: "此讨论串认输后已关闭",
+  },
+  "debate.askedYouForProof": {
+    en: "asked you for proof",
+    es: "te pidió pruebas",
+    zh: "请你提供证据",
+  },
+  "debate.inbox.recordClosed": {
+    en: "Answered {answered} of {of} · {closed} closed when you conceded",
+    es: "Respondiste {answered} de {of} · {closed} se cerraron al conceder",
+    zh: "已回应 {of} 条中的 {answered} 条 · 认输后关闭 {closed} 条",
+  },
   "debate.state.answered": {
     en: "{name} answered this",
     es: "{name} respondió a esto",
