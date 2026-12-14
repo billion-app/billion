@@ -23,7 +23,8 @@ import {
   SYMBOL,
   VERB,
 } from "./kit";
-import { ageOf, initials } from "./model/format";
+import { Mascot } from "./Mascot";
+import { ageOf } from "./model/format";
 import { LOAD_FAILURE_COPY, loadFailure } from "./model/problems";
 
 export type Author = RouterOutputs["debate"]["thread"]["post"]["author"];
@@ -125,7 +126,11 @@ export function IconButton({
   );
 }
 
-/** A person's initials, an official guide's document tile, or nobody. */
+/**
+ * A writer's picture, on the rounded tile Nacho's mascots are drawn on: a
+ * person's chosen (or name-drawn) mascot, an official guide's document, or
+ * nobody.
+ */
 export function Avatar({
   author,
   size = 36,
@@ -133,21 +138,16 @@ export function Avatar({
   author: Author;
   size?: number;
 }) {
-  const round = { width: size, height: size, borderRadius: size / 2 };
+  const tile = { width: size, height: size, borderRadius: size * 0.28 };
   if (author.kind === "official")
     return (
-      <View
-        style={[
-          styles.tile,
-          { width: size, height: size, borderRadius: size / 4 },
-        ]}
-      >
+      <View style={[styles.tile, tile]}>
         <DebateSymbol name={SYMBOL.source} size={size / 2} color={D.text} />
       </View>
     );
   if (author.kind === "deleted")
     return (
-      <View style={[styles.avatar, round, { backgroundColor: D.button }]}>
+      <View style={[styles.avatar, tile, { backgroundColor: D.button }]}>
         <DebateSymbol
           name="person.fill.questionmark"
           size={size / 2.2}
@@ -157,16 +157,11 @@ export function Avatar({
     );
   return (
     <View
-      style={[styles.avatar, round]}
+      style={[styles.avatar, tile]}
       accessibilityElementsHidden
-      importantForAccessibility="no"
+      importantForAccessibility="no-hide-descendants"
     >
-      <Text
-        style={[styles.initials, { fontSize: size * 0.36 }]}
-        maxFontSizeMultiplier={1}
-      >
-        {initials(author.name)}
-      </Text>
+      <Mascot name={author.name} mascot={author.mascot} size={size} />
     </View>
   );
 }
@@ -676,11 +671,11 @@ export const styles = StyleSheet.create({
   },
   badgeText: { color: "#000", fontSize: 11, fontWeight: "700" },
   avatar: {
-    backgroundColor: "#48484C",
+    backgroundColor: "#333333",
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
   },
-  initials: { color: "#FFFFFF", fontWeight: "600" },
   tile: {
     backgroundColor: D.button,
     alignItems: "center",
@@ -691,14 +686,16 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 17,
-    backgroundColor: D.button,
+    backgroundColor: D.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: D.edge,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 7,
     alignSelf: "flex-start",
   },
-  pillPrimary: { backgroundColor: D.text },
+  pillPrimary: { backgroundColor: D.text, borderColor: D.text },
   pillLive: {
     backgroundColor: "#3A3A3C",
     borderWidth: 1.5,

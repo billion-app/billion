@@ -14,6 +14,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
+import { Face } from "~/components/debate/karma/parts";
 import {
   D,
   DebateSymbol,
@@ -297,21 +298,9 @@ export function Card({
   return <View style={[s.card, style]}>{children}</View>;
 }
 
-/** Initials in a grey disc, for the made-up people in lesson posts. */
+/** The made-up people in lesson posts wear mascots, like real writers. */
 export function Initials({ name }: { name: string }) {
-  const letters = name
-    .replace(/\./g, "")
-    .split(/\s+/)
-    .map((word) => word[0] ?? "")
-    .join("")
-    .slice(0, 2);
-  return (
-    <View style={s.avatar} accessibilityElementsHidden>
-      <Text style={s.avatarText} maxFontSizeMultiplier={1.4}>
-        {letters}
-      </Text>
-    </View>
-  );
+  return <Face name={name} />;
 }
 
 export function Kicker({
@@ -411,15 +400,6 @@ export const s = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#545458",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: { color: D.text, fontSize: 13, fontWeight: "600" },
   kicker: { color: D.muted, fontSize: 13 },
   h1: {
     color: D.text,

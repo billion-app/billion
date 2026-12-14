@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
+import type { DebateMascot } from "@acme/validators";
+
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import {
   D,
@@ -14,40 +16,31 @@ import {
   SkeletonBlock,
   SYMBOL,
 } from "../kit";
+import { Mascot } from "../Mascot";
 import { useOffline } from "../ui";
 import { age } from "./profile-view";
 
-/** Initials in a grey circle: "Priya S." → "PS". */
-export function Initials({
+/** A person's mascot on its rounded tile, or a plain figure when nameless. */
+export function Face({
   name,
+  mascot,
   size = 36,
 }: {
   name: string | null;
+  mascot?: DebateMascot | null;
   size?: number;
 }) {
-  const letters = (name ?? "")
-    .split(/\s+/)
-    .map((word) => word.replace(/[^\p{L}]/gu, "").charAt(0))
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
   return (
     <View
       style={[
-        styles.initials,
-        { width: size, height: size, borderRadius: size / 2 },
+        styles.face,
+        { width: size, height: size, borderRadius: size * 0.28 },
       ]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {letters ? (
-        <Text
-          style={[styles.initialsText, { fontSize: size * 0.36 }]}
-          allowFontScaling={false}
-        >
-          {letters}
-        </Text>
+      {name ? (
+        <Mascot name={name} mascot={mascot} size={size} />
       ) : (
         <DebateSymbol name="person.fill" color={D.muted} size={size * 0.45} />
       )}
@@ -133,12 +126,12 @@ export function PostSkeleton() {
 }
 
 const styles = StyleSheet.create({
-  initials: {
-    backgroundColor: "#48484A",
+  face: {
+    backgroundColor: "#333333",
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
   },
-  initialsText: { color: D.text, fontWeight: "700", letterSpacing: 0.3 },
   age: { color: D.muted, fontSize: 15 },
   failed: {
     alignItems: "center",

@@ -37,7 +37,7 @@ import {
   PressScale,
   SYMBOL,
 } from "../kit";
-import { Initials } from "./parts";
+import { Face } from "./parts";
 import { countTiles, frameworkRows } from "./profile-view";
 import { RollUp } from "./RollUp";
 
@@ -267,7 +267,7 @@ export function ProfileIdentity({
   const largeText = useLargeText();
   const who = (
     <>
-      <Initials name={name} size={60} />
+      <Face name={name} size={60} />
       <Text
         style={styles.name}
         accessibilityRole="header"

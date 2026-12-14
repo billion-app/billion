@@ -6,7 +6,7 @@ import type { Activity } from "./profile-view";
 import { spoken } from "~/components/debate/model/format";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { D, PressScale, VERB } from "../kit";
-import { Age, Initials } from "./parts";
+import { Age, Face } from "./parts";
 
 export function ActivityRow({
   item,
@@ -51,7 +51,7 @@ export function ActivityRow({
       accessibilityLabel={spoken(`${who} ${verb}`, item.debateQuestion, text)}
       accessibilityHint={t("karma.profile.openPost")}
     >
-      <Initials name={name} />
+      <Face name={name} />
       <View style={styles.body}>
         <View style={styles.head}>
           <Text style={styles.headText}>

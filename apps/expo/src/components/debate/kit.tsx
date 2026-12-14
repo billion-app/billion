@@ -55,6 +55,13 @@ export const D = {
   yes: "#0A84FF",
   no: "#FF4FA0",
   danger: "#FF453A",
+  /** Nacho's greys: names stay pure white, quiet words a warmer grey. */
+  name: "#FFFFFF",
+  soft: "#A1A1AA",
+  line: "rgba(243,245,247,0.13)",
+  edge: "rgba(255,255,255,0.22)",
+  /** The line joining a post to the faces of who replied. */
+  thread: "#35383B",
 } as const;
 
 export const SIDE_COLOR: Record<Side, string> = { yes: D.yes, no: D.no };
@@ -72,8 +79,9 @@ export const VERB: Record<PostKind, VerbLook> = {
   argument: { color: D.text, symbol: "text.bubble" },
   challenge: { color: "#FF453A", symbol: "exclamationmark.bubble" },
   back_up: { color: "#30D158", symbol: "checkmark.bubble" },
-  ask_proof: { color: "#FF9F0A", symbol: "questionmark.bubble" },
-  condition: { color: "#BF5AF2", symbol: "arrow.triangle.branch" },
+  // Red and green mark only challenged and backed up; amber is what you owe.
+  ask_proof: { color: "#A1A1AA", symbol: "questionmark.bubble" },
+  condition: { color: "#A1A1AA", symbol: "arrow.triangle.branch" },
   // Green is reserved for "backs up", so proof stays neutral.
   proof: { color: D.text, symbol: "doc.text.magnifyingglass" },
 };

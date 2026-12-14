@@ -7,7 +7,7 @@ import type { RouterOutputs } from "~/utils/api";
 import { ShareMindButton } from "~/components/share/ShareMindButton";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { D, enterRow, PressScale } from "../kit";
-import { Age, Initials } from "./parts";
+import { Age, Face } from "./parts";
 
 type MindChange = RouterOutputs["debate"]["why"]["mindChanges"][number];
 
@@ -48,7 +48,7 @@ export function MindChangeRow({
         }
         hitSlop={6}
       >
-        <Initials name={author.kind === "person" ? author.name : null} />
+        <Face name={author.kind === "person" ? author.name : null} />
       </PressScale>
       <View style={styles.body}>
         <View style={styles.head}>
