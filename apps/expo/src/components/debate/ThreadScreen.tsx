@@ -93,6 +93,7 @@ export function ThreadScreen({
   const list = useRef<FlatList<ThreadItem<Reply>>>(null);
   const [answering, setAnswering] = useState<ReplyTarget | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [subtitleFits, setSubtitleFits] = useState(true);
   const barScroll = useTabBarScroll();
   const entering = useCrossFade(!!data);
   useEffect(() => {
@@ -198,14 +199,31 @@ export function ThreadScreen({
           accessibilityLabel={t("debate.back")}
         >
           <Glyph name="back" size={16} color={D.soft} />
-          <Text
-            style={styles.crumbText}
-            numberOfLines={1}
-            maxFontSizeMultiplier={1.4}
-          >
-            <Text style={styles.crumbTitle}>{title}</Text>
-            {subtitle ? ` · ${subtitle}` : ""}
-          </Text>
+          <View style={styles.crumbWords}>
+            <Text
+              style={styles.crumbText}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.4}
+            >
+              <Text style={styles.crumbTitle}>{title}</Text>
+              {subtitle && subtitleFits ? ` · ${subtitle}` : ""}
+            </Text>
+            {/* An unseen copy: the place name shows only when it fits whole. */}
+            {subtitle ? (
+              <Text
+                style={[styles.crumbText, styles.crumbMeasure]}
+                maxFontSizeMultiplier={1.4}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                onTextLayout={(event) =>
+                  setSubtitleFits(event.nativeEvent.lines.length <= 1)
+                }
+              >
+                <Text style={styles.crumbTitle}>{title}</Text>
+                {` · ${subtitle}`}
+              </Text>
+            ) : null}
+          </View>
         </Pressable>
         <DebateNavActions debateId={data?.debateId ?? null} />
       </View>
@@ -364,7 +382,9 @@ const styles = StyleSheet.create({
     gap: 6,
     minHeight: 44,
   },
-  crumbText: { flex: 1, color: D.soft, fontSize: 15, lineHeight: 20 },
+  crumbWords: { flex: 1 },
+  crumbText: { color: D.soft, fontSize: 15, lineHeight: 20 },
+  crumbMeasure: { position: "absolute", left: 0, right: 0, opacity: 0 },
   crumbTitle: { color: D.text, fontWeight: "600" },
   pressed: { opacity: 0.5 },
   field: { flex: 1, borderRadius: 32, overflow: "hidden" },
