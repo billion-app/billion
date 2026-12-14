@@ -70,7 +70,7 @@ function Move({
   glyph,
   label,
   hint,
-  note,
+  privately,
   selected,
   count,
   onPress,
@@ -79,8 +79,8 @@ function Move({
   glyph: Parameters<typeof Glyph>[0]["name"];
   label: string;
   hint?: string;
-  /** Said after the label while selected. */
-  note?: string;
+  /** A lock after the selected label: only the reader sees this. */
+  privately?: boolean;
   selected?: boolean;
   count?: number;
   onPress: () => void;
@@ -99,10 +99,12 @@ function Move({
     >
       <Glyph name={glyph} size={18} color={D.text} />
       {selected ? (
-        <Text style={s.moveText} maxFontSizeMultiplier={1.6}>
-          {label}
-          {note ? <Text style={s.private}>{` · ${note}`}</Text> : null}
-        </Text>
+        <>
+          <Text style={s.moveText} maxFontSizeMultiplier={1.6}>
+            {label}
+          </Text>
+          {privately ? <Glyph name="lock" size={13} color={D.soft} /> : null}
+        </>
       ) : null}
       {count ? (
         <Text style={s.count} maxFontSizeMultiplier={1.6}>
@@ -134,7 +136,7 @@ export function Thumbs({
         glyph={agrees ? "holdOn" : "hold"}
         label={t(agrees ? "debate.position.youAgree" : "debate.position.agree")}
         hint={t("debate.position.private")}
-        note={t("debate.position.onlyYou")}
+        privately
         selected={agrees}
         onPress={() => hold(postId, agrees ? null : true)}
         testID={`debate-agree-${postId}`}
@@ -147,7 +149,7 @@ export function Thumbs({
             : "debate.position.disagree",
         )}
         hint={t("debate.position.private")}
-        note={t("debate.position.onlyYou")}
+        privately
         selected={disagrees}
         onPress={() => hold(postId, disagrees ? null : false)}
         testID={`debate-disagree-${postId}`}
@@ -314,7 +316,6 @@ const s = StyleSheet.create({
     paddingHorizontal: 8,
   },
   moveText: { color: D.text, fontSize: 13, fontWeight: "600" },
-  private: { color: D.soft, fontWeight: "500" },
   count: { color: D.soft, fontSize: 15, fontWeight: "500" },
   end: { flex: 1, minWidth: 120, alignItems: "flex-end", paddingLeft: 8 },
   note: { fontSize: 13, fontWeight: "500", textAlign: "right" },
