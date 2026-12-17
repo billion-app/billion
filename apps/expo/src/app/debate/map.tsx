@@ -1,62 +1,72 @@
 /**
- * Nacho's debate map (#640): the whole debate drawn at once, the question at
- * the top, Yes arguments hanging left and No right. A solid line backs up, a
- * sawtooth challenges, a dotted line adds a condition or asks for proof. The
- * list is the readable equivalent; this shows the shape.
+ * The debate map: every post at once, as an outline that fits the phone. Yes
+ * arguments come first, then No, and each reply sits indented under what it
+ * answers. The line into a reply says what it does: solid green backs up, a
+ * red sawtooth challenges, grey dashes add a condition or ask for proof. It
+ * scrolls one way, down, so nothing hides off the side of the screen.
  */
-import { useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
-import Svg, { Circle, G, Path, Text as SvgText } from "react-native-svg";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
+import type {
+  OutlineRow,
+  Relation,
+} from "~/components/debate/model/map-layout";
+import type { RouterOutputs } from "~/utils/api";
 import { Glyph } from "~/components/debate/glyphs";
 import { D } from "~/components/debate/kit";
-import { MascotAt, mascotColor } from "~/components/debate/Mascot";
 import {
-  layoutMap,
   mapLinks,
+  outlineMap,
   zigzag,
 } from "~/components/debate/model/map-layout";
-import { VerbPast } from "~/components/debate/Post";
-import { ErrorState, Skeleton, useAuthorName } from "~/components/debate/ui";
+import { VERB_PAST, VerbPast } from "~/components/debate/Post";
+import {
+  Avatar,
+  EmptyState,
+  ErrorState,
+  M,
+  Skeleton,
+  useAuthorName,
+} from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 
-const LINE: Record<string, string> = {
-  yes: D.yes,
-  no: D.no,
-  supports: "#30D158",
-  challenges: D.danger,
-  condition: "#8A8A8A",
+type MapPost = RouterOutputs["debate"]["map"][number];
+
+/** The picture on each row. */
+const FACE = 28;
+/** How far each reply steps in from what it answers. */
+const INDENT = 36;
+/** Space above and below a row's words. */
+const PAD = 12;
+/** Where a picture's centre sits, measured from the top of its row. */
+const MID = PAD + FACE / 2;
+const RAIL = 2;
+const GREEN = "#30D158";
+
+const LINE: Record<Relation, { color: string; dash?: string }> = {
+  yes: { color: D.yes },
+  no: { color: D.no },
+  supports: { color: GREEN },
+  challenges: { color: D.danger },
+  condition: { color: "#8A8A8A", dash: "3 4" },
 };
 
 export default function MapRoute() {
   const { debateId } = useLocalSearchParams<{ debateId: string }>();
   const { t } = useAppTranslation();
   const router = useRouter();
-  const authorName = useAuthorName();
-  const { width } = useWindowDimensions();
   const query = useQuery(trpc.debate.map.queryOptions({ debateId }));
-  const [picked, setPicked] = useState<string | null>(null);
   const posts = query.data ?? [];
-  const drawing = layoutMap(posts, mapLinks(posts), width);
-  const at = new Map(drawing.nodes.map((node) => [node.id, node]));
+  const outline = outlineMap(posts, mapLinks(posts));
   const byId = new Map(posts.map((post) => [post.id, post]));
-  const chosen = picked ? byId.get(picked) : undefined;
-  const scale = Math.max(0.72, Math.min(1, width / drawing.width));
 
   const open = (postId: string) => {
-    const post = byId.get(postId);
     // A reply opens inside its argument's thread.
-    let root = post;
+    let root = byId.get(postId);
     while (root?.parentId) root = byId.get(root.parentId);
     router.back();
     if (root)
@@ -84,200 +94,220 @@ export default function MapRoute() {
         <View style={styles.close} />
       </View>
       {query.data ? (
-        <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-          <View style={styles.sides}>
-            <Text style={[styles.side, { color: D.yes }]}>
-              {t("debate.tab.yes")}
-            </Text>
-            <Text style={[styles.side, { color: D.no }]}>
-              {t("debate.tab.no")}
-            </Text>
-          </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            // Opens on the question, with both sides reaching out of view.
-            contentOffset={{
-              x: Math.max(0, drawing.root.x * scale - width / 2),
-              y: 0,
-            }}
-          >
-            <Svg
-              width={drawing.width * scale}
-              height={drawing.height * scale}
-              viewBox={`0 0 ${drawing.width} ${drawing.height}`}
-            >
-              {drawing.edges.map((edge) => {
-                const from = at.get(edge.fromId);
-                const to = edge.toId ? at.get(edge.toId) : drawing.root;
-                if (!from || !to) return null;
-                return (
-                  <Path
-                    key={edge.id}
-                    d={
-                      edge.relation === "challenges"
-                        ? zigzag(from, to)
-                        : `M${from.x} ${from.y} L${to.x} ${to.y}`
-                    }
-                    stroke={LINE[edge.relation]}
-                    strokeWidth={1.8}
-                    strokeOpacity={0.85}
-                    strokeDasharray={
-                      edge.relation === "condition" ? "3 4" : undefined
-                    }
-                    strokeLinejoin="round"
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                );
-              })}
-              <Circle
-                cx={drawing.root.x}
-                cy={drawing.root.y}
-                r={26}
-                fill={D.text}
-              />
-              <SvgText
-                x={drawing.root.x}
-                y={drawing.root.y + 10}
-                fontSize={28}
-                fontWeight="800"
-                textAnchor="middle"
-                fill="#000000"
-              >
-                ?
-              </SvgText>
-              {drawing.nodes.map((node) => {
-                const post = byId.get(node.id);
-                if (!post) return null;
-                const gone = post.removed;
-                const person =
-                  post.author.kind === "person" ? post.author : null;
-                const color = gone
-                  ? "#444444"
-                  : person
-                    ? mascotColor(person.name, person.mascot)
-                    : "#3A3A3C";
-                const selected = picked === node.id;
-                const r = node.depth === 1 ? 18 : 14;
-                return (
-                  <G
-                    key={node.id}
-                    onPress={() => setPicked(node.id)}
-                    accessibilityLabel={post.body}
-                    // A conceded post stays in place, receded like its thread.
-                    opacity={post.closed ? 0.4 : 1}
-                  >
-                    <Circle
-                      cx={node.x}
-                      cy={node.y}
-                      r={r + 12}
-                      fill="transparent"
+        posts.length ? (
+          <ScrollView contentContainerStyle={styles.content}>
+            <Legend />
+            {(["yes", "no"] as const).map((answer) =>
+              outline[answer].length ? (
+                <View key={answer} style={styles.section}>
+                  <View style={styles.sectionHead}>
+                    <View
+                      style={[styles.sideDot, { backgroundColor: D[answer] }]}
                     />
-                    <Circle
-                      cx={node.x}
-                      cy={node.y}
-                      r={r + 4.5}
-                      fill={D.bg}
-                      stroke={selected ? D.accent : "transparent"}
-                      strokeWidth={3}
-                    />
-                    <Circle cx={node.x} cy={node.y} r={r} fill={color} />
-                    {gone ? (
-                      <Path
-                        d={`M${node.x - 6} ${node.y - 6} l12 12 M${node.x + 6} ${node.y - 6} l-12 12`}
-                        stroke="#BBBBBB"
-                        strokeWidth={2}
-                        strokeLinecap="round"
+                    <Text
+                      style={[styles.sideName, { color: D[answer] }]}
+                      accessibilityRole="header"
+                      maxFontSizeMultiplier={1.6}
+                    >
+                      {t(answer === "yes" ? "debate.tab.yes" : "debate.tab.no")}
+                    </Text>
+                    <Text style={styles.sideCount} maxFontSizeMultiplier={1.6}>
+                      {t("debate.posts", { count: outline[answer].length })}
+                    </Text>
+                  </View>
+                  {outline[answer].map((row, index) => {
+                    const post = byId.get(row.id);
+                    return post ? (
+                      <MapRow
+                        key={row.id}
+                        row={row}
+                        post={post}
+                        first={index === 0}
+                        onPress={() => open(row.id)}
                       />
-                    ) : person ? (
-                      <MascotAt
-                        name={person.name}
-                        mascot={person.mascot}
-                        x={node.x}
-                        y={node.y}
-                        r={r}
-                      />
-                    ) : (
-                      <Path
-                        d={`M${node.x - 5} ${node.y - 7}h7l4 4v10h-11z`}
-                        stroke={D.text}
-                        strokeWidth={1.5}
-                        strokeLinejoin="round"
-                        fill="none"
-                      />
-                    )}
-                  </G>
-                );
-              })}
-            </Svg>
+                    ) : null;
+                  })}
+                </View>
+              ) : null,
+            )}
+            <Text style={styles.hint}>{t("debate.map.what")}</Text>
           </ScrollView>
-          <View style={styles.legend}>
-            {(
-              [
-                ["debate.map.backs", "M2 6 L26 6", "#30D158", undefined],
-                [
-                  "debate.map.challenges",
-                  zigzag({ x: 2, y: 6 }, { x: 26, y: 6 }, 6),
-                  D.danger,
-                  undefined,
-                ],
-                ["debate.map.asks", "M2 6 L26 6", "#8A8A8A", "3 4"],
-              ] as const
-            ).map(([key, path, color, dash]) => (
-              <View key={key} style={styles.legendItem}>
-                <Svg width={28} height={12}>
-                  <Path
-                    d={path}
-                    stroke={color}
-                    strokeWidth={1.8}
-                    strokeDasharray={dash}
-                    fill="none"
-                  />
-                </Svg>
-                <Text style={styles.legendText}>{t(key)}</Text>
-              </View>
-            ))}
-          </View>
-          {chosen ? (
-            <View style={styles.peek}>
-              <Text style={styles.peekName}>
-                {authorName(chosen.author)}
-                {chosen.kind !== "argument" ? (
-                  <>
-                    {" "}
-                    <VerbPast kind={chosen.kind} />
-                  </>
-                ) : null}
-              </Text>
-              <Text style={styles.peekBody}>
-                {chosen.removed ? t("debate.map.gone") : chosen.body}
-              </Text>
-              <Pressable
-                onPress={() => open(chosen.id)}
-                style={({ pressed }) => [
-                  styles.read,
-                  pressed && { opacity: 0.7 },
-                ]}
-                accessibilityRole="button"
-                testID="debate-map-read"
-              >
-                <Text style={styles.readText}>{t("debate.map.read")}</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <Text style={styles.hint}>{t("debate.map.hint")}</Text>
-          )}
-          <Text style={styles.hint}>{t("debate.map.what")}</Text>
-        </ScrollView>
+        ) : (
+          <EmptyState title={t("debate.map.empty")} />
+        )
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <View style={{ padding: 16 }}>
+        <View style={{ padding: M }}>
           <Skeleton shape="quote" />
         </View>
       )}
     </View>
+  );
+}
+
+/** What each kind of line means, read before the map itself. */
+function Legend() {
+  const { t } = useAppTranslation();
+  const items = [
+    ["debate.map.backs", "supports"],
+    ["debate.map.challenges", "challenges"],
+    ["debate.map.asks", "condition"],
+  ] as const;
+  return (
+    <View style={styles.legend}>
+      {items.map(([key, relation]) => (
+        <View key={key} style={styles.legendItem}>
+          <Stub relation={relation} width={22} />
+          <Text style={styles.legendText} maxFontSizeMultiplier={1.6}>
+            {t(key)}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** The short sideways line into a reply, drawn in its relation's style. */
+function Stub({ relation, width }: { relation: Relation; width: number }) {
+  const line = LINE[relation];
+  const d =
+    relation === "challenges"
+      ? zigzag({ x: 1, y: 6 }, { x: width - 1, y: 6 }, 4, 2.5)
+      : `M1 6 L${width - 1} 6`;
+  return (
+    <Svg width={width} height={12}>
+      <Path
+        d={d}
+        stroke={line.color}
+        strokeWidth={1.8}
+        strokeDasharray={line.dash}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </Svg>
+  );
+}
+
+function MapRow({
+  row,
+  post,
+  first,
+  onPress,
+}: {
+  row: OutlineRow;
+  post: MapPost;
+  /** The first argument on its side sits right under the side's name. */
+  first: boolean;
+  onPress: () => void;
+}) {
+  const { t } = useAppTranslation();
+  const authorName = useAuthorName();
+  const name = authorName(post.author);
+  const indent = (row.depth - 1) * INDENT;
+  const parentColumn = row.depth - 2;
+  const columnX = (column: number) => column * INDENT + FACE / 2 - RAIL / 2;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        { paddingLeft: M + indent },
+        row.depth === 1 && !first && styles.argument,
+        pressed && styles.pressed,
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel={[
+        name,
+        post.kind === "argument" ? null : t(VERB_PAST[post.kind]),
+        post.removed ? t("debate.map.gone") : post.body,
+        post.closed ? t("debate.conceded.closed") : null,
+      ]
+        .filter(Boolean)
+        .join(". ")}
+      accessibilityHint={t("debate.map.readHint")}
+      testID={`debate-map-row-${row.id}`}
+    >
+      {/* The gutter: lines from each ancestor, drawn behind nothing. */}
+      <View style={[styles.gutter, { left: M }]} pointerEvents="none">
+        {row.rails
+          .slice(0, -1)
+          .map((runs, column) =>
+            runs ? (
+              <View
+                key={column}
+                style={[
+                  styles.rail,
+                  { left: columnX(column), top: 0, bottom: 0 },
+                ]}
+              />
+            ) : null,
+          )}
+        {parentColumn >= 0 ? (
+          <>
+            <View
+              style={[
+                styles.rail,
+                row.rails[parentColumn]
+                  ? { left: columnX(parentColumn), top: 0, bottom: 0 }
+                  : { left: columnX(parentColumn), top: 0, height: MID },
+              ]}
+            />
+            <View
+              style={{
+                position: "absolute",
+                left: columnX(parentColumn) + RAIL / 2,
+                top: MID - 6,
+              }}
+            >
+              <Stub
+                relation={row.relation}
+                width={INDENT - FACE / 2 - RAIL / 2 - 3}
+              />
+            </View>
+          </>
+        ) : null}
+        {row.hasReplies ? (
+          <View
+            style={[
+              styles.rail,
+              {
+                left: columnX(row.depth - 1),
+                top: MID + FACE / 2 + 4,
+                bottom: 0,
+              },
+            ]}
+          />
+        ) : null}
+      </View>
+      <View style={[styles.face, post.closed && styles.closed]}>
+        <Avatar author={post.author} size={FACE} />
+      </View>
+      <View style={[styles.words, post.closed && styles.closed]}>
+        <Text style={styles.name} numberOfLines={1} maxFontSizeMultiplier={1.6}>
+          {name}
+          {post.kind !== "argument" ? (
+            <>
+              {"  "}
+              <VerbPast kind={post.kind} />
+            </>
+          ) : null}
+        </Text>
+        <Text
+          style={[styles.body, post.removed && styles.removed]}
+          numberOfLines={2}
+        >
+          {post.removed ? t("debate.map.gone") : post.body}
+        </Text>
+        {post.closed ? (
+          <Text style={styles.closedNote} maxFontSizeMultiplier={1.6}>
+            {t("debate.conceded.closed")}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
   );
 }
 
@@ -305,47 +335,52 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
   },
-  sides: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 16,
-  },
-  side: { fontSize: 15, fontWeight: "600" },
+  content: { paddingBottom: 40 },
   legend: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "center",
-    gap: 18,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    columnGap: 16,
+    rowGap: 8,
+    paddingHorizontal: M,
+    paddingTop: 16,
+    paddingBottom: 4,
   },
-  legendItem: { flexDirection: "row", alignItems: "center", gap: 7 },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   legendText: { fontSize: 13, color: D.soft, fontWeight: "500" },
-  peek: {
-    marginHorizontal: 16,
-    paddingTop: 14,
-    gap: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: D.line,
-  },
-  peekName: { fontSize: 15, fontWeight: "600", color: D.name },
-  peekBody: { fontSize: 17, lineHeight: 23, color: D.text, fontWeight: "500" },
-  read: {
-    marginTop: 6,
-    minHeight: 48,
-    borderRadius: 12,
-    backgroundColor: D.text,
+  section: { marginTop: 20 },
+  sectionHead: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: M,
+    paddingBottom: 4,
   },
-  readText: { color: "#000000", fontSize: 16, fontWeight: "700" },
+  sideDot: { width: 8, height: 8, borderRadius: 4 },
+  sideName: { fontSize: 15, fontWeight: "700" },
+  sideCount: { fontSize: 13, color: D.soft, fontWeight: "500" },
+  row: {
+    flexDirection: "row",
+    gap: 10,
+    paddingRight: M,
+    paddingVertical: PAD,
+  },
+  /** Room between one argument's family and the next. */
+  argument: { marginTop: 12 },
+  pressed: { backgroundColor: "rgba(255,255,255,0.05)" },
+  gutter: { position: "absolute", top: 0, bottom: 0, right: 0 },
+  rail: { position: "absolute", width: RAIL, backgroundColor: D.thread },
+  face: { width: FACE, height: FACE },
+  words: { flex: 1, minWidth: 0, gap: 2 },
+  closed: { opacity: 0.45 },
+  name: { color: D.name, fontSize: 14, lineHeight: 18, fontWeight: "600" },
+  body: { color: D.text, fontSize: 15, lineHeight: 20, fontWeight: "500" },
+  removed: { color: D.muted, fontStyle: "italic" },
+  closedNote: { color: D.soft, fontSize: 12, lineHeight: 16, marginTop: 2 },
   hint: {
     fontSize: 13,
     color: D.soft,
-    textAlign: "center",
-    paddingHorizontal: 16,
-    paddingTop: 14,
+    paddingHorizontal: M,
+    paddingTop: 24,
     lineHeight: 18,
   },
 });

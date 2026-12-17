@@ -7,6 +7,7 @@ import { DEBATE_MASCOTS } from "@acme/validators";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { D } from "./kit";
 import { Mascot } from "./Mascot";
+import { M } from "./ui";
 
 /**
  * Choosing a picture: every character, the chosen one ringed. `row` keeps them
@@ -65,8 +66,8 @@ export function MascotPicker({
 
 const s = StyleSheet.create({
   // Runs to the sheet's edges, past the page's side margins.
-  bleed: { marginHorizontal: -24, flexGrow: 0 },
-  row: { paddingHorizontal: 21, gap: 4 },
+  bleed: { marginHorizontal: -M, flexGrow: 0 },
+  row: { paddingHorizontal: M, gap: 4 },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",

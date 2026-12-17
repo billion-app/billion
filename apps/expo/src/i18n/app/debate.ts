@@ -1066,6 +1066,16 @@ export const debateStrings = {
     es: "Cuando alguien cuestione tu publicación, pida pruebas o añada una condición, aparecerá aquí.",
     zh: "有人质疑你的发言、要求证据或加条件时，会显示在这里。",
   },
+  "debate.inbox.emptyBrowse": {
+    en: "Find a post to answer",
+    es: "Buscar una publicación para responder",
+    zh: "找一条发言来回应",
+  },
+  "debate.inbox.emptyProfile": {
+    en: "See your profile",
+    es: "Ver tu perfil",
+    zh: "查看你的个人资料",
+  },
   "debate.inbox.youSaid": {
     en: "You said: “{text}”",
     es: "Dijiste: «{text}»",

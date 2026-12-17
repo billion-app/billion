@@ -45,7 +45,7 @@ import {
   SYMBOL,
 } from "~/components/debate/kit";
 import { PartToggle } from "~/components/debate/PartToggle";
-import { RetryButton, Segmented } from "~/components/debate/ui";
+import { M, RetryButton, Segmented } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 import {
@@ -688,7 +688,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
-    paddingHorizontal: 20,
+    paddingHorizontal: M,
     paddingTop: Platform.OS === "ios" ? 18 : 14,
     paddingBottom: 10,
     marginBottom: 8,
@@ -711,7 +711,7 @@ const styles = StyleSheet.create({
   },
   scroll: { flex: 1, backgroundColor: D.sheet },
   scrollContent: { paddingBottom: 48 },
-  content: { paddingHorizontal: 20, gap: 18 },
+  content: { paddingHorizontal: M, gap: 18 },
   intro: { color: D.muted, fontSize: 15, lineHeight: 21 },
   folded: {
     flexDirection: "row",

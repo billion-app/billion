@@ -220,17 +220,21 @@ export const debateLookStrings = {
     es: "Condición o pregunta",
     zh: "条件或提问",
   },
-  "debate.map.hint": {
-    en: "Tap a circle to read it.",
-    es: "Toca un círculo para leerlo.",
-    zh: "点一个圆圈即可阅读。",
-  },
   "debate.map.what": {
-    en: "Yes arguments hang to the left and No arguments to the right. Each reply sits under what it answers.",
-    es: "Los argumentos del Sí cuelgan a la izquierda y los del No a la derecha. Cada respuesta queda debajo de lo que contesta.",
-    zh: "赞成的论点在左边，反对的论点在右边。每条回应都在它所回应的内容下方。",
+    en: "Yes arguments come first, then No. Each reply sits under what it answers, and its line shows what it does. Tap a post to read its thread.",
+    es: "Primero van los argumentos del Sí y luego los del No. Cada respuesta queda debajo de lo que contesta, y su línea muestra lo que hace. Toca una publicación para leer su hilo.",
+    zh: "先是赞成的论点，然后是反对的论点。每条回应都在它所回应的内容下方，连线表示它的作用。点一条发言即可阅读整个讨论。",
   },
-  "debate.map.read": { en: "Read it", es: "Leerlo", zh: "阅读" },
+  "debate.map.readHint": {
+    en: "Opens its thread.",
+    es: "Abre su hilo.",
+    zh: "打开它所在的讨论。",
+  },
+  "debate.map.empty": {
+    en: "No one has posted yet.",
+    es: "Nadie ha publicado todavía.",
+    zh: "还没有人发言。",
+  },
   "debate.map.gone": {
     en: "This post was removed.",
     es: "Esta publicación se eliminó.",

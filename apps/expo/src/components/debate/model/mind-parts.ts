@@ -3,7 +3,7 @@
  * the quoted source. Sentence indexes come from `splitSentences`, the same
  * split the server stores, so a part names the same words for everyone.
  */
-import type { MindPart } from "@acme/validators";
+import type { MindPart, SourceCheck } from "@acme/validators";
 import { splitSentences } from "@acme/validators";
 
 export interface MindChoice {
@@ -12,11 +12,17 @@ export interface MindChoice {
   text: string;
   /** Where a quoted source came from. */
   label: string | null;
+  /**
+   * Whether Billion found a quoted source's words on its page. The sheet
+   * carries this with the quote, so nobody credits a quote unaware it was
+   * not found.
+   */
+  check: SourceCheck | null;
 }
 
 export function mindChoices(
   body: string,
-  source: { text: string; label: string } | null,
+  source: { text: string; label: string; check?: SourceCheck } | null,
 ): MindChoice[] {
   const sentences = splitSentences(body).map(
     (text, index): MindChoice => ({
@@ -24,6 +30,7 @@ export function mindChoices(
       part: { type: "sentence", index },
       text,
       label: null,
+      check: null,
     }),
   );
   return source
@@ -34,6 +41,7 @@ export function mindChoices(
           part: { type: "source" },
           text: source.text,
           label: source.label,
+          check: source.check ?? null,
         },
       ]
     : sentences;

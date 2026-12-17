@@ -38,7 +38,7 @@ import {
 } from "~/components/debate/kit";
 import { mascotFor } from "~/components/debate/Mascot";
 import { MascotPicker } from "~/components/debate/MascotPicker";
-import { Chip, NavBar } from "~/components/debate/ui";
+import { Chip, M, NavBar } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 import { authClient } from "~/utils/auth";
@@ -279,7 +279,7 @@ function PreviewSkeleton() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: D.bg },
-  content: { paddingHorizontal: 20, paddingTop: 16 },
+  content: { paddingHorizontal: M, paddingTop: 16 },
   intro: { color: D.muted, fontSize: 16, lineHeight: 22, marginBottom: 20 },
   lock: { flexDirection: "row", alignItems: "center", gap: 5 },
   picture: { marginTop: 20, gap: 4 },

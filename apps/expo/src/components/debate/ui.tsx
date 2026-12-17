@@ -29,7 +29,7 @@ import { LOAD_FAILURE_COPY, loadFailure } from "./model/problems";
 
 export type Author = RouterOutputs["debate"]["thread"]["post"]["author"];
 
-export const M = 20;
+export const M = 16;
 
 /** The name a reader sees: "You" for their own posts. */
 export function useAuthorName() {

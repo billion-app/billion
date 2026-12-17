@@ -6,18 +6,18 @@ import { translateApp } from "./app-strings";
 void test("profile counts agree with their number", () => {
   assert.equal(
     translateApp("en", "karma.profile.count.mindsChanged", { count: 1 }),
-    "mind changed",
+    "person persuaded",
   );
   assert.equal(
     translateApp("en", "karma.profile.count.mindsChanged", { count: 2 }),
-    "minds changed",
+    "people persuaded",
   );
   assert.equal(
     translateApp("en", "karma.profile.count.ownMindChanges", { count: 1 }),
-    "own mind change",
+    "time persuaded by others",
   );
   assert.equal(
     translateApp("es", "karma.profile.count.mindsChanged", { count: 1 }),
-    "opinión cambiada",
+    "persona convencida",
   );
 });

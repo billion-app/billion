@@ -127,7 +127,8 @@ function Marker({ marker, accent }: { marker: TileMarker; accent: boolean }) {
   const content = (
     <>
       <DebateSymbol name={MARKER_SYMBOL[marker]} size={15} color={color} />
-      {labelled ? (
+      {/* An eye alone is a riddle: a hidden count always says so in words. */}
+      {labelled || marker === "hidden" ? (
         <Text
           style={[styles.markerText, { color }]}
           maxFontSizeMultiplier={1.6}
@@ -524,7 +525,10 @@ function FrameworksTile({
   return (
     <Tile marker={marker}>
       <Text
-        style={[styles.tileTitle, { marginRight: labelled ? 84 : 24 }]}
+        style={[
+          styles.tileTitle,
+          { marginRight: labelled || marker === "hidden" ? 84 : 24 },
+        ]}
         accessibilityRole="header"
         accessibilityLabel={[title, spokenNote].filter(Boolean).join(". ")}
       >

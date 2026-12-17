@@ -35,7 +35,7 @@ import {
   PressScale,
   SkeletonBlock,
 } from "~/components/debate/kit";
-import { NavBar } from "~/components/debate/ui";
+import { M, NavBar } from "~/components/debate/ui";
 import { ShareMindButton } from "~/components/share/ShareMindButton";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
@@ -214,7 +214,7 @@ function ProfileSkeleton() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: D.bg },
-  content: { paddingHorizontal: 20, paddingTop: 12 },
+  content: { paddingHorizontal: M, paddingTop: 12 },
   edit: {
     alignSelf: "flex-start",
     marginTop: 14,

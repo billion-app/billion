@@ -122,6 +122,16 @@ void test("Changed my mind offers each sentence and the source, in the post's or
   assert.equal(mindChoices("One sentence only", null).length, 1);
 });
 
+void test("Changed my mind carries whether Billion found the quote", () => {
+  const [, source] = mindChoices("One claim.", {
+    text: "Words Billion looked for.",
+    label: "example.org",
+    check: "not_found",
+  });
+  assert.equal(source?.check, "not_found");
+  assert.equal(mindChoices("One claim.", null)[0]?.check, null);
+});
+
 void test("a quote snaps to whole words and leaves out the punctuation around them", () => {
   const text =
     "“A study found the tax will cost California $25 billion as the tax drives companies out-of-state.”";

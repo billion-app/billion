@@ -447,14 +447,20 @@ export const debateKarmaStrings = {
     zh: "每人在每场辩论中只算一次。积分只是展示用的，从不给发言或人排名。",
   },
   "karma.profile.count.mindsChanged": {
-    en: { one: "mind changed", other: "minds changed" },
-    es: { one: "opinión cambiada", other: "opiniones cambiadas" },
-    zh: { one: "改变他人想法", other: "改变他人想法" },
+    en: { one: "person persuaded", other: "people persuaded" },
+    es: { one: "persona convencida", other: "personas convencidas" },
+    zh: { one: "说服了别人", other: "说服了别人" },
   },
   "karma.profile.count.ownMindChanges": {
-    en: { one: "own mind change", other: "own mind changes" },
-    es: { one: "cambio propio", other: "cambios propios" },
-    zh: { one: "改变自己想法", other: "改变自己想法" },
+    en: {
+      one: "time persuaded by others",
+      other: "times persuaded by others",
+    },
+    es: {
+      one: "vez convencido por otros",
+      other: "veces convencido por otros",
+    },
+    zh: { one: "被别人说服", other: "被别人说服" },
   },
   "karma.profile.count.wellArgued": {
     en: { one: "called well argued", other: "called well argued" },
@@ -617,14 +623,14 @@ export const debateKarmaStrings = {
   },
   "karma.settings.stat.karma": { en: "Karma", es: "Karma", zh: "积分" },
   "karma.settings.stat.mindsChanged": {
-    en: "Minds you changed",
-    es: "Opiniones que cambiaste",
-    zh: "你改变的想法",
+    en: "People you persuaded",
+    es: "Personas que convenciste",
+    zh: "你说服的人",
   },
   "karma.settings.stat.ownMindChanges": {
-    en: "Times you changed your own mind",
-    es: "Veces que cambiaste de opinión",
-    zh: "你改变自己想法的次数",
+    en: "Times others persuaded you",
+    es: "Veces que otros te convencieron",
+    zh: "别人说服你的次数",
   },
   "karma.settings.stat.wellArgued": {
     en: "Posts called well argued",
