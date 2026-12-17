@@ -1,6 +1,26 @@
 import type { Catalog } from "./types";
 
 export const updateStrings = {
+  "designWelcome.title": {
+    en: "Welcome to the new look!",
+    es: "¡Descubre el nuevo diseño!",
+    zh: "欢迎体验全新设计！",
+  },
+  "designWelcome.message": {
+    en: "Billion has a new look. Tell us what you like or what could be better.",
+    es: "Billion tiene un nuevo diseño. Cuéntanos qué te gusta o qué podríamos mejorar.",
+    zh: "Billion 换上了全新设计。告诉我们你喜欢哪些地方，还有哪些地方可以改进。",
+  },
+  "designWelcome.keepReading": {
+    en: "Keep Reading",
+    es: "Seguir leyendo",
+    zh: "继续阅读",
+  },
+  "designWelcome.sendFeedback": {
+    en: "Send Feedback",
+    es: "Enviar comentarios",
+    zh: "发送反馈",
+  },
   "readerAudit.openFailed": {
     en: "Could not open this reader. Please try again.",
     es: "No se pudo abrir este lector. Inténtalo de nuevo.",
