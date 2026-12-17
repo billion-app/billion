@@ -1789,6 +1789,13 @@ export const DebatePost = pgTable(
     concededChecked: t.boolean().default(false).notNull(),
     resolvedAt: t.timestamp({ withTimezone: true }),
     removedAt: t.timestamp({ withTimezone: true }),
+    /** Who removed it: its author, or a moderator acting on reports. */
+    removedBy: t.text().$type<"author" | "moderator">(),
+    /**
+     * Set once enough people report it: the post reads as removed until a
+     * moderator keeps it (clearing this) or removes it.
+     */
+    heldAt: t.timestamp({ withTimezone: true }),
     /** Times Billion tried to split this official argument into steps. */
     splitAttempts: t.integer().default(0).notNull(),
     /** The last try; a failed split is not tried again for a day. */
@@ -1900,12 +1907,29 @@ export const DebateReport = pgTable(
       .notNull(),
     /** What the reporter wrote under "Another reason". */
     note: t.text(),
+    /** When a moderator decided the post; open reports have none. */
+    resolvedAt: t.timestamp({ withTimezone: true }),
+    /** The moderator who decided. Kept as text so the record outlives them. */
+    resolvedBy: t.text(),
+    outcome: t.text().$type<"kept" | "removed">(),
     createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
   }),
   (table) => [
     uniqueIndex("debate_report_unique").on(table.reporterId, table.postId),
+    index("debate_report_open_idx").on(table.resolvedAt, table.createdAt),
+    index("debate_report_reporter_idx").on(table.reporterId, table.createdAt),
   ],
 ).enableRLS();
+
+/** Provisioned by an operator from the command line; nobody grants themselves. */
+export const DebateModerator = pgTable("debate_moderator", (t) => ({
+  userId: t
+    .text()
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  grantedBy: t.text().notNull(),
+  createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+})).enableRLS();
 
 /** A person's debate identity: public-profile choices and when they passed the check. */
 export const DebateProfile = pgTable("debate_profile", (t) => ({

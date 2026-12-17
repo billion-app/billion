@@ -1,6 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   FlatList,
   Pressable,
   RefreshControl,
@@ -13,7 +14,7 @@ import Animated, { FadeInLeft, FadeInRight } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import type { Framework, Side } from "@acme/validators";
 import { FRAMEWORK_DEBATES } from "@acme/validators";
@@ -66,12 +67,31 @@ type Card = DebateView["arguments"][number];
 const TABS = ["all", "yes", "no"] as const;
 type Tab = (typeof TABS)[number];
 
+/** Arguments per page; the server's default page is the same size. */
+export const DEBATE_PAGE = 30;
+
+/**
+ * How many arguments a question screen asks for. "Show more" asks again for
+ * a longer list, keeping the shown one on screen until it arrives.
+ */
+export function useDebatePage() {
+  const [limit, setLimit] = useState(DEBATE_PAGE);
+  return {
+    limit,
+    showMore: () => setLimit((n) => n + DEBATE_PAGE),
+    options: { placeholderData: keepPreviousData },
+  };
+}
+
 export function QuestionScreen({
   query,
   framework,
+  onShowMore,
 }: {
   query: UseQueryResult<DebateView, unknown>;
   framework?: Framework;
+  /** Asks for the next page of arguments. */
+  onShowMore?: () => void;
 }) {
   const { t } = useAppTranslation();
   const router = useRouter();
@@ -163,7 +183,18 @@ export function QuestionScreen({
                 <QuestionHeader debate={debate} framework={fw} />
               }
               ItemSeparatorComponent={() => <View style={styles.line} />}
-              ListFooterComponent={<PuzzleLink />}
+              ListFooterComponent={
+                <>
+                  {debate.more > 0 && onShowMore ? (
+                    <ShowMore
+                      count={debate.more}
+                      loading={query.isFetching && query.isPlaceholderData}
+                      onPress={onShowMore}
+                    />
+                  ) : null}
+                  <PuzzleLink />
+                </>
+              }
               ListEmptyComponent={
                 <EmptyState
                   title={
@@ -262,10 +293,8 @@ function QuestionHeader({
     : framework
       ? t(FRAMEWORK_NAME[framework])
       : null;
-  const responses = debate.arguments.reduce(
-    (sum, card) => sum + 1 + card.responseCount,
-    0,
-  );
+  // Counted on the server, so arguments past the first page count too.
+  const responses = debate.totals.posts;
   return (
     <View style={styles.head}>
       <View style={styles.headRow}>
@@ -367,6 +396,18 @@ export function DebateNavActions({ debateId }: { debateId: string | null }) {
           accessibilityLabel={t("debate.share")}
         >
           <Glyph name="share" size={20} color={D.text} />
+        </Pressable>
+      ) : null}
+      {viewer.data?.moderator ? (
+        <Pressable
+          onPress={() => router.push("/debate/reports")}
+          style={({ pressed }) => [styles.tool, pressed && styles.pressed]}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t("debate.reports.title")}
+          testID="debate-reports"
+        >
+          <Glyph name="flag" size={20} color={D.text} />
         </Pressable>
       ) : null}
       <Pressable
@@ -569,6 +610,34 @@ function FoldRow({
   );
 }
 
+function ShowMore({
+  count,
+  loading,
+  onPress,
+}: {
+  count: number;
+  loading: boolean;
+  onPress: () => void;
+}) {
+  const { t } = useAppTranslation();
+  return (
+    <View style={styles.more}>
+      {loading ? (
+        <ActivityIndicator color={D.muted} />
+      ) : (
+        <Chip
+          label={t("debate.question.showMore", { count })}
+          trailingSymbol="chevron.down"
+          onPress={() => {
+            haptic.tap();
+            onPress();
+          }}
+        />
+      )}
+    </View>
+  );
+}
+
 function PuzzleLink() {
   const { t } = useAppTranslation();
   const router = useRouter();
@@ -659,6 +728,15 @@ const styles = StyleSheet.create({
   removed: { color: D.faint, fontSize: 15, fontStyle: "italic", marginTop: 2 },
   foot: { color: D.soft, fontSize: 13, lineHeight: 18, marginTop: 8 },
   moreRow: { paddingHorizontal: 16, paddingVertical: 14 },
+  more: {
+    alignItems: "flex-start",
+    justifyContent: "center",
+    minHeight: 64,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: D.line,
+  },
   puzzle: {
     paddingHorizontal: 16,
     paddingVertical: 16,

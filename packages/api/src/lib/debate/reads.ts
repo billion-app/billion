@@ -46,6 +46,7 @@ import {
 import type { StepSplitter } from "./ai";
 import type { DebateViews, ReplyView, StepView, Viewer } from "./views";
 import { faithfulSplit } from "./ai";
+import { isModerator } from "./moderation";
 import {
   cruxQuestion,
   officialArgumentsUnder,
@@ -99,12 +100,17 @@ export async function viewsOfPost(postId: string, viewer: Viewer) {
   return { views, post };
 }
 
-export async function getDebate(id: string, viewer: Viewer) {
-  return (await viewsOfDebate(id, viewer)).debate();
+export async function getDebate(id: string, viewer: Viewer, limit?: number) {
+  return (await viewsOfDebate(id, viewer)).debate(limit);
 }
 
 export async function forCrux(
-  input: { number: string; cruxId: string; electionDate?: string },
+  input: {
+    number: string;
+    cruxId: string;
+    electionDate?: string;
+    limit?: number;
+  },
   viewer: Viewer,
 ) {
   const loaded = await loadMeasureGraph(input.electionDate, input.number);
@@ -119,7 +125,7 @@ export async function forCrux(
       },
       officialArgumentsUnder(loaded.graph, input.cruxId),
     );
-    return getDebate(id, viewer);
+    return getDebate(id, viewer, input.limit);
   }
   // Without a published graph, an existing debate stays readable.
   const [existing] = await db
@@ -137,14 +143,18 @@ export async function forCrux(
     .orderBy(desc(Debate.electionDate))
     .limit(1);
   if (!existing) throw debateError("NOT_FOUND");
-  return getDebate(existing.id, viewer);
+  return getDebate(existing.id, viewer, input.limit);
 }
 
-export async function forFramework(framework: Framework, viewer: Viewer) {
+export async function forFramework(
+  framework: Framework,
+  viewer: Viewer,
+  limit?: number,
+) {
   const ids = await ensureFrameworkDebates();
   const id = ids.get(framework);
   if (!id) throw debateError("NOT_FOUND");
-  return getDebate(id, viewer);
+  return getDebate(id, viewer, limit);
 }
 
 export async function thread(postId: string, viewer: Viewer) {
@@ -308,17 +318,21 @@ export async function viewerSummary(
       askProofLeft: null,
       owedCount: 0,
       mascot: null,
+      moderator: false,
     };
-  const [viewer, passedAt, mascot, skills, owed] = await Promise.all([
-    loadViewer(session.id),
-    checkPassedAt(session.id),
-    mascotOf(session.id),
-    db
-      .select({ skill: SkillsCheckSkill.skill })
-      .from(SkillsCheckSkill)
-      .where(eq(SkillsCheckSkill.userId, session.id)),
-    owedRequests(session.id),
-  ]);
+  const [viewer, passedAt, mascot, skills, owed, moderator] = await Promise.all(
+    [
+      loadViewer(session.id),
+      checkPassedAt(session.id),
+      mascotOf(session.id),
+      db
+        .select({ skill: SkillsCheckSkill.skill })
+        .from(SkillsCheckSkill)
+        .where(eq(SkillsCheckSkill.userId, session.id)),
+      owedRequests(session.id),
+      isModerator(session.id),
+    ],
+  );
   return {
     signedIn: true as const,
     userId: session.id,
@@ -328,6 +342,7 @@ export async function viewerSummary(
     skillsPassed: skills.map((s) => s.skill),
     askProofLeft: viewer.askProofLeft,
     owedCount: owed.length,
+    moderator,
   };
 }
 

@@ -330,6 +330,13 @@
       "when": 1797227527934,
       "tag": "0046_debate_positions",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797476911003,
+      "tag": "0047_debate_moderation",
+      "breakpoints": true
     }
   ]
 }
