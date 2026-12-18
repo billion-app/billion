@@ -231,9 +231,14 @@ None of these is done.
 - **Other flows that notice a session.** Once people can sign in, push
   registration stores the account id with the device, feedback email includes the
   account email, and onboarding choices are saved to the account.
-- **Moderation.** There is no moderator screen and no automated content check.
-  Reports are rows in `debate_report`; hiding is `debate_claim.hidden_at`. App
-  Store review expects a content filter and a way to act on reports.
+- **Moderation.** An operator reviews reports from the command line
+  ([`moderate-debates.ts`](../packages/db/moderate-debates.ts)):
+  `pnpm --filter @acme/db moderate list` shows reported claims, newest report
+  first, and `hide`, `restore` and `hide-writer` act on them. Hiding sets
+  `debate_claim.hidden_at` and never rewrites the words, so it can always be
+  undone. There is still no moderator screen, and no automated check beyond
+  length and links. App Store review expects a content filter and a way to
+  act on reports, so someone must watch that list.
 - **Abuse.** Several accounts working together can still inflate a record or keep
   a claim marked unanswered. Better Auth's sign-in rate limit is held in memory,
   so it is weak across serverless instances.

@@ -1097,7 +1097,6 @@ export const debateRouter = {
       return { success: true };
     }),
 
-  /** Joins a claim that is already written to another place in a map. */
   /** One choice per reader in a claim's poll; picking again moves it. */
   vote: memberProcedure
     .input(z.object({ claimId: id, option: z.number().int().min(0).max(3) }))
@@ -1119,6 +1118,7 @@ export const debateRouter = {
       }),
     ),
 
+  /** Joins a claim that is already written to another place in a map. */
   reuse: memberProcedure
     .input(placement.and(z.object({ claimId: id })))
     .mutation(async ({ ctx, input }) => {
