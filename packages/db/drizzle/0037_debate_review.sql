@@ -1,0 +1,1 @@
+ALTER TABLE "debate_claim" ADD COLUMN "reviewed_at" timestamp with time zone;

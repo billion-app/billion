@@ -2,7 +2,7 @@ import type { BetterAuthOptions } from "better-auth";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
-import { oAuthProxy } from "better-auth/plugins";
+import { emailOTP, oAuthProxy } from "better-auth/plugins";
 
 import { db } from "@acme/db/client";
 
@@ -90,7 +90,13 @@ export function initAuth(options: {
 
   discordClientId: string | undefined;
   discordClientSecret: string | undefined;
+  /**
+   * Sends a sign-in code by email. Leaving it out removes email sign-in
+   * altogether, which is how a deployment without accounts stays that way.
+   */
+  sendSignInCode?: (email: string, code: string) => Promise<void>;
 }) {
+  const { sendSignInCode } = options;
   const config = {
     database: drizzleAdapter(db, {
       provider: "pg",
@@ -102,6 +108,21 @@ export function initAuth(options: {
         productionURL: options.productionUrl,
       }),
       expoPlugin(),
+      ...(sendSignInCode
+        ? [
+            emailOTP({
+              otpLength: 6,
+              expiresIn: 600,
+              allowedAttempts: 5,
+              storeOTP: "hashed",
+              async sendVerificationOTP({ email, otp, type }) {
+                // Sign-in is the only code Billion sends. There are no
+                // passwords to reset.
+                if (type === "sign-in") await sendSignInCode(email, otp);
+              },
+            }),
+          ]
+        : []),
     ],
     socialProviders: {
       ...(options.discordClientId && options.discordClientSecret

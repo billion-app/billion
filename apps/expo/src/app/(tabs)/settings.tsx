@@ -1,16 +1,18 @@
 import type { Href } from "expo-router";
-import { Alert, StyleSheet, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
 import type { SymbolIconName } from "~/components/ui/Icon";
 import type { AppTranslate } from "~/i18n/app-strings";
 import type { StringKey } from "~/i18n/strings";
+import { Face, Glyph } from "~/components/debate/parts";
 import { SettingsCrest } from "~/components/digest/CraftMarks";
 import { Text } from "~/components/Themed";
 import { Kicker, SettingsRow, TabScreen } from "~/components/ui";
 import { accentId } from "~/design/accent";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { useDebateOpen, useMembership } from "~/hooks/useDebate";
 import { useLanguage } from "~/hooks/useLanguage";
 import { useOnboarding } from "~/hooks/useOnboarding";
 import { useUserAddress } from "~/hooks/useUserAddress";
@@ -110,6 +112,14 @@ export default function SettingsScreen() {
     LANGUAGE_OPTIONS.find((option) => option.id === language)?.nativeName ??
     "English";
 
+  const debateOpen = useDebateOpen();
+  // One person, one row: the debate name replaces "Guest" once there is one.
+  const { name: member, mascot } = useMembership();
+  const profileName = member ?? t("settings.guest");
+  const profileMeta = !debateOpen
+    ? t("settings.guestMeta")
+    : tx(member ? "debate.thinking" : "debate.signInToDebate");
+
   const confirmResetPreferences = () => {
     Alert.alert(t("settings.resetTitle"), t("settings.resetBody"), [
       { text: t("common.cancel"), style: "cancel" },
@@ -124,17 +134,25 @@ export default function SettingsScreen() {
   return (
     <TabScreen title={t("settings.title")} contentStyle={{ gap: 8 }}>
       <View style={s.section}>
-        <View
-          style={s.identity}
-          accessibilityRole="text"
-          accessibilityLabel={`${t("settings.guest")}. ${t("settings.guestMeta")}`}
+        <Pressable
+          style={({ pressed }) => [s.identity, pressed && { opacity: 0.6 }]}
+          disabled={!debateOpen}
+          onPress={() => router.push("/debate-thinking" as Href)}
+          accessibilityRole={debateOpen ? "button" : "text"}
+          accessibilityLabel={`${profileName}. ${profileMeta}`}
+          testID="settings-profile"
         >
-          <SettingsCrest size={56} />
+          {member ? (
+            <Face name={member} mascot={mascot} size={56} />
+          ) : (
+            <SettingsCrest size={56} />
+          )}
           <View style={{ flex: 1 }}>
-            <Text style={s.profileName}>{t("settings.guest")}</Text>
-            <Text style={s.profileMeta}>{t("settings.guestMeta")}</Text>
+            <Text style={s.profileName}>{profileName}</Text>
+            <Text style={s.profileMeta}>{profileMeta}</Text>
           </View>
-        </View>
+          {debateOpen ? <Glyph name="go" size={16} color="#777777" /> : null}
+        </Pressable>
       </View>
 
       {buildGroups(address, t, tx).map((g) => (

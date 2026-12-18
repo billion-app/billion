@@ -27,6 +27,7 @@ import type { AppLanguage } from "~/i18n/language";
 import type { RouterOutputs } from "~/utils/api";
 import type { StateJurisdiction } from "~/utils/jurisdiction";
 import type { ChangeItem } from "~/utils/what-changed";
+import { HomeDebates } from "~/components/debate/HomeDebates";
 import {
   BillProgressRail,
   progressWords,
@@ -55,7 +56,7 @@ import { useSavedContent } from "~/hooks/useSavedContent";
 import { expandTabBar, useTabBarScroll } from "~/hooks/useTabBarMinimize";
 import { useUserAddress } from "~/hooks/useUserAddress";
 import { DigestPalette as P, sf, TAB_BAR_CLEARANCE } from "~/styles";
-import { trpc } from "~/utils/api";
+import { queryClient, trpc } from "~/utils/api";
 import { translateCardMetadata } from "~/utils/card-metadata";
 import { PUBLIC_CONTENT_STALE_TIME } from "~/utils/card-translation";
 import { cardWords, sharedWords } from "~/utils/card-words";
@@ -333,6 +334,12 @@ export function DigestHome() {
         featuredLocal.refetch(),
         featuredFederal.refetch(),
         refetchFederalFeed(),
+        queryClient.refetchQueries({
+          queryKey: trpc.debate.highlights.queryKey(),
+        }),
+        queryClient.refetchQueries({
+          queryKey: trpc.debate.yourTurn.queryKey(),
+        }),
         ...(featuredEmpty ? [localFeed.refetch()] : []),
       ]);
     } finally {
@@ -673,6 +680,8 @@ export function DigestHome() {
             </View>
           </>
         )}
+
+        <HomeDebates />
 
         <StageOverview bills={bills} />
 

@@ -16,6 +16,7 @@ import type { AppLanguage } from "./language";
 import { auditStrings } from "./app/audit";
 import { ballotStrings } from "./app/ballot";
 import { commonStrings } from "./app/common";
+import { debateStrings } from "./app/debate";
 import { electionStrings } from "./app/elections";
 import { feedStrings } from "./app/feed";
 import { homeVisualStrings } from "./app/home-visual";
@@ -45,6 +46,7 @@ export const CATALOG = {
   ...voteGuideStrings,
   ...howToVoteLookupStrings,
   ...settingsStrings,
+  ...debateStrings,
   ...onboardingStrings,
 } satisfies Catalog;
 

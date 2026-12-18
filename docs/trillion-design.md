@@ -2,6 +2,8 @@
 
 Status: **shipped for California propositions** ([#459](https://github.com/billion-app/billion/pull/459)) under [vision issue #455](https://github.com/billion-app/billion/issues/455). Implemented: the graph schema and machine publication gate (`packages/validators`, `packages/api/src/lib/trillion.ts`), the read-only `civic.getTrillion` API, the seeding pipeline with curated historical precedent and a daily supervisor job ([CLI guide](../apps/scraper/README.md#trillion-argument-graphs)), the Expo reader as the proposition page (see [Implementation](#implementation)), and quote-verified evidence graphs ([evidence](evidence/455/)). Not yet implemented: public contributions, accounts and verification, moderation, frameworks ([#464](https://github.com/billion-app/billion/issues/464)), ordering signals ([#465](https://github.com/billion-app/billion/issues/465)), and Trillions for other records ([#467](https://github.com/billion-app/billion/issues/467)).
 
+Reader-written debates on bills, with email sign-in, are a separate and switched-off implementation: see [Debate maps](debate-maps.md).
+
 The Trillion (Tree of Arguments Within Billion) is how a reader works through the reasoning about a record. It replaces "summary cards plus a comment thread" with a graph of claims a reader can follow, question, and extend. Billion starts the reader's thinking; the graph never ends in a verdict or a voting recommendation.
 
 This document records the decisions made in the October 2026 design review and the reasons for them. A section marked _Open_ is still undecided.
