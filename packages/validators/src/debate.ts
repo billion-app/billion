@@ -95,6 +95,7 @@ export const DEBATE_ERRORS = [
   "bad_source",
   "bad_attachment",
   "has_proof",
+  "not_moderator",
 ] as const;
 export type DebateError = (typeof DEBATE_ERRORS)[number];
 

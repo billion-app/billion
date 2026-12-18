@@ -13,6 +13,7 @@ import {
   EMPTY_RECORD,
   findClashes,
   hasProof,
+  isModerator,
   isSourceUrl,
   openChallenges,
   pollShares,
@@ -29,6 +30,23 @@ const challenge = (fromId: string, toId: string): MapLink => ({
   fromId,
   toId,
   relation: "challenges",
+});
+
+void test("moderators are only the emails the deployment lists", () => {
+  const env = { DEBATE_MODERATORS: " Mod@Example.com, other@example.com ," };
+  assert.equal(isModerator("mod@example.com", env), true);
+  assert.equal(isModerator("OTHER@example.com", env), true);
+  assert.equal(isModerator("someone@example.com", env), false);
+  // A part of an address is not the address.
+  assert.equal(isModerator("example.com", env), false);
+  assert.equal(isModerator("mod@example.com.evil.test", env), false);
+  assert.equal(isModerator(null, env), false);
+  assert.equal(isModerator("", env), false);
+  assert.equal(isModerator("mod@example.com", {}), false);
+  assert.equal(
+    isModerator("mod@example.com", { DEBATE_MODERATORS: "" }),
+    false,
+  );
 });
 
 void test("debates stay closed unless the deployment switches them on", () => {

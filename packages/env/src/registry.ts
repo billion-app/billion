@@ -231,6 +231,15 @@ export const envRegistry = [
     schema: string,
   }),
   define({
+    key: "DEBATE_MODERATORS",
+    description:
+      "Comma-separated sign-in emails allowed to review reported debate claims in the app.",
+    group: "Authentication",
+    secret: false,
+    requirements: { nextjs: "optional" },
+    schema: string,
+  }),
+  define({
     key: "SIGN_IN_FROM_EMAIL",
     description:
       "Verified Resend sender for sign-in codes, for example Billion <signin@example.com>.",

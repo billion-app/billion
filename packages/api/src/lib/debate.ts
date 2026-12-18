@@ -37,6 +37,22 @@ export function debateOpen(
   return env.DEBATES === "on";
 }
 
+/**
+ * Who may review reports: the sign-in emails listed in `DEBATE_MODERATORS`,
+ * separated by commas. Emails are proven by the sign-in code, so a match means
+ * the person holds that inbox. Nobody is a moderator when the list is empty.
+ */
+export function isModerator(
+  email: string | null | undefined,
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  const mine = email?.trim().toLowerCase();
+  if (!mine) return false;
+  return (env.DEBATE_MODERATORS ?? "")
+    .split(",")
+    .some((entry) => entry.trim().toLowerCase() === mine);
+}
+
 export function screenText(
   raw: string,
   max: number,

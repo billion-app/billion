@@ -1764,6 +1764,12 @@ export const DebateClaim = pgTable(
     deletedAt: t.timestamp({ withTimezone: true }),
     /** Taken out of view after reports, or by hand, pending review. */
     hiddenAt: t.timestamp({ withTimezone: true }),
+    /**
+     * When a moderator last looked at its reports. Only reports after this
+     * count toward hiding it again, so a claim they kept is not hidden by the
+     * reports they already read.
+     */
+    reviewedAt: t.timestamp({ withTimezone: true }),
   }),
   (table) => [
     index("debate_claim_author_idx").on(table.authorId, table.createdAt),

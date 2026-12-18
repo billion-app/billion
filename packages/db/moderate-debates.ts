@@ -53,7 +53,10 @@ async function list(hidden: boolean) {
     .where(
       and(
         isNull(DebateClaim.deletedAt),
-        hidden ? isNotNull(DebateClaim.hiddenAt) : isNull(DebateClaim.hiddenAt),
+        hidden
+          ? isNotNull(DebateClaim.hiddenAt)
+          : // Reports a moderator already read, here or in the app, are done.
+            sql`${DebateReport.createdAt} > coalesce(${DebateClaim.reviewedAt}, 'epoch'::timestamptz)`,
       ),
     )
     .groupBy(DebateClaim.id, DebateProfile.displayName)
@@ -73,7 +76,7 @@ async function list(hidden: boolean) {
 async function setHidden(id: string, hidden: boolean) {
   const [claim] = await db
     .update(DebateClaim)
-    .set({ hiddenAt: hidden ? new Date() : null })
+    .set({ hiddenAt: hidden ? new Date() : null, reviewedAt: new Date() })
     .where(and(eq(DebateClaim.id, id), isNull(DebateClaim.deletedAt)))
     .returning({ id: DebateClaim.id, body: DebateClaim.body });
   if (!claim) throw new Error(`No live claim ${id}.`);
@@ -88,7 +91,7 @@ async function hideWriter(id: string) {
   if (!claim?.authorId) throw new Error(`No claim ${id} with a writer.`);
   const hidden = await db
     .update(DebateClaim)
-    .set({ hiddenAt: new Date() })
+    .set({ hiddenAt: new Date(), reviewedAt: new Date() })
     .where(
       and(
         eq(DebateClaim.authorId, claim.authorId),

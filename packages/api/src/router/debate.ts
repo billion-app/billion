@@ -16,6 +16,7 @@ import {
   gt,
   ilike,
   inArray,
+  isNotNull,
   isNull,
   or,
   sql,
@@ -44,6 +45,7 @@ import {
 } from "@acme/db/schema";
 import {
   DEBATE_CLAIM_MAX,
+  DEBATE_REPORT_REASONS,
   DebateAimSchema,
   DebateAnswerSchema,
   DebateAttachmentSchema,
@@ -68,6 +70,7 @@ import {
   debateOpen,
   EMPTY_RECORD,
   hasProof,
+  isModerator,
   isQuoteLength,
   isSourceUrl,
   openChallenges,
@@ -104,6 +107,12 @@ const openProcedure = publicProcedure.use(({ next }) => {
 
 const signedInProcedure = protectedProcedure.use(({ next }) => {
   if (!debateOpen()) fail("closed", "FORBIDDEN");
+  return next();
+});
+
+/** Reviewing reports is for the people named in `DEBATE_MODERATORS`. */
+const moderatorProcedure = signedInProcedure.use(({ ctx, next }) => {
+  if (!isModerator(ctx.session.user.email)) fail("not_moderator", "FORBIDDEN");
   return next();
 });
 
@@ -1216,7 +1225,10 @@ export const debateRouter = {
       const reporterId = ctx.session.user.id;
       await db.transaction(async (tx) => {
         const [claim] = await tx
-          .select({ authorId: DebateClaim.authorId })
+          .select({
+            authorId: DebateClaim.authorId,
+            reviewedAt: DebateClaim.reviewedAt,
+          })
           .from(DebateClaim)
           .where(eq(DebateClaim.id, input.claimId))
           .for("update");
@@ -1229,7 +1241,15 @@ export const debateRouter = {
         const [row] = await tx
           .select({ total: count() })
           .from(DebateReport)
-          .where(eq(DebateReport.claimId, input.claimId));
+          .where(
+            and(
+              eq(DebateReport.claimId, input.claimId),
+              // Reports a moderator already read do not count again.
+              claim.reviewedAt
+                ? gt(DebateReport.createdAt, claim.reviewedAt)
+                : undefined,
+            ),
+          );
         if ((row?.total ?? 0) >= REPORTS_TO_HIDE)
           await tx
             .update(DebateClaim)
@@ -1242,6 +1262,127 @@ export const debateRouter = {
             );
       });
       return { success: true };
+    }),
+
+  /** Whether this reader may open the review screen. */
+  moderator: signedInProcedure.query(({ ctx }) => ({
+    moderator: isModerator(ctx.session.user.email),
+  })),
+
+  /**
+   * Reported claims for a moderator. "To review" holds claims with reports
+   * nobody has read yet, hidden or not; "Hidden" holds everything out of view
+   * so it can be put back. Names are the chosen ones; no ids or emails.
+   */
+  reports: moderatorProcedure
+    .input(z.object({ hidden: z.boolean().default(false) }))
+    .query(async ({ input }) => {
+      const unread = sql`${DebateReport.createdAt} > coalesce(${DebateClaim.reviewedAt}, 'epoch'::timestamptz)`;
+      const rows = await db
+        .select({
+          id: DebateClaim.id,
+          body: DebateClaim.body,
+          quote: DebateClaim.quote,
+          sourceUrl: DebateClaim.sourceUrl,
+          hidden: sql<boolean>`${DebateClaim.hiddenAt} is not null`,
+          writer: DebateProfile.displayName,
+          reports: count(DebateReport.reporterId),
+          reasons: sql<
+            string[]
+          >`coalesce(array_agg(${DebateReport.reason}) filter (where ${DebateReport.reporterId} is not null), '{}')`,
+          latest: sql<Date | null>`max(${DebateReport.createdAt})`.mapWith(
+            DebateReport.createdAt,
+          ),
+        })
+        .from(DebateClaim)
+        .leftJoin(DebateReport, eq(DebateReport.claimId, DebateClaim.id))
+        .leftJoin(DebateProfile, eq(DebateProfile.userId, DebateClaim.authorId))
+        .where(
+          and(
+            isNull(DebateClaim.deletedAt),
+            input.hidden ? isNotNull(DebateClaim.hiddenAt) : unread,
+          ),
+        )
+        .groupBy(DebateClaim.id, DebateProfile.displayName)
+        .orderBy(
+          desc(sql`max(${DebateReport.createdAt})`),
+          desc(DebateClaim.createdAt),
+        )
+        .limit(50);
+      if (rows.length === 0) return [];
+      const places = await db
+        .select({
+          claimId: DebateLink.fromId,
+          billNumber: Bill.billNumber,
+          title: Bill.title,
+        })
+        .from(DebateLink)
+        .innerJoin(Bill, eq(Bill.id, DebateLink.billId))
+        .where(
+          inArray(
+            DebateLink.fromId,
+            rows.map((row) => row.id),
+          ),
+        )
+        .orderBy(DebateLink.createdAt);
+      const bills = new Map<string, string>();
+      for (const place of places)
+        if (!bills.has(place.claimId))
+          bills.set(place.claimId, `${place.billNumber} · ${place.title}`);
+      return rows.map(({ reasons, ...row }) => ({
+        ...row,
+        bill: bills.get(row.id) ?? null,
+        reasons: DEBATE_REPORT_REASONS.map((reason) => ({
+          reason,
+          count: reasons.filter((r) => r === reason).length,
+        })).filter((entry) => entry.count > 0),
+      }));
+    }),
+
+  /**
+   * A moderator's call. `keep` and `hide` change only what readers see and can
+   * be undone by the other; `hideWriter` hides all of one writer's claims, each
+   * of which can then be put back one at a time.
+   */
+  review: moderatorProcedure
+    .input(
+      z.object({
+        claimId: id,
+        action: z.enum(["keep", "hide", "hideWriter"]),
+      }),
+    )
+    .mutation(async ({ input }) => {
+      const now = new Date();
+      const [claim] = await db
+        .select({ authorId: DebateClaim.authorId })
+        .from(DebateClaim)
+        .where(
+          and(eq(DebateClaim.id, input.claimId), isNull(DebateClaim.deletedAt)),
+        );
+      if (!claim) fail("claim_unavailable", "NOT_FOUND");
+      if (input.action === "hideWriter") {
+        if (!claim.authorId) fail("claim_unavailable", "NOT_FOUND");
+        const hidden = await db
+          .update(DebateClaim)
+          .set({ hiddenAt: now, reviewedAt: now })
+          .where(
+            and(
+              eq(DebateClaim.authorId, claim.authorId),
+              isNull(DebateClaim.deletedAt),
+              isNull(DebateClaim.hiddenAt),
+            ),
+          )
+          .returning({ id: DebateClaim.id });
+        return { changed: hidden.length };
+      }
+      await db
+        .update(DebateClaim)
+        .set({
+          hiddenAt: input.action === "hide" ? now : null,
+          reviewedAt: now,
+        })
+        .where(eq(DebateClaim.id, input.claimId));
+      return { changed: 1 };
     }),
 
   block: signedInProcedure

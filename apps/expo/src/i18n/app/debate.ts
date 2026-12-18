@@ -1225,4 +1225,89 @@ export const debateStrings = {
     es: "Abandonada tras la réplica de {name}",
     zh: "在 {name} 回应后已放弃",
   },
+  "debate.error.not_moderator": {
+    en: "Only moderators can open this.",
+    es: "Solo los moderadores pueden abrir esto.",
+    zh: "只有管理员可以打开。",
+  },
+  "debate.mod.open": {
+    en: "Review reports",
+    es: "Revisar denuncias",
+    zh: "查看举报",
+  },
+  "debate.mod.title": {
+    en: "Reports",
+    es: "Denuncias",
+    zh: "举报",
+  },
+  "debate.mod.toReview": {
+    en: "To review",
+    es: "Por revisar",
+    zh: "待处理",
+  },
+  "debate.mod.hidden": {
+    en: "Hidden",
+    es: "Ocultas",
+    zh: "已隐藏",
+  },
+  "debate.mod.none": {
+    en: "Nothing to review.",
+    es: "Nada que revisar.",
+    zh: "没有待处理的举报。",
+  },
+  "debate.mod.noneHidden": {
+    en: "Nothing is hidden.",
+    es: "Nada está oculto.",
+    zh: "没有被隐藏的内容。",
+  },
+  "debate.mod.reports": {
+    en: "{count} reports",
+    es: "{count} denuncias",
+    zh: "{count} 条举报",
+  },
+  "debate.mod.report": {
+    en: "1 report",
+    es: "1 denuncia",
+    zh: "1 条举报",
+  },
+  "debate.mod.isHidden": {
+    en: "Hidden now",
+    es: "Oculta ahora",
+    zh: "当前已隐藏",
+  },
+  "debate.mod.keep": {
+    en: "Keep it up",
+    es: "Dejarla visible",
+    zh: "保留",
+  },
+  "debate.mod.hide": {
+    en: "Hide it",
+    es: "Ocultarla",
+    zh: "隐藏",
+  },
+  "debate.mod.keepHidden": {
+    en: "Keep it hidden",
+    es: "Mantenerla oculta",
+    zh: "保持隐藏",
+  },
+  "debate.mod.putBack": {
+    en: "Put it back",
+    es: "Restaurarla",
+    zh: "恢复",
+  },
+  "debate.mod.hideWriter": {
+    en: "Hide everything by {name}",
+    es: "Ocultar todo de {name}",
+    zh: "隐藏 {name} 的全部内容",
+  },
+  "debate.mod.hideWriterBody": {
+    en: "All their claims leave view. You can put each one back later.",
+    es: "Todas sus afirmaciones dejan de verse. Puede restaurar cada una después.",
+    zh: "他们的所有观点都会被隐藏，之后可以逐条恢复。",
+  },
+  "debate.mod.source": {
+    en: "Source",
+    es: "Fuente",
+    zh: "来源",
+  },
 } satisfies Catalog;

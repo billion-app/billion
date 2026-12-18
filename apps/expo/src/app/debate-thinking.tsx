@@ -78,6 +78,11 @@ export default function ThinkingScreen() {
     ...trpc.debate.blocked.queryOptions(),
     enabled: membership.signedIn,
   });
+  const moderator = useQuery({
+    ...trpc.debate.moderator.queryOptions(),
+    enabled: membership.signedIn,
+    retry: false,
+  });
   const [explaining, setExplaining] = useState<Clash | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [picturing, setPicturing] = useState(false);
@@ -256,6 +261,17 @@ export default function ThinkingScreen() {
                   </View>
                 ))}
               </>
+            ) : null}
+            {moderator.data?.moderator ? (
+              <Pressable
+                style={s.row}
+                onPress={() => router.push("/debate-reports" as Href)}
+                accessibilityRole="button"
+                testID="thinking-reports"
+              >
+                <Text style={s.rowText}>{t("debate.mod.open")}</Text>
+                <Glyph name="go" size={14} color={D.soft} />
+              </Pressable>
             ) : null}
             {member ? (
               <Pressable

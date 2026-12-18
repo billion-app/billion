@@ -196,16 +196,38 @@ everyone. Blocking and reporting change only what that reader sees, not any
 claim's standing. Deleting an account erases the words of its claims and its
 private positions.
 
+## Reviewing reports
+
+People whose sign-in email is listed in `DEBATE_MODERATORS` (comma separated)
+see **Review reports** under Account on "Your thinking". It opens a list of
+reported claims with who wrote them, the bill, the reasons given and how many
+reports came in. Nobody else gets the row, and the server refuses everyone else
+(`not_moderator`) however the request is made. Emails are matched after the
+sign-in code proves the reader holds them.
+
+- **To review** holds claims with reports no moderator has read yet, including
+  claims the five-report rule already hid.
+- **Keep it up** or **Put it back** shows the claim again. **Hide it** or
+  **Keep it hidden** takes it out of view. **Hide everything by** a writer hides
+  all of their claims, each of which can then be put back one at a time.
+- **Hidden** lists everything out of view, so any call can be undone.
+
+Every choice sets `debate_claim.reviewed_at`. Only reports newer than that count
+toward the five, so a claim a moderator kept is not hidden again by reports they
+already read. Hiding never rewrites the writer's words. The same actions are
+available from the command line (see below), which also sets `reviewed_at`.
+
 ## Where the code is
 
 | Part                        | File                                                                                                               |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Tables                      | `Debate*` in [`schema.ts`](../packages/db/src/schema.ts), migration `0036`                                         |
+| Tables                      | `Debate*` in [`schema.ts`](../packages/db/src/schema.ts), migrations `0036`, `0037`                                |
 | Rules and database reads    | [`lib/debate.ts`](../packages/api/src/lib/debate.ts), [`debate-store.ts`](../packages/api/src/lib/debate-store.ts) |
 | API                         | [`router/debate.ts`](../packages/api/src/router/debate.ts)                                                         |
 | Email-code sign-in          | [`auth`](../packages/auth/src/index.ts), [`sign-in-code.ts`](../apps/nextjs/src/auth/sign-in-code.ts)              |
 | Question and claim pages    | [`debate.tsx`](../apps/expo/src/app/debate.tsx)                                                                    |
 | Clashes, record and account | [`debate-thinking.tsx`](../apps/expo/src/app/debate-thinking.tsx)                                                  |
+| Moderator screen            | [`debate-reports.tsx`](../apps/expo/src/app/debate-reports.tsx)                                                    |
 | Map drawing                 | [`debate-map.ts`](../apps/expo/src/utils/debate-map.ts)                                                            |
 
 Bills open their debate from a bar over the reader. The bill's own page is
@@ -216,7 +238,8 @@ otherwise unchanged.
 Use a disposable database. Apply the migrations and seed it as described in
 [Contributing](../CONTRIBUTING.md), then add `DEBATES=on` to the root `.env` and
 point Expo at your local API. Without a Resend key, the development server prints
-each sign-in code in its own log.
+each sign-in code in its own log. To try the moderator screen, also set
+`DEBATE_MODERATORS` to the email you sign in with.
 
 ## Before switching it on
 
@@ -231,14 +254,18 @@ None of these is done.
 - **Other flows that notice a session.** Once people can sign in, push
   registration stores the account id with the device, feedback email includes the
   account email, and onboarding choices are saved to the account.
-- **Moderation.** An operator reviews reports from the command line
+- **Moderation.** Moderators named in `DEBATE_MODERATORS` review reports in the
+  app (see [Reviewing reports](#reviewing-reports)). An operator can do the same
+  from the command line
   ([`moderate-debates.ts`](../packages/db/moderate-debates.ts)):
   `pnpm --filter @acme/db moderate list` shows reported claims, newest report
   first, and `hide`, `restore` and `hide-writer` act on them. Hiding sets
   `debate_claim.hidden_at` and never rewrites the words, so it can always be
-  undone. There is still no moderator screen, and no automated check beyond
-  length and links. App Store review expects a content filter and a way to
-  act on reports, so someone must watch that list.
+  undone. There is no automated check beyond length and links, and nothing tells
+  a moderator that a report arrived. App Store review expects a content filter
+  and a way to act on reports, so someone must open that list regularly. The
+  screen lists claims that have reports; claims hidden by hand with
+  `hide-writer` that nobody reported appear under Hidden only.
 - **Abuse.** Several accounts working together can still inflate a record or keep
   a claim marked unanswered. Better Auth's sign-in rate limit is held in memory,
   so it is weak across serverless instances.
@@ -248,5 +275,5 @@ None of these is done.
 - **Translation.** Interface text is in all three languages; readers' claims are
   shown as written.
 - **Other branches.** If another branch merges a migration first, regenerate
-  `0036` on top of it.
+  `0036` on top of it. `0037` adds only `reviewed_at` and can stay.
 - **Web.** The website has no debate pages.
