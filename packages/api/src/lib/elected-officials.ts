@@ -6,9 +6,14 @@
  * resolves an address to OCD division IDs, so we pair those IDs with Open
  * States' keyless, nightly legislator CSV exports for current federal and state
  * lawmakers.
+ *
+ * District lookup has one fallback. When the Google Civic call fails and
+ * `REVADDRESS_API_KEY` is set, the same address is resolved through RevAddress
+ * and joined against the same exports. Without that key nothing changes.
  */
 
 import type { Address, DivisionByAddressResponse } from "./civic";
+import { createRevAddressClient } from "../clients/revaddress";
 import { getDivisionsByAddress } from "./civic";
 import { STATE_NAMES } from "./states";
 
@@ -380,11 +385,79 @@ export function selectOfficials(
   return officials;
 }
 
+interface ResolvedDistricts {
+  districts: Districts;
+  normalizedInput: Address;
+}
+
+type DistrictProvider = (
+  address: string,
+) => Promise<ResolvedDistricts | undefined>;
+
+const districtFallback = createRevAddressClient();
+
+async function districtsFromGoogleCivic(
+  address: string,
+): Promise<ResolvedDistricts> {
+  const divisions = await getDivisionsByAddress(address);
+  return {
+    districts: extractDistricts(divisions),
+    normalizedInput: divisions.normalizedInput,
+  };
+}
+
+async function districtsFromRevAddress(
+  address: string,
+): Promise<ResolvedDistricts | undefined> {
+  const found = await districtFallback.getDistricts(address);
+  const stateName = found ? STATE_NAMES[found.stateCode] : undefined;
+  if (!found || !stateName) return undefined;
+  return {
+    districts: {
+      stateCode: found.stateCode,
+      stateName,
+      congressional: found.congressional,
+      stateUpper: found.stateUpper,
+      stateLower: found.stateLower,
+    },
+    normalizedInput: found.normalizedInput,
+  };
+}
+
+/**
+ * Resolve an address to its districts, asking the fallback only after the
+ * primary provider has failed. A fallback that is not configured, cannot read
+ * the address or fails itself leaves the primary provider's error standing, so
+ * the caller sees the same failure it saw before a fallback existed.
+ */
+export async function resolveDistricts(
+  address: string,
+  providers: { primary: DistrictProvider; fallback: DistrictProvider } = {
+    primary: districtsFromGoogleCivic,
+    fallback: districtsFromRevAddress,
+  },
+): Promise<ResolvedDistricts> {
+  let primaryError: unknown;
+  try {
+    const resolved = await providers.primary(address);
+    if (resolved) return resolved;
+  } catch (error) {
+    primaryError = error;
+  }
+
+  const resolved = await providers.fallback(address).catch(() => undefined);
+  if (resolved) return resolved;
+  if (primaryError instanceof Error) throw primaryError;
+  throw new Error("No districts found for this address", {
+    cause: primaryError,
+  });
+}
+
 export async function getElectedOfficials(
   address: string,
 ): Promise<ElectedOfficialsResponse> {
-  const divisions = await getDivisionsByAddress(address);
-  const districtRefs = extractDistricts(divisions);
+  const { districts: districtRefs, normalizedInput } =
+    await resolveDistricts(address);
   const [federal, state] = await Promise.allSettled([
     getPeople("us"),
     getPeople(districtRefs.stateCode),
@@ -401,7 +474,7 @@ export async function getElectedOfficials(
   }
 
   return {
-    normalizedInput: divisions.normalizedInput,
+    normalizedInput,
     officials,
     source: {
       name: "Open States legislator data",
