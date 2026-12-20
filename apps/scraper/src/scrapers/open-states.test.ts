@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildOpenStatesUrl, silentRunFailure } from "./open-states.js";
+import {
+  buildOpenStatesUrl,
+  pageText,
+  silentRunFailure,
+  stripHtml,
+} from "./open-states.js";
 
 test("Open States include filters use repeated query parameters", () => {
   const url = buildOpenStatesUrl("/bills", {
@@ -62,5 +67,36 @@ test("the new-item budget and per-item skips never make a run silent", () => {
       ),
     ]),
     undefined,
+  );
+});
+
+test("bill HTML decodes hex, decimal and named entities", () => {
+  assert.equal(
+    stripHtml(
+      "<p>a&#xA0;&#xA0;regularly scheduled open meeting&#160;that is&nbsp;not &sect;&nbsp;1 &amp; more</p>",
+    ),
+    "a regularly scheduled open meeting that is not § 1 & more",
+  );
+  assert.equal(stripHtml("an &unknown; entity"), "an &unknown; entity");
+});
+
+test("PDF margin line numbers are dropped and numbers in the text are kept", () => {
+  const at = (x: number, str: string) => ({
+    str,
+    transform: [1, 0, 0, 1, x, 0],
+  });
+  assert.equal(
+    pageText([
+      at(62, "1"),
+      at(
+        86,
+        "SECTION 1.(a) Chapter 20 of the General Statutes is amended by adding a new",
+      ),
+      at(62, "2"),
+      at(86, "Article"),
+      at(120, "7"),
+      at(130, "to read:"),
+    ]),
+    "SECTION 1.(a) Chapter 20 of the General Statutes is amended by adding a new Article 7 to read:",
   );
 });

@@ -161,32 +161,79 @@ const LIST_INCLUDES = [
   "versions",
 ] as const;
 
-function stripHtml(html: string): string {
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+  sect: "§",
+  para: "¶",
+  ndash: "–",
+  mdash: "—",
+  lsquo: "‘",
+  rsquo: "’",
+  ldquo: "“",
+  rdquo: "”",
+  hellip: "…",
+};
+
+/**
+ * Texas publishes its bill HTML with hex entities such as `&#xA0;`. Left
+ * encoded, each one reads as the word "xA0" between real words, so no quote
+ * from the bill could be found in it.
+ */
+export function stripHtml(html: string): string {
   return html
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&#(\d+);/g, (_, code: string) =>
-      String.fromCodePoint(Number(code)),
-    )
-    .replace(/\s{2,}/g, " ")
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, name: string) => {
+      if (name[0] !== "#") return NAMED_ENTITIES[name.toLowerCase()] ?? entity;
+      const hex = name[1] === "x" || name[1] === "X";
+      const code = Number.parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10);
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+    })
+    .replace(/[\s\u00a0]+/g, " ")
     .trim();
 }
 
-async function extractPdfText(bytes: Uint8Array): Promise<string> {
+interface PdfTextItem {
+  str: string;
+  /** The text matrix; index 4 is the item's x position on the page. */
+  transform: number[];
+}
+
+/**
+ * Massachusetts and North Carolina print a number beside every line, in the
+ * margin left of the text. Kept, they land between the bill's words and no
+ * quote that crosses a line can be found. A number-only item left of all the
+ * page's other text is one of those.
+ */
+export function pageText(items: readonly PdfTextItem[]): string {
+  const words = items.filter((item) => item.str.trim());
+  const isNumber = (item: PdfTextItem) => /^\d{1,3}$/.test(item.str.trim());
+  const textStart = Math.min(
+    ...words
+      .filter((item) => !isNumber(item))
+      .map((item) => item.transform[4] ?? 0),
+  );
+  return words
+    .filter((item) => !(isNumber(item) && (item.transform[4] ?? 0) < textStart))
+    .map((item) => item.str.trim())
+    .join(" ");
+}
+
+export async function extractPdfText(bytes: Uint8Array): Promise<string> {
   const document = await getDocumentProxy(bytes);
   const pages: string[] = [];
   for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
     const page = await document.getPage(pageNumber);
     const content = await page.getTextContent();
-    const text = (content.items as { str?: string }[])
-      .map((item) => item.str?.trim())
-      .filter(Boolean)
-      .join(" ");
+    const text = pageText(
+      content.items.flatMap((item) => ("str" in item ? [item] : [])),
+    );
     if (text) pages.push(text);
   }
   return pages.join("\n\n");

@@ -100,7 +100,7 @@ The canonical field is optional for older cached records; generation requires it
 
 Newly generated changes include a `reader` object with `summary`, `question` and `answer`. The summary explains one recognizable consequence in one sentence of at most 25 words, before asking for any interest in legislative procedure. The question names a useful next step; the answer must resolve it from the source. Asking about three conditions requires explaining all three, including limitations. Essential scope and proposed/enacted tense remain in the short summary. These are writing targets, not permission to clip qualifications or invent a personal benefit.
 
-The story presentation shows this introduction and one question first. Opening the question reveals the answer and access to the original before/after comparison and source quotation. The comparison is a deliberate deeper reading step. The existing legal fields are retained rather than overwritten with a shortened paraphrase. Quote verification still checks only the verbatim passage; it does not certify the generated summary or answer.
+The story presentation shows this introduction, the change's verified source quotation, and one question. Opening the question reveals the answer. The comparison is a deliberate deeper reading step. The existing legal fields are retained rather than overwritten with a shortened paraphrase. Quote verification still checks only the verbatim passage; it does not certify the generated summary or answer.
 
 The three new prose fields participate in loaded-language, jargon and emphasis checks and in the existing translation field allowlist. Quotations, locators and URLs remain unchanged. The shared schema accepts the object optionally so cached briefs remain readable; the generated-output schema requires it for new changes. This is a compatible extension to v8, with no cache invalidation, paid generation, database repair or automatic backfill. Existing stored wording changes only after an explicit refresh. A source-bound local editorial draft can exercise the new reader without publishing a content update.
 
@@ -211,7 +211,26 @@ flat source such as a state bill has the locator `Full text`.
 
 A quote that is nowhere in the bill is **stripped, and the surrounding claim is
 kept**. A brief may end up saying less than the model wrote, but it never puts
-words in a bill's mouth. The kept count is stored as `verifiedQuotes`. Outside
+words in a bill's mouth. The kept count is stored as `verifiedQuotes`.
+
+The writer usually leaves quotes out. Of the briefs written between December 8
+and December 20, 2026, about 60% kept none, and the model had mostly written
+none rather than had them stripped. So once a brief is final, any change still
+without a quote gets one more model call, `attachChangeQuotes()`. That call is
+given only those changes and the same bill text, and asked for the span behind
+each one. Its answers go through `locateQuote()` like the writer's. A span
+offered for a second change stays on the first change only. A failed call keeps
+the brief as it was. `backfill-brief-quotes` runs the same step on briefs
+already stored and changes nothing else in them.
+
+A quote also depends on clean stored text. Texas HTML arrived with hex entities
+such as `&#xA0;` left encoded, and Massachusetts and North Carolina PDFs with a
+line number between the words of every line, so quotes from those bills could
+not be found. `open-states.ts` now decodes every entity and drops numbers set in
+the margin left of the text. `refresh-state-bill-text` re-reads bills stored
+before the fix.
+
+Outside
 reading links are checked against the URLs opened by the research loop; invented
 links are dropped. The historical-context section is removed entirely unless at
 least two distinct opened sources remain after verification.

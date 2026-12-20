@@ -23,6 +23,7 @@ export {
   understandBill,
 } from "./understand";
 export {
+  clip,
   composeWriterInput,
   findUnsupportedAbsenceClaims,
   groundingFor,

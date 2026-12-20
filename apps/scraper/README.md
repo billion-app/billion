@@ -249,20 +249,22 @@ Production entries read process variables and do not load local dotenv files. CI
 
 Use the focused command for the missing asset. Check its help and preview mode first; write defaults differ by command.
 
-| Command                      | Purpose                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------ |
-| `reprocess-content`          | Inspect or repair incomplete content; read-only until `--apply`          |
-| `backfill-bill-descriptions` | Fill missing bill descriptions; writes require `--apply`                 |
-| `repair-bill-descriptions`   | Repair misleading bill summaries through a reviewed manifest             |
-| `backfill-bill-headlines`    | Write missing bill headlines for one source; writes require `--apply`    |
-| `retroactive-briefs`         | Generate missing, stale or pre-v9 briefs; `--dry-run`, `--plan`          |
-| `bill-text`                  | Plan, or store and brief, one federal bill                               |
-| `retroactive-lenses`         | Generate missing or stale perspectives; supports `--dry-run`             |
-| `content-images`             | Generate header artwork                                                  |
-| `resize-content-images`      | Resize existing stored artwork; read-only until `--apply`                |
-| `bill-interest`              | Score editorial interest; supports `--dry-run`                           |
-| `notify-followers`           | Send saved-bill updates and opted-in new-bill and executive-order alerts |
-| `prune-bills`                | Inspect retention candidates; read-only until `--apply`                  |
+| Command                      | Purpose                                                                    |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| `reprocess-content`          | Inspect or repair incomplete content; read-only until `--apply`            |
+| `backfill-bill-descriptions` | Fill missing bill descriptions; writes require `--apply`                   |
+| `repair-bill-descriptions`   | Repair misleading bill summaries through a reviewed manifest               |
+| `backfill-bill-headlines`    | Write missing bill headlines for one source; writes require `--apply`      |
+| `retroactive-briefs`         | Generate missing, stale or pre-v9 briefs; `--dry-run`, `--plan`            |
+| `backfill-brief-quotes`      | Add source quotes to briefs whose changes have none; writes need `--apply` |
+| `refresh-state-bill-text`    | Re-read stored TX, MA or NC bill text; writes need `--apply`               |
+| `bill-text`                  | Plan, or store and brief, one federal bill                                 |
+| `retroactive-lenses`         | Generate missing or stale perspectives; supports `--dry-run`               |
+| `content-images`             | Generate header artwork                                                    |
+| `resize-content-images`      | Resize existing stored artwork; read-only until `--apply`                  |
+| `bill-interest`              | Score editorial interest; supports `--dry-run`                             |
+| `notify-followers`           | Send saved-bill updates and opted-in new-bill and executive-order alerts   |
+| `prune-bills`                | Inspect retention candidates; read-only until `--apply`                    |
 
 `content-images` accepts `--type bill`, `--type government_content`, or
 `--type court_case` for a bounded single-domain run. Production's manual

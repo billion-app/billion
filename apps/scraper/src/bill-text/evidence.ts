@@ -183,6 +183,16 @@ function cutsFigure(text: string, { start, end }: Span): boolean {
 function attachSigns(text: string, start: number, end: number): Span {
   if (text[start - 1] === "$") start--;
   if (text[end] === "%") end++;
+  // Matching starts and ends on a letter or digit, which would show readers
+  // "a) Offenses" for "(a) Offenses" and "102(2)(C" for "102(2)(C)".
+  let depth = 0;
+  let lowest = 0;
+  for (const char of text.slice(start, end)) {
+    if (char === "(") depth++;
+    else if (char === ")") lowest = Math.min(lowest, --depth);
+  }
+  if (lowest < 0 && text[start - 1] === "(") start--;
+  if (depth > lowest && text[end] === ")") end++;
   return { start, end };
 }
 

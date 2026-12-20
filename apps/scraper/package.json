@@ -50,6 +50,8 @@
     "retroactive-lenses": "tsx src/retroactive-lenses-entry.ts",
     "normalize-lens-framing": "tsx src/normalize-lens-framing-entry.ts",
     "retroactive-briefs": "tsx src/retroactive-briefs-entry.ts",
+    "backfill-brief-quotes": "tsx src/backfill-brief-quotes-entry.ts",
+    "refresh-state-bill-text": "tsx src/refresh-state-bill-text-entry.ts",
     "bill-text": "tsx src/bill-text-entry.ts",
     "reprocess-content": "tsx src/reprocess-content-entry.ts",
     "backfill-bill-descriptions": "tsx src/backfill-bill-descriptions-entry.ts",
