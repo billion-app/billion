@@ -12,9 +12,9 @@ import { ReaderPressable } from "./ReaderPressable";
 import { ReaderText } from "./ReaderText";
 import { ReaderTimelineRow } from "./ReaderTimelineRow";
 
-type Panel = "answer" | "compare" | "source";
+type Panel = "answer" | "compare";
 
-/** Short answers and quotations float above the story; comparisons stay in context. */
+/** Short answers float above the story; comparisons and the bill's own words stay in context. */
 export function BillChangeExplanation({
   change,
   index,
@@ -42,49 +42,23 @@ export function BillChangeExplanation({
   const enacted = legalStatus === "enacted";
   const id = (name: string) =>
     `${testIDPrefix}-${name}${index ? `-${index}` : ""}`;
-  const actions = [
-    ...(intro
-      ? [{ key: "answer", icon: "help", label: "readerUi.answerTab" } as const]
-      : []),
-    ...(!intro
-      ? [
-          {
-            key: "compare",
-            icon: "clock",
-            label: "readerUi.compareTab",
-          } as const,
-        ]
-      : []),
-    ...(change.quote
-      ? [{ key: "source", icon: "doc", label: "readerUi.sourceTab" } as const]
-      : []),
-  ];
-  const actionButtons = actions.map((action) => (
+  const compareButton = (
     <ReaderPressable
-      key={action.key}
       style={s.action}
-      onPress={() => setPanel(action.key)}
+      onPress={() => setPanel("compare")}
       accessibilityRole="button"
-      accessibilityState={{ selected: panel === action.key }}
-      testID={id(action.key === "source" ? "quote" : action.key)}
+      accessibilityState={{ selected: panel === "compare" }}
+      testID={id("compare")}
     >
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <Icon name={action.icon} size={16} color={R.secondary} />
+        <Icon name="clock" size={16} color={R.secondary} />
       </View>
-      <Text
-        style={[
-          s.actionLabel,
-          intro && s.popupActionLabel,
-          panel === action.key && s.selectedLabel,
-        ]}
-      >
-        {t(action.label)}
-      </Text>
+      <Text style={s.actionLabel}>{t("readerUi.compareTab")}</Text>
     </ReaderPressable>
-  ));
+  );
 
   const details = (
     <>
@@ -132,30 +106,35 @@ export function BillChangeExplanation({
           ))}
         </View>
       ) : null}
-      {panel === "source" && change.quote ? (
-        <View style={s.quote}>
-          {change.quote.locator ? (
-            <Text style={s.stageLabel}>{change.quote.locator}</Text>
-          ) : null}
-          <Text style={s.quoteText}>{change.quote.text}</Text>
-          {onViewSource ? (
-            <ReaderPressable
-              style={s.action}
-              onPress={() => {
-                setPanel(null);
-                if (change.quote) onViewSource(change.quote);
-              }}
-              accessibilityRole="button"
-              testID={id("source-passage")}
-            >
-              <Icon name="doc" size={16} color={R.muted} />
-              <Text style={s.sourceLink}>{t("readerUi.viewSource")}</Text>
-            </ReaderPressable>
-          ) : null}
-        </View>
-      ) : null}
     </>
   );
+
+  const quote = change.quote ? (
+    <View style={s.quote} testID={id("quote")}>
+      <Text style={s.quoteText}>
+        “{change.quote.text.replace(/\s+/g, " ").trim()}”
+      </Text>
+      <View style={s.quoteMeta}>
+        <Text style={s.quoteLocator}>
+          {change.quote.locator
+            ? `${t("readerUi.inText")} · ${change.quote.locator}`
+            : t("readerUi.inText")}
+        </Text>
+        {onViewSource ? (
+          <ReaderPressable
+            style={s.sourceAction}
+            onPress={() => {
+              if (change.quote) onViewSource(change.quote);
+            }}
+            accessibilityRole="button"
+            testID={id("source-passage")}
+          >
+            <Text style={s.sourceLink}>{t("readerUi.viewSource")}</Text>
+          </ReaderPressable>
+        ) : null}
+      </View>
+    </View>
+  ) : null;
 
   return (
     <Animated.View layout={readerLayout} style={s.explanation}>
@@ -166,7 +145,8 @@ export function BillChangeExplanation({
       ) : null}
       {intro ? (
         <>
-          <ReaderText text={intro.summary} emphasize={false} />
+          <ReaderText text={intro.summary} terms={terms} />
+          {quote}
           <ReaderPressable
             style={s.readerQuestion}
             onPress={() => setPanel("answer")}
@@ -186,15 +166,11 @@ export function BillChangeExplanation({
       ) : panel !== "compare" ? (
         <ReaderText text={change.after} terms={terms} />
       ) : null}
-      {!intro ? <View style={s.actions}>{actionButtons}</View> : null}
+      {!intro ? compareButton : null}
       {panel === "compare" ? (
         <ReaderReveal style={s.panel}>
           <View style={s.panelToolbar}>
-            {intro ? (
-              <View style={[s.actions, { flex: 1 }]}>{actionButtons}</View>
-            ) : (
-              <Text style={s.panelTitle}>{t("readerUi.compareTab")}</Text>
-            )}
+            <Text style={s.panelTitle}>{t("readerUi.compareTab")}</Text>
             <ReaderPressable
               style={s.close}
               onPress={() => setPanel(null)}
@@ -208,13 +184,13 @@ export function BillChangeExplanation({
           {details}
         </ReaderReveal>
       ) : null}
-      {panel === "answer" || panel === "source" ? (
+      {!intro ? quote : null}
+      {panel === "answer" && intro ? (
         <ReaderPopup
-          title={intro ? intro.question : t("readerUi.sourceTab")}
+          title={intro.question}
           onClose={() => setPanel(null)}
           testID={id("popup")}
         >
-          {intro ? <View style={s.actions}>{actionButtons}</View> : null}
           {details}
         </ReaderPopup>
       ) : null}
@@ -241,11 +217,6 @@ const s = StyleSheet.create({
     color: R.reading,
     flexShrink: 1,
   },
-  actions: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    columnGap: 28,
-  },
   action: {
     maxWidth: "100%",
     alignSelf: "flex-start",
@@ -261,10 +232,6 @@ const s = StyleSheet.create({
     color: R.secondary,
     flexShrink: 1,
   },
-  popupActionLabel: {
-    color: R.text,
-  },
-  selectedLabel: { color: R.secondary },
   panel: {
     gap: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -292,12 +259,26 @@ const s = StyleSheet.create({
   changeLabel: {
     color: R.secondary,
   },
-  quote: { gap: 8 },
-  quoteText: {
-    ...sf.regular,
-    fontSize: T.body.fontSize,
-    lineHeight: T.body.lineHeight,
-    color: R.text,
+  quote: {
+    gap: 4,
+    marginTop: 6,
+    paddingLeft: 12,
+    borderLeftWidth: 2,
+    borderLeftColor: R.accent,
   },
-  sourceLink: { ...T.body, color: R.link, flexShrink: 1 },
+  quoteText: {
+    ...sf.italic,
+    fontSize: 15,
+    lineHeight: 22,
+    color: R.reading,
+  },
+  quoteMeta: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: 14,
+  },
+  quoteLocator: { ...T.label, color: R.muted, flexShrink: 1 },
+  sourceAction: { minHeight: 44, justifyContent: "center" },
+  sourceLink: { ...T.label, ...sf.semibold, color: R.link },
 });

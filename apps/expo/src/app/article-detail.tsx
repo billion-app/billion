@@ -113,7 +113,6 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
 
   const [mode, setMode] = useState<ArticleMode>("explainer");
   const [provenanceOpen, setProvenanceOpen] = useState(false);
-  const [billDetailsOpen, setBillDetailsOpen] = useState(false);
   const [courtFullOpen, setCourtFullOpen] = useState(false);
   const [readerExpanded, setReaderExpanded] = useState(false);
   const [sourceHighlight, setSourceHighlight] = useState<BriefQuote | null>(
@@ -683,6 +682,52 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
       </View>
     ) : null;
 
+  const byline = (
+    <>
+      {articleDates}
+      {sponsor ? (
+        <TouchableOpacity
+          style={s.sponsorCard}
+          activeOpacity={0.75}
+          onPress={openSponsorProfile}
+          accessibilityRole="button"
+          accessibilityLabel={tr("readerUi.sponsorProfile", {
+            name: sponsor.name,
+          })}
+          testID="bill-sponsor-card"
+        >
+          <Avatar
+            name={sponsor.initials}
+            imageUri={sponsor.imageUrl}
+            size={32}
+          />
+          <View style={s.sponsorBody}>
+            <Text style={s.sponsorLabel}>{tr("article.sponsoredBy")}</Text>
+            <Text style={s.sponsorName} numberOfLines={1}>
+              {sponsor.name}
+            </Text>
+            <Text style={s.sponsorMeta} numberOfLines={1}>
+              {[
+                translateAppLabel(language, sponsor.role),
+                sponsor.party
+                  ? translateAppLabel(language, sponsor.party)
+                  : undefined,
+                isStateBill && sponsor.district
+                  ? tx("District {value1}", {
+                      value1: sponsor.district,
+                    })
+                  : sponsor.state,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+          </View>
+          <Icon name="chevR" size={17} color={mutedColor} />
+        </TouchableOpacity>
+      ) : null}
+    </>
+  );
+
   // The controls float over the story unless a translation notice needs the room.
   const floating = !translationLanguage;
   const topSpace = floating ? navHeaderHeight(insets.top) : 0;
@@ -807,11 +852,7 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                 setReaderExpanded(true);
                 scrollRef.current?.scrollTo({ y: 0, animated: false });
               }}
-              onDetails={() => {
-                setReaderExpanded(true);
-                setBillDetailsOpen(true);
-                scrollRef.current?.scrollTo({ y: 0, animated: false });
-              }}
+              byline={byline}
               onOriginal={() => {
                 handleModeChange("source");
                 scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -883,70 +924,7 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                 </Text>
               ) : null}
 
-              <TouchableOpacity
-                onPress={() => setBillDetailsOpen((value) => !value)}
-                style={s.billDetailsToggle}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: billDetailsOpen }}
-                testID="bill-details-toggle"
-              >
-                <Text style={s.billDetailsLabel}>
-                  {tr(isBill ? "readerUi.billDetails" : "article.details")}
-                </Text>
-                <Icon
-                  name={billDetailsOpen ? "minus" : "chevD"}
-                  size={15}
-                  color={R.muted}
-                />
-              </TouchableOpacity>
-              {billDetailsOpen ? (
-                <>
-                  {articleDates}
-
-                  {sponsor ? (
-                    <TouchableOpacity
-                      style={s.sponsorCard}
-                      activeOpacity={0.75}
-                      onPress={openSponsorProfile}
-                      accessibilityRole="button"
-                      accessibilityLabel={tr("readerUi.sponsorProfile", {
-                        name: sponsor.name,
-                      })}
-                      testID="bill-sponsor-card"
-                    >
-                      <Avatar
-                        name={sponsor.initials}
-                        imageUri={sponsor.imageUrl}
-                        size={32}
-                      />
-                      <View style={s.sponsorBody}>
-                        <Text style={s.sponsorLabel}>
-                          {tr("article.sponsoredBy")}
-                        </Text>
-                        <Text style={s.sponsorName} numberOfLines={1}>
-                          {sponsor.name}
-                        </Text>
-                        <Text style={s.sponsorMeta} numberOfLines={1}>
-                          {[
-                            translateAppLabel(language, sponsor.role),
-                            sponsor.party
-                              ? translateAppLabel(language, sponsor.party)
-                              : undefined,
-                            isStateBill && sponsor.district
-                              ? tx("District {value1}", {
-                                  value1: sponsor.district,
-                                })
-                              : sponsor.state,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </Text>
-                      </View>
-                      <Icon name="chevR" size={17} color={mutedColor} />
-                    </TouchableOpacity>
-                  ) : null}
-                </>
-              ) : null}
+              {byline}
 
               {/* explainer / source toggle */}
               <View
@@ -1427,18 +1405,6 @@ function createArticleStyles() {
       fontSize: 10,
       color: R.text,
       letterSpacing: 0.7,
-    },
-    billDetailsToggle: {
-      minHeight: 44,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 12,
-    },
-    billDetailsLabel: {
-      ...sf.medium,
-      fontSize: 12,
-      color: R.muted,
     },
 
     courtFull: {

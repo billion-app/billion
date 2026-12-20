@@ -8,9 +8,7 @@
 import type { AppLanguage } from "./language";
 
 const en = {
-  "readerUi.answerTab": "Answer",
   "readerUi.compareTab": "Compare",
-  "readerUi.sourceTab": "Source",
   "readerUi.closeDetails": "Close details",
   "readerUi.allNumbersSources": "All numbers & sources",
   "language.change": "Change language · {language}",
@@ -86,7 +84,6 @@ const en = {
   "readerUi.stillUnclear": "Still unclear",
   "readerUi.fullBrief": "Read the full brief",
   "readerUi.groupCount": "Group {current} of {total}",
-  "readerUi.billDetails": "Bill details · sponsor & dates",
   "readerUi.shortVersion": "The short version",
   "readerUi.law": "LAW",
   "readerUi.proposal": "PROPOSAL",
@@ -377,9 +374,7 @@ export type StringKey = keyof typeof en;
 type Dictionary = Record<StringKey, string>;
 
 const es: Dictionary = {
-  "readerUi.answerTab": "Respuesta",
   "readerUi.compareTab": "Comparar",
-  "readerUi.sourceTab": "Fuente",
   "readerUi.closeDetails": "Cerrar detalles",
   "readerUi.allNumbersSources": "Todas las cifras y fuentes",
   "readerUi.jumpChanges": "Cambios",
@@ -455,7 +450,6 @@ const es: Dictionary = {
   "readerUi.stillUnclear": "Aún sin aclarar",
   "readerUi.fullBrief": "Leer el resumen completo",
   "readerUi.groupCount": "Grupo {current} de {total}",
-  "readerUi.billDetails": "Detalles · patrocinador y fechas",
   "readerUi.shortVersion": "En pocas palabras",
   "readerUi.law": "LEY",
   "readerUi.proposal": "PROPUESTA",
@@ -741,9 +735,7 @@ const es: Dictionary = {
 };
 
 const zh: Dictionary = {
-  "readerUi.answerTab": "解答",
   "readerUi.compareTab": "对比",
-  "readerUi.sourceTab": "原文",
   "readerUi.closeDetails": "关闭详情",
   "readerUi.allNumbersSources": "全部数据与来源",
   "readerUi.jumpChanges": "变更",
@@ -817,7 +809,6 @@ const zh: Dictionary = {
   "readerUi.stillUnclear": "尚不明确",
   "readerUi.fullBrief": "阅读完整简报",
   "readerUi.groupCount": "第 {current} 组，共 {total} 组",
-  "readerUi.billDetails": "法案详情 · 提案人及日期",
   "readerUi.shortVersion": "简要说明",
   "readerUi.law": "已成法律",
   "readerUi.proposal": "提案",

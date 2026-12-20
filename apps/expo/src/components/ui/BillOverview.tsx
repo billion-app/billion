@@ -1,4 +1,5 @@
 import type { ImageSource } from "expo-image";
+import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import {
   Modal,
@@ -52,7 +53,7 @@ export function BillOverview({
   imageSource,
   imageCredit,
   onRead,
-  onDetails,
+  byline,
   onOriginal,
   onViewSource,
   onJump,
@@ -68,7 +69,8 @@ export function BillOverview({
   /** Shown on the picture only when Billion generated it. */
   imageCredit?: string;
   onRead: () => void;
-  onDetails: () => void;
+  /** Dates and sponsor, shown under the opening so every reader sees them. */
+  byline?: ReactNode;
   onOriginal: () => void;
   onViewSource: (quote: BriefQuote) => void;
   onJump?: (y: number, animated: boolean) => void;
@@ -142,18 +144,14 @@ export function BillOverview({
         }
       />
       {hasDeck && data.summary ? (
-        <ReaderText
-          text={data.summary}
-          terms={data.terms}
-          style={s.deck}
-          emphasize={false}
-        />
+        <ReaderText text={data.summary} terms={data.terms} style={s.deck} />
       ) : null}
       {data.writtenBeforeLaw ? (
         <Text style={s.beforeLaw} testID="overview-written-before-law">
           {t("readerUi.writtenBeforeLaw")}
         </Text>
       ) : null}
+      {byline ? <View style={s.byline}>{byline}</View> : null}
       <View style={s.readerTools}>
         <Text style={[s.attribution, { marginTop: 0 }]}>
           {t("readerUi.billionAi")}
@@ -364,16 +362,6 @@ export function BillOverview({
             testID="overview-full-brief"
           >
             <Text style={s.supportingLink}>{t("readerUi.fullBrief")}</Text>
-            <Icon name="arrowRight" size={18} color={R.secondary} />
-          </ReaderPressable>
-          <ReaderPressable
-            style={s.indexRow}
-            onPress={onDetails}
-            accessibilityRole="button"
-            accessibilityLabel={t("readerUi.billDetails")}
-            testID="overview-bill-details"
-          >
-            <Text style={s.supportingLink}>{t("readerUi.billDetails")}</Text>
             <Icon name="arrowRight" size={18} color={R.secondary} />
           </ReaderPressable>
         </View>
@@ -598,6 +586,7 @@ export function BillOverview({
 
 const s = StyleSheet.create({
   root: { paddingTop: 0 },
+  byline: { marginTop: 12 },
   readerTools: {
     flexDirection: "row",
     flexWrap: "wrap",
