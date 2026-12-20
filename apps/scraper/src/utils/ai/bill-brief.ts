@@ -1983,7 +1983,9 @@ export async function generateBillBrief(args: {
         mode: understanding.mode,
         sections: source.sections,
       }).catch((error: unknown) => {
-        if (isRateLimitError(error)) throw error;
+        // The brief is finished and checked; a rate limit here costs only the
+        // extra quotes, and stops the run's later calls as it would anywhere.
+        if (isRateLimitError(error)) setRateLimitHit(true);
         logger.warn(
           `Quotes for ${bill.billNumber}: lookup failed, keeping the brief's own (${error instanceof Error ? error.message : String(error)})`,
         );

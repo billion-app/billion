@@ -94,9 +94,25 @@ test("PDF margin line numbers are dropped and numbers in the text are kept", () 
       ),
       at(62, "2"),
       at(86, "Article"),
+      at(56, "10"),
       at(120, "7"),
       at(130, "to read:"),
     ]),
     "SECTION 1.(a) Chapter 20 of the General Statutes is amended by adding a new Article 7 to read:",
+  );
+});
+
+test("a page with no words, or one number in the margin, keeps its numbers", () => {
+  const at = (x: number, str: string) => ({
+    str,
+    transform: [1, 0, 0, 1, x, 0],
+  });
+  assert.equal(
+    pageText([at(60, "12"), at(90, "34"), at(120, "56")]),
+    "12 34 56",
+  );
+  assert.equal(
+    pageText([at(40, "2025"), at(62, "7"), at(86, "Page heading")]),
+    "2025 7 Page heading",
   );
 });

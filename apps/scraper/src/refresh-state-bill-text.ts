@@ -22,7 +22,11 @@ import {
   parseFlatText,
   writeBillText,
 } from "./bill-text/index.js";
-import { extractPdfText, stripHtml } from "./scrapers/open-states.js";
+import {
+  decodeEntities,
+  extractPdfText,
+  stripHtml,
+} from "./scrapers/open-states.js";
 import { fetchWithRetry } from "./utils/fetch.js";
 import { createLogger } from "./utils/log.js";
 
@@ -72,22 +76,26 @@ async function cleanText(bill: (typeof bills)[number]): Promise<{
   text: string;
   url: string;
 } | null> {
-  const url =
-    bill.versionUrl ??
-    (argv.state === "MA" ? massachusettsPdf(bill.billNumber) : null);
+  const guessed = bill.versionUrl
+    ? null
+    : argv.state === "MA"
+      ? massachusettsPdf(bill.billNumber)
+      : null;
+  const url = bill.versionUrl ?? guessed;
   if (!url) {
     // Texas text stored without a version is the page's text with its
     // entities left encoded; decoding it is all the fixed extraction adds.
     return argv.state === "TX" && bill.fullText
-      ? { text: stripHtml(bill.fullText), url: bill.url }
+      ? { text: decodeEntities(bill.fullText), url: bill.url }
       : null;
   }
   const res = await fetchWithRetry(url);
-  const isPdf =
-    res.headers
-      .get("content-type")
-      ?.toLowerCase()
-      .includes("application/pdf") ?? /\.pdf(?:$|[?#])/i.test(url);
+  const isPdf = res.headers
+    .get("content-type")
+    ?.toLowerCase()
+    .includes("application/pdf");
+  // A guessed address that answers with a web page is not the bill.
+  if (guessed && !isPdf) return null;
   const text = isPdf
     ? await extractPdfText(new Uint8Array(await res.arrayBuffer()))
     : stripHtml(await res.text());

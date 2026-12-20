@@ -11,7 +11,7 @@ import pLimit from "p-limit";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
-import { and, desc, eq, sql } from "@acme/db";
+import { and, eq, sql } from "@acme/db";
 import { db } from "@acme/db/client";
 import { Bill, ContentBrief } from "@acme/db/schema";
 import { BILL_BRIEF_VERSION, BillBriefRecordSchema } from "@acme/validators";
@@ -92,7 +92,7 @@ const candidates = await db
       ...(argv.bill ? [eq(Bill.billNumber, argv.bill)] : []),
     ),
   )
-  .orderBy(desc(Bill.lastActionAt))
+  .orderBy(sql`${Bill.lastActionAt} desc nulls last`)
   .limit(argv.limit);
 
 logger.info(
@@ -172,6 +172,7 @@ await Promise.all(
       } catch (error) {
         if (isRateLimitError(error)) {
           rateLimited = true;
+          process.exitCode = 1;
           logger.warn("LLM rate limit hit, stopping");
           return;
         }

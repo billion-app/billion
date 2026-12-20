@@ -185,10 +185,17 @@ const NAMED_ENTITIES: Record<string, string> = {
  * from the bill could be found in it.
  */
 export function stripHtml(html: string): string {
-  return html
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
+  return decodeEntities(
+    html
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]+>/g, " "),
+  );
+}
+
+/** Decode every entity in text whose tags are already gone, and tidy its spaces. */
+export function decodeEntities(text: string): string {
+  return text
     .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, name: string) => {
       if (name[0] !== "#") return NAMED_ENTITIES[name.toLowerCase()] ?? entity;
       const hex = name[1] === "x" || name[1] === "X";
@@ -208,19 +215,23 @@ interface PdfTextItem {
 /**
  * Massachusetts and North Carolina print a number beside every line, in the
  * margin left of the text. Kept, they land between the bill's words and no
- * quote that crosses a line can be found. A number-only item left of all the
- * page's other text is one of those.
+ * quote that crosses a line can be found. They are the number-only items set
+ * left of all the page's words, at least three of them in one narrow column.
+ * A page without words, or a lone number in the margin, is left alone.
  */
 export function pageText(items: readonly PdfTextItem[]): string {
   const words = items.filter((item) => item.str.trim());
+  const x = (item: PdfTextItem) => item.transform[4] ?? 0;
   const isNumber = (item: PdfTextItem) => /^\d{1,3}$/.test(item.str.trim());
-  const textStart = Math.min(
-    ...words
-      .filter((item) => !isNumber(item))
-      .map((item) => item.transform[4] ?? 0),
-  );
+  const textStart = Math.min(...words.filter((item) => !isNumber(item)).map(x));
+  const margin = words.filter((item) => isNumber(item) && x(item) < textStart);
+  const marginXs = margin.map(x);
+  const isLineNumbers =
+    Number.isFinite(textStart) &&
+    margin.length >= 3 &&
+    Math.max(...marginXs) - Math.min(...marginXs) <= 12;
   return words
-    .filter((item) => !(isNumber(item) && (item.transform[4] ?? 0) < textStart))
+    .filter((item) => !(isLineNumbers && margin.includes(item)))
     .map((item) => item.str.trim())
     .join(" ");
 }
