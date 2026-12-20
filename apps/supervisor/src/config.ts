@@ -446,6 +446,18 @@ export const jobs: readonly JobDefinition[] = [
     maxRuntimeHours: 72,
   },
   {
+    id: "backfill-brief-quotes",
+    description: "Add source quotes to stored bill briefs that have none",
+    script: "backfill-brief-quotes.js",
+    // One model call per brief, on briefs that already exist: nothing a reader
+    // sees changes except that a change gains the bill's own words.
+    args: ["--limit", "1500", "--concurrency", "2", "--apply"],
+    schedule: { kind: "manual" },
+    priority: 20,
+    idleTimeoutMinutes: 60,
+    maxRuntimeHours: 72,
+  },
+  {
     id: "backfill-court-briefs",
     description: "Generate structured briefs for historical court cases",
     script: "reprocess-content.js",

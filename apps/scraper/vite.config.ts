@@ -35,6 +35,9 @@ export default defineConfig({
         "retroactive-briefs": fileURLToPath(
           new URL("./src/retroactive-briefs.ts", import.meta.url),
         ),
+        "backfill-brief-quotes": fileURLToPath(
+          new URL("./src/backfill-brief-quotes.ts", import.meta.url),
+        ),
         "retroactive-lenses": fileURLToPath(
           new URL("./src/retroactive-lenses.ts", import.meta.url),
         ),

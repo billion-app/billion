@@ -82,6 +82,7 @@ supervisor job uses it.
 | `santa-cruz-locations-daily`                 | daily 05:00 local | Published Santa Cruz vote centers for the configured election                             |
 | `ca-sos-weekly`                              | Sundays 03:15     | California SoS candidate statements                                                       |
 | `retro-briefs`                               | manual            | Fills in missing structured briefs                                                        |
+| `backfill-brief-quotes`                      | manual            | Adds source quotes to stored bill briefs that have none                                   |
 | `backfill-court-briefs`                      | manual            | Fills historical court briefs without regenerating perspectives or imagery                |
 | `retro-lenses`                               | manual            | Fills in missing dual-lens perspectives                                                   |
 

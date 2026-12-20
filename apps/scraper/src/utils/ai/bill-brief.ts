@@ -20,6 +20,7 @@
  *      regeneration with the offending phrases named. Quotes are exempt from
  *      the framing lint: a source is allowed to be partisan, we are not.
  */
+import type { LanguageModel } from "ai";
 import {
   APICallError,
   generateText,
@@ -65,6 +66,7 @@ import type {
 } from "../../bill-text/index.js";
 import type { DualLensSource } from "./text-generation.js";
 import {
+  clip,
   composeWriterInput,
   findUnsupportedAbsenceClaims,
   groundingFor,
@@ -560,7 +562,7 @@ export interface QuoteVerification {
   /** Quotes found in the bill and kept. */
   verified: number;
   /** Quotes that are not in the bill and were stripped from the brief. */
-  dropped: number;
+  dropped: string[];
 }
 
 /**
@@ -577,7 +579,7 @@ export function locateBriefQuotes(
   sections: readonly BillSection[],
 ): QuoteVerification {
   let verified = 0;
-  let dropped = 0;
+  const dropped: string[] = [];
 
   const locate = <T extends { quote?: BillBrief["facts"][number]["quote"] }>(
     item: T,
@@ -585,7 +587,7 @@ export function locateBriefQuotes(
     if (!item.quote) return item;
     const found = locateQuote(sections, item.quote.text, item.quote.sectionKey);
     if (!found) {
-      dropped++;
+      dropped.push(item.quote.text);
       const { quote: _dropped, ...rest } = item;
       return rest as T;
     }
@@ -1598,10 +1600,7 @@ function buildBriefPrompt(args: {
   const wordinessRetryNote = wordiness?.length
     ? `\n\nYour previous attempt needs these fixes: ${wordiness.join("; ")}. Cut each field to its limit. Keep the one most important idea in each sentence, move the rest to another sentence or drop it, and split a change that does two things into two changes. Delete any sentence that only says the measure is a proposal. Still return every field you would otherwise include, such as the deepDive.\n`
     : "";
-  const quoteRule =
-    mode === "full"
-      ? `Every "quote" is an object with "text" and "section". "text" is an exact, unedited span copied character-for-character from one section of the official text below. "section" is that section's key, copied from the square brackets on its FULL TEXT label line (for example "sec-3").`
-      : `Every "quote" is an object with "text" and "section". "text" is an exact, unedited span copied character-for-character from a FULL TEXT entry, or from a quoted line of a NOTES ONLY entry, in the EVIDENCE block below. The section notes are our summaries, not the bill's words: never quote them. "section" is the entry's key, copied from the square brackets on its label line (for example "div-a/title-ii/sec-219").`;
+  const quoteRule = quoteRuleFor(mode);
   const absenceRule =
     mode === "full"
       ? `The complete official text is below. Before writing that the bill does not set, include or specify something — a penalty, funding, a deadline, an effective date — check every section for it, including text inside quoted amendments to other laws. If the text addresses it anywhere, report what it says.`
@@ -1685,6 +1684,107 @@ ${sourceBlock}
 ---
 
 Produce the structured brief now.`;
+}
+
+function quoteRuleFor(mode: "full" | "digest"): string {
+  return mode === "full"
+    ? `Every "quote" is an object with "text" and "section". "text" is an exact, unedited span copied character-for-character from one section of the official text below. "section" is that section's key, copied from the square brackets on its FULL TEXT label line (for example "sec-3").`
+    : `Every "quote" is an object with "text" and "section". "text" is an exact, unedited span copied character-for-character from a FULL TEXT entry, or from a quoted line of a NOTES ONLY entry, in the EVIDENCE block below. The section notes are our summaries, not the bill's words: never quote them. "section" is the entry's key, copied from the square brackets on its label line (for example "div-a/title-ii/sec-219").`;
+}
+
+const ChangeQuotesSchema = z.object({
+  quotes: z.array(
+    z.object({
+      change: z.number().int().describe("The change's number, as listed."),
+      quote: GeneratedBriefQuoteSchema.nullish(),
+    }),
+  ),
+});
+
+export function buildChangeQuotesPrompt(args: {
+  brief: BillBrief;
+  sourceBlock: string;
+  mode: "full" | "digest";
+}): string {
+  const changes = args.brief.changes
+    .map((change, index) => ({ change, index }))
+    .filter(({ change }) => !change.quote)
+    .map(
+      ({ change, index }) =>
+        `${index + 1}. ${change.title.replaceAll("**", "")}: ${change.after.replaceAll("**", "")}`,
+    )
+    .join("\n");
+  return `For each numbered change below, find the words in the bill's official text that make it happen. Copy one span of one or two sentences, under 400 characters, that a reader could check the change against.
+
+${quoteRuleFor(args.mode)} Copy the words exactly as they appear, including their numbering and odd wording. Do not paraphrase, splice two passages together, or leave words out of the middle. A span that is not in the text is thrown away. When no span directly supports a change, return null for its quote.
+
+Changes:
+${changes}
+
+${args.sourceBlock}`;
+}
+
+/**
+ * Most briefs reached readers with no quote at all: of the briefs written
+ * between Dec 8 and Dec 20, 2026, about 60% kept none, and the writer had
+ * usually written none rather than had them stripped. Finding the span behind
+ * one stated change is a smaller job than writing the whole brief, so it is
+ * asked for on its own, for each change that lacks a quote. Every answer must
+ * still be found in the bill, exactly as the writer's quotes are.
+ */
+export async function attachChangeQuotes(args: {
+  brief: BillBrief;
+  billNumber: string;
+  sourceBlock: string;
+  mode: "full" | "digest";
+  sections: readonly BillSection[];
+  model?: LanguageModel;
+}): Promise<{ brief: BillBrief; added: number }> {
+  const { brief } = args;
+  if (brief.changes.every((change) => change.quote)) {
+    return { brief, added: 0 };
+  }
+  const { output, usage } = await generateText({
+    model: args.model ?? getStructuredLlm(),
+    output: Output.object({ schema: ChangeQuotesSchema }),
+    prompt: buildChangeQuotesPrompt(args),
+  });
+  trackLLMUsage(usage.inputTokens, usage.outputTokens);
+
+  const found = new Map<
+    number,
+    NonNullable<BillBrief["changes"][number]["quote"]>
+  >();
+  const missed: string[] = [];
+  for (const { change, quote } of output.quotes) {
+    const index = change - 1;
+    if (!quote || !brief.changes[index] || brief.changes[index].quote) continue;
+    const located = locateQuote(
+      args.sections,
+      quote.text,
+      "sectionKey" in quote ? quote.sectionKey : undefined,
+    );
+    if (!located) missed.push(quote.text);
+    // One span offered for two changes supports at most the first of them.
+    else if (![...found.values()].some((q) => q.text === located.text)) {
+      found.set(index, located);
+    }
+  }
+  if (missed.length > 0) {
+    logger.warn(
+      `Quotes for ${args.billNumber}: ${missed.length} not found in the bill: ${missed.map((text) => JSON.stringify(clip(text, 160))).join(" | ")}`,
+    );
+  }
+  return {
+    brief: {
+      ...brief,
+      changes: brief.changes.map((change, index) => {
+        const quote = found.get(index);
+        return quote ? { ...change, quote } : change;
+      }),
+    },
+    added: found.size,
+  };
 }
 
 /** What the writer is told about the bill besides its text. */
@@ -1823,9 +1923,9 @@ export async function generateBillBrief(args: {
         source,
       );
       const { verified, dropped } = quoteResult;
-      if (dropped > 0) {
+      if (dropped.length > 0) {
         logger.warn(
-          `Brief for ${bill.billNumber}: dropped ${dropped} quote(s) not found in the bill, kept ${verified}`,
+          `Brief for ${bill.billNumber}: dropped ${dropped.length} quote(s) not found in the bill, kept ${verified}: ${dropped.map((text) => JSON.stringify(clip(text, 160))).join(" | ")}`,
         );
       }
 
@@ -1876,9 +1976,27 @@ export async function generateBillBrief(args: {
           `Brief for ${bill.billNumber}: keeping brief that runs long (${wordy.join("; ")})`,
         );
       }
+      const quoted = await attachChangeQuotes({
+        brief: giveTakeawaysASubject(trimAnswerBold(brief)),
+        billNumber: bill.billNumber,
+        sourceBlock,
+        mode: understanding.mode,
+        sections: source.sections,
+      }).catch((error: unknown) => {
+        // The brief is finished and checked; a rate limit here costs only the
+        // extra quotes, and stops the run's later calls as it would anywhere.
+        if (isRateLimitError(error)) setRateLimitHit(true);
+        logger.warn(
+          `Quotes for ${bill.billNumber}: lookup failed, keeping the brief's own (${error instanceof Error ? error.message : String(error)})`,
+        );
+        return {
+          brief: giveTakeawaysASubject(trimAnswerBold(brief)),
+          added: 0,
+        };
+      });
       const stored = record(
-        giveTakeawaysASubject(trimAnswerBold(brief)),
-        verified,
+        quoted.brief,
+        verified + quoted.added,
         modelVersion,
       );
       if (absent.length > 0) {
@@ -1891,7 +2009,7 @@ export async function generateBillBrief(args: {
       }
 
       logger.success(
-        `Brief for ${bill.billNumber}: ${brief.changes.length} change(s), ${verified} located quote(s), ${understanding.mode} mode`,
+        `Brief for ${bill.billNumber}: ${brief.changes.length} change(s), ${verified + quoted.added} located quote(s) (${quoted.added} from the quote lookup), ${understanding.mode} mode`,
       );
       return stored;
     } catch (error) {
