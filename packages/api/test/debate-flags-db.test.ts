@@ -177,6 +177,9 @@ void test(
           "DROP TRIGGER IF EXISTS debate_test_store_fails ON debate_draft_check",
         ),
       );
+      await db.execute(
+        sql.raw("DROP FUNCTION IF EXISTS debate_test_store_fails()"),
+      );
       await clearDebates();
       await clearCache();
       await db.delete(user).where(inArray(user.id, userIds));
@@ -392,6 +395,17 @@ void test(
           });
           assert.deepEqual(posted.flags, []);
         }
+        for (const [verb, advisory] of [
+          ["challenge", down],
+          ["proof", countyModel().advisory],
+        ] as const) {
+          const advice = await writes.suggest(
+            { debateId, targetPostId: claim.id, verb, body },
+            await as(sam),
+            advisory,
+          );
+          assert.equal(advice.seal, null, `an unchecked ${verb} is not sealed`);
+        }
 
         const { advisory, checked } = countyModel();
         await rejectsWith(
@@ -533,6 +547,7 @@ void test(
         );
         assert.deepEqual(posted.flags, [{ ...HASTY, reason }]);
         assert.equal(calls, 1, "the post kept the verdict Kim was shown");
+        await storeFailsFor(null);
       },
     );
 
