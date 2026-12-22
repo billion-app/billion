@@ -207,6 +207,33 @@ void test(
       await materializeWatchedCases(write);
       assert.equal(writes, 5);
 
+      // A second party's docket under the same number turns a dismissal that
+      // read as the whole case into a partial one, and the row is rewritten.
+      const dismissal = async () =>
+        (await caseRows())[0]?.timeline?.find(
+          (step) => step.rawType === "Notice of Voluntary Dismissal",
+        );
+      await store.storeFeedItems([
+        notice(watched, 6, "Notice of Voluntary Dismissal", 0),
+      ]);
+      await materializeWatchedCases(write);
+      assert.equal(writes, 6);
+      assert.equal((await dismissal())?.caseEffect, "closes");
+      await store.storeFeedItems([
+        {
+          ...notice(watched, 7, "Status Report", 0),
+          docketUrl: `${guidBase}&${watched}&second-party`,
+        },
+      ]);
+      await materializeWatchedCases(write);
+      assert.equal(writes, 7);
+      const lowered = await dismissal();
+      assert.equal(
+        lowered?.plain,
+        "Some claims or parties were dropped from the case.",
+      );
+      assert.equal(lowered?.caseEffect, null);
+
       // Only the second defendant's judgment is stored, and it decides only
       // that person's part.
       await store.storeFeedItems([notice(charged, 1, "Judgment", 0, 2)]);
