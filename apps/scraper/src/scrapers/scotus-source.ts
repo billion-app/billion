@@ -255,8 +255,25 @@ const SMALL_WORDS = new Set([
   "on",
   "at",
   "to",
+  "by",
 ]);
-const KEPT_UPPER = new Set(["LLC", "LLP", "LP", "PLLC", "II", "III", "IV"]);
+const KEPT_UPPER = new Set([
+  "LLC",
+  "LLP",
+  "LP",
+  "PLLC",
+  "II",
+  "III",
+  "IV",
+  "USA",
+  "NAACP",
+  "ACLU",
+  "AFL-CIO",
+  "NCAA",
+  "WBI",
+  "BNSF",
+  "AT&T",
+]);
 
 /** "SUNCOR ENERGY (U.S.A.) INC. V. BOULDER" becomes "Suncor Energy (U.S.A.) Inc. v. Boulder". */
 export function captionTitle(caption: string): string {
@@ -265,13 +282,25 @@ export function captionTitle(caption: string): string {
     .map((word, index) => {
       if (word === "V.") return "v.";
       const bare = word.replace(/[(),]/g, "");
-      if (KEPT_UPPER.has(bare) || /^([A-Z]\.){2,}$/.test(bare)) return word;
       const lower = word.toLowerCase();
       if (index > 0 && SMALL_WORDS.has(lower)) return lower;
-      return lower.replace(
-        /(^|[(\-/])([a-z])/g,
-        (_, edge: string, letter: string) => edge + letter.toUpperCase(),
-      );
+      if (
+        KEPT_UPPER.has(bare) ||
+        /^([A-Z]\.){2,}$/.test(bare) ||
+        // A word with no vowel is an initialism: FTC, NY, FCC, NLRB.
+        /^[B-DF-HJ-NP-TV-Z&]{2,}$/.test(bare)
+      )
+        return word;
+      return lower
+        .replace(
+          /(^|[(\-/])([a-z])/g,
+          (_, edge: string, letter: string) => edge + letter.toUpperCase(),
+        )
+        .replace(
+          /^(\(?)(Mc)([a-z])/,
+          (_, open: string, mc: string, letter: string) =>
+            open + mc + letter.toUpperCase(),
+        );
     })
     .join(" ");
 }

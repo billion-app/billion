@@ -192,6 +192,26 @@ void test("captions read as ordinary case names", () => {
     captionTitle("DEPARTMENT OF LABOR V. SUN VALLEY ORCHARDS, LLC"),
     "Department of Labor v. Sun Valley Orchards, LLC",
   );
+  assert.equal(
+    captionTitle("FTC V. GOLDMAN SACHS BANK USA"),
+    "FTC v. Goldman Sachs Bank USA",
+  );
+  assert.equal(
+    captionTitle("DEPARTMENT OF JUSTICE V. MCNUTT"),
+    "Department of Justice v. McNutt",
+  );
+  assert.equal(
+    captionTitle("OFFICE OF THE NY ATT’Y GEN. V. HOFFMANN"),
+    "Office of the NY Att’y Gen. v. Hoffmann",
+  );
+  assert.equal(
+    captionTitle("HOFFMANN V. WBI ENERGY TRANSMISSION, INC."),
+    "Hoffmann v. WBI Energy Transmission, Inc.",
+  );
+  assert.equal(
+    captionTitle("SMITH V. TRIED BY FIRE"),
+    "Smith v. Tried by Fire",
+  );
 });
 
 void test("soonest argument first, then fresh grants, then argued cases awaiting a ruling", () => {
