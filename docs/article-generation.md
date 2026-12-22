@@ -352,8 +352,8 @@ separate summary or redundant Markdown generation. The required brief runs befor
 optional image and lens enrichment, and before anything is written: the new
 brief commits in the same transaction as the changed source. When the run budget
 is spent or generation fails, a stored case keeps its current text and brief,
-and the unchanged source hash brings it back on a later run. Readers never see
-the raw docket in place of an explanation. Changed sources still preserve the
+and the unchanged source hash brings it back on a later run. A source change
+never replaces an explanation with the raw docket. Changed sources still preserve the
 original case UUID and invalidate old generated summaries/articles.
 
 `content.getById` exposes `courtBrief` separately from bill `brief`. A court

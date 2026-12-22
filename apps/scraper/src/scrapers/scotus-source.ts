@@ -278,6 +278,8 @@ const KEPT_UPPER = new Set([
   "NYC",
   "NYPD",
   "NYU",
+  "NYS",
+  "NYSE",
 ]);
 
 /** "SUNCOR ENERGY (U.S.A.) INC. V. BOULDER" becomes "Suncor Energy (U.S.A.) Inc. v. Boulder". */
