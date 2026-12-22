@@ -582,12 +582,12 @@ void test("a group or government suing the federal government reaches the model'
 
 void test("a cabinet officer's surname is the government only as the defendant facing someone else", () => {
   // People who share a surname with a cabinet officer, suing a company.
-  for (const caption of [
-    "RUBIO v. FEDERAL EXPRESS CORPORATION",
-    "Wright v. Optimizely North America, Inc. et al",
-    "Turner v. Innovis Data Solutions, Inc.",
-  ]) {
-    assert.deepEqual(caseParties(caption), ["person", "company"], caption);
+  for (const [caption, defendant] of [
+    ["RUBIO v. FEDERAL EXPRESS CORPORATION", "company"],
+    ["Wright v. Optimizely North America, Inc. et al", "organization"],
+    ["Turner v. Innovis Data Solutions, Inc.", "organization"],
+  ] as const) {
+    assert.deepEqual(caseParties(caption), ["person", defendant], caption);
     assert.deepEqual(
       prefilterVerdict({
         courtCode: "flsd",
@@ -604,7 +604,7 @@ void test("a cabinet officer's surname is the government only as the defendant f
   assert.deepEqual(caseParties("USA v. Turner"), ["federal", "person"]);
   assert.deepEqual(caseParties("Lance v. Duffy & Associates Inc"), [
     "person",
-    "company",
+    "organization",
   ]);
   assert.deepEqual(
     caseParties("Metropolitan Transportation Authority et al v. Duffy et al"),

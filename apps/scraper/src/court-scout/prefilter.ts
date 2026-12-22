@@ -63,10 +63,12 @@ const IMMIGRATION_AGENCY =
 const GROUP_WORDS =
   "foundation|project|coalition|alliance|institute|initiative|association|council|network|society|league|union|church|committee|federation|organization|university|college|tribe|nation|watch|oversight|legal (?:services|aid)|party|advocacy|equality|cause|\\w+ lives matter|matters|\\w+keeper|[a-z]+s (?:united )?for";
 const COMPANY_WORDS =
-  "inc|incorporated|llc|l\\.l\\.c|corp|corporation|company|companies|co|ltd|limited|l\\.?p|l\\.?l\\.?p|p\\.?l\\.?l\\.?c|plc|hospital|medical center|pharma(?:ceuticals?)?|insurance";
-// Either a group or a business; the name alone does not say which.
+  "llc|l\\.l\\.c|corp|corporation|company|companies|co|ltd|limited|l\\.?p|l\\.?l\\.?p|p\\.?l\\.?l\\.?c|plc|hospital|medical center|pharma(?:ceuticals?)?|insurance";
+// Either a group or a business; the name alone does not say which. Groups
+// incorporate too, as in "Gun Owners of America, Inc.", so a bare "Inc." is
+// one of these.
 const ORGANIZATION_WORDS =
-  "partnership|firm|club|fund|trust|partners|group|school|board|center|authority";
+  "inc|incorporated|partnership|firm|club|fund|trust|partners|group|school|board|center|authority";
 const NOT_IMMIGRATION = "(?!\\s+of\\s+homeland)";
 
 const ADVOCACY_GROUPS =
