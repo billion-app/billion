@@ -52,13 +52,35 @@ export function courtProceeding(
   return "unknown";
 }
 
+/**
+ * The Court has said nothing yet in a case it agreed to hear, so a stray
+ * ruling-shaped point is dropped and an "ordered" effect becomes a possible
+ * one. The record schema still rejects any that get through.
+ */
+function withoutRulings(brief: CourtBrief): CourtBrief {
+  return {
+    ...brief,
+    reasoning: brief.reasoning.filter(
+      (point) => point.kind === "party_argument",
+    ),
+    effects: brief.effects.map((point) => ({
+      ...point,
+      certainty: "possible_effect",
+    })),
+    opinions: [],
+  };
+}
+
 /** Reject unknown citations; strip unverifiable quotes, retaining the cited claim. */
 export function validateCourtBrief(
   generated: unknown,
   input: CourtBriefInput,
   modelVersion: string,
 ): CourtBriefRecord {
-  const brief = CourtBriefSchema.parse(generated);
+  const parsed = CourtBriefSchema.parse(generated);
+  const brief = isPendingScotusCase(input.data)
+    ? withoutRulings(parsed)
+    : parsed;
   const documents = courtSourceDocuments(
     input.data.fullText ?? "",
     input.data.url,

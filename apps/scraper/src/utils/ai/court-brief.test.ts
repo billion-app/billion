@@ -3,7 +3,10 @@ import test from "node:test";
 import { APICallError } from "ai";
 import { MockLanguageModelV3 } from "ai/test";
 
-import { CourtBriefRecordSchema, parseCourtBriefRecord } from "@acme/validators";
+import {
+  CourtBriefRecordSchema,
+  parseCourtBriefRecord,
+} from "@acme/validators";
 
 import {
   courtProceeding,
