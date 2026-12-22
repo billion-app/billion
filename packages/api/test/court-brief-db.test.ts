@@ -138,7 +138,7 @@ void test(
           newItemLimiter: limiter,
           courtBriefGenerator: generator,
         }),
-        { status: "written", id },
+        { status: "written", id, created: false },
       );
       assert.equal(model.doGenerateCalls.length, 1);
       const briefWhere = and(
@@ -170,7 +170,7 @@ void test(
           newItemLimiter: createNewItemLimiter(0),
           courtBriefGenerator: generator,
         }),
-        { status: "written", id },
+        { status: "written", id, created: false },
       );
       assert.equal(model.doGenerateCalls.length, 1);
 
@@ -194,10 +194,12 @@ void test(
           newItemLimiter: createNewItemLimiter(1),
           courtBriefGenerator: generator,
         }),
-        { status: "written", id },
+        { status: "written", id, created: false },
       );
       assert.equal(model.doGenerateCalls.length, 2);
 
+      const explained = await api.content.getById({ id });
+      assert.ok(explained.type === "court_case" && explained.courtBrief);
       const changed = {
         ...input,
         data: {
@@ -205,6 +207,8 @@ void test(
           fullText: `${data.fullText}\nRevision fixture: the merits remain unresolved.`,
         },
       };
+      // A docket change the run cannot afford to explain, or whose brief fails,
+      // must not replace the current explanation with raw court text.
       assert.deepEqual(
         await upsertContent(changed, {
           newItemLimiter: createNewItemLimiter(0),
@@ -213,29 +217,47 @@ void test(
         { status: "deferred", reason: "run budget reached" },
       );
       const stale = await api.content.getById({ id });
-      assert.equal(stale.type === "court_case" && stale.courtBrief, null);
-      assert.equal(stale.articleContent, changed.data.fullText);
-      assert.equal(stale.isAIGenerated, false);
-      assert.equal(stale.description, "");
+      assert.deepEqual(stale, explained);
       artifact("stale", stale);
-      const hashes = await db
-        .select({ contentHash: CourtCase.contentHash })
-        .from(CourtCase)
-        .where(eq(CourtCase.id, id));
-      assert.ok(hashes[0]);
-      const args = {
-        contentId: id,
-        contentHash: hashes[0].contentHash,
-        data: changed.data,
-      };
-      assert.equal(
-        await upsertCourtBrief(args, () => Promise.resolve(null)),
-        false,
+      assert.deepEqual(
+        await upsertContent(changed, {
+          newItemLimiter: createNewItemLimiter(1),
+          courtBriefGenerator: () => Promise.resolve(null),
+        }),
+        { status: "deferred", reason: "enrichment did not complete" },
       );
-      assert.equal(await upsertCourtBrief(args, generator), true);
+      assert.deepEqual(await api.content.getById({ id }), explained);
+      assert.equal(model.doGenerateCalls.length, 2);
+
+      assert.deepEqual(
+        await upsertContent(changed, {
+          newItemLimiter: createNewItemLimiter(1),
+          courtBriefGenerator: generator,
+        }),
+        { status: "written", id, created: false },
+      );
       assert.equal(model.doGenerateCalls.length, 3);
       const refreshed = await api.content.getById({ id });
       assert.ok(refreshed.type === "court_case" && refreshed.courtBrief);
+      assert.equal(refreshed.originalContent, changed.data.fullText);
+      const [hash] = await db
+        .select({ contentHash: CourtCase.contentHash })
+        .from(CourtCase)
+        .where(eq(CourtCase.id, id));
+      assert.ok(hash);
+      assert.equal(
+        await upsertCourtBrief(
+          {
+            contentId: id,
+            contentHash: hash.contentHash,
+            data: changed.data,
+            force: true,
+          },
+          () => Promise.resolve(null),
+        ),
+        false,
+      );
+      assert.deepEqual(await api.content.getById({ id }), refreshed);
 
       // A source refresh clears the prior description before regenerating the
       // brief. Even when the takeaway text is unchanged, phase two must restore
@@ -256,7 +278,7 @@ void test(
           newItemLimiter: createNewItemLimiter(1),
           courtBriefGenerator: generator,
         }),
-        { status: "written", id },
+        { status: "written", id, created: false },
       );
       assert.equal(model.doGenerateCalls.length, 4);
       const [subtitle] = await db

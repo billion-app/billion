@@ -4,7 +4,7 @@ export const scotusConfig = {
   id: "scotus",
   name: "SCOTUS",
   source:
-    "SupremeCourt.gov — published opinions and opinions relating to orders",
+    "SupremeCourt.gov — published opinions, opinions relating to orders, and granted cases awaiting a ruling",
   environment: {
     required: ["POSTGRES_URL"],
     requiredAny: [

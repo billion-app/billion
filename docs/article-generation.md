@@ -349,8 +349,12 @@ text, title, status, URL, court, docket, and publication date. Source changes,
 invalid output, or old versions require another generation slot; failures stay
 retryable. Court card descriptions reuse the brief takeaway, so there is no
 separate summary or redundant Markdown generation. The required brief runs before
-optional image and lens enrichment. Changed sources still preserve the original
-case UUID and invalidate old generated summaries/articles.
+optional image and lens enrichment, and before anything is written: the new
+brief commits in the same transaction as the changed source. When the run budget
+is spent or generation fails, a stored case keeps its current text and brief,
+and the unchanged source hash brings it back on a later run. A source change
+never replaces an explanation with the raw docket. Changed sources still preserve the
+original case UUID and invalidate old generated summaries/articles.
 
 `content.getById` exposes `courtBrief` separately from bill `brief`. A court
 brief or lens with a mismatched source hash is omitted. Invalid or unsupported

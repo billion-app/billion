@@ -3,7 +3,10 @@ import test from "node:test";
 import { APICallError } from "ai";
 import { MockLanguageModelV3 } from "ai/test";
 
-import { parseCourtBriefRecord } from "@acme/validators";
+import {
+  CourtBriefRecordSchema,
+  parseCourtBriefRecord,
+} from "@acme/validators";
 
 import {
   courtProceeding,
@@ -16,6 +19,9 @@ import {
   fixtureModel,
   merits,
   meritsOutput,
+  pending,
+  pendingOutput,
+  point,
   separate,
   separateOutput,
 } from "./fixtures/court-brief-fixtures.js";
@@ -298,4 +304,87 @@ void test("rate-limited court provider falls through and records fallback proven
   } finally {
     setRateLimitHit(false);
   }
+});
+
+void test("a granted case is framed as the question the Court will decide, never a ruling", async () => {
+  const brief = validateCourtBrief(pendingOutput, pending, "fixture");
+  assert.equal(brief.proceeding, "unknown");
+  assert.equal(brief.pendingReview, "granted");
+  assert.equal(brief.decisionDate, null);
+  assert.equal(brief.verifiedQuotes, 1);
+  const claims = {
+    holding: {
+      reasoning: [
+        { ...point("The Court held the suits are barred."), kind: "holding" },
+      ],
+    },
+    "court reasoning": {
+      reasoning: [
+        {
+          ...point("The Court said the suits are barred."),
+          kind: "court_reasoning",
+        },
+      ],
+    },
+    "a separate opinion": { opinions: emergencyOutput.opinions },
+    "an ordered effect": {
+      effects: [
+        {
+          ...point("The suits end."),
+          group: "Colorado towns",
+          certainty: "court_order",
+        },
+      ],
+    },
+  };
+  // One stray point costs that point, not the whole brief.
+  const strays = validateCourtBrief(
+    { ...pendingOutput, ...Object.assign({}, ...Object.values(claims)) },
+    pending,
+    "fixture",
+  );
+  assert.deepEqual(strays.reasoning, []);
+  assert.deepEqual(strays.opinions, []);
+  assert.deepEqual(
+    strays.effects.map((effect) => [effect.text, effect.certainty]),
+    [["The suits end.", "possible_effect"]],
+  );
+  assert.equal(strays.takeaway.text, pendingOutput.takeaway.text);
+  for (const [name, change] of Object.entries(claims)) {
+    assert.throws(
+      () =>
+        CourtBriefRecordSchema.parse({
+          ...validateCourtBrief(pendingOutput, pending, "fixture"),
+          ...change,
+        }),
+      /has not decided/,
+      name,
+    );
+  }
+  const partyClaims = {
+    reasoning: [
+      {
+        ...point("The oil companies say federal law blocks the suits."),
+        kind: "party_argument",
+      },
+    ],
+    effects: [
+      {
+        ...point("Colorado towns could lose their suits."),
+        group: "Colorado towns",
+        certainty: "possible_effect",
+      },
+    ],
+  } as const;
+  assert.equal(
+    validateCourtBrief({ ...pendingOutput, ...partyClaims }, pending, "fixture")
+      .pendingReview,
+    "granted",
+  );
+  const model = fixtureModel([pendingOutput]);
+  await generateCourtBrief(pending, model);
+  const prompt = JSON.stringify(model.doGenerateCalls[0]?.prompt);
+  assert.match(prompt, /agreed to hear this case and has not decided it/);
+  assert.match(prompt, /Never state or predict an outcome/);
+  assert.doesNotMatch(prompt, /relief granted or denied/);
 });

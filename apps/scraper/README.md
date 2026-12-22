@@ -40,7 +40,7 @@ Source limits and generation budgets are different. `--max-items` limits source 
 | `ca-official-guide`     | Date-scoped California official measure and candidate guide | Official guide records in `civic_api_cache`    |
 | `ca-election-logistics` | California SOS election-specific key dates                  | Statewide voting guidance in `civic_api_cache` |
 | `ca-sos-statements`     | California candidate-statement pages and PDF fallback       | Candidate statements in `civic_api_cache`      |
-| `scotus`                | Supreme Court opinion and order-opinion indexes/PDFs        | `court_case`                                   |
+| `scotus`                | Supreme Court opinion indexes/PDFs and granted-case lists   | `court_case`                                   |
 | `ecourt-records`        | Publicly indexed Massachusetts criminal docket snapshots    | `court_case`                                   |
 
 `ca-election-polling` refreshes the PPIC likely-voter report catalog and supported
@@ -71,6 +71,40 @@ use separate PDFs, their URLs are retained alongside their text. Browse uses the
 decision's publication date, stored in the shared `filedDate` field, rather than
 the original lawsuit's filing date. No CourtListener token is needed.
 
+After the decisions, `scotus` reads the Court's granted and noted lists for the
+next, current, and previous October terms (the next term's list may not exist
+yet) and stores each case that has no ruling as a pending case. A pending case
+needs three official pages: the list line (granted and argument dates, lower
+court), the docket JSON (`/RSS/Cases/JSON/<docket>.json`) and the
+questions-presented PDF. Its text is the question sheet followed by a short
+docket of milestones: the grant, the argument date, party briefs and the
+argument. Amicus filings, extensions and conference notices are left out because
+each one would change the stored text and pay for a new brief.
+
+Each run re-reads every case already stored as `Granted` or `Argued`, so a
+stored case moves to `Argued` after its argument and picks up its outcome. An
+unchanged case costs two requests and no generation, because its text hash does
+not change. On top of those, a run adds at most `--max-items` new cases, ordered
+by soonest argument date, then newest grant, then argued cases. A case already
+stored leaves that queue, so later runs reach the argued cases. The stored set is
+bounded by the lists themselves, about 60 cases a term, and shrinks as cases are
+decided.
+
+The status is `Granted` or `Argued`, read from the docket. The row uses the
+same court and docket number as a ruling, so when the opinion is published it
+updates the pending row instead of adding a second one. A stored case whose
+ruling has aged out of the recent window still gets it. Its brief says what
+question the Court will decide, never a holding (the brief record's
+`pendingReview` field). A consolidated case is stored once per docket, but the
+opinion index lists only the lead docket, and a Rule 46 dismissal has no opinion
+at all. When the docket of such a stored case records a judgment or dismissal,
+the row becomes `Decided; see docket`, dated by that entry, and leaves pending
+review. A dismissal "only as to" one party leaves the case open. While the list
+still shows the case open, the docket outcome counts only once the docket shows
+an issued judgment or a whole-case dismissal, because the list is the Court's
+own summary and a docket entry alone can be partial. A case that is neither
+stored nor queued and whose docket already shows a judgment is skipped.
+
 To scan the latest published decision with one generation slot, after checking the selected database:
 
 ```bash
@@ -79,19 +113,31 @@ SCRAPER_MAX_NEW_ITEMS_PER_RUN=1 pnpm --filter @acme/scraper run start scotus --m
 
 This command writes and may pay for one item's enrichment. Each run also selects
 up to `max-items` due retries, sharing the same generation budget. The supervisor's
-`scotus-daily` job scans 20 recent decisions plus up to 20 due retries with five
-generation slots per run. Deferred cases and PDF failures are stored in
-`scraper_retry`, keyed by term and docket, and remain eligible outside the recent
-window. Queued terms are fetched even after they age out of the two-term scan.
+`scotus-daily` job scans 20 recent decisions, then the stored pending cases and up
+to 20 new ones, plus up to 20 due retries with five generation slots per run.
+Failures and budget-deferred rulings are stored in `scraper_retry`. An open
+pending case deferred only by the budget is not queued, because the list or its
+stored row brings it back next run. A case decided on its docket is queued when
+its brief is deferred, because its row no longer reads `Granted` or `Argued`
+and the retry is the only thing that brings it back. A ruling is keyed
+by term and docket (`2026/25-170`) and remains eligible outside the recent
+window; its term's index is fetched even after it ages out of the two-term scan.
+A pending case is keyed `pending/<docket>`, so its retry never asks for an
+opinion index, including one for a term that has not started. A queued case is
+read even when its docket shows it decided, so its row gets a brief. Its retry
+is cleared when the case is stored, ruled on, or no longer on any list. When one term's index page cannot be read, the other
+terms' rulings are still stored, pending cases wait for the next run, and the
+job fails.
 Healthy cases are processed despite failures in other PDFs; outstanding failures
 then fail the job so the supervisor retries with backoff. Budget deferral alone
 is expected and does not fail the job.
 Until that configuration is deployed, production does not run the new source.
 When a refreshed docket already exists under the old CourtListener court-URL
 alias, its source fields and court name are updated on the original ID rather
-than creating a second card. Changed court text invalidates its old generated
-summary, article, and perspectives, and makes a cached court brief stale, so a budget-limited refresh cannot permanently reuse an
-explanation of the previous decision. Other historical records are not bulk rewritten. Files under
+than creating a second card. Changed court text is written only together with
+its new brief, which replaces the old generated summary, article, and
+perspectives. A refresh that runs out of budget, or whose brief fails, leaves
+the stored case and its current explanation untouched and retries later. Other historical records are not bulk rewritten. Files under
 [scrapers/disabled](src/scrapers/disabled/README.md) remain inactive.
 
 Each source declares its environment contract in an adjacent `*.config.ts`. Use those contracts and [the environment guide](../../docs/launch.md#scraper-and-scheduled-data-jobs) for required provider keys and current defaults.
@@ -230,9 +276,11 @@ The court identity/source-refresh database regression is opt-in. Set
 pnpm --filter @acme/scraper exec tsx --test src/scrapers/scotus-db.test.ts
 ```
 
-It refuses remote hosts, uses zero generation slots, verifies stored source
-fields and stale-content invalidation through typed Drizzle queries, and removes
-only its own fixture UUID afterward.
+It refuses remote hosts and uses a fixture model, never a provider. It checks
+through typed Drizzle queries that a refresh with no generation slot leaves the
+stored case untouched, and that a refresh with a new brief keeps the original
+ID and replaces the old explanation. It removes only its own fixture UUID
+afterward.
 
 ## Build for production
 
