@@ -72,10 +72,13 @@ void test(
       [cases.closed]: 99,
     };
     let modelCalls = 0;
+    let modelsDown = false;
     const model = new MockLanguageModelV3({
       doGenerate: async ({ prompt }) => {
         modelCalls++;
         const text = JSON.stringify(prompt);
+        if (modelsDown && !new RegExp(`${cases.top}(?!\\d)`).test(text))
+          throw new Error("Fixture model is down");
         // Cases from other fixtures in this database get no interest.
         const sent = [...text.matchAll(/9:\d+-cv-[0-9a-z]+/g)].map((m) => m[0]);
         const answers = [...new Set(sent)].map((caseNumber) => ({
@@ -123,6 +126,15 @@ void test(
         notice(cases.manual, caption.manual, "Complaint", 1),
         notice(cases.pension, caption.pension, "Complaint", 1),
         notice(cases.staleScout, "STATE OF OHIO v. EPA", "Complaint", 61),
+        // Enough cases for three scoring batches.
+        ...Array.from({ length: 60 }, (_, n) =>
+          notice(
+            number(100 + n),
+            "WIDGET LLC v. U.S. DEPARTMENT OF COMMERCE",
+            "Complaint",
+            3,
+          ),
+        ),
       ]);
       const watch = (caseNumber: string, addedBy: "scout" | "manual") =>
         store.addWatch({
@@ -156,6 +168,15 @@ void test(
       );
       assert.equal((await watches()).has(cases.top), false);
       assert.equal((await watches()).get(cases.quietScout)?.status, "active");
+
+      // When the models fail most batches, the few cases scored are not the
+      // day's best, so nothing is added and a retry scores everything again.
+      modelsDown = true;
+      const outage = await runScout({ apply: true, now, settings, models });
+      modelsDown = false;
+      assert.ok(outage.failedBatches * 2 > outage.batches);
+      assert.deepEqual(outage.picked, []);
+      assert.equal((await watches()).has(cases.top), false);
 
       // Applying watches the best case, in the model's words, and closes the quiet scout watches.
       const first = await runScout({ apply: true, now, settings, models });

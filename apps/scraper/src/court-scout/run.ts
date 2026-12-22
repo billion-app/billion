@@ -102,7 +102,8 @@ export function scoringMostlyFailed({
 /**
  * One scout pass. Without `apply` it reads and scores but writes nothing.
  * Scoring is skipped when today's allowance is already used, so a rerun costs
- * nothing and adds nothing.
+ * nothing and adds nothing. A pass whose scoring mostly failed adds nothing,
+ * so its retry scores everything again.
  */
 export async function runScout(options: {
   apply: boolean;
@@ -162,10 +163,11 @@ export async function runScout(options: {
     models: options.models,
   });
   const ranked = rankScored(scored);
-  const picked = selectWatches(ranked, {
-    minScore: settings.minScore,
-    slots,
-  });
+  // The few cases scored in an outage are not the day's best, and adding
+  // them would use up the allowance the supervisor's retry needs.
+  const picked = scoringMostlyFailed({ batches, failedBatches })
+    ? []
+    : selectWatches(ranked, { minScore: settings.minScore, slots });
   if (options.apply) {
     for (const { candidate, reason } of picked) {
       await addScoutWatch({

@@ -189,10 +189,10 @@ pnpm --filter @acme/scraper run court-watch-scout --apply
 
 `COURT_WATCH_SCOUT_MIN_SCORE` (default 60) and `COURT_WATCH_SCOUT_MAX_NEW` (default 5 a day) set the bar and the pace. The supervisor runs it every morning as `court-watch-scout-daily`.
 
-The database tests are opt-in. They need a migrated local database and remove only the rows they create:
+The database tests are opt-in. They need a migrated local database and remove only the rows they create. Run them one at a time, because the timeline test turns every active watch into a case, including the scout test's:
 
 ```bash
-FEDERAL_COURTS_TEST_POSTGRES_URL=postgresql://LOCAL_USER@127.0.0.1:5432/LOCAL_FIXTURE_DB pnpm --filter @acme/scraper exec tsx --test src/scrapers/federal-courts-db.test.ts src/court-scout/run-db.test.ts
+FEDERAL_COURTS_TEST_POSTGRES_URL=postgresql://LOCAL_USER@127.0.0.1:5432/LOCAL_FIXTURE_DB pnpm --filter @acme/scraper exec tsx --test --test-concurrency=1 src/scrapers/federal-courts-db.test.ts src/court-scout/run-db.test.ts
 ```
 
 Each source declares its environment contract in an adjacent `*.config.ts`. Use those contracts and [the environment guide](../../docs/launch.md#scraper-and-scheduled-data-jobs) for required provider keys and current defaults.
