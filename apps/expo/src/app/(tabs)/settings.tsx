@@ -24,6 +24,7 @@ import {
 } from "~/styles";
 import { getAppVersion } from "~/utils/app-version";
 import { authClient } from "~/utils/auth";
+import { shownEmail } from "~/utils/sign-in-methods";
 import { shortAddress } from "~/utils/voting";
 
 interface Item {
@@ -114,7 +115,9 @@ export default function SettingsScreen() {
     session && session.user.name.length > 0
       ? session.user.name
       : t("settings.guest");
-  const profileMeta = session ? session.user.email : t("settings.guestMeta");
+  const profileMeta = session
+    ? shownEmail(session.user.email)
+    : t("settings.guestMeta");
   const languageName =
     LANGUAGE_OPTIONS.find((option) => option.id === language)?.nativeName ??
     "English";
@@ -136,12 +139,16 @@ export default function SettingsScreen() {
         <View
           style={s.identity}
           accessibilityRole="text"
-          accessibilityLabel={`${profileName}. ${profileMeta}`}
+          accessibilityLabel={
+            profileMeta ? `${profileName}. ${profileMeta}` : profileName
+          }
         >
           <SettingsCrest size={56} />
           <View style={{ flex: 1 }}>
             <Text style={s.profileName}>{profileName}</Text>
-            <Text style={s.profileMeta}>{profileMeta}</Text>
+            {profileMeta ? (
+              <Text style={s.profileMeta}>{profileMeta}</Text>
+            ) : null}
           </View>
         </View>
       </View>

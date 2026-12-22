@@ -158,7 +158,10 @@ export function SignInSheet() {
     if (outcome.kind === "cancelled") return setStatus({ kind: "idle" });
     if (outcome.kind === "failed") {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      const message = failureMessage(t, outcome.reason);
+      const message =
+        method === "newPasskey"
+          ? t("account.newPasskey.failed")
+          : failureMessage(t, outcome.reason);
       AccessibilityInfo.announceForAccessibility(message);
       return setStatus({ kind: "failed", message });
     }
@@ -271,6 +274,7 @@ export function SignInSheet() {
             }}
             onDone={() => void finish()}
           />
+          <Text style={controls.hint}>{t("account.email.later")}</Text>
         </Animated.View>
       ) : step === "recover" ? (
         <Animated.View entering={appear} style={s.group}>
@@ -503,14 +507,10 @@ const s = StyleSheet.create({
   group: { gap: 12 },
   badge: {
     ...sf.semibold,
-    alignSelf: "flex-start",
     fontSize: 13,
     color: accent.main,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    borderRadius: 9999,
-    overflow: "hidden",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
   },
   apple: { height: 52, width: "100%" },
   or: {

@@ -28,3 +28,10 @@ export function offeredMethods(
 export function shownEmail(email: string | null | undefined) {
   return email && !email.endsWith(".invalid") ? email : null;
 }
+
+/** The email that can get someone back in: verified, and not a placeholder. */
+export function recoveryEmail(
+  user: { email: string; emailVerified: boolean } | null | undefined,
+) {
+  return user?.emailVerified ? shownEmail(user.email) : null;
+}

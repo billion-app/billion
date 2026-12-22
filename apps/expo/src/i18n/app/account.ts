@@ -448,14 +448,14 @@ export const accountStrings = {
     zh: "输入你添加到账户的邮箱，我们会发送验证码帮你登录。",
   },
   "account.newPasskey.title": {
-    en: "Add a new passkey",
-    es: "Añade una llave de acceso nueva",
-    zh: "添加新的通行密钥",
+    en: "You're signed in",
+    es: "Ya iniciaste sesión",
+    zh: "你已登录",
   },
   "account.newPasskey.why": {
-    en: "You're in. Add a passkey on this phone so next time Face ID is all you need.",
-    es: "Ya entraste. Añade una llave de acceso en este teléfono para que la próxima vez solo necesites Face ID.",
-    zh: "你已登录。在这部手机上添加通行密钥，下次用面容 ID 就能登录。",
+    en: "Add a passkey on this phone so next time Face ID or Touch ID is all you need.",
+    es: "Añade una llave de acceso en este teléfono para que la próxima vez solo necesites Face ID o Touch ID.",
+    zh: "在这部手机上添加通行密钥，下次用面容 ID 或触控 ID 就能登录。",
   },
   "account.newPasskey.add": {
     en: "Add a passkey",
@@ -466,6 +466,11 @@ export const accountStrings = {
     en: "Not now",
     es: "Ahora no",
     zh: "以后再说",
+  },
+  "account.newPasskey.failed": {
+    en: "Couldn't add a passkey. You're still signed in, and you can add one later in Settings › Passkeys.",
+    es: "No se pudo añadir una llave de acceso. Sigues con la sesión iniciada y puedes añadirla luego en Ajustes › Llaves de acceso.",
+    zh: "无法添加通行密钥。你仍处于登录状态，之后可以在“设置 › 通行密钥”中添加。",
   },
   "account.recoveryEmail.title": {
     en: "Recovery email",
@@ -478,13 +483,28 @@ export const accountStrings = {
     zh: "你的找回邮箱",
   },
   "account.recoveryEmail.change": {
-    en: "Change your email",
-    es: "Cambiar tu correo",
-    zh: "更换邮箱",
+    en: "Change recovery email",
+    es: "Cambiar correo de recuperación",
+    zh: "更换找回邮箱",
   },
   "account.recoveryEmail.none": {
     en: "No email yet. Without one, losing your passkey means losing your account.",
     es: "Aún no hay correo. Sin uno, si pierdes tu llave de acceso pierdes tu cuenta.",
     zh: "还没有邮箱。没有邮箱的话，通行密钥丢了，账户也就找不回了。",
+  },
+  "account.recoveryEmail.notAdded": {
+    en: "Not added yet. Recommended for recovery.",
+    es: "Aún no lo añadiste. Recomendado para recuperar tu cuenta.",
+    zh: "尚未添加。建议添加，用于找回账户。",
+  },
+  "account.email.later": {
+    en: "You can add one later in Settings › Account.",
+    es: "Puedes añadirlo luego en Ajustes › Cuenta.",
+    zh: "之后可以在“设置 › 账户”中添加。",
+  },
+  "account.email.noCodeRecover": {
+    en: "No code? Check your spam folder. A code only comes if you added this email to your account before.",
+    es: "¿No llega? Revisa tu carpeta de spam. Solo llega un código si antes añadiste este correo a tu cuenta.",
+    zh: "没收到？请查看垃圾邮件。只有之前添加到账户的邮箱才会收到验证码。",
   },
 } satisfies Catalog;

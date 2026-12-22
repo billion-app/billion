@@ -13,6 +13,7 @@ import type {
 } from "~/utils/email-code-outcome";
 import { Text } from "~/components/Themed";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { DigestPalette as P, sf } from "~/styles";
 import {
   addEmailWithCode,
   sendAddEmailCode,
@@ -144,7 +145,7 @@ export function EmailCodeForm({
         <Field
           value={email}
           onChangeText={setEmail}
-          placeholder="priya@example.com"
+          placeholder="you@example.com"
           accessibilityLabel={t("account.email.label")}
           autoCapitalize="none"
           autoComplete="email"
@@ -202,6 +203,7 @@ export function EmailCodeForm({
         autoFocus
         style={s.code}
       />
+      <Said status={status} />
       <WhiteButton
         label={
           purpose === "add"
@@ -215,9 +217,11 @@ export function EmailCodeForm({
           void check(to, code);
         }}
       />
-      {purpose === "add" ? (
-        <Text style={controls.hint}>{t("account.email.noCode")}</Text>
-      ) : null}
+      <Text style={controls.hint}>
+        {purpose === "add"
+          ? t("account.email.noCode")
+          : t("account.email.noCodeRecover")}
+      </Text>
       <View style={s.row}>
         <TextButton
           label={t("account.email.resend")}
@@ -233,7 +237,6 @@ export function EmailCodeForm({
           }}
         />
       </View>
-      <Said status={status} />
     </Animated.View>
   );
 }
@@ -252,7 +255,7 @@ function Said({ status }: { status: Status }) {
 
 const s = StyleSheet.create({
   group: { gap: 12 },
-  sent: { ...controls.label, lineHeight: 21 },
+  sent: { ...sf.regular, fontSize: 15, lineHeight: 21, color: P.inkOnNight },
   code: { fontSize: 24, letterSpacing: 6 },
   row: {
     flexDirection: "row",
