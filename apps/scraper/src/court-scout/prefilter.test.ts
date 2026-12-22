@@ -170,25 +170,29 @@ void test("high-volume filings are routine: immigration habeas, forfeitures, app
       because: "immigration-habeas",
     });
   for (const caption of [
-    "Chaabane v. U.S. Citizenship and Immigration Services et al",
-    "Juan Cuevas Arroyo et al v. U.S. Department of Homeland Security et al",
     "(HC) Padilla v. Estime ICE Detention",
+    "(HC) Padilla v. Warden",
   ])
     assert.deepEqual(verdict(caption, "2:26-cv-00200", ["Complaint"]), {
       keep: false,
-      because: "individual-immigration-case",
+      because: "prisoner-habeas",
     });
-  for (const caption of [
-    "Texas v. U.S. Department of Homeland Security",
-    "Make the Road New York v. DHS",
-    "CITY OF CHICAGO v. IMMIGRATION AND CUSTOMS ENFORCEMENT",
-    "Texas Civil Rights Project v. DHS",
-  ])
-    assert.equal(
-      verdict(caption, "1:26-cv-00201", ["Complaint"]).keep,
-      true,
-      caption,
-    );
+  assert.deepEqual(
+    verdict(
+      "Hernandez v. U.S. Immigration and Customs Enforcement",
+      "1:26-cv-00202",
+      habeas,
+    ),
+    { keep: false, because: "immigration-habeas" },
+  );
+  assert.deepEqual(
+    verdict(
+      "Chaabane v. U.S. Citizenship and Immigration Services et al",
+      "2:26-cv-00203",
+      ["Petition for Writ of Mandamus"],
+    ),
+    { keep: false, because: "immigration-mandamus" },
+  );
   // The same agencies sued over policy, or a habeas case about something else.
   assert.equal(
     verdict("STATE OF OREGON v. DHS", "3:26-cv-00100", ["Complaint"]).keep,
@@ -229,6 +233,122 @@ void test("high-volume filings are routine: immigration habeas, forfeitures, app
     verdict("Doe v. Attorney General New Jersey", "25-1235").keep,
     true,
   );
+});
+
+void test("a person suing an immigration agency reaches the model only with a court ruling", () => {
+  const verdict = (caption: string, hasMajorStep: boolean) =>
+    prefilterVerdict({
+      caption,
+      caseNumber: "2:26-cv-00300",
+      hasMajorStep,
+      entryTypes: [
+        {
+          name: hasMajorStep ? "Order on Motion to Dismiss" : "Status Report",
+          count: 1,
+        },
+      ],
+    });
+
+  for (const caption of [
+    "Juan Cuevas Arroyo et al v. U.S. Department of Homeland Security et al",
+    "Aloum v. United States Citizenship and Immigration Services et al",
+    "Martinez Mier v. Mullin et al",
+  ]) {
+    assert.deepEqual(
+      verdict(caption, false),
+      { keep: false, because: "no-signal" },
+      caption,
+    );
+    assert.deepEqual(
+      verdict(caption, true),
+      { keep: true, via: ["major-step"] },
+      caption,
+    );
+  }
+  for (const caption of [
+    "Vasquez Perdomo v. Noem",
+    "Abrego Garcia v. Noem",
+    "Range v. Bondi",
+  ])
+    assert.deepEqual(
+      verdict(caption, true),
+      { keep: true, via: ["major-step"] },
+      caption,
+    );
+});
+
+void test("a state, city, group, university, union or newsroom suing the immigration agencies always reaches the model", () => {
+  const verdict = (
+    caption: string,
+    hasMajorStep: boolean,
+    entryTypes: string[],
+    caseNumber = "1:26-cv-00400",
+  ) =>
+    prefilterVerdict({
+      caption,
+      caseNumber,
+      hasMajorStep,
+      entryTypes: entryTypes.map((name) => ({ name, count: 1 })),
+    });
+  const routineFilings = [
+    ["Status Report"],
+    ["Petition for Writ of Habeas Corpus"],
+    ["Petition for Writ of Mandamus"],
+  ];
+
+  for (const caption of [
+    "NAACP v. U.S. Department of Homeland Security",
+    "ACLU v. ICE",
+    "Sierra Club v. DHS",
+    "Public Citizen v. Noem",
+    "Earthjustice v. Noem",
+    "CREW v. U.S. Department of Homeland Security",
+    "Planned Parenthood v. Bondi",
+    "CASA v. Noem",
+    "RAICES v. Noem",
+    "AAUP v. Noem",
+    "L.A. Press Club v. Noem",
+    "Chicago Headline Club v. Noem",
+    "Los Angeles v. Noem",
+    "Chicago v. Department of Homeland Security",
+    "Portland v. Noem",
+    "Boston v. Noem",
+    "San Diego v. DHS",
+    "Oakland v. ICE",
+    "Harvard v. DHS",
+    "Illinois v. Noem",
+    "Minnesota v. Noem",
+    "Texas v. Bondi",
+    "Hennepin County v. Noem",
+  ])
+    for (const entryTypes of routineFilings)
+      for (const hasMajorStep of [false, true])
+        assert.equal(
+          verdict(caption, hasMajorStep, entryTypes).keep,
+          true,
+          `${caption} with ${entryTypes[0]}${hasMajorStep ? " and a ruling" : ""}`,
+        );
+});
+
+void test("a city, university or union in a private dispute needs a court ruling", () => {
+  for (const caption of [
+    "City of Providence v. AIP CF IV, LLC et al",
+    "Cornell University et al v. AT&T Inc. et al",
+    "Teamsters Local Union 332 v. Henry Ford Health Genesys Hospital",
+    "WASHINGTON v. DAVE et al",
+    "Austin v. Sandoval",
+    "Runbuk, Inc. v. ICE CAP ADVENTURES LTD et al",
+  ])
+    assert.deepEqual(
+      prefilterVerdict({
+        caption,
+        caseNumber: "1:26-cv-00500",
+        hasMajorStep: false,
+        entryTypes: [],
+      }),
+      { keep: false, because: "no-signal" },
+      caption,
+    );
 });
 
 void test("the model sees the likeliest cases first and never more than the limit", () => {
