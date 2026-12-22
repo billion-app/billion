@@ -54,19 +54,33 @@ export default function PostMenuRoute() {
   const isMine = mine === "1";
   const canReview = !!viewer?.signedIn && !!viewer.checkPassedAt;
 
-  const report = (reason: (typeof REASONS)[number]) =>
+  const report = (reason: (typeof REASONS)[number]) => {
+    // After a sign-in, iOS can raise its own prompt over the app and this
+    // sheet closes behind it, so the thanks goes in a toast that outlasts it.
+    const waitedForSignIn = !viewer?.signedIn;
     requireSignIn(t("debate.signIn.report"), () => {
       setBusy(reason);
       trpcClient.debate.report
         .mutate({ postId, reason })
         .then(() => {
           haptic.commit();
-          setStage("reported");
-          setTimeout(() => router.back(), 1200);
+          // A third report hides the post from the list under this sheet.
+          void refreshDebates();
+          if (waitedForSignIn) {
+            router.back();
+            toast.show({
+              message: t("debate.toast.reported"),
+              durationMs: 10_000,
+            });
+          } else {
+            setStage("reported");
+            setTimeout(() => router.back(), 1200);
+          }
         })
         .catch((error: unknown) => failWith(error, t))
         .finally(() => setBusy(null));
     });
+  };
 
   const remove = () =>
     Alert.alert(t("debate.menu.removeTitle"), t("debate.menu.removeBody"), [

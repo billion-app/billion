@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { Alert, Linking, StyleSheet, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 
 import type { AppStringKey } from "~/i18n/app-strings";
@@ -6,6 +6,7 @@ import { Text } from "~/components/Themed";
 import { ScreenShell } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { DigestHair, DigestPalette as P, sf } from "~/styles";
+import { splitAround } from "~/utils/split-around";
 
 const LAST_UPDATED = "2026-12-17";
 const CONTACT_EMAIL = "thatxliner@gmail.com";
@@ -58,7 +59,24 @@ function DocSection({ title, body }: { title: string; body: string }) {
           key={paragraph}
           style={[styles.sectionBody, i > 0 && styles.paragraph]}
         >
-          {paragraph}
+          {splitAround(paragraph, CONTACT_EMAIL).map((piece) =>
+            piece === CONTACT_EMAIL ? (
+              <Text
+                key={piece}
+                style={styles.link}
+                accessibilityRole="link"
+                onPress={() =>
+                  void Linking.openURL(`mailto:${CONTACT_EMAIL}`).catch(() =>
+                    Alert.alert(piece),
+                  )
+                }
+              >
+                {piece}
+              </Text>
+            ) : (
+              piece
+            ),
+          )}
         </Text>
       ))}
     </View>
@@ -164,4 +182,5 @@ const styles = StyleSheet.create({
     color: P.quiet,
   },
   paragraph: { marginTop: 10 },
+  link: { color: P.inkOnNight, textDecorationLine: "underline" },
 });

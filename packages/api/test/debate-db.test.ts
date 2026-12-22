@@ -1035,6 +1035,14 @@ void test(
         assert.equal(item?.post.held, true);
         assert.equal(item.reports.count, 3);
         assert.deepEqual(item.reports.reasons, { spam: 3 });
+        // Reports draws the same face, from the same name, as the debate.
+        assert.equal(item.author.publicName, "Rae P.");
+        assert.ok(item.author.id);
+        await reads.setMascot(item.author.id, "moon");
+        const redrawn = (await moderation.queue(0)).items.find(
+          (i) => i.post.id === reported,
+        );
+        assert.equal(redrawn?.author.mascot, "moon");
         assert.equal(queue.items[0]?.post.held, true, "held posts first");
 
         assert.equal(await moderation.isModerator(devon), false);

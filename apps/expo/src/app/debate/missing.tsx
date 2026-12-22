@@ -14,6 +14,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMutation } from "@tanstack/react-query";
 import { TRPCClientError } from "@trpc/client";
 
+import { refreshDebates } from "~/components/debate/actions";
 import {
   D,
   DebateSymbol,
@@ -53,7 +54,12 @@ export default function MissingOptionSheet() {
     closing.current = setTimeout(() => router.back(), 1100);
   };
   const feedback = useMutation(trpc.feedback.submit.mutationOptions());
-  const report = useMutation(trpc.debate.report.mutationOptions());
+  const report = useMutation(
+    trpc.debate.report.mutationOptions({
+      // A third report hides the post from the list under this sheet.
+      onSuccess: () => void refreshDebates(),
+    }),
+  );
   const outcome = { onSuccess: sent, onError: () => haptic.error() };
   const send = isReport ? report : feedback;
   const ready = !!list && canSendMissing(text) && !send.isPending;
