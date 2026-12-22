@@ -2,7 +2,6 @@
  * What matters, answered by building a town: each topic picked raises its part
  * of the picture.
  */
-import { useState } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -17,7 +16,7 @@ import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { DigestPalette as P, sf } from "~/styles";
 import { choiceA11y } from "~/utils/choice-a11y";
-import { Town, TOWN } from "./art/Town";
+import { FittedTown } from "./art/FittedTown";
 import { step } from "./type";
 
 export interface Topic {
@@ -41,9 +40,6 @@ export function TopicsStep({
   onToggle: (id: Sector) => void;
 }) {
   const { t } = useAppTranslation();
-  const [room, setRoom] = useState({ width: 0, height: 0 });
-  const town = Math.min(room.width, (room.height * TOWN.width) / TOWN.height);
-
   return (
     <ScrollView
       contentContainerStyle={s.page}
@@ -57,18 +53,8 @@ export function TopicsStep({
           {status}
         </Text>
       </View>
-      <View
-        style={s.town}
-        onLayout={(event) => {
-          const { width, height } = event.nativeEvent.layout;
-          setRoom({ width, height });
-        }}
-      >
-        {town > 0 ? (
-          <View style={s.fill}>
-            <Town width={town} picks={selected} others="ghost" />
-          </View>
-        ) : null}
+      <View style={s.town}>
+        <FittedTown minHeight={190} picks={selected} others="ghost" />
       </View>
       <View style={s.choices}>
         {items.map((item) => {
@@ -105,13 +91,7 @@ const s = StyleSheet.create({
   page: { flexGrow: 1, paddingBottom: 4 },
   intro: { paddingHorizontal: 24 },
   headline: { fontSize: 31, lineHeight: 36 },
-  town: { flexGrow: 1, flexBasis: 0, minHeight: 190, marginVertical: 8 },
-  // Out of the flow, so the drawing never changes the room it is sized from.
-  fill: {
-    ...StyleSheet.absoluteFill,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  town: { flexGrow: 1, marginVertical: 8 },
   choices: {
     flexDirection: "row",
     flexWrap: "wrap",

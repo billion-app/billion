@@ -18,6 +18,8 @@ import {
   ilike,
   inArray,
   isNull,
+  ne,
+  or,
   sql,
 } from "@acme/db";
 import { db } from "@acme/db/client";
@@ -56,6 +58,7 @@ import {
 import { debateError } from "./rules";
 import {
   argumentCounts,
+  billRef,
   billRefColumns,
   checkPassedAt,
   debateIdOfPost,
@@ -66,6 +69,7 @@ import {
   loadSnapshot,
   loadViewer,
   lock,
+  measureRef,
 } from "./store";
 import { debateViews, hasCross } from "./views";
 
@@ -808,6 +812,56 @@ export async function profile(userId: string, viewer: Viewer) {
     },
   };
 }
+
+function subjectKey(debate: typeof Debate.$inferSelect) {
+  return (
+    debate.billId ??
+    debate.framework ??
+    `${debate.electionDate}:${debate.measureNumber}`
+  );
+}
+
+export async function starterDebates() {
+  await ensureFrameworkDebates();
+  const argumentCount = count(DebatePost.id);
+  const measureFirst = desc(sql`${Debate.kind} = 'measure'`);
+  const rows = await db
+    .select({ debate: Debate, argumentCount })
+    .from(Debate)
+    .leftJoin(
+      DebatePost,
+      and(
+        eq(DebatePost.debateId, Debate.id),
+        eq(DebatePost.kind, "argument"),
+        isNull(DebatePost.removedAt),
+      ),
+    )
+    .groupBy(Debate.id)
+    // Opening any bill creates its debate, so an empty one is not a choice.
+    .having(or(ne(Debate.kind, "bill"), gt(argumentCount, 0)))
+    .orderBy(desc(argumentCount), measureFirst, asc(Debate.question));
+  const subjects = new Set<string>();
+  const top = rows
+    .filter(({ debate }) => {
+      const subject = subjectKey(debate);
+      if (subjects.has(subject)) return false;
+      subjects.add(subject);
+      return true;
+    })
+    .slice(0, STARTER_DEBATES);
+  return Promise.all(
+    top.map(async ({ debate, argumentCount }) => ({
+      id: debate.id,
+      question: debate.question,
+      framework: debate.framework,
+      measure: await measureRef(debate),
+      bill: await billRef(debate),
+      argumentCount,
+    })),
+  );
+}
+
+const STARTER_DEBATES = 3;
 
 /** Debates a writer can use as a step; framework debates always exist. */
 export async function searchDebates(q: string) {

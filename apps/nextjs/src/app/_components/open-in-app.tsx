@@ -8,7 +8,8 @@ const HANDOFF_MS = 1400;
 /**
  * A link into the app that falls back to the App Store.
  *
- * The app has no universal links, so this opens its `billion://` scheme. When
+ * Universal links only open the app from a tap on another site, never from a
+ * page already on this one, so the button uses the `billion://` scheme. When
  * the app is installed, iOS switches to it and this page is hidden; when it
  * isn't, nothing happens, and after a moment the reader goes to the App Store
  * instead of being left at a dead tap.

@@ -11,6 +11,9 @@
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+import type { Door } from "./onboarding-flow";
+import { DOORS } from "./onboarding-flow";
+
 /**
  * Versioned so a future change to the stored shape can be migrated — or
  * ignored — rather than mis-parsed. Bump the suffix, never reuse it.
@@ -35,6 +38,8 @@ export type Sector =
 export interface OnboardingState {
   /** The flow ran to the end — the reader is not sent back through it. */
   completed: boolean;
+  doors: Door[];
+  setupDeferred: boolean;
   vectors: TrackingVector[];
   sectors: Sector[];
   /** Sub-topics pulled out of a sector (e.g. AI under Technology). */
@@ -46,6 +51,8 @@ export interface OnboardingState {
 
 export const EMPTY_ONBOARDING: OnboardingState = {
   completed: false,
+  doors: [],
+  setupDeferred: false,
   vectors: [],
   sectors: [],
   topics: [],
@@ -112,6 +119,8 @@ export function parseOnboarding(raw: string | null): OnboardingState {
     const parsed = JSON.parse(raw) as Partial<OnboardingState>;
     return {
       completed: parsed.completed === true,
+      doors: DOORS.filter((door) => parsed.doors?.includes(door)),
+      setupDeferred: parsed.setupDeferred === true,
       vectors: Array.isArray(parsed.vectors) ? parsed.vectors : [],
       sectors: Array.isArray(parsed.sectors) ? parsed.sectors : [],
       topics: Array.isArray(parsed.topics) ? parsed.topics : [],
