@@ -786,11 +786,13 @@ void test(
           await as(devon),
           advisory,
         );
-        assert.deepEqual(suggestion, {
+        const { seal, ...advice } = suggestion;
+        assert.deepEqual(advice, {
           problems: [],
           moveToStepId: a.steps[0]?.id,
           sourceFit: { message: "the quote says may, not will." },
         });
+        assert.ok(seal, "a checked draft comes back sealed");
         const failedFit = await writes.suggest(
           {
             debateId,
@@ -808,7 +810,8 @@ void test(
             await as(devon),
             null,
           ),
-          { problems: [], moveToStepId: null, sourceFit: null },
+          { problems: [], moveToStepId: null, sourceFit: null, seal: null },
+          "an unchecked draft is never sealed",
         );
       },
     );

@@ -148,7 +148,7 @@ function askCheck(draft: CheckedDraft, forDraft: string): Promise<Verdict> {
     quote,
     targetText,
   } = draft;
-  const unchecked = { forDraft, problems: [], moveToStepId: null };
+  const unchecked = { forDraft, problems: [], moveToStepId: null, seal: null };
   if (!debateId) return Promise.resolve(unchecked);
   return trpcClient.debate.suggest
     .mutate({
@@ -168,6 +168,7 @@ function askCheck(draft: CheckedDraft, forDraft: string): Promise<Verdict> {
       forDraft,
       problems: result.problems,
       moveToStepId: result.moveToStepId,
+      seal: result.seal,
     }))
     .catch(() => unchecked);
 }
@@ -377,7 +378,8 @@ export function Composer({
         t(problemCopy(problem, offline)),
       );
       if (problem.kind === "rule" && problem.code === "FLAGGED") {
-        // The server stored its verdict, so asking again shows its flag.
+        // Asking again shows the server's verdict, sealed so the next Post is
+        // judged by the problems shown here.
         const verdict = await askCheck(
           {
             body: state.body,

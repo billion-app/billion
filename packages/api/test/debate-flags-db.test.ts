@@ -578,7 +578,10 @@ void test(
           [
             lee,
             "Kim's verdict posted by another writer",
-            { ...challenge(COUNTY), verdict: { problems: shown.problems, seal } },
+            {
+              ...challenge(COUNTY),
+              verdict: { problems: shown.problems, seal },
+            },
           ],
           [
             kim,
@@ -604,7 +607,10 @@ void test(
             ...challenge(COUNTY),
             flagAnswers: [
               answer(HASTY, hastyReason),
-              answer(OFF_POINT, "I'm showing they pass. Devon says they'd fail."),
+              answer(
+                OFF_POINT,
+                "I'm showing they pass. Devon says they'd fail.",
+              ),
             ],
             verdict: { problems: shown.problems, seal },
           },

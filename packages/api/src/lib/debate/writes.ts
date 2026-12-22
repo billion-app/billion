@@ -36,6 +36,7 @@ import {
   draftHash,
   flagsForPost,
   recordVerdict,
+  sealVerdict,
   storedVerdict,
 } from "./draft-check";
 import { resolveSourceQuote } from "./evidence";
@@ -109,6 +110,7 @@ export async function postArgument(
           steps: [],
           argumentSteps,
         }),
+        input.verdict,
       )
     : [];
   const source = input.source
@@ -217,6 +219,7 @@ export async function respond(
               targetStepId: step?.id,
               quote: input.quote.text,
             }),
+          input.verdict,
         )
       : [];
   const source = input.source
@@ -542,7 +545,12 @@ export async function suggest(
   writer: Writer,
   advisory: AdvisoryModel | null,
 ) {
-  const none = { problems: [], moveToStepId: null, sourceFit: null };
+  const none = {
+    problems: [],
+    moveToStepId: null,
+    sourceFit: null,
+    seal: null,
+  };
   if (!advisory) return none;
   const views = await viewsOfDebate(input.debateId, writer);
   const target = input.targetPostId
@@ -582,7 +590,11 @@ export async function suggest(
     if (result.status === "rejected")
       console.warn("[debate] suggestion failed", result.reason);
   const verdict = form.status === "fulfilled" ? form.value : null;
-  if (verdict && needsCheck) await recordVerdict(writer.userId, hash, verdict);
+  // The seal lets the post trust this verdict even if storing it fails.
+  if (verdict && needsCheck)
+    await recordVerdict(writer.userId, hash, verdict).catch((error: unknown) =>
+      console.warn("[debate] verdict not stored", error),
+    );
   const steps = target ? views.steps(target) : [];
   const move = verdict?.moveToStep
     ? steps[verdict.moveToStep - 1]?.id
@@ -591,5 +603,7 @@ export async function suggest(
     problems: verdict?.problems ?? [],
     moveToStepId: move ?? null,
     sourceFit: fit.status === "fulfilled" ? fit.value : null,
+    /** Null when nothing was checked, so an unchecked draft is never sealed clean. */
+    seal: verdict ? sealVerdict(writer.userId, hash, verdict.problems) : null,
   };
 }

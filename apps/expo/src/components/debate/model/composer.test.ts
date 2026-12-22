@@ -81,6 +81,7 @@ void test("a closed step suggestion stays closed, and a stale one never shows", 
     forDraft,
     problems: [],
     moveToStepId: STEP,
+    seal: null,
   });
   const stale = run(typed, {
     type: "checked",
@@ -117,6 +118,7 @@ const OFF_POINT = {
   words: "over 60%",
   line: "60% is inside Devon's 55–66% range, so it supports Devon's point.",
 };
+const COUNTY_SEAL = "sealed-by-the-server";
 const COUNTY_REASON = "My county's votes were a statewide sample.";
 const RANGE_REASON = "I'm showing they pass. Devon says they'd fail.";
 
@@ -132,6 +134,7 @@ const flagged = () => {
       forDraft: draftOf(drafted),
       problems: [HASTY, OFF_POINT],
       moveToStepId: null,
+      seal: COUNTY_SEAL,
     },
   });
 };
@@ -169,6 +172,11 @@ void test("each problem points at its words, and Post waits on an answer to ever
     { ...pick(HASTY), reason: COUNTY_REASON },
     { ...pick(OFF_POINT), reason: RANGE_REASON },
   ]);
+  assert.deepEqual(
+    respondInput(both, TARGET, null)?.verdict,
+    { problems: [HASTY, OFF_POINT], seal: COUNTY_SEAL },
+    "the post carries the verdict the writer answered",
+  );
 });
 
 const pick = ({ fallacy, words }: typeof HASTY | typeof OFF_POINT) => ({
@@ -237,6 +245,11 @@ void test("an edit keeps waiting problems whose words survive, and answers carry
   assert.deepEqual(respondInput(edited, TARGET, null)?.flagAnswers, [
     { ...pick(HASTY), reason: COUNTY_REASON },
   ]);
+  assert.equal(
+    respondInput(edited, TARGET, null)?.verdict,
+    undefined,
+    "a verdict for the old words is not sent",
+  );
 
   const rechecked = run(edited, {
     type: "checked",
@@ -244,6 +257,7 @@ void test("an edit keeps waiting problems whose words survive, and answers carry
       forDraft: draftOf(edited),
       problems: [HASTY],
       moveToStepId: null,
+      seal: null,
     },
   });
   assert.deepEqual(
@@ -254,7 +268,12 @@ void test("an edit keeps waiting problems whose words survive, and answers carry
 
   const cleared = run(rechecked, {
     type: "checked",
-    verdict: { forDraft: draftOf(rechecked), problems: [], moveToStepId: null },
+    verdict: {
+      forDraft: draftOf(rechecked),
+      problems: [],
+      moveToStepId: null,
+      seal: null,
+    },
   });
   assert.deepEqual(shownProblems(cleared), []);
   assert.equal(
@@ -280,6 +299,7 @@ void test("a verdict for other quoted words or another kind is not this draft's"
       forDraft: draftOf(before),
       problems: [HASTY],
       moveToStepId: null,
+      seal: null,
     },
   });
   assert.deepEqual(
@@ -303,6 +323,7 @@ void test("moving to a step retargets the draft and keeps what was written", () 
         forDraft: draftOf(drafted),
         problems: [],
         moveToStepId: STEP,
+        seal: null,
       },
     },
     { type: "movedToStep", stepId: STEP, quote: { start: 0, end: 8 } },

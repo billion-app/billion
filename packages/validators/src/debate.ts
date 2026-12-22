@@ -225,6 +225,25 @@ export type FlagAnswer = z.infer<typeof flagAnswerSchema>;
 
 const flagAnswers = z.array(flagAnswerSchema).max(MAX_FLAGS);
 
+/**
+ * The verdict Billion's check showed the writer, with the server's seal. A
+ * post is judged by it when the server lost its own copy, so a writer is never
+ * refused over a problem they weren't shown.
+ */
+export const shownVerdictSchema = z.object({
+  problems: z
+    .array(
+      z.object({
+        fallacy: z.enum(FALLACIES),
+        words: z.string().min(1).max(MAX_POST_CHARS),
+        line: z.string().max(MAX_NOTE_CHARS),
+      }),
+    )
+    .max(MAX_FLAGS),
+  seal: z.string().min(1).max(100),
+});
+export type ShownVerdict = z.infer<typeof shownVerdictSchema>;
+
 const body = z.string().trim().min(2).max(MAX_POST_CHARS);
 
 export const respondInputSchema = z.object({
@@ -237,6 +256,7 @@ export const respondInputSchema = z.object({
   source: sourceQuoteInputSchema.optional(),
   framework: z.enum(FRAMEWORKS).optional(),
   flagAnswers: flagAnswers.optional(),
+  verdict: shownVerdictSchema.optional(),
 });
 export type RespondInput = z.infer<typeof respondInputSchema>;
 
@@ -258,6 +278,7 @@ export const argumentInputSchema = z.object({
   source: sourceQuoteInputSchema.optional(),
   framework: z.enum(FRAMEWORKS).optional(),
   flagAnswers: flagAnswers.optional(),
+  verdict: shownVerdictSchema.optional(),
 });
 export type ArgumentInput = z.infer<typeof argumentInputSchema>;
 

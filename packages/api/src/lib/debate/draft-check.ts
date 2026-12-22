@@ -1,6 +1,12 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
-import type { FlagAnswer, PostFlag, PostKind } from "@acme/validators";
+import type {
+  FlagAnswer,
+  FlagProblem,
+  PostFlag,
+  PostKind,
+  ShownVerdict,
+} from "@acme/validators";
 import { and, eq } from "@acme/db";
 import { db } from "@acme/db/client";
 import { DebateDraftCheck } from "@acme/db/schema";
@@ -90,6 +96,44 @@ export async function recordVerdict(
     });
 }
 
+/** Without the secret anyone could seal an empty verdict for their own draft. */
+function sealSecret(): string {
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production")
+    throw new Error("BETTER_AUTH_SECRET is required to seal draft verdicts");
+  return "development-only";
+}
+
+/** Binds the problems a writer was shown to that writer and those exact words. */
+export function sealVerdict(
+  userId: string,
+  hash: string,
+  problems: readonly FlagProblem[],
+): string {
+  return createHmac("sha256", `debate-verdict:${sealSecret()}`)
+    .update(
+      JSON.stringify([
+        userId,
+        hash,
+        problems.map((p) => [p.fallacy, p.words, p.line]),
+      ]),
+    )
+    .digest("base64url");
+}
+
+function openSeal(
+  userId: string,
+  hash: string,
+  shown: ShownVerdict,
+): DraftVerdict | null {
+  const expected = Buffer.from(sealVerdict(userId, hash, shown.problems));
+  const given = Buffer.from(shown.seal);
+  if (given.length !== expected.length || !timingSafeEqual(given, expected))
+    return null;
+  return { problems: shown.problems, moveToStep: null };
+}
+
 async function within<T>(work: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, reject) => {
@@ -116,10 +160,13 @@ export async function flagsForPost(
   answers: FlagAnswer[],
   gate: DraftGate,
   draft: () => CheckDraft,
+  shown?: ShownVerdict,
 ): Promise<PostFlag[]> {
   if (!gate.advisory) return [];
   const hash = draftHash(key);
-  let verdict = await storedVerdict(writer.userId, hash);
+  let verdict =
+    (await storedVerdict(writer.userId, hash)) ??
+    (shown ? openSeal(writer.userId, hash, shown) : null);
   if (!verdict) {
     if (
       !(await trySpendAiCall(

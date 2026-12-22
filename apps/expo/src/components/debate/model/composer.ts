@@ -45,6 +45,8 @@ export type ComposerTarget =
 export interface Checked {
   forDraft: string;
   problems: FlagProblem[];
+  /** The server's seal on these problems, sent back with the post. */
+  seal: string | null;
 }
 
 export type ProblemKey = string;
@@ -65,6 +67,7 @@ export interface Verdict {
   forDraft: string;
   problems: FlagProblem[];
   moveToStepId: string | null;
+  seal: string | null;
 }
 
 export type SendState =
@@ -179,7 +182,11 @@ export function composerReducer(
       const move = verdict.moveToStepId;
       return {
         ...state,
-        checked: { forDraft: verdict.forDraft, problems: verdict.problems },
+        checked: {
+          forDraft: verdict.forDraft,
+          problems: verdict.problems,
+          seal: verdict.seal,
+        },
         suggestion:
           move && !state.dismissed.includes(move)
             ? { moveToStepId: move }
@@ -378,7 +385,7 @@ export function respondInput(
     quote: quotedWords(targetText, quote),
     body: state.body.trim(),
     ...(source ? { source } : {}),
-    ...withAnswers(state),
+    ...withCheck(state),
   };
 }
 
@@ -393,9 +400,16 @@ export function flagAnswers(state: ComposerState): FlagAnswer[] {
   });
 }
 
-const withAnswers = (state: ComposerState) => {
+/** The writer's answers, and the verdict they answer when it is for these exact words. */
+const withCheck = (state: ComposerState) => {
   const answers = flagAnswers(state);
-  return answers.length ? { flagAnswers: answers } : {};
+  const { checked } = state;
+  return {
+    ...(answers.length ? { flagAnswers: answers } : {}),
+    ...(checked?.seal && checked.forDraft === draftOf(state)
+      ? { verdict: { problems: checked.problems, seal: checked.seal } }
+      : {}),
+  };
 };
 
 export function argumentInput(
@@ -418,6 +432,6 @@ export function argumentInput(
     ),
     ...(source ? { source } : {}),
     ...(state.framework ? { framework: state.framework } : {}),
-    ...withAnswers(state),
+    ...withCheck(state),
   };
 }
