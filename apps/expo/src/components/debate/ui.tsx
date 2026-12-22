@@ -551,9 +551,11 @@ const AUTO_RETRY_MS = 15_000;
 export function ErrorState({
   error,
   onRetry,
+  under,
 }: {
   error: unknown;
   onRetry: () => void;
+  under?: boolean;
 }) {
   const { t } = useAppTranslation();
   const router = useRouter();
@@ -569,40 +571,39 @@ export function ErrorState({
     const id = setInterval(onRetry, AUTO_RETRY_MS);
     return () => clearInterval(id);
   }, [failure, onRetry]);
-  return (
-    <OpticalCenter>
-      <Animated.View
-        entering={fadeIn}
-        style={styles.empty}
-        accessibilityLiveRegion="polite"
-      >
-        <DebateSymbol
-          name={
-            failure === "offline"
-              ? SYMBOL.offline
-              : failure === "unreachable"
-                ? SYMBOL.unreachable
-                : SYMBOL.error
+  const content = (
+    <Animated.View
+      entering={fadeIn}
+      style={[styles.empty, under && styles.emptyUnder]}
+      accessibilityLiveRegion="polite"
+    >
+      <DebateSymbol
+        name={
+          failure === "offline"
+            ? SYMBOL.offline
+            : failure === "unreachable"
+              ? SYMBOL.unreachable
+              : SYMBOL.error
+        }
+        size={28}
+        color={D.muted}
+      />
+      <Text style={styles.emptyTitle}>{t(LOAD_FAILURE_COPY[failure])}</Text>
+      {failure === "notFound" ? (
+        <Pill
+          label={t("debate.goBack")}
+          symbol={SYMBOL.back}
+          onPress={() =>
+            router.canGoBack() ? router.back() : router.replace("/")
           }
-          size={28}
-          color={D.muted}
+          style={styles.centered}
         />
-        <Text style={styles.emptyTitle}>{t(LOAD_FAILURE_COPY[failure])}</Text>
-        {failure === "notFound" ? (
-          <Pill
-            label={t("debate.goBack")}
-            symbol={SYMBOL.back}
-            onPress={() =>
-              router.canGoBack() ? router.back() : router.replace("/")
-            }
-            style={styles.centered}
-          />
-        ) : (
-          <RetryButton onPress={onRetry} />
-        )}
-      </Animated.View>
-    </OpticalCenter>
+      ) : (
+        <RetryButton onPress={onRetry} />
+      )}
+    </Animated.View>
   );
+  return under ? content : <OpticalCenter>{content}</OpticalCenter>;
 }
 
 /**
