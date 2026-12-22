@@ -68,7 +68,7 @@ void test("a timed-out run is described as stopped, not as an exit code", () => 
   assert.match(email.text, /was stopped/);
 });
 
-void test("the host investigator emails a queued incident with its findings above the alert", async () => {
+void test("the host investigator emails a queued incident it cannot fix, with its findings above the alert", async () => {
   const stateDir = mkdtempSync(join(tmpdir(), "incident-test-"));
   const email = composeAlert("failing", job, failed, 0);
   await queueInvestigation(join(stateDir, "incidents"), {
@@ -98,7 +98,8 @@ void test("the host investigator emails a queued incident with its findings abov
     printed,
     /^Subject: \[Billion\] open-states-ca-daily is failing$/m,
   );
-  assert.match(printed, /No investigation ran: the host has no Claude token/);
+  assert.match(printed, /Claude could not fix this on its own/);
+  assert.match(printed, /No agent ran: the host has no Claude token/);
   assert.ok(printed.indexOf("Original alert") < printed.indexOf("25 deferred"));
   assert.equal(readdirSync(join(stateDir, "incidents/pending")).length, 1);
 });

@@ -7,15 +7,15 @@ These files are **live infrastructure**, not build output or leftovers. Each one
 is the versioned source of something currently installed on that host, so a
 change here is a change to a running service.
 
-| file                                     | installed as              | what it runs                                                                                                           |
-| ---------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `com.billion.supervisor.plist`           | `~/Library/LaunchAgents/` | The scraper supervisor (`apps/supervisor`), which owns every scheduled and manual job                                  |
-| `billion-supervisor`                     | `~/.local/bin/`           | The wrapper launchd execs — resolves the pinned image, mounts state, runs the container                                |
-| `com.billion.autodeploy.plist`           | `~/Library/LaunchAgents/` | Runs `billion-autodeploy` every 120 seconds                                                                            |
-| `billion-autodeploy`                     | `~/.local/bin/`           | The existing automatic deployment service checks merged CI images and waits for scraper work to finish                 |
-| `com.billion.failure-investigator.plist` | `~/Library/LaunchAgents/` | Runs `billion-investigate-failures.mjs` from the autodeploy checkout when the supervisor queues a failing-job incident |
-| `com.billion.flux-api.plist`             | `~/Library/LaunchAgents/` | The local FLUX HTTP server that generates header art when the hosted provider is unavailable                           |
-| `Modelfile.billion-scraper`              | `ollama create`           | Pins the local LLM to a 32K context; the full advertised window costs startup latency and memory for no benefit        |
+| file                                     | installed as              | what it runs                                                                                                    |
+| ---------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `com.billion.supervisor.plist`           | `~/Library/LaunchAgents/` | The scraper supervisor (`apps/supervisor`), which owns every scheduled and manual job                           |
+| `billion-supervisor`                     | `~/.local/bin/`           | The wrapper launchd execs — resolves the pinned image, mounts state, runs the container                         |
+| `com.billion.autodeploy.plist`           | `~/Library/LaunchAgents/` | Runs `billion-autodeploy` every 120 seconds                                                                     |
+| `billion-autodeploy`                     | `~/.local/bin/`           | The existing automatic deployment service checks merged CI images and waits for scraper work to finish          |
+| `com.billion.failure-investigator.plist` | `~/Library/LaunchAgents/` | Runs `billion-investigate-failures.mjs`, which has Claude Code fix a failing job and emails only when it cannot |
+| `com.billion.flux-api.plist`             | `~/Library/LaunchAgents/` | The local FLUX HTTP server that generates header art when the hosted provider is unavailable                    |
+| `Modelfile.billion-scraper`              | `ollama create`           | Pins the local LLM to a 32K context; the full advertised window costs startup latency and memory for no benefit |
 
 ## Do not edit these on the host
 
@@ -35,37 +35,53 @@ change rarely and have no deploy step of their own.
 
 ## Failure investigator
 
-When a scheduled job starts failing, the owner should get a diagnosis, not
-just a stack trace. The supervisor queues the alert in
-`~/.local/state/billion/incidents/pending/`. launchd starts the investigator
-when a file appears there, and every 15 minutes in case a run was missed.
+The owner wants to hear about a failing job only when it needs them. The
+supervisor queues each newly failing job in
+`~/.local/state/billion/incidents/pending/`. launchd runs the investigator when
+a file appears there, and every 15 minutes to move open incidents along. Each
+incident is a small state machine, saved after every step:
 
-The investigator copies the job's recent log lines and the supervisor state
-into a temporary folder. It exports the deployed commit there with
-`git archive`, then runs `claude -p` on Opus. The agent may read files and
-fetch public pages. It cannot run commands, edit files or reach the database,
-and `~/.config/billion` is outside its folder, so it never sees the secrets.
-After 20 minutes it is stopped. The email goes out through Resend either way,
-with the findings or the reason there are none above the original alert. Sent
-incidents move to `incidents/done/`. The findings are saved in the incident
-before sending, so a Resend failure retries the email without investigating
-again.
+```
+new ─▶ awaiting-checks ─▶ awaiting-deploy ─▶ awaiting-rerun ─▶ closed (no email)
+ │            └─────────────────┴──────────────────┴────────▶ escalated (email) ─▶ closed (recovered email)
+ └─ transient ─▶ awaiting-rerun
+```
+
+For a new incident, Claude Code (Opus) works in a fresh worktree of `main`
+under `~/.local/share/billion/fixer-worktrees/`, with the job's recent log
+lines and the supervisor state beside it. It may edit, run `pnpm` tests and
+commit, and must not push, deploy, or touch the production database. It
+reports `fixed`, `transient` or `cannot-fix` in a `verdict.json` file. A
+`fixed` verdict with a commit is pushed by this script, which holds the GitHub
+token the agent never sees. The script opens the PR and merges it when CI
+passes, at most three merges a day. It then waits for autodeploy to ship the
+merge and reruns the job. The incident closes quietly only when that rerun
+succeeds. A transient verdict skips straight to the rerun.
+
+Anything else escalates with one email: no fix, red CI, a fix that did not
+deploy or still fails, the daily merge budget spent, or a rerun that never
+came. The email puts the agent's findings above the original alert. When the
+escalated job next succeeds, a recovery email follows. The worktree stays
+until the incident closes, so an unshipped fix can be inspected there.
 
 The script runs from the autodeploy checkout, so it updates with each deploy.
-The plist and the Claude token are installed by hand. The supervisor wrapper
-turns on queueing only when the plist exists, so the alerts never wait on an
-investigator that is not there. Create a long-lived token with
-`claude setup-token` and install it with the plist:
+Install the plist, a Claude token from `claude setup-token`, and a GitHub token
+that can push branches, open PRs and merge in `billion-app/billion`, all by
+hand:
 
 ```sh
-umask 077; pbpaste > ~/.config/billion/claude-oauth-token   # the setup-token value
+umask 077
+pbpaste > ~/.config/billion/claude-oauth-token   # the setup-token value
+pbpaste > ~/.config/billion/github-token         # contents and pull requests: read and write
 install -m 644 deploy/big-mac/com.billion.failure-investigator.plist ~/Library/LaunchAgents/
 launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/com.billion.failure-investigator.plist
 launchctl kickstart -k "gui/$(id -u)/com.billion.supervisor"   # picks up the flag
 ```
 
-Without a token, the email says that no investigation ran. Logs go to
-`~/Library/Logs/billion/failure-investigator{,.error}.log`.
+The supervisor wrapper turns on queueing only when the plist exists. Without
+a Claude token, every incident escalates with a note that no agent ran.
+Without a GitHub token, a fix escalates with its branch left in the worktree.
+Logs go to `~/Library/Logs/billion/failure-investigator{,.error}.log`.
 
 ## Automatic deployment waits for scraper work
 
