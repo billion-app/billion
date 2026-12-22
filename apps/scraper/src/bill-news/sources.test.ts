@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { latestRegularSession, stateRecordsIn } from "./sources.js";
+import { createGate, latestRegularSession, stateRecordsIn } from "./sources.js";
 
 void test("the latest regular session wins over a later special session", () => {
   assert.equal(
@@ -66,4 +66,36 @@ void test("a state search keeps only bills of the session asked for", () => {
     records.map((record) => record.billNumber),
     ["TX HB 271 (90R)"],
   );
+});
+
+void test("the gate stops at its budget and after the first failed call", async () => {
+  const waits: number[] = [];
+  const gate = createGate({
+    budget: 2,
+    paceMs: 5,
+    wait: async (ms) => void waits.push(ms),
+  });
+  assert.equal(await gate(async () => "a"), "a");
+  assert.equal(await gate(async () => "b"), "b");
+  await assert.rejects(
+    gate(async () => "c"),
+    /budget/,
+  );
+  assert.ok(waits.length >= 1 && waits.every((ms) => ms <= 5));
+
+  const failing = createGate({ budget: 10, paceMs: 0, wait: async () => {} });
+  await assert.rejects(
+    failing(async () => {
+      throw new Error("HTTP 429");
+    }),
+    /unavailable: HTTP 429/,
+  );
+  let called = false;
+  await assert.rejects(
+    failing(async () => {
+      called = true;
+    }),
+    /unavailable/,
+  );
+  assert.equal(called, false);
 });

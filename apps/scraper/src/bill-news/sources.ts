@@ -103,22 +103,44 @@ export function stateRecordsIn(
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Spaces calls, caps how many a run makes, and stops for good after the first
+ * one that fails: `fetchWithRetry` has already retried, so a failure here means
+ * the daily quota is spent or the service is down, and every later call would
+ * only wait out another backoff.
+ */
+export function createGate(options: {
+  budget: number;
+  paceMs: number;
+  wait?: (ms: number) => Promise<unknown>;
+}): <T>(call: () => Promise<T>) => Promise<T> {
+  const wait = options.wait ?? sleep;
+  let calls = 0;
+  let last = 0;
+  let failure: Error | undefined;
+  return async (call) => {
+    if (failure) throw failure;
+    if (calls++ >= options.budget)
+      throw new Error("Open States call budget for this run is spent");
+    const delay = last + options.paceMs - Date.now();
+    if (delay > 0) await wait(delay);
+    try {
+      return await call();
+    } catch (error) {
+      failure = new Error(
+        `Open States is unavailable: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      throw failure;
+    } finally {
+      last = Date.now();
+    }
+  };
+}
+
 export function createBillSources(
   stateCallBudget = STATE_CALL_BUDGET,
 ): BillSources {
-  let lastStateCall = 0;
-  let stateCalls = 0;
-  const paced = async <T>(call: () => Promise<T>): Promise<T> => {
-    if (stateCalls++ >= stateCallBudget)
-      throw new Error("Open States call budget for this run is spent");
-    const wait = lastStateCall + STATE_PACE_MS - Date.now();
-    if (wait > 0) await sleep(wait);
-    try {
-      return await call();
-    } finally {
-      lastStateCall = Date.now();
-    }
-  };
+  const paced = createGate({ budget: stateCallBudget, paceMs: STATE_PACE_MS });
   const recent = new Map<number, Promise<BillRecord[]>>();
   const sessions = new Map<StateCode, Promise<string>>();
 
