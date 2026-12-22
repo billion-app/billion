@@ -65,6 +65,38 @@ export interface SpeechSource {
   plainRecord?: string[];
 }
 
+/**
+ * The voice Listen reads in: the reader's language once the words it reads
+ * are theirs, English otherwise. App strings, such as a case timeline's
+ * framing or the not-ready note, are always in the reader's language.
+ */
+export function speechLanguageFor({
+  mode,
+  translation,
+  readsAppStrings = false,
+}: {
+  mode?: SpeechSource["mode"];
+  translation?: {
+    language: AppLanguage;
+    brief?: unknown;
+    courtBrief?: unknown;
+    courtTimeline?: unknown;
+    articleContent?: unknown;
+  } | null;
+  readsAppStrings?: boolean;
+}): AppLanguage {
+  if (mode === "source" || !translation) return "en";
+  const readsTranslation =
+    readsAppStrings ||
+    [
+      translation.brief,
+      translation.courtBrief,
+      translation.courtTimeline,
+      translation.articleContent,
+    ].some(Boolean);
+  return readsTranslation ? translation.language : "en";
+}
+
 export function stripMarkdown(text: string): string {
   return (
     text

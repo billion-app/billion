@@ -96,7 +96,7 @@ import { governmentContentLabel } from "~/utils/government-content";
 import { isStateJurisdiction, jurisdictionText } from "~/utils/jurisdiction";
 import { lawJourney } from "~/utils/law-journey";
 import { findSourcePassage } from "~/utils/source-passage";
-import { buildSpeechChunks } from "~/utils/speech-script";
+import { buildSpeechChunks, speechLanguageFor } from "~/utils/speech-script";
 import {
   articleTranslationState,
   readyReaderTranslation,
@@ -271,12 +271,11 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
     !courtTimeline &&
     !content.isAIGenerated;
 
-  const speechLanguage =
-    mode !== "source" &&
-    translation &&
-    (translation.brief ?? translation.courtBrief ?? translation.articleContent)
-      ? translation.language
-      : "en";
+  const speechLanguage = speechLanguageFor({
+    mode,
+    translation,
+    readsAppStrings: !!courtTimeline || courtSummaryPending,
+  });
   // Narration follows the selected section, with context for listening.
   const speechChunks = useMemo(() => {
     if (
