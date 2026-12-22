@@ -144,3 +144,15 @@ void test("a cache-only scraper requires just Postgres", () => {
     ["POSTGRES_URL"],
   );
 });
+
+void test("the court scout's daily allowance stops at the scraper's limit of 100", () => {
+  const rejects = (value: string) =>
+    validateEnvironment({
+      environment: { COURT_WATCH_SCOUT_MAX_NEW: value },
+      surface: "scraper",
+    }).issues.some(({ key }) => key === "COURT_WATCH_SCOUT_MAX_NEW");
+  assert.equal(rejects("100"), false);
+  assert.equal(rejects("1"), false);
+  assert.equal(rejects("101"), true);
+  assert.equal(rejects("0"), true);
+});
