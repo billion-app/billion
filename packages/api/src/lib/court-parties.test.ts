@@ -120,6 +120,41 @@ void test("et al, et alia and trailing parentheticals are read off each side", (
   });
 });
 
+void test("a court's case-type code before the caption is not part of a party's name", () => {
+  // From the Eastern District of California feed: habeas, prisoner civil
+  // rights, Social Security, pro se, bankruptcy and death penalty codes.
+  const cases: [string, CourtParties | null][] = [
+    ["(HC) Abonjua v. Chestnut", versus("Abonjua", "Chestnut")],
+    [
+      "(HC) A.M. et al v. Chestnut et al",
+      versus("A.M.", "Chestnut", true, true),
+    ],
+    ["(PC) Doe v. Smith", versus("Doe", "Smith")],
+    [
+      "(SS)(PS) Taghzout v. Commissioner of Social Security",
+      versus("Taghzout", "Commissioner of Social Security"),
+    ],
+    ["(HC) (DP) Stanley v. Calderon", versus("Stanley", "Calderon")],
+    [
+      "(DP) Whalen v. Warden of San Quentin",
+      versus("Whalen", "Warden of San Quentin"),
+    ],
+    [
+      "(BK) In Re: Bula Developments, Inc",
+      { kind: "in_re", subject: "Bula Developments, Inc" },
+    ],
+  ];
+  for (const [caption, expected] of cases) {
+    assert.deepEqual(parseCourtCaption(caption), expected, caption);
+    // Rows stored before the scraper dropped the codes hold them in title case.
+    const stored = caption.replace(
+      /\(([A-Z])([A-Z]+)\)/g,
+      (_, a: string, b: string) => `(${a}${b.toLowerCase()})`,
+    );
+    assert.deepEqual(parseCourtCaption(stored), expected, stored);
+  }
+});
+
 void test("a criminal docket with the United States first reads as a prosecution", () => {
   for (const first of ["USA", "United States", "United States of America"])
     assert.deepEqual(

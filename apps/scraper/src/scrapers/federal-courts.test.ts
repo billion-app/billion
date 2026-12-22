@@ -1327,6 +1327,25 @@ void test("shouted captions are recased and captions already in mixed case are l
   );
 });
 
+void test("a court's case-type codes before the caption are dropped from the title", () => {
+  assert.equal(
+    readableCaption("(HC) Abonjua v. Chestnut"),
+    "Abonjua v. Chestnut",
+  );
+  assert.equal(
+    readableCaption("(SS)(PS) Taghzout v. Commissioner of Social Security"),
+    "Taghzout v. Commissioner of Social Security",
+  );
+  assert.equal(
+    readableCaption("(HC) (DP) Stanley v. Calderon"),
+    "Stanley v. Calderon",
+  );
+  assert.equal(
+    readableCaption("(BK) In Re: Bula Developments, Inc"),
+    "In Re: Bula Developments, Inc",
+  );
+});
+
 const notice = (
   guid: string,
   entryType: string,
