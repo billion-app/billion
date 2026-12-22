@@ -500,8 +500,7 @@ void test("a next-term grant waiting for budget never blocks the next day's ruli
     },
   );
   await runScotus(20, dependencies);
-  assert.ok(queue.has("pending/26-500"), [...queue.keys()].join(", "));
-  assert.ok(![...queue.keys()].some((key) => key.startsWith("2027/")));
+  assert.deepEqual([...queue.keys()], []);
   await runScotus(20, dependencies);
   assert.deepEqual(written, ["26A400", "26A400"]);
 });
@@ -720,4 +719,58 @@ void test("a stored grant whose ruling falls outside the recent window still get
       ["25-170", "Published merits opinion"],
     ],
   );
+});
+
+const dismissed = `${emptyList} 25-886 CFH GENALO V. BLACK Court: USCA-2 Granted: 6/15/26 Argument Date: 10/13/26 Order: 9/11/26 Result: CASE DISMISSED – Rule 46`;
+
+void test("a queued decided case is delivered until its brief is written", async () => {
+  const delivered: string[] = [];
+  const settled: string[] = [];
+  await collectScotusCases(5, december, {
+    ...court({ lists: { "26": dismissed }, dockets: { "25-886": docket886 } }),
+    retries: [{ kind: "pending", caseNumber: "25-886" }],
+    onCase: async (data) => {
+      delivered.push(`${data.caseNumber} ${data.status}`);
+    },
+    onSettled: async (item) => {
+      settled.push(item.caseNumber);
+    },
+  });
+  assert.deepEqual(delivered, ["25-886 Decided; see docket"]);
+  assert.deepEqual(settled, []);
+});
+
+void test("budget waits queue only the decided cases no list would bring back", async () => {
+  const site = court({
+    lists: {
+      "26": `${dismissed} 26-500 CFX NEXT V. TERM Court: USCA-1 Granted: 12/1/26`,
+    },
+    dockets: { "25-886": docket886 },
+  });
+  const attempts: string[] = [];
+  let budget = 0;
+  const stored = ["25-886"];
+  const { queue, dependencies } = scheduler(
+    (limit, _now, hooks) =>
+      collectScotusCases(limit, december, { ...site, ...hooks }),
+    async (input) => {
+      if (input.type !== "court_case") throw new Error("Unexpected type");
+      attempts.push(input.data.caseNumber);
+      if (budget-- <= 0)
+        return { status: "deferred", reason: "run budget reached" };
+      return { status: "written", id: input.data.caseNumber, created: false };
+    },
+    stored,
+  );
+  await runScotus(20, dependencies);
+  assert.deepEqual(attempts.sort(), ["25-886", "26-500"]);
+  assert.deepEqual([...queue.keys()], ["pending/25-886"]);
+
+  // The row now reads "Decided; see docket", so it is no longer stored as pending.
+  stored.length = 0;
+  attempts.length = 0;
+  budget = 2;
+  await runScotus(20, dependencies);
+  assert.deepEqual(attempts.sort(), ["25-886", "26-500"]);
+  assert.deepEqual([...queue.keys()], []);
 });
