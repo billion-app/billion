@@ -27,6 +27,7 @@ import type { AppLanguage } from "~/i18n/language";
 import type { RouterOutputs } from "~/utils/api";
 import type { StateJurisdiction } from "~/utils/jurisdiction";
 import type { ChangeItem } from "~/utils/what-changed";
+import { DebatesHomeRow } from "~/components/debates/DebatesHomeRow";
 import {
   BillProgressRail,
   progressWords,
@@ -676,6 +677,8 @@ export function DigestHome() {
             </View>
           </>
         )}
+
+        <DebatesHomeRow />
 
         <StageOverview bills={bills} />
 

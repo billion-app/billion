@@ -25,7 +25,7 @@ void test(
     assert.match(target.pathname, /_test$/);
     process.env.POSTGRES_URL = target.toString();
 
-    const { and, eq, inArray } = await import("@acme/db");
+    const { and, eq, inArray, ne } = await import("@acme/db");
     const { db } = await import("@acme/db/client");
     const {
       CivicApiCache,
@@ -1141,5 +1141,39 @@ void test(
       assert.equal(page.totals.arguments, full.arguments.length);
       assert.equal(page.totals.posts, full.totals.posts);
     });
+
+    await t.test(
+      "the topics list shows nothing from held or removed posts",
+      async () => {
+        const { debateTopics } = await import("../src/lib/debate/topics");
+        const topic = async () =>
+          (await debateTopics()).find(
+            (d) => d.open.kind === "debate" && d.open.id === debateId,
+          );
+        const before = await topic();
+        assert.ok(before?.people.length && before.lastActivityAt);
+
+        const here = eq(DebatePost.debateId, debateId);
+        await db
+          .update(DebatePost)
+          .set({ heldAt: new Date() })
+          .where(and(here, eq(DebatePost.authorId, priya)));
+        await db
+          .update(DebatePost)
+          .set({ removedAt: new Date() })
+          .where(and(here, ne(DebatePost.authorId, priya)));
+
+        const after = await topic();
+        assert.deepEqual(
+          after && [
+            after.people,
+            after.lastActivityAt,
+            after.argumentCount,
+            after.replyCount,
+          ],
+          [[], null, 2, 0],
+        );
+      },
+    );
   },
 );

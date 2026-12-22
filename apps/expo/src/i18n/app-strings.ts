@@ -23,6 +23,7 @@ import { debateFlagStrings } from "./app/debate-flags";
 import { debateKarmaStrings } from "./app/debate-karma";
 import { debateLookStrings } from "./app/debate-look";
 import { debateModerationStrings } from "./app/debate-moderation";
+import { debatesTabStrings } from "./app/debates-tab";
 import { electionStrings } from "./app/elections";
 import { evidenceStrings } from "./app/evidence";
 import { feedStrings } from "./app/feed";
@@ -66,6 +67,7 @@ export const CATALOG = {
   ...debateFlagStrings,
   ...debateModerationStrings,
   ...debateBillStrings,
+  ...debatesTabStrings,
   ...missingOptionStrings,
   ...evidenceStrings,
 } satisfies Catalog;

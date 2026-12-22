@@ -38,6 +38,7 @@ export const SYMBOLS: Record<DrawnIconName, SFName> = {
   shield: "checkmark.shield.fill",
   help: "questionmark.circle.fill",
   message: "message.fill",
+  debate: "bubble.left.and.bubble.right.fill",
   info: "info.circle.fill",
   alert: "exclamationmark.triangle.fill",
   mail: "envelope.fill",
