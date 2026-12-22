@@ -1,3 +1,5 @@
+import type { CourtFeedItem } from "./federal-courts-feed.js";
+
 export type EntrySignificance = "major" | "minor" | "noise";
 
 export interface EntryClass {
@@ -447,8 +449,58 @@ function eventName(entryType: string): string {
     .trim();
 }
 
-/** An event no pattern knows is kept and shown under the court's own name. */
-export function classifyEntryType(entryType: string): EntryClass {
+/**
+ * What a case's number and notices say about whose step an event can be. The
+ * feed carries only an event's name, so "Notice of Voluntary Dismissal" on a
+ * case against many defendants may drop one of them, and a judgment in a
+ * criminal case with several defendants decides one of them.
+ */
+export interface CaseContext {
+  /**
+   * `grouped` is a multidistrict litigation (MDL) docket ("-md-", "-mn-",
+   * "-ml-"), where each member case's filings are entered too. Appeals court
+   * numbers have no type.
+   */
+  docket: "grouped" | "criminal" | "civil" | "appeal";
+  /**
+   * The caption says "et al" or "Schedule A", or the case's notices come from
+   * more than one docket: a district court gives each defendant in a criminal
+   * case a docket of their own under the shared number.
+   */
+  severalParties: boolean;
+}
+
+export function caseContext(
+  caseNumber: string,
+  items: readonly Pick<CourtFeedItem, "caption" | "docketUrl">[],
+): CaseContext {
+  const type = /-([a-z]{2,4})-/.exec(caseNumber)?.[1];
+  return {
+    docket:
+      type === undefined
+        ? "appeal"
+        : ["md", "mn", "ml"].includes(type)
+          ? "grouped"
+          : ["cr", "mj", "po"].includes(type)
+            ? "criminal"
+            : "civil",
+    severalParties:
+      new Set(items.map((item) => item.docketUrl)).size > 1 ||
+      items.some((item) => /\bet\.? al\b|\bschedule a\b/i.test(item.caption)),
+  };
+}
+
+/**
+ * An event no pattern knows is kept and shown under the court's own name.
+ * Without a case, the result is what the name alone says, which is what
+ * storage and retention go by: a case's context can make a step less
+ * significant, never more, and never turns it into noise.
+ */
+export function classifyEntryType(
+  entryType: string,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  context?: CaseContext,
+): EntryClass {
   const name = eventName(entryType);
   if (
     !OUTCOME_WORDS.test(name) &&
