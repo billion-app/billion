@@ -144,6 +144,24 @@ void test("items the parser cannot read are counted, and a feed of only those is
   );
 });
 
+void test("a notice the court dated in the far future is not read", () => {
+  // As ilcd served it on Dec 22, 2026, between items dated that day.
+  const ilcd = federalCourt("ilcd")!;
+  const item = (pubDate: string) =>
+    `<item><title>3:26-cr-30043-1 USA v. Unglesbee</title><link>https://ecf.ilcd.uscourts.gov/cgi-bin/DktRpt.pl?101394</link><description>[Auto docketing digital audio upload] (&#x3C;a href=&#x22;https://ecf.ilcd.uscourts.gov/doc1/06516029636?caseid=101394&#x26;de_seq_num=136&#x22; &#x3E;33&#x3C;/a&#x3E;)</description><guid isPermaLink="true">https://ecf.ilcd.uscourts.gov/cgi-bin/DktRpt.pl?101394&#x26;136</guid><pubDate>${pubDate}</pubDate></item>`;
+  const feed = `<rss><channel><description>all</description>${item("Thu, 30 Dec 3926 20:55:08 GMT")}${item("Tue, 22 Dec 2026 01:39:40 GMT")}</channel></rss>`;
+  const { items, unreadable } = parseCourtFeed(
+    feed,
+    ilcd,
+    new Date("2026-12-22T02:00:00Z"),
+  );
+  assert.deepEqual(
+    items.map((notice) => notice.publishedAt),
+    [new Date("2026-12-22T01:39:40Z")],
+  );
+  assert.equal(unreadable, 1);
+});
+
 void test("a caption the court escaped three times reads as its own characters", () => {
   // As ncmd served it on Dec 22, 2026.
   const xml = `<rss><channel><description>all</description><item><title>1:26-mc-00012 IN RE: APPLICATION PURSUANT TO 28 U.S.C. &#x26;&#x26;#035;0167 1782 &#x26;amp; PUBLIC&#x26;#039;S</title><link>https://ecf.ncmd.uscourts.gov/cgi-bin/DktRpt.pl?1</link><description>[Reply to Response to Motion]</description><guid>https://ecf.ncmd.uscourts.gov/cgi-bin/DktRpt.pl?1&amp;2</guid><pubDate>Tue, 22 Dec 2026 00:09:21 GMT</pubDate></item></channel></rss>`;
