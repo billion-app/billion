@@ -202,7 +202,11 @@ export function OnboardingFlow({ setup }: { setup: Setup }) {
       });
       void requestGreetingPlay().then(() => {
         if (setup === "news") return leaveNewsSetup();
-        router.replace("/(tabs)");
+        // Someone who came only to argue lands on the Debates tab, so going
+        // back from their first debate keeps them in Trillion.
+        router.replace(
+          doors.includes("billion") ? "/(tabs)" : "/(tabs)/debates",
+        );
         if (doors.includes("trillion") && debate)
           router.push({ pathname: "/debate/[id]", params: { id: debate } });
       });
