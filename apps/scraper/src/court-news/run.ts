@@ -14,7 +14,7 @@ import { getLocalStructuredLlm } from "../utils/ai/provider.js";
 import { createLogger } from "../utils/log.js";
 import { confirmMatch } from "./confirm.js";
 import { extractLeads } from "./extract.js";
-import { canMatchACaption, comparableName, FeedCaseIndex } from "./match.js";
+import { canMatchACaption, declineKey, FeedCaseIndex } from "./match.js";
 import {
   fetchNewsArticles,
   groupStories,
@@ -221,9 +221,8 @@ export async function matchLeads(options: {
     // only when the list holds a name it has not turned down.
     const declined = new Set(lead.state.declinedCases);
     const candidates = index.candidatesFor(lead.parties);
-    const undeclined = ({ caption }: CaseCandidate) =>
-      !declined.has(comparableName(caption));
-    if (!candidates.some(({ feedCase }) => undeclined(feedCase))) continue;
+    if (candidates.every((candidate) => declined.has(declineKey(candidate))))
+      continue;
     if (performance.now() - startedAt >= timeBudgetMs) {
       logger.info(
         "Out of time for matching; the remaining leads wait for the next run",
@@ -238,7 +237,13 @@ export async function matchLeads(options: {
     let chosen: CaseCandidate | null;
     try {
       chosen = await confirmMatch(lead, candidates, models);
-      if (chosen && !undeclined(chosen)) chosen = null;
+      const pick = candidates.find(({ feedCase }) => feedCase === chosen);
+      if (pick && declined.has(declineKey(pick))) {
+        logger.warn(
+          `The model picked ${pick.feedCase.courtCode} ${pick.feedCase.caseNumber} "${pick.feedCase.caption}" for "${lead.headline}", a case name it already turned down for this story; the pick is dropped`,
+        );
+        chosen = null;
+      }
     } catch (error) {
       // The models are down for every lead, not this one. The leads wait.
       logger.warn(error instanceof Error ? error.message : String(error));
@@ -246,11 +251,7 @@ export async function matchLeads(options: {
     }
     if (!chosen) {
       const cases = candidates.map(({ feedCase }) => feedCase);
-      if (options.apply)
-        await declineCases(
-          lead,
-          cases.map(({ caption }) => comparableName(caption)),
-        );
+      if (options.apply) await declineCases(lead, candidates.map(declineKey));
       result.declined.push({ lead, cases });
       continue;
     }

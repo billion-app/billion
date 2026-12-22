@@ -361,7 +361,7 @@ void test(
       });
       assert.deepEqual(matchedHere(declined), []);
       assert.deepEqual((await leads()).get("delta")?.declinedCases, [
-        `${state("delta")} v. acme decoy`,
+        `${state("delta")} v. <federal>`,
       ]);
       confirmsBefore = confirmCalls;
       await matchLeads({ apply: true, now: dayThree, settings, models });
@@ -523,22 +523,14 @@ void test(
       assert.equal((await lead())?.status, "unmatched");
       assert.deepEqual(await newsWatches(), []);
 
-      // A case with a new name is shown beside the look-alike still in the
-      // feed window, and the model cannot choose between them either.
+      // ICE's acting director is the government too, so a case against him
+      // is another look-alike.
       const dayFive = new Date(start.valueOf() + 5 * DAY_MS);
       await store.storeFeedItems([
         notice(6, "LYONS", new Date(dayFive.valueOf() - HOUR_MS)),
       ]);
-      await matchLeads({
-        apply: true,
-        now: dayFive,
-        settings,
-        models,
-        timeBudgetMs: 0,
-      });
-      assert.equal(confirmCalls, 1, "a run out of time asks nothing");
       await match(dayFive);
-      assert.equal(confirmCalls, 2);
+      assert.equal(confirmCalls, 1);
       assert.equal((await lead())?.status, "unmatched");
 
       // A case against the agency the story names, alone, is the one.
@@ -550,6 +542,14 @@ void test(
           new Date(dayNine.valueOf() - HOUR_MS),
         ),
       ]);
+      await matchLeads({
+        apply: true,
+        now: dayNine,
+        settings,
+        models,
+        timeBudgetMs: 0,
+      });
+      assert.equal(confirmCalls, 1, "a run out of time asks nothing");
       const [waiting] = (await unmatchedLeads(dayNine)).filter(
         ({ url }) => url === leadUrl,
       );
@@ -591,7 +591,6 @@ async function garciaVsDhsFixture(label: string) {
   const store = await import("../scrapers/federal-courts-store.js");
   const { insertLeads } = await import("./store.js");
   const { matchLeads } = await import("./run.js");
-  const { log } = await import("../utils/log.js");
 
   const run = randomUUID().slice(0, 8);
   const start = new Date();
@@ -630,13 +629,13 @@ async function garciaVsDhsFixture(label: string) {
   });
   const models = [{ model: mock, modelVersion: "fixture:news" }];
 
-  const warnings: string[] = [];
-  const reporter = {
-    log: ({ type, args }: { type: string; args: unknown[] }) => {
-      if (type === "warn") warnings.push(args.map(String).join(" "));
-    },
-  };
-  log.addReporter(reporter);
+  // What the job prints, where the supervisor's log reads it.
+  const printed: string[] = [];
+  const write = process.stderr.write.bind(process.stderr);
+  process.stderr.write = ((chunk: string | Uint8Array, ...rest: never[]) => {
+    printed.push(String(chunk));
+    return write(chunk, ...rest);
+  }) as typeof process.stderr.write;
 
   await insertLeads([
     {
@@ -672,7 +671,7 @@ async function garciaVsDhsFixture(label: string) {
     docket,
     notice,
     model,
-    warnings,
+    printed,
     file: (items: CourtFeedItem[]) => store.storeFeedItems(items),
     match: (at: Date) =>
       matchLeads({ apply: true, now: at, settings: { maxNew: 100 }, models }),
@@ -691,7 +690,7 @@ async function garciaVsDhsFixture(label: string) {
           .where(like(CourtWatch.caseNumber, `${docketPrefix}%`))
       ).map((watch) => watch.caseNumber),
     cleanup: async () => {
-      log.removeReporter(reporter);
+      process.stderr.write = write;
       await db.delete(CourtNewsLead).where(like(CourtNewsLead.url, leadUrl));
       await db
         .delete(CourtWatch)
@@ -766,11 +765,10 @@ void test(
       assert.equal((await fixture.lead())?.status, "unmatched");
       assert.deepEqual(await fixture.newsWatches(), []);
       assert.ok(
-        fixture.warnings.some(
-          (warning) =>
-            warning.includes(fixture.headline) && warning.includes(docket(1)),
+        fixture.printed.some(
+          (line) => line.includes(fixture.headline) && line.includes(docket(1)),
         ),
-        `no warning names the lead and the case: ${JSON.stringify(fixture.warnings)}`,
+        "a warning names the lead and the case",
       );
     } finally {
       await fixture.cleanup();

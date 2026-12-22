@@ -15,7 +15,11 @@ const candidate = (caseNumber: string, caption: string): MatchCandidate => ({
     latestAt: new Date("2026-12-21T12:00:00Z"),
     hasMajorStep: false,
   },
-  match: { strength: "one-side", otherSideLooksFederal: false },
+  match: {
+    strength: "one-side",
+    side: "challenger",
+    otherSideLooksFederal: false,
+  },
 });
 
 const candidates = [

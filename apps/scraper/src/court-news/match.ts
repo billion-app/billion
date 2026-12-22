@@ -166,7 +166,12 @@ export type CaptionMatch =
    * not the government is on its side of the caption. The government's side
    * can be written as any department or official, so it is not compared.
    */
-  | { strength: "one-side"; otherSideLooksFederal: boolean };
+  | {
+      strength: "one-side";
+      /** The side of the caption that names the story's party. */
+      side: Side;
+      otherSideLooksFederal: boolean;
+    };
 
 /** Whether a caption could be the case a story is about, and how surely. */
 export function matchCaption(
@@ -200,11 +205,29 @@ export function matchCaption(
     )
       return {
         strength: "one-side",
+        side,
         otherSideLooksFederal:
           caseParties(caption)?.[SIDES.indexOf(other(side))] === "federal",
       };
   }
   return null;
+}
+
+/**
+ * The name a declined candidate is remembered by. A case matched on both sides
+ * is remembered by its comparable name. A case matched on the story's one
+ * named party is remembered by that party against the government, because the
+ * matcher never compared the government's side: `Garcia v. ICE`, `Garcia v.
+ * Immigration Custom Enforcement` and `Garcia v. Lyons` are all `garcia v.
+ * <federal>`.
+ */
+export function declineKey({ feedCase, match }: MatchCandidate): string {
+  if (match.strength === "both-sides") return comparableName(feedCase.caption);
+  const side = captionSides(feedCase.caption)?.[SIDES.indexOf(match.side)];
+  const named = distinctiveTokens(side ?? "").join(" ");
+  return match.side === "challenger"
+    ? `${named} v. <federal>`
+    : `<federal> v. ${named}`;
 }
 
 const CRIMINAL_DOCKET = /-(cr|mj)-/i;

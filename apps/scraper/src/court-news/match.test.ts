@@ -106,11 +106,12 @@ void test("a suit against the federal government matches on the challenger alone
   // Oz runs CMS, and the prefilter knows him as a federal officer.
   assert.deepEqual(matchCaption(californiaVsCms, CAPTIONS.californiaOz), {
     strength: "one-side",
+    side: "challenger",
     otherSideLooksFederal: true,
   });
   assert.deepEqual(
     matchCaption(californiaVsCms, CAPTIONS.californiaEducation),
-    { strength: "one-side", otherSideLooksFederal: true },
+    { strength: "one-side", side: "challenger", otherSideLooksFederal: true },
   );
 });
 
@@ -173,7 +174,7 @@ void test("a short name must be a whole side of the caption, not a word inside a
       newYorkVsTrump,
       "State of New York et al v. US Department of Homeland Security et al",
     ),
-    { strength: "one-side", otherSideLooksFederal: true },
+    { strength: "one-side", side: "challenger", otherSideLooksFederal: true },
   );
 
   // "USCIS Benefits Hold Appeal: 20 States Urge First Circuit to Affirm"
@@ -228,7 +229,7 @@ void test("the federal government suing someone is found by the one it sued", ()
   );
   assert.deepEqual(
     matchCaption(ftcVsRoblox, "Wayman v. Roblox Corporation et al"),
-    { strength: "one-side", otherSideLooksFederal: false },
+    { strength: "one-side", side: "defendant", otherSideLooksFederal: false },
   );
   assert.equal(matchCaption(ftcVsRoblox, "Roblox Corporation v. Wayman"), null);
 });

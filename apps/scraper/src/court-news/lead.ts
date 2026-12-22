@@ -15,7 +15,7 @@ export type LeadState =
   | {
       status: "unmatched";
       /**
-       * Names of cases a model already turned down, as `comparableName`
+       * Names of cases a model already turned down, as `declineKey`
        * writes them. A later case with one of these names is no easier to
        * tell apart, so it is never picked.
        */
