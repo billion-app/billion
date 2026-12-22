@@ -30,7 +30,12 @@ const minorStep = (plain: string) => ({ significance: "minor", plain });
 const closingStep = (plain: string) => ({
   significance: "major",
   plain,
-  closes: true,
+  caseEffect: "closes",
+});
+const reopeningStep = (plain: string) => ({
+  significance: "major",
+  plain,
+  caseEffect: "reopens",
 });
 
 // Trimmed copies of the feeds as the courts served them on Dec 21, 2026.
@@ -1164,7 +1169,7 @@ void test("a voluntary dismissal that does not say whose claims reads as partial
 });
 
 void test("the court's own remand and reopening are major steps", () => {
-  const REOPENED = majorStep("The court reopened the case.");
+  const REOPENED = reopeningStep("The court reopened the case.");
   for (const [name, expected] of [
     ["Order Reopening Case", REOPENED],
     ["~Util - Case Reopened", REOPENED],
@@ -1397,7 +1402,7 @@ void test("a watched case carries its steps as data, with a plain card descripti
       rawType: "Status Report",
       significance: "minor",
       documentUrl: null,
-      closes: false,
+      caseEffect: null,
     },
     {
       date: "2026-12-10",
@@ -1406,7 +1411,7 @@ void test("a watched case carries its steps as data, with a plain card descripti
       rawType: "Order on Motion for Preliminary Injunction; Scheduling Order",
       significance: "major",
       documentUrl: "https://ecf.dcd.uscourts.gov/doc1/9",
-      closes: false,
+      caseEffect: null,
     },
     {
       date: "2026-12-03",
@@ -1415,7 +1420,7 @@ void test("a watched case carries its steps as data, with a plain card descripti
       rawType: "Preliminary Injunction",
       significance: "major",
       documentUrl: "https://ecf.dcd.uscourts.gov/doc1/3",
-      closes: false,
+      caseEffect: null,
     },
     {
       date: "2026-12-01",
@@ -1423,7 +1428,7 @@ void test("a watched case carries its steps as data, with a plain card descripti
       rawType: "Complaint",
       significance: "major",
       documentUrl: "https://ecf.dcd.uscourts.gov/doc1/1",
-      closes: false,
+      caseEffect: null,
     },
   ]);
   assert.equal(
@@ -1432,16 +1437,18 @@ void test("a watched case carries its steps as data, with a plain card descripti
   );
 });
 
-void test("only the registry's ending steps are marked as closing the case", () => {
-  const closes = (entryType: string) =>
+void test("only the registry's ending and reopening steps change whether a case is open", () => {
+  const effect = (entryType: string) =>
     buildWatchedCase(dcd, "1:26-cv-02101", [
       notice("20", entryType, "2026-12-20T15:00:00Z"),
-    ])?.timeline?.[0]?.closes;
-  assert.equal(closes("Order of Dismissal"), true);
-  assert.equal(closes("Voluntary Dismissal"), true);
-  assert.equal(closes("Judgment"), true);
-  assert.equal(closes("Order on Motion to Dismiss"), false);
-  assert.equal(closes("Notice of Appeal"), false);
+    ])?.timeline?.[0]?.caseEffect;
+  assert.equal(effect("Order of Dismissal"), "closes");
+  assert.equal(effect("Voluntary Dismissal"), "closes");
+  assert.equal(effect("Judgment"), "closes");
+  assert.equal(effect("Order Reopening Case"), "reopens");
+  assert.equal(effect("Reopen Case"), null);
+  assert.equal(effect("Order on Motion to Dismiss"), null);
+  assert.equal(effect("Notice of Appeal"), null);
 });
 
 void test("a case with no major step describes itself by its newest step", () => {

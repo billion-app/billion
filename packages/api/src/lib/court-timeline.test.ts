@@ -11,7 +11,7 @@ const step = {
   rawType: "Order on Motion for Preliminary Injunction",
   significance: "major" as const,
   documentUrl: null,
-  closes: false,
+  caseEffect: null,
 };
 const row = {
   title: "Wishnick et al v. U.S. Department of Commerce et al",
@@ -41,25 +41,41 @@ void test("a docket-feed case returns its stored steps, court, number and docket
   );
 });
 
-void test("a case has ended once one of its steps closes it", () => {
-  const ending = { ...step, plain: "The court ended the case.", closes: true };
-  assert.equal(
+const ended = (timeline: unknown[]) =>
+  courtTimelineView({ ...row, sourceKind: "docket_feed", timeline } as never)
+    ?.hasEnded;
+const closing = {
+  ...step,
+  plain: "The court ended the case.",
+  caseEffect: "closes" as const,
+};
+const reopening = {
+  ...step,
+  plain: "The court reopened the case.",
+  caseEffect: "reopens" as const,
+};
+
+void test("a case has ended when its newest step that opens or closes it closes it", () => {
+  // Steps are stored newest first.
+  assert.equal(ended([step]), false);
+  assert.equal(ended([step, closing]), true);
+  assert.equal(ended([reopening, closing]), false);
+  assert.equal(ended([closing, reopening, closing]), true);
+  assert.equal(ended([step, reopening, step, closing]), false);
+});
+
+void test("a row stored with only a closing flag still reads whether the case ended", () => {
+  const { caseEffect: _effect, ...legacy } = step;
+  assert.equal(ended([{ ...legacy, closes: true }]), true);
+  assert.equal(ended([{ ...legacy, closes: false }]), false);
+  assert.equal(ended([legacy]), false);
+  assert.deepEqual(
     courtTimelineView({
       ...row,
       sourceKind: "docket_feed",
-      timeline: [ending, step],
-    })?.hasEnded,
-    true,
-  );
-  // A row stored before steps could close a case has no flag to read.
-  const { closes: _closes, ...legacy } = ending;
-  assert.equal(
-    courtTimelineView({
-      ...row,
-      sourceKind: "docket_feed",
-      timeline: [legacy] as never,
-    })?.hasEnded,
-    false,
+      timeline: [{ ...legacy, closes: true }] as never,
+    })?.steps,
+    [{ ...legacy, caseEffect: "closes" }],
   );
 });
 

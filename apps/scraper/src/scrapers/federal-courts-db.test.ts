@@ -140,7 +140,7 @@ void test(
           [],
         );
       assert.equal(writes, 1);
-      assert.ok(first.timeline?.every((step) => step.closes === false));
+      assert.ok(first.timeline?.every((step) => step.caseEffect === null));
 
       // Nothing new in the feed: the row is not rewritten.
       await materializeWatchedCases(write);
@@ -166,7 +166,7 @@ void test(
       assert.deepEqual(duplicates, []);
       assert.equal(second?.id, first.id);
       assert.equal(second?.status, "The court gave its final decision.");
-      assert.equal(second?.timeline?.[0]?.closes, true);
+      assert.equal(second?.timeline?.[0]?.caseEffect, "closes");
       assert.equal(second?.fullText?.match(/^- /gm)?.length, 3);
 
       // A closed watch keeps its case but is no longer refreshed.
