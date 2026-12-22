@@ -191,6 +191,15 @@ void test("Supreme Court rulings refresh daily with bounded source work and gene
   assert.equal(job.env?.SCRAPER_MAX_NEW_ITEMS_PER_RUN, "5");
 });
 
+void test("federal court feeds are read every hour, inside their 20-hour window", () => {
+  const job = findJob("federal-courts-hourly");
+  assert.ok(job, "hourly federal court job is missing");
+  assert.deepEqual(job.args, ["federal-courts"]);
+  assert.deepEqual(job.schedule, { kind: "interval", everyMinutes: 60 });
+  // Nothing is generated, so the job carries no generation budget.
+  assert.equal(job.env, undefined);
+});
+
 void test("San Jose decisions refresh daily through the Legistar scraper", () => {
   const job = findJob("legistar-daily");
   assert.ok(job, "daily Legistar job is missing");
