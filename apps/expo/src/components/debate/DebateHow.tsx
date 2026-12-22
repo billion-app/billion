@@ -12,7 +12,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { sf } from "~/styles";
 import { Glyph } from "./glyphs";
-import { D, DebateSymbol, PressScale, SYMBOL, VERB } from "./kit";
+import { D, DebateSymbol, PressScale, SplitMark, SYMBOL, VERB } from "./kit";
 import { Mascot } from "./Mascot";
 import { VERB_PAST } from "./Post";
 import { Chip } from "./ui";
@@ -32,6 +32,9 @@ export function DebateHow({
   return (
     <View style={[s.screen, { paddingTop: insets.top }]} testID="debate-how">
       <ScrollView contentContainerStyle={s.content}>
+        <View style={s.brand}>
+          <SplitMark />
+        </View>
         <Text style={s.kicker} maxFontSizeMultiplier={1.6}>
           {t(firstTap ? "debate.how.kicker" : "debate.how.kickerAgain")}
         </Text>
@@ -169,7 +172,9 @@ function Part({
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: D.bg },
   content: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 40 },
-  kicker: { color: D.accent, fontSize: 15, fontWeight: "700" },
+  /** Trillion's mark: Yes blue and No pink, half and half. */
+  brand: { width: 40, marginBottom: 14 },
+  kicker: { color: D.secondary, fontSize: 15, fontWeight: "700" },
   title: {
     ...sf.heavy,
     marginTop: 10,
@@ -238,7 +243,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 20,
-    backgroundColor: D.accent,
+    backgroundColor: D.text,
   },
-  buttonText: { color: D.onAccent, fontSize: 17, fontWeight: "700" },
+  buttonText: { color: "#000000", fontSize: 17, fontWeight: "700" },
 });
