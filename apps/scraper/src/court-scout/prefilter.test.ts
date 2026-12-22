@@ -81,6 +81,7 @@ void test("routine categories yield to a federal official but not to the United 
     entryTypes: string[] = [],
   ) =>
     prefilterVerdict({
+      courtCode: "dcd",
       caption,
       caseNumber,
       hasMajorStep,
@@ -153,6 +154,7 @@ void test("high-volume filings are routine: immigration habeas, forfeitures, app
     entryTypes: string[] = [],
   ) =>
     prefilterVerdict({
+      courtCode: "dcd",
       caption,
       caseNumber,
       hasMajorStep: true,
@@ -235,9 +237,49 @@ void test("high-volume filings are routine: immigration habeas, forfeitures, app
   );
 });
 
+void test("an appeal by the United States against a person is a criminal appeal", () => {
+  const verdict = (courtCode: string, caseNumber: string, caption: string) =>
+    prefilterVerdict({
+      courtCode,
+      caseNumber,
+      caption,
+      hasMajorStep: true,
+      entryTypes: [],
+    });
+  // Appeals dockets have no "-cr-" to tell a criminal case apart.
+  for (const [courtCode, caseNumber, caption] of [
+    ["cadc", "25-3079", "USA v. Michael Old"],
+    ["ca4", "25-4597", "US v. Rodney Williams"],
+    ["ca6", "26-3143", "USA v. Harold Shuler, Jr."],
+    ["ca10", "26-6012", "United States v. Minor"],
+  ])
+    assert.deepEqual(
+      verdict(courtCode!, caseNumber!, caption!),
+      { keep: false, because: "criminal-appeal" },
+      caption,
+    );
+  // The United States against a county or a company, or a person appealing
+  // against the United States, is not a prosecution.
+  assert.equal(
+    verdict("ca4", "24-1412", "US v. Arlington County, Virginia").keep,
+    true,
+  );
+  assert.equal(
+    verdict("ca4", "26-7278", "US v. Synergy Marine Private LTD").keep,
+    true,
+  );
+  assert.equal(verdict("cadc", "26-5258", "Darryl Kinney v. USA").keep, true);
+  // A district court's civil docket says what it is.
+  assert.equal(
+    verdict("dcd", "1:26-cv-00700", "UNITED STATES OF AMERICA v. SMITH").keep,
+    true,
+  );
+});
+
 void test("a person suing an immigration agency reaches the model only with a court ruling", () => {
   const verdict = (caption: string, hasMajorStep: boolean) =>
     prefilterVerdict({
+      courtCode: "dcd",
       caption,
       caseNumber: "2:26-cv-00300",
       hasMajorStep,
@@ -285,6 +327,7 @@ void test("a state, city, group, university, union or newsroom suing the immigra
     caseNumber = "1:26-cv-00400",
   ) =>
     prefilterVerdict({
+      courtCode: "dcd",
       caption,
       caseNumber,
       hasMajorStep,
@@ -343,6 +386,7 @@ void test("a city, university or union in a private dispute needs a court ruling
   ])
     assert.deepEqual(
       prefilterVerdict({
+        courtCode: "dcd",
         caption,
         caseNumber: "1:26-cv-00500",
         hasMajorStep: false,

@@ -239,7 +239,13 @@ export function caseParties(
   return first && second ? [partyKind(first), partyKind(second)] : undefined;
 }
 
-type ExclusionField = "caption" | "caseNumber" | "entryTypes";
+type ExclusionField =
+  | "caption"
+  | "caseNumber"
+  | "courtCode"
+  | "entryTypes"
+  /** Each side's kind, as in "federal v. person". */
+  | "parties";
 
 interface RoutineExclusion {
   id: string;
@@ -260,6 +266,18 @@ export const ROUTINE_EXCLUSIONS: readonly RoutineExclusion[] = [
     id: "criminal-prosecution",
     matches: { caseNumber: /-(cr|mj)-/i },
     yieldsTo: ["official"],
+  },
+  {
+    // Appeals dockets carry no "-cr-", so a criminal appeal shows only as the
+    // United States against a person at a court of appeals.
+    id: "criminal-appeal",
+    matches: {
+      courtCode: /^ca(\d+|dc|fc)$/i,
+      caption:
+        /^(the\s+)?(united\s+states|u\.?s\.?a?\.?)(\s+of\s+america)?\s+v\.?\s/i,
+      parties: /^federal v\. person$/,
+    },
+    yieldsTo: [],
   },
   {
     id: "pension-fund-collection",
@@ -331,16 +349,21 @@ export type PrefilterVerdict =
 
 type PrefilterInput = Pick<
   CaseCandidate,
-  "caption" | "caseNumber" | "entryTypes" | "hasMajorStep"
+  "caption" | "caseNumber" | "courtCode" | "entryTypes" | "hasMajorStep"
 >;
 
 function exclusionText(
   candidate: PrefilterInput,
   field: ExclusionField,
 ): string {
-  return field === "entryTypes"
-    ? candidate.entryTypes.map(({ name }) => name).join("\n")
-    : candidate[field];
+  switch (field) {
+    case "entryTypes":
+      return candidate.entryTypes.map(({ name }) => name).join("\n");
+    case "parties":
+      return caseParties(candidate.caption)?.join(" v. ") ?? "";
+    default:
+      return candidate[field];
+  }
 }
 
 export function matchedSignals(caption: string): InterestSignal[] {
