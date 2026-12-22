@@ -16,6 +16,16 @@ export const debatesTabStrings = {
     es: "Ver las {count}",
     zh: "查看全部 {count} 条",
   },
+  "debatesTab.caughtUp": {
+    en: "You’re all caught up",
+    es: "Ya estás al día",
+    zh: "你已全部回复",
+  },
+  "debatesTab.caughtUpBody": {
+    en: "No one is waiting on an answer from you.",
+    es: "Nadie espera una respuesta tuya.",
+    zh: "没有人在等你回复。",
+  },
   "debatesTab.join": {
     en: "Join a debate",
     es: "Únete a un debate",

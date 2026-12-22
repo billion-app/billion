@@ -359,6 +359,35 @@ export async function why(postId: string, viewer: Viewer) {
   return views.why(post);
 }
 
+/**
+ * When the person last did something that could leave them caught up: their
+ * newest post, or the newest request on their posts that got resolved. Null
+ * when they have never posted.
+ */
+async function lastDebateActivity(userId: string): Promise<Date | null> {
+  const parent = alias(DebatePost, "parent");
+  const [[posted], [resolved]] = await Promise.all([
+    db
+      .select({ at: sql<Date | null>`max(${DebatePost.createdAt})` })
+      .from(DebatePost)
+      .where(
+        and(eq(DebatePost.authorId, userId), isNull(DebatePost.removedAt)),
+      ),
+    db
+      .select({ at: sql<Date | null>`max(${DebatePost.resolvedAt})` })
+      .from(DebatePost)
+      .innerJoin(parent, eq(parent.id, DebatePost.parentId))
+      .where(
+        and(eq(parent.authorId, userId), inArray(DebatePost.kind, OBLIGATING)),
+      ),
+  ]);
+  if (!posted?.at) return null;
+  const times = [posted.at, resolved?.at]
+    .filter((at): at is Date => at != null)
+    .map((at) => new Date(at).getTime());
+  return new Date(Math.max(...times));
+}
+
 /** Unresolved requests on the person's posts, oldest first. */
 async function owedRequests(userId: string) {
   const parent = alias(DebatePost, "parent");
@@ -389,11 +418,12 @@ export async function viewerSummary(
       skillsPassed: [] as Skill[],
       askProofLeft: null,
       owedCount: 0,
+      lastActiveAt: null,
       mascot: null,
       moderator: false,
     };
-  const [viewer, passedAt, mascot, skills, owed, moderator] = await Promise.all(
-    [
+  const [viewer, passedAt, mascot, skills, owed, moderator, lastActiveAt] =
+    await Promise.all([
       loadViewer(session.id),
       checkPassedAt(session.id),
       mascotOf(session.id),
@@ -403,8 +433,8 @@ export async function viewerSummary(
         .where(eq(SkillsCheckSkill.userId, session.id)),
       owedRequests(session.id),
       isModerator(session.id),
-    ],
-  );
+      lastDebateActivity(session.id),
+    ]);
   return {
     signedIn: true as const,
     userId: session.id,
@@ -414,6 +444,7 @@ export async function viewerSummary(
     skillsPassed: skills.map((s) => s.skill),
     askProofLeft: viewer.askProofLeft,
     owedCount: owed.length,
+    lastActiveAt,
     moderator,
   };
 }
