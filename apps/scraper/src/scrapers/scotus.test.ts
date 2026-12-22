@@ -42,6 +42,7 @@ void test("a broken PDF does not block healthy cases, and deferred cases drain o
     clear: async (_key, itemKey) => {
       queued.delete(itemKey);
     },
+    storedPending: async () => [],
     collect: (limit, _now, hooks) =>
       collectScotusCases(limit, new Date("2026-09-15"), {
         ...hooks,

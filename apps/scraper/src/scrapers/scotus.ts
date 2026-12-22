@@ -1,4 +1,6 @@
 import type { CourtCaseData, Scraper } from "../utils/types.js";
+import type { ScotusItem } from "./scotus-source.js";
+import { storedPendingScotusDockets } from "../utils/db/helpers.js";
 import { setExpectedTotal } from "../utils/db/metrics.js";
 import { upsertContent } from "../utils/db/operations.js";
 import {
@@ -13,6 +15,21 @@ import { scotusConfig } from "./scotus.config.js";
 
 const logger = createLogger("SCOTUS");
 
+/** Rulings keep their `2026/25-170` keys; pending cases have their own namespace. */
+function retryKey(item: ScotusItem): string {
+  return item.kind === "opinion"
+    ? `${item.year}/${item.caseNumber}`
+    : `pending/${item.caseNumber}`;
+}
+
+function parseRetryKey(itemKey: string): ScotusItem {
+  const pending = /^pending\/(.+)$/.exec(itemKey);
+  if (pending) return { kind: "pending", caseNumber: pending[1]! };
+  const opinion = /^(\d{4})\/(.+)$/.exec(itemKey);
+  if (!opinion) throw new Error(`Invalid SCOTUS retry key: ${itemKey}`);
+  return { kind: "opinion", year: Number(opinion[1]), caseNumber: opinion[2]! };
+}
+
 export async function runScotus(
   maxItems: number,
   dependencies = {
@@ -21,21 +38,20 @@ export async function runScotus(
     due: dueRetries,
     record: recordRetry,
     clear: clearRetry,
+    storedPending: storedPendingScotusDockets,
   },
 ): Promise<void> {
   const key = "scotus";
-  const pending = await dependencies.due(key, maxItems);
-  const retries = pending.map(({ itemKey }) => {
-    const match = /^(\d{4})\/(.+)$/.exec(itemKey);
-    if (!match) throw new Error(`Invalid SCOTUS retry key: ${itemKey}`);
-    return { year: Number(match[1]), caseNumber: match[2]! };
-  });
+  const retries = (await dependencies.due(key, maxItems)).map(({ itemKey }) =>
+    parseRetryKey(itemKey),
+  );
   const limiter = createNewItemLimiter();
   await dependencies.collect(maxItems, new Date(), {
     retries,
-    onCase: async (data, year) => {
+    storedPending: await dependencies.storedPending(),
+    onCase: async (data, item) => {
       await storeScotusCases([data], async () => {
-        const itemKey = `${year}/${data.caseNumber}`;
+        const itemKey = retryKey(item);
         const outcome = await dependencies.write(
           { type: "court_case", data },
           { newItemLimiter: limiter },
@@ -46,24 +62,28 @@ export async function runScotus(
           await dependencies.record(key, itemKey, outcome.reason);
         } else {
           await dependencies.clear(key, itemKey);
-          // A newer decision can supersede a queued decision from an older term.
+          // The row now holds the newest record for this docket, which
+          // supersedes a queued older ruling or its pending grant.
           for (const retry of retries) {
-            if (retry.caseNumber === data.caseNumber && retry.year !== year)
-              await dependencies.clear(
-                key,
-                `${retry.year}/${retry.caseNumber}`,
-              );
+            if (
+              retry.caseNumber === data.caseNumber &&
+              retryKey(retry) !== itemKey
+            )
+              await dependencies.clear(key, retryKey(retry));
           }
         }
         return outcome;
       });
     },
-    onError: async (opinion, year, error) => {
+    onError: async (item, error) => {
       await dependencies.record(
         key,
-        `${year}/${opinion.caseNumber}`,
+        retryKey(item),
         error instanceof Error ? error.message : String(error),
       );
+    },
+    onSettled: async (item) => {
+      await dependencies.clear(key, retryKey(item));
     },
   });
 }

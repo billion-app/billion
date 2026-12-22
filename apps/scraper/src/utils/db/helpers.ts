@@ -13,7 +13,11 @@ import {
 } from "@acme/db/schema";
 
 import type { ExistingRecordCheck } from "../types.js";
-import { courtIdentityNames } from "../court-identity.js";
+import {
+  courtIdentityNames,
+  SCOTUS_COURT,
+  SCOTUS_PENDING_STATUSES,
+} from "../court-identity.js";
 import { createLogger } from "../log.js";
 
 const logger = createLogger("db");
@@ -157,6 +161,20 @@ export async function findGovernmentContentTitleMatches(
  * @param court - Court display name
  * @returns Existing record metadata or null if not found
  */
+/** Supreme Court rows still waiting for a decision. */
+export async function storedPendingScotusDockets(): Promise<string[]> {
+  const rows = await db
+    .select({ caseNumber: CourtCase.caseNumber })
+    .from(CourtCase)
+    .where(
+      and(
+        inArray(CourtCase.court, courtIdentityNames(SCOTUS_COURT)),
+        inArray(CourtCase.status, [...SCOTUS_PENDING_STATUSES]),
+      ),
+    );
+  return rows.map((row) => row.caseNumber);
+}
+
 export async function checkExistingCourtCase(
   caseNumber: string,
   court: string,

@@ -6,7 +6,6 @@ import { courtSourceDocuments } from "@acme/validators";
 
 import { courtProceeding } from "../utils/ai/court-brief.js";
 import { SCOTUS_COURT } from "../utils/court-identity.js";
-import { runScotus } from "./scotus.js";
 import {
   captionTitle,
   collectScotusCases,
@@ -14,6 +13,7 @@ import {
   parseDocket,
   parseGrantedList,
 } from "./scotus-source.js";
+import { runScotus } from "./scotus.js";
 
 const base = "https://www.supremecourt.gov";
 const fixture = (name: string) =>
@@ -122,13 +122,15 @@ void test("the granted list yields each undecided case with its dates and lower 
   assert.equal(byDocket.get("25-944")?.grantedDate.getUTCMonth(), 10);
 
   // The list marks decided cases itself.
-  assert.equal(byDocket.has("25-459"), false);
+  assert.equal(byDocket.get("25-459")?.closed, true);
+  assert.equal(pepsi?.closed, false);
   assert.ok(cases.every((entry) => entry.year === 2026));
 
   // Last term's list is nearly all decided.
   assert.equal(
-    parseGrantedList(list25, 2025).some((entry) => entry.docket === "24-38"),
-    false,
+    parseGrantedList(list25, 2025).find((entry) => entry.docket === "24-38")
+      ?.closed,
+    true,
   );
   assert.throws(
     () => parseGrantedList("Access denied", 2026),
@@ -138,7 +140,7 @@ void test("the granted list yields each undecided case with its dates and lower 
 
 void test("the docket reports posture, drops decided cases, and keeps only milestones", () => {
   const argued = parseDocket(docket170, "25-170");
-  assert.equal(argued.decided, false);
+  assert.equal(argued.decidedOn, undefined);
   assert.equal(argued.status, "Argued");
   assert.equal(argued.qpUrl, `${base}/qp/25-00170qp.pdf`);
   assert.match(argued.lowerCourtName ?? "", /Supreme Court of Colorado/);
@@ -162,9 +164,17 @@ void test("the docket reports posture, drops decided cases, and keeps only miles
   );
 
   const decided = parseDocket(docket332, "25-332");
-  assert.equal(decided.decided, true);
+  assert.equal(decided.decidedOn?.toISOString(), "2026-06-29T00:00:00.000Z");
   assert.equal(decided.status, "Argued");
   assert.throws(() => parseDocket(docket170, "25-332"), /is not 25-332/);
+  // Capital cases carry a banner after the number.
+  assert.equal(
+    parseDocket(
+      { ...(docket170 as object), CaseNumber: "25-170 *** CAPITAL CASE ***" },
+      "25-170",
+    ).status,
+    "Argued",
+  );
 });
 
 void test("captions read as ordinary case names", () => {
@@ -191,6 +201,7 @@ void test("soonest argument first, then fresh grants, then argued cases awaiting
     grantedDate: new Date(granted),
     argumentDate: argument ? new Date(argument) : undefined,
     year: 2026,
+    closed: false,
   });
   const ordered = orderPending(
     [
@@ -322,18 +333,18 @@ void test("limits and failures: the window is respected, and one bad case never 
   await assert.rejects(
     collectScotusCases(2, december, {
       ...broken,
-      onCase: async (data, year) => {
-        delivered.push(`${year}/${data.caseNumber}`);
+      onCase: async (data) => {
+        delivered.push(data.caseNumber);
       },
-      onError: async (item, year) => {
-        failed.push(`${year}/${item.caseNumber}`);
+      onError: async (item) => {
+        failed.push(`${item.kind}/${item.caseNumber}`);
       },
     }),
     /SCOTUS cases failed/,
   );
-  assert.deepEqual(failed, [`2026/${first}`]);
+  assert.deepEqual(failed, [`pending/${first}`]);
   assert.equal(delivered.length, 1);
-  assert.ok(!delivered.includes(`2026/${first}`));
+  assert.ok(!delivered.includes(first));
 
   // A queued case outside the window is still read.
   const outside = (await collectScotusCases(100, december, court())).at(
@@ -341,7 +352,7 @@ void test("limits and failures: the window is respected, and one bad case never 
   )!.caseNumber;
   const retried = await collectScotusCases(1, december, {
     ...court(),
-    retries: [{ year: 2026, caseNumber: outside }],
+    retries: [{ kind: "pending", caseNumber: outside }],
   });
   assert.ok(retried.some((item) => item.caseNumber === outside));
 });
@@ -372,14 +383,16 @@ const ruling = `<table><tr><th>R-</th><th>Date</th><th>Docket</th><th>Name</th><
 // What /opinions/slipopinion/27 serves before that term exists: a redirect to US Reports.
 const usReports = "<html><body><h1>United States Reports</h1></body></html>";
 
+type Scheduler = NonNullable<Parameters<typeof runScotus>[1]>;
+
 /** runScotus against an in-memory retry queue and store. */
 function scheduler(
-  collect: Parameters<typeof runScotus>[1]["collect"],
-  write: Parameters<typeof runScotus>[1]["write"],
+  collect: Scheduler["collect"],
+  write: Scheduler["write"],
   stored: string[] = [],
 ) {
   const queue = new Map<string, string>();
-  const dependencies: Parameters<typeof runScotus>[1] = {
+  const dependencies: Scheduler = {
     collect,
     write,
     due: async () =>
@@ -446,16 +459,39 @@ void test("consolidated and starred entries each keep their own details", () => 
     parseGrantedList(list26, 2026).map((entry) => [entry.docket, entry]),
   );
   const expected = {
-    "26-12": ["ASSOCIATION FOR EDUCATION FAIRNESS V. MONTGOMERY COUNTY BD. OF ED.", "USCA-4", "2026-10-19"],
-    "26-96": ["DEPARTMENT OF INTERIOR V. SHOSHONE-BANNOCK TRIBES", "USCA-9", "2026-12-16"],
-    "26-109": ["J.R. SIMPLOT COMPANY, LLC V. SHOSHONE-BANNOCK TRIBES", "USCA-9", "2026-12-16"],
+    "26-12": [
+      "ASSOCIATION FOR EDUCATION FAIRNESS V. MONTGOMERY COUNTY BD. OF ED.",
+      "USCA-4",
+      "2026-10-19",
+    ],
+    "26-96": [
+      "DEPARTMENT OF INTERIOR V. SHOSHONE-BANNOCK TRIBES",
+      "USCA-9",
+      "2026-12-16",
+    ],
+    "26-109": [
+      "J.R. SIMPLOT COMPANY, LLC V. SHOSHONE-BANNOCK TRIBES",
+      "USCA-9",
+      "2026-12-16",
+    ],
     "26-142": ["UNITED STATES V. CARROLL", "USCA-2", "2026-12-16"],
-    "26-199": ["HORSERACING INTEGRITY AND SAFETY AUTHORITY, INC. V. NATIONAL HORSEMEN’S BENEVOLENT AND PROTECTIVE ASSN.", "USCA-5", "2026-12-11"],
-    "26-201": ["FTC V. NATIONAL HORSEMEN’S BENEVOLENT AND PROTECTIVE ASSN.", "USCA-5", "2026-12-11"],
+    "26-199": [
+      "HORSERACING INTEGRITY AND SAFETY AUTHORITY, INC. V. NATIONAL HORSEMEN’S BENEVOLENT AND PROTECTIVE ASSN.",
+      "USCA-5",
+      "2026-12-11",
+    ],
+    "26-201": [
+      "FTC V. NATIONAL HORSEMEN’S BENEVOLENT AND PROTECTIVE ASSN.",
+      "USCA-5",
+      "2026-12-11",
+    ],
   };
-  for (const [docket, [caption, lowerCourt, granted]] of Object.entries(expected)) {
+  for (const [docket, [caption, lowerCourt, granted]] of Object.entries(
+    expected,
+  )) {
     const entry = byDocket.get(docket);
-    assert.equal(entry?.caption, caption, docket);
+    assert.ok(entry, docket);
+    assert.equal(entry.caption, caption, docket);
     assert.equal(entry.lowerCourt, lowerCourt, docket);
     assert.equal(entry.grantedDate.toISOString().slice(0, 10), granted, docket);
     assert.equal(entry.argumentDate, undefined, docket);
@@ -491,7 +527,11 @@ void test("stored grants are re-read every run, so argued cases are reached and 
     CaseNumber: "26-426 ",
     ProceedingsandOrder: [
       { Date: "Sep 29 2026", Text: "Petition GRANTED.", Links: [] },
-      { Date: "Dec 09 2026", Text: "Argued. For petitioners: someone.", Links: [] },
+      {
+        Date: "Dec 09 2026",
+        Text: "Argued. For petitioners: someone.",
+        Links: [],
+      },
     ],
   };
   const stored: string[] = [];
@@ -506,7 +546,8 @@ void test("stored grants are re-read every run, so argued cases are reached and 
     reads.push(
       site.requests.filter((url) => url.includes("/RSS/Cases/JSON/")).length,
     );
-    dvd ??= cases.find((item) => item.caseNumber === "26-426")?.status;
+    dvd ??=
+      cases.find((item) => item.caseNumber === "26-426")?.status ?? undefined;
     for (const item of cases)
       if (!stored.includes(item.caseNumber)) stored.push(item.caseNumber);
   }
@@ -539,7 +580,10 @@ void test("a stored grant decided without its own opinion leaves pending review"
   assert.equal(member?.filedDate?.toISOString().slice(0, 10), "2026-02-20");
   assert.match(member?.fullText ?? "", /Adjudged to be AFFIRMED/);
   assert.equal(
-    cases.find((item) => item.caseNumber === "25-886")?.filedDate?.toISOString().slice(0, 10),
+    cases
+      .find((item) => item.caseNumber === "25-886")
+      ?.filedDate?.toISOString()
+      .slice(0, 10),
     "2026-09-11",
   );
 });

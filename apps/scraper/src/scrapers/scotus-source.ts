@@ -3,7 +3,10 @@ import { extractText } from "unpdf";
 import { z } from "zod/v4";
 
 import type { CourtCaseData } from "../utils/types.js";
-import { SCOTUS_COURT } from "../utils/court-identity.js";
+import {
+  SCOTUS_COURT,
+  SCOTUS_DOCKET_DECIDED_STATUS,
+} from "../utils/court-identity.js";
 import { fetchWithRetry } from "../utils/fetch.js";
 
 const BASE = "https://www.supremecourt.gov";
@@ -21,7 +24,6 @@ export interface PublishedOpinion {
 export interface GrantedCase {
   /** Docket number as the opinion index writes it, without consolidation marks. */
   docket: string;
-  /** Upper-case caption exactly as the list prints it. */
   caption: string;
   /** Short lower-court code from the list, such as "USCA-2". */
   lowerCourt?: string;
@@ -29,6 +31,8 @@ export interface GrantedCase {
   argumentDate?: Date;
   /** October term of the list, the same year the opinion index uses. */
   year: number;
+  /** The list marks it decided, dismissed, or otherwise disposed of. */
+  closed: boolean;
 }
 
 export interface DocketEntry {
@@ -47,6 +51,8 @@ export interface PendingScotusCase extends GrantedCase {
   qpText: string;
   /** Posture from the docket: whether argument has happened. */
   status: "Granted" | "Argued";
+  /** First judgment or dismissal on the docket, when there is one. */
+  decidedOn?: Date;
   /** Newest first, limited to milestones rather than every amicus filing. */
   proceedings: DocketEntry[];
 }
@@ -166,13 +172,21 @@ function parseDocketDate(value: string): Date | undefined {
     : undefined;
 }
 
-const LIST_ENTRY = /\b(\d{2}-\d{1,5})(?:\)(\d))?(\*?)#?\s+[A-Z]{3}\s+/g;
+/**
+ * A docket, an optional consolidation mark, the legend's opinion marks, and
+ * the three-letter case code. Consolidated dockets print as `25-238)1`,
+ * `25-250 )2`, or `26-96 )` when every member shares one lower court. `*` and
+ * `**` mark unanimous decisions and `#` a unanimous judgment.
+ */
+const LIST_ENTRY =
+  /\b(\d{2}-\d{1,5})\s*(?:\)\s*(\d)?)?(\*{0,2})#?\s+[ACQ][SFTMO][XYH]\s+/g;
+const CLOSED =
+  /\b(Decided|Result|JUDGMENT|PER CURIAM OPINION|DISMISSAL): |CASE DISMISSED/;
 
 /**
  * Reads the granted and noted list, which text extraction flattens onto one
- * line, and returns the cases not yet decided. A consolidated case prints each
- * docket and caption, then one shared block of details, with `)1` and `)2`
- * tying each docket to its lower court.
+ * line. A consolidated case prints each docket and caption, then one shared
+ * block of details, with `)1` and `)2` tying each docket to its lower court.
  */
 export function parseGrantedList(text: string, year: number): GrantedCase[] {
   if (!/GRANTED\s*&\s*NOTED LIST/i.test(text))
@@ -202,21 +216,18 @@ export function parseGrantedList(text: string, year: number): GrantedCase[] {
       docket: start[1]!,
       caption,
       member: start[2],
-      starred: start[3] === "*",
+      starred: start[3] !== "",
     });
     if (!details) return;
     const grantedDate = parseListDate(details[2]);
-    // Decided, dismissed, and summarily disposed cases all carry one of these.
-    const closed =
-      /\b(Decided|Result|JUDGMENT|PER CURIAM OPINION|DISMISSAL): |CASE DISMISSED/.test(
-        body,
-      );
+    const own = body.slice(details.index);
+    const closed = CLOSED.test(own);
     // A rescheduled date follows the original and replaces it.
     const argument = [
-      ...body.matchAll(/\bArgument Date: (\d{1,2}\/\d{1,2}\/\d{2})/g),
+      ...own.matchAll(/\bArgument Date: (\d{1,2}\/\d{1,2}\/\d{2})/g),
     ].at(-1);
     for (const entry of group) {
-      if (!grantedDate || closed || entry.starred) continue;
+      if (!grantedDate) continue;
       const lower = entry.member
         ? new RegExp(`${entry.member}([A-Z][^;]*)`).exec(details[1]!)?.[1]
         : details[1];
@@ -227,6 +238,7 @@ export function parseGrantedList(text: string, year: number): GrantedCase[] {
         grantedDate,
         argumentDate: parseListDate(argument?.[1]),
         year,
+        closed: closed || entry.starred,
       });
     }
     group = [];
@@ -302,6 +314,8 @@ const DocketSchema = z.object({
   ),
 });
 
+const DECIDED =
+  /^(Judgment\b|Adjudged\b|Dismissed\b|Case Dismissed\b)|dismissed as improvidently granted/i;
 /**
  * Filings that change what the case is about. Amicus briefs, extensions and
  * conference notices are left out: each one would change the stored text and
@@ -310,7 +324,6 @@ const DocketSchema = z.object({
 const MILESTONE =
   /^((Petition|Application)\b.*\bGRANTED\b|SET FOR ARGUMENT|Reargued?\b|Argued\b|Brief of (?!amic)|Reply of |.*\brescheduled\b)/i;
 const NOT_ACCEPTED = /not accepted for filing/i;
-const DECIDED = /^(Judgment\b|Dismissed\b)|dismissed as improvidently granted/i;
 const ARGUED = /^Reargued?\b|^Argued\b/i;
 const MAX_PROCEEDINGS = 25;
 
@@ -319,7 +332,7 @@ function plainText(html: string): string {
 }
 
 interface ParsedDocket {
-  decided: boolean;
+  decidedOn?: Date;
   status: PendingScotusCase["status"];
   lowerCourtName?: string;
   qpUrl: string;
@@ -328,10 +341,10 @@ interface ParsedDocket {
 
 export function parseDocket(json: unknown, docket: string): ParsedDocket {
   const parsed = DocketSchema.parse(json);
-  if (parsed.CaseNumber.trim() !== docket)
-    throw new Error(
-      `Supreme Court docket ${parsed.CaseNumber.trim()} is not ${docket}`,
-    );
+  // A capital case reads "25-1003 *** CAPITAL CASE ***".
+  const number = parsed.CaseNumber.trim().split(/\s/)[0];
+  if (number !== docket)
+    throw new Error(`Supreme Court docket ${number} is not ${docket}`);
   const entries = parsed.ProceedingsandOrder.flatMap((entry) => {
     const date = parseDocketDate(entry.Date);
     return date
@@ -339,7 +352,11 @@ export function parseDocket(json: unknown, docket: string): ParsedDocket {
       : [];
   });
   const proceedings = entries
-    .filter(({ text }) => MILESTONE.test(text) && !NOT_ACCEPTED.test(text))
+    .filter(
+      ({ text }) =>
+        (MILESTONE.test(text) || DECIDED.test(text)) &&
+        !NOT_ACCEPTED.test(text),
+    )
     .reverse()
     .sort((a, b) => b.date.getTime() - a.date.getTime())
     .slice(0, MAX_PROCEEDINGS)
@@ -363,7 +380,7 @@ export function parseDocket(json: unknown, docket: string): ParsedDocket {
   const qpLink = parsed.QPLink?.replace(/^(\.\.\/)+/, "");
   const qp = qpLink ? new URL(qpLink, `${BASE}/`) : undefined;
   return {
-    decided: entries.some(({ text }) => DECIDED.test(text)),
+    decidedOn: entries.find(({ text }) => DECIDED.test(text))?.date,
     status: entries.some(({ text }) => ARGUED.test(text))
       ? "Argued"
       : "Granted",
@@ -404,6 +421,9 @@ function pendingFullText(pending: PendingScotusCase): string {
     pending.argumentDate
       ? `Argument date on the Court's list: ${isoDay(pending.argumentDate)}`
       : "No argument date on the Court's list yet.",
+    pending.decidedOn
+      ? `Decided or dismissed on the docket: ${isoDay(pending.decidedOn)}. The Court published no opinion under this docket number; the docket entries below record the outcome.`
+      : undefined,
   ].filter((line): line is string => Boolean(line));
   const docket = pending.proceedings.map(({ date, text, links }) => {
     const shown = text.length > 300 ? `${text.slice(0, 297)}...` : text;
@@ -425,14 +445,13 @@ function pendingCaseData(pending: PendingScotusCase): CourtCaseData {
     caseNumber: pending.docket,
     court: SCOTUS_COURT,
     title: pending.title,
-    filedDate: pending.grantedDate,
-    status: pending.status,
+    filedDate: pending.decidedOn ?? pending.grantedDate,
+    status: pending.decidedOn ? SCOTUS_DOCKET_DECIDED_STATUS : pending.status,
     fullText: pendingFullText(pending),
     url: pending.docketUrl,
   };
 }
 
-/** Upcoming arguments soonest first, then grants awaiting a date, then argued cases. */
 export function orderPending<T extends GrantedCase>(
   cases: T[],
   now: Date,
@@ -458,24 +477,35 @@ export function orderPending<T extends GrantedCase>(
   });
 }
 
+/**
+ * One unit of work, and its place in the retry queue. A ruling is found
+ * through its term's opinion index; a pending case through the granted lists,
+ * so its retry must never add a term to the index years.
+ */
+export type ScotusItem =
+  | { kind: "opinion"; year: number; caseNumber: string }
+  | { kind: "pending"; caseNumber: string };
+
 export interface SourceDependencies {
   fetch?: (url: string) => Promise<Response>;
   readPdf?: (bytes: Uint8Array) => Promise<string>;
-  retries?: { year: number; caseNumber: string }[];
-  onCase?: (data: CourtCaseData, year: number) => Promise<void>;
-  onError?: (
-    item: { caseNumber: string },
-    year: number,
-    error: unknown,
-  ) => Promise<void>;
+  retries?: ScotusItem[];
+  /** Dockets stored as Granted or Argued: each is re-read every run until decided. */
+  storedPending?: string[];
+  onCase?: (data: CourtCaseData, item: ScotusItem) => Promise<void>;
+  onError?: (item: ScotusItem, error: unknown) => Promise<void>;
+  /** The item is finished with nothing to store, so its retry can go. */
+  onSettled?: (item: ScotusItem) => Promise<void>;
 }
 
 type FetchSource = NonNullable<SourceDependencies["fetch"]>;
 type ReadPdf = NonNullable<SourceDependencies["readPdf"]>;
 
 /**
- * The next term's list appears in the summer, before the current term ends,
- * so a missing one is normal; a missing list for a term in progress is not.
+ * Next term's list appears with its first grant, usually in January or
+ * February, and stays up through October alongside the current term's list.
+ * A missing next-term list is normal; a missing list for a term in progress
+ * is not.
  */
 async function readGrantedLists(
   years: number[],
@@ -505,9 +535,13 @@ async function readGrantedLists(
   return [...cases.values()];
 }
 
-/** Returns null when the docket shows a judgment: the opinion path covers it. */
+/**
+ * Returns null for a decided docket unless `keepDecided`: a stored pending row
+ * must learn its outcome, but an unstored decided case has nothing to show.
+ */
 async function readPendingCase(
   granted: GrantedCase,
+  keepDecided: boolean,
   fetchSource: FetchSource,
   readPdf: ReadPdf,
 ): Promise<PendingScotusCase | null> {
@@ -518,7 +552,7 @@ async function readPendingCase(
       `Supreme Court docket returned ${response.status}: ${docketUrl}`,
     );
   const docket = parseDocket(await response.json(), granted.docket);
-  if (docket.decided) return null;
+  if (docket.decidedOn && !keepDecided) return null;
   const qp = await fetchSource(docket.qpUrl);
   if (!qp.ok)
     throw new Error(
@@ -534,6 +568,7 @@ async function readPendingCase(
     qpUrl: docket.qpUrl,
     qpText,
     status: docket.status,
+    decidedOn: docket.decidedOn,
     proceedings: docket.proceedings,
   };
 }
@@ -553,32 +588,43 @@ export async function collectScotusCases(
     dependencies.readPdf ??
     (async (bytes: Uint8Array) =>
       (await extractText(bytes, { mergePages: true })).text);
+  const retries = dependencies.retries ?? [];
+  const storedPending = dependencies.storedPending ?? [];
   const currentTerm = termYear(now);
+  const failures: unknown[] = [];
   const opinions: PublishedOpinion[] = [];
+  let indexesRead = true;
   // The previous term supplies a recent window while a new October term is
   // still empty. No archive cursor, paid generation, or database writes here.
   for (const year of new Set([
     currentTerm,
     currentTerm - 1,
-    ...(dependencies.retries ?? []).map((retry) => retry.year),
+    ...retries.flatMap((retry) =>
+      retry.kind === "opinion" ? [retry.year] : [],
+    ),
   ])) {
-    for (const kind of ["slipopinion", "relatingtoorders"]) {
-      const url = `${BASE}/opinions/${kind}/${String(year).slice(-2)}`;
-      const response = await fetchSource(url);
-      if (!response.ok)
-        throw new Error(
-          `Supreme Court index returned ${response.status}: ${url}`,
-        );
-      const html = await response.text();
-      const $ = cheerio.load(html);
-      // Empty term tables are valid; a challenge/error page isn't.
-      if (
-        !$("th")
-          .toArray()
-          .some((cell) => $(cell).text().trim() === "Docket")
-      )
-        throw new Error(`Unrecognized Supreme Court index: ${url}`);
-      opinions.push(...parseOpinionIndex(html, url));
+    try {
+      for (const kind of ["slipopinion", "relatingtoorders"]) {
+        const url = `${BASE}/opinions/${kind}/${String(year).slice(-2)}`;
+        const response = await fetchSource(url);
+        if (!response.ok)
+          throw new Error(
+            `Supreme Court index returned ${response.status}: ${url}`,
+          );
+        const html = await response.text();
+        const $ = cheerio.load(html);
+        // Empty term tables are valid; a challenge/error page isn't.
+        if (
+          !$("th")
+            .toArray()
+            .some((cell) => $(cell).text().trim() === "Docket")
+        )
+          throw new Error(`Unrecognized Supreme Court index: ${url}`);
+        opinions.push(...parseOpinionIndex(html, url));
+      }
+    } catch (error) {
+      failures.push(error);
+      indexesRead = false;
     }
   }
   opinions.sort((a, b) => b.filedDate.getTime() - a.filedDate.getTime());
@@ -598,24 +644,26 @@ export async function collectScotusCases(
   }
   const data: CourtCaseData[] = [];
   const selected = [...cases.values()].slice(0, maxItems);
-  for (const retry of dependencies.retries ?? []) {
-    const opinion = cases.get(retry.caseNumber);
+  // A stored grant's ruling may land outside the recent window on a busy day.
+  for (const caseNumber of [
+    ...retries.map((retry) => retry.caseNumber),
+    ...storedPending,
+  ]) {
+    const opinion = cases.get(caseNumber);
     if (opinion && !selected.includes(opinion)) selected.push(opinion);
   }
-  const failures: unknown[] = [];
   const deliver = async (
-    item: { caseNumber: string },
-    year: number,
+    item: ScotusItem,
     build: () => Promise<CourtCaseData | null>,
   ) => {
     try {
       const built = await build();
-      if (!built) return;
-      await dependencies.onCase?.(built, year);
+      if (!built) return await dependencies.onSettled?.(item);
+      await dependencies.onCase?.(built, item);
       data.push(built);
     } catch (error) {
       if (!dependencies.onError) throw error;
-      await dependencies.onError(item, year, error);
+      await dependencies.onError(item, error);
       failures.push(error);
     }
   };
@@ -623,7 +671,12 @@ export async function collectScotusCases(
     const year =
       2000 +
       Number(new URL(opinion.pdfUrls[0]!).pathname.split("/")[2]!.slice(0, 2));
-    await deliver(opinion, year, async () => {
+    const item: ScotusItem = {
+      kind: "opinion",
+      year,
+      caseNumber: opinion.caseNumber,
+    };
+    await deliver(item, async () => {
       const texts: string[] = [];
       for (const url of opinion.pdfUrls) {
         const response = await fetchSource(url);
@@ -653,34 +706,59 @@ export async function collectScotusCases(
     });
   }
   // Granted cases follow the rulings, so a ruling keeps the first generation
-  // slot. A list failure must not hide rulings already stored above.
-  const retries = dependencies.retries ?? [];
-  let chosen: GrantedCase[] = [];
-  try {
-    const granted = orderPending(
-      (
+  // slot. A list failure must not hide rulings already stored above. Without
+  // every index, a ruled case could pass for pending and overwrite its ruling.
+  if (indexesRead) {
+    const stored = new Set(storedPending);
+    const revisit = new Set([
+      ...storedPending,
+      ...retries.flatMap((retry) =>
+        retry.kind === "pending" ? [retry.caseNumber] : [],
+      ),
+    ]);
+    let chosen: GrantedCase[] = [];
+    try {
+      const listed = (
         await readGrantedLists(
           [currentTerm + 1, currentTerm, currentTerm - 1],
           currentTerm + 1,
           fetchSource,
           readPdf,
         )
-      ).filter((item) => !cases.has(item.docket)),
-      now,
-    );
-    chosen = granted.slice(0, maxItems);
-    for (const retry of retries) {
-      const item = granted.find((entry) => entry.docket === retry.caseNumber);
-      if (item && !chosen.includes(item)) chosen.push(item);
+      ).filter((item) => !cases.has(item.docket));
+      // Every stored or queued grant is re-read each run, which is what moves
+      // a case from Granted to Argued to decided. On top of those, at most
+      // maxItems new grants. Stored rows are bounded by the lists themselves,
+      // about 60 cases a term, and leave the set once decided.
+      const fresh = orderPending(
+        listed.filter((item) => !item.closed && !revisit.has(item.docket)),
+        now,
+      ).slice(0, maxItems);
+      chosen = orderPending(
+        [...listed.filter((item) => revisit.has(item.docket)), ...fresh],
+        now,
+      );
+      for (const retry of retries)
+        if (
+          retry.kind === "pending" &&
+          !cases.has(retry.caseNumber) &&
+          !listed.some((item) => item.docket === retry.caseNumber)
+        )
+          await dependencies.onSettled?.(retry);
+    } catch (error) {
+      failures.push(error);
     }
-  } catch (error) {
-    failures.push(error);
-  }
-  for (const item of chosen) {
-    await deliver({ caseNumber: item.docket }, item.year, async () => {
-      const pending = await readPendingCase(item, fetchSource, readPdf);
-      return pending && pendingCaseData(pending);
-    });
+    for (const item of chosen) {
+      await deliver({ kind: "pending", caseNumber: item.docket }, async () => {
+        const pending = await readPendingCase(
+          item,
+          stored.has(item.docket),
+          fetchSource,
+          readPdf,
+        );
+        return pending && pendingCaseData(pending);
+      });
+    }
   }
   if (failures.length)
     throw new AggregateError(
