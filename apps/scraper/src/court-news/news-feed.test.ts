@@ -126,6 +126,19 @@ void test("each search asks Google News for the last two days", () => {
   assert.equal(url.searchParams.get("q"), "sues administration when:2d");
 });
 
+void test("a caller can widen the search window, and every search uses it", async () => {
+  const asked: (string | null)[] = [];
+  await fetchNewsArticles(
+    [{ terms: "senator introduces bill" }],
+    async (url) => {
+      asked.push(new URL(url).searchParams.get("q"));
+      return feed(item("A bill - Outlet", "Outlet", "c1"));
+    },
+    "when:7d",
+  );
+  assert.deepEqual(asked, ["senator introduces bill when:7d"]);
+});
+
 void test("one failed search is skipped; every search failing is an error", async () => {
   const queries = NEWS_QUERIES.slice(0, 2);
   const articles = await fetchNewsArticles(queries, async (url) => {

@@ -125,7 +125,7 @@ function billTypeToUrlSlug(type: string): string {
   return slugMap[type.toUpperCase()] ?? `${type.toLowerCase()}-bill`;
 }
 
-function formatBillNumber(type: string, number: string): string {
+export function formatBillNumber(type: string, number: string): string {
   const prefixMap: Record<string, string> = {
     HR: "H.R.",
     S: "S.",
@@ -363,7 +363,7 @@ async function processBill(
  * busy window becomes unreachable once the cursor moves past it. This is how
  * those gaps get backfilled.
  */
-async function scrapeTargeted(identifiers: string[], congress: number) {
+export async function scrapeTargeted(identifiers: string[], congress: number) {
   const targets = identifiers.map((identifier) => {
     const parsed = parseBillIdentifier(identifier);
     if (!parsed) {

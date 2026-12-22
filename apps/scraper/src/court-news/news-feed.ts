@@ -24,7 +24,7 @@ export const NEWS_QUERIES = [
 export type NewsQuery = (typeof NEWS_QUERIES)[number];
 
 /** How far back each search reaches. The job runs twice a day. */
-const SEARCH_WINDOW = "when:2d";
+export const SEARCH_WINDOW = "when:2d";
 
 export interface NewsArticle {
   /** A Google News link that redirects to the outlet's page. */
@@ -39,8 +39,11 @@ export interface NewsStory extends NewsArticle {
   alsoReportedBy: Omit<NewsArticle, "publishedAt">[];
 }
 
-export function newsSearchUrl(query: NewsQuery): string {
-  const q = encodeURIComponent(`${query.terms} ${SEARCH_WINDOW}`);
+export function newsSearchUrl(
+  query: { terms: string },
+  window: string = SEARCH_WINDOW,
+): string {
+  const q = encodeURIComponent(`${query.terms} ${window}`);
   return `https://news.google.com/rss/search?q=${q}&hl=en-US&gl=US&ceid=US:en`;
 }
 
@@ -137,7 +140,7 @@ export function groupStories(articles: readonly NewsArticle[]): NewsStory[] {
  * count, and the next run repeats them all. Throws when every search fails.
  */
 export async function fetchNewsArticles(
-  queries: readonly NewsQuery[] = NEWS_QUERIES,
+  queries: readonly { terms: string }[] = NEWS_QUERIES,
   fetchFeed: (url: string) => Promise<string> = async (url) =>
     (
       await fetchWithRetry(url, {
@@ -146,13 +149,16 @@ export async function fetchNewsArticles(
         timeoutMs: 20_000,
       })
     ).text(),
+  window: string = SEARCH_WINDOW,
 ): Promise<NewsArticle[]> {
   const articles: NewsArticle[] = [];
   let failed = 0;
   // One at a time: every search is the same host.
   for (const query of queries) {
     try {
-      articles.push(...parseNewsFeed(await fetchFeed(newsSearchUrl(query))));
+      articles.push(
+        ...parseNewsFeed(await fetchFeed(newsSearchUrl(query, window))),
+      );
     } catch (error) {
       failed++;
       logger.warn(
