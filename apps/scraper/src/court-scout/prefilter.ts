@@ -12,31 +12,25 @@ export type SignalKind =
   | "official"
   /**
    * A party that is almost never in a routine filing: the United States, a
-   * state, a city or county, an advocacy group, a university, a union or a
-   * press organization. A routine immigration category never claims its case.
+   * state or an advocacy group. A routine immigration category never claims
+   * its case.
    */
   | "public"
   /** A state officer such as an attorney general, named in many prisoner and immigration petitions. */
-  | "state-officer";
+  | "state-officer"
+  /**
+   * A government, group or company on one side and the federal government on
+   * the other, read from the same parties that rank the case.
+   */
+  | FederalFight;
+
+type FederalFight = "public-v-federal" | "organization-v-federal";
 
 interface InterestSignal {
   id: string;
   kind: SignalKind;
   pattern: RegExp;
-  /** The signal counts only when the caption also matches this. */
-  onlyWith?: RegExp;
 }
-
-/** Matches when one of `names` appears before the " v. " that ends the first party. */
-const firstParty = (names: string) =>
-  new RegExp(`^(?:(?!\\bv\\.?\\s).)*?\\b(?:${names})\\b`, "i");
-
-/** Matches when the first or second party is exactly one of `names`. */
-const wholeParty = (names: string) =>
-  new RegExp(
-    `(?:^|\\bv\\.?\\s+)(?:the\\s+)?(?:${names})(?:,?\\s+et\\s+al\\.?)?(?=\\s*(?:,|\\(|$|\\bv\\.?\\s))`,
-    "i",
-  );
 
 // "Washington" alone is more often a person than the state.
 const STATE_NAMES =
@@ -46,19 +40,6 @@ const STATE_NAMES =
 const CITY_NAMES =
   "los angeles|san francisco|san diego|san jose|oakland|sacramento|santa clara|chicago|evanston|boston|new york city|portland|seattle|denver|philadelphia|pittsburgh|baltimore|san antonio|minneapolis|st\\.? paul|detroit|atlanta|newark|providence|albuquerque|milwaukee|nashville|new orleans|miami|cleveland|tucson|las vegas";
 
-/** A state, city or county named as a whole party, or a city or county suing. */
-const STATE_OR_LOCAL = new RegExp(
-  [
-    wholeParty(`(?:state of )?(?:${STATE_NAMES})`).source,
-    firstParty(
-      "(?:city|county|town|village|borough|township|parish)(?: and county)? of",
-    ).source,
-    `^(?:the )?(?:city (?:and county )?of )?(?:${CITY_NAMES})(?:,? et al\\.?)?\\s+v\\.?\\s`,
-    `^(?:the )?[a-z. ]+ (?:county|city)\\b(?:,[a-z ]+)?(?:,? et al\\.?)?\\s+v\\.?\\s`,
-  ].join("|"),
-  "i",
-);
-
 // Cabinet-level officers sued in their own names. Each appears in the feeds
 // as the whole defendant, as in "State of Oregon v. Bessent et al". Captions
 // keep the officer named when the suit was filed, hence Becerra.
@@ -66,12 +47,8 @@ const OFFICERS =
   "noem|mullin|bondi|blanche|rubio|bessent|hegseth|burgum|rollins|lutnick|kennedy|turner|duffy|wright|mcmahon|zeldin|vought|oz|becerra";
 // The officer is the whole party, so "Wright National Flood Insurance" and
 // "Kennedy Mart" are not the government.
-const OFFICER_PARTY = `(?:secretary\\s+)?(?:[a-z.]+\\s+){0,2}(?:${OFFICERS})(?:,?\\s+jr\\.?)?(?:,?\\s+et\\s+al\\.?)?`;
-
-// Cities, universities, unions and the press sue each other and private
-// companies every day; such a suit is news when the other side is federal.
-const FEDERAL_OPPONENT = new RegExp(
-  `\\bv\\.?\\s.*\\b(?:united states|u\\.s|usa|federal|department|dept|agency|administration|bureau|commission|secretary|attorney general|trump|president|noem|mullin|bondi|dhs|ice|uscis|homeland|immigration|customs)\\b|\\bv\\.?\\s+${OFFICER_PARTY}\\s*$`,
+const OFFICER_PARTY = new RegExp(
+  `^(?:secretary\\s+)?(?:[a-z.]+\\s+){0,2}(?:${OFFICERS})(?:,?\\s+jr\\.?)?(?:,?\\s+et\\s+al\\.?)?$`,
   "i",
 );
 
@@ -80,11 +57,7 @@ const FEDERAL_OPPONENT = new RegExp(
 const IMMIGRATION_AGENCY =
   /\bhomeland\s+security\b|\bdhs\b|\bv\.?\s+(the\s+)?(u\.?s\.?\s+)?ice(?=\s*(,|\(|$|et al))|\bnoem\b|\bmullin\b|\bexecutive office for immigration review\b|\beoir\b|\bimmigration court\b|\bimmigration\s+(and|&)\s+customs?\s+enforcement\b|\bcustoms\s+(and|&)\s+border\s+protection\b|\bcbp\b|\bcitizenship\s+(and|&)\s+immigration\b|\buscis\b|\b(u\.?s\.?|united states)\s+customs\b/i;
 const ORGANIZATION_WORDS =
-  "inc|llc|l\\.l\\.c|corp|corporation|company|ltd|l\\.?p|foundation|project|coalition|alliance|institute|initiative|association|council|network|society|league|union|church|committee|club|federation|organization|fund|trust|partners|group|university|college|school|board|tribe|nation|watch|oversight|center|legal (?:services|aid)|co|party|authority|advocacy|[a-z]+s (?:united )?for";
-const ORGANIZATION_PARTY = new RegExp(
-  `${firstParty(`${ORGANIZATION_WORDS}|state|commonwealth`).source}|${STATE_OR_LOCAL.source}`,
-  "i",
-);
+  "inc|llc|l\\.l\\.c|corp|corporation|company|ltd|l\\.?p|l\\.?l\\.?p|p\\.?l\\.?l\\.?c|partnership|firm|foundation|project|coalition|alliance|institute|initiative|association|council|network|society|league|union|church|committee|club|federation|organization|fund|trust|partners|group|university|college|school|board|tribe|nation|watch|oversight|center|legal (?:services|aid)|co|party|authority|advocacy|equality|cause|matters?|\\w+keeper|[a-z]+s (?:united )?for";
 const NOT_IMMIGRATION = "(?!\\s+of\\s+homeland)";
 
 const ADVOCACY_GROUPS =
@@ -131,13 +104,7 @@ export const INTEREST_SIGNALS: readonly InterestSignal[] = [
     id: "named-agency",
     kind: "official",
     pattern:
-      /\b(ferc|fcc|ftc|epa|fda|nlrb|cfpb|fema|fbi|doj)\b|\bfederal (energy|communications|trade|election|reserve|aviation|emergency|deposit|bureau)\b|\b(environmental protection agency|national security agency|central intelligence agency|securities and exchange commission|national labor relations board|consumer financial protection bureau|nuclear regulatory commission|food and drug administration|internal revenue service|bureau of (prisons|land management))\b/i,
-  },
-  {
-    id: "immigration-agency",
-    kind: "official",
-    pattern: IMMIGRATION_AGENCY,
-    onlyWith: ORGANIZATION_PARTY,
+      /\b(ferc|fcc|ftc|epa|fda|nlrb|cfpb|fema|fbi|doj)\b|\bfederal (energy|communications|trade|election|reserve|aviation|emergency|deposit|bureau)\b|\b(environmental protection agency|national security agency|central intelligence agency|securities and exchange commission|national labor relations board|consumer financial protection bureau|nuclear regulatory commission|food and drug administration|internal revenue service|bureau of (prisons|land management)|small business administration|national marine fisheries service)\b/i,
   },
   {
     id: "congress",
@@ -160,33 +127,9 @@ export const INTEREST_SIGNALS: readonly InterestSignal[] = [
       /(?<!united )\bstates? of (?!america)[a-z]|\bcommonwealth of\b|\bpeople of the state\b/i,
   },
   {
-    id: "state-or-local-government",
-    kind: "public",
-    pattern: STATE_OR_LOCAL,
-    onlyWith: FEDERAL_OPPONENT,
-  },
-  {
     id: "advocacy-group",
     kind: "public",
     pattern: new RegExp(`\\b(?:${ADVOCACY_GROUPS})\\b|^casa\\b`, "i"),
-  },
-  {
-    id: "university",
-    kind: "public",
-    pattern: firstParty(UNIVERSITIES),
-    onlyWith: FEDERAL_OPPONENT,
-  },
-  {
-    id: "union",
-    kind: "public",
-    pattern: firstParty(UNIONS),
-    onlyWith: FEDERAL_OPPONENT,
-  },
-  {
-    id: "press",
-    kind: "public",
-    pattern: firstParty(PRESS),
-    onlyWith: FEDERAL_OPPONENT,
   },
   {
     id: "attorney-general",
@@ -203,17 +146,21 @@ const FEDERAL_NAME = new RegExp(
     ...INTEREST_SIGNALS.filter(({ kind }) => kind === "official").map(
       ({ pattern }) => pattern.source,
     ),
+    IMMIGRATION_AGENCY.source,
+    "^(?:the\\s+)?(?:u\\.?s\\.?\\s+)?ice(?:,?\\s+et\\s+al\\.?)?$",
     // "U.S. Bank" and "United States Fire Insurance Company" are companies.
     "^(?:the\\s+)?(?:united\\s+states|u\\.?s\\.?a?\\.?)(?=[\\s,]|$)(?!.*\\b(?:inc|llc|corp|corporation|co|company|ltd|bank|insurance|association|l\\.?p)\\b)",
-    `^${OFFICER_PARTY}$`,
   ].join("|"),
   "i",
 );
 const PUBLIC_NAME = new RegExp(
   [
     "^(?:the\\s+)?(?:state|commonwealth|people)\\s+of\\b",
+    // "Kansas, State of" or "Department of Education, State of Hawaii".
+    ",\\s*(?:state|commonwealth)\\s+of\\b",
     `^(?:the\\s+)?(?:${STATE_NAMES}|${CITY_NAMES})(?:,?\\s+et\\s+al\\.?)?$`,
     "\\b(?:city|county|town|village|borough|township|parish)(?:\\s+and\\s+county)?\\s+of\\b",
+    "\\b(?:transit|transportation)\\s+authority|\\bboard\\s+of\\s+education|\\bschool\\s+(?:district|board)|\\bpublic\\s+schools\\b",
     "^(?:the\\s+)?[a-z. ]+\\s(?:county|city)\\b(?:,[a-z ]+)?(?:,?\\s+et\\s+al\\.?)?$",
     `\\b(?:${ADVOCACY_GROUPS}|${UNIVERSITIES}|${UNIONS}|${PRESS})\\b`,
     // Tribal governments.
@@ -222,7 +169,18 @@ const PUBLIC_NAME = new RegExp(
   ].join("|"),
   "i",
 );
-const ORGANIZATION_NAME = new RegExp(`\\b(?:${ORGANIZATION_WORDS})\\b`, "i");
+const ORGANIZATION_NAME = new RegExp(
+  [
+    `\\b(?:${ORGANIZATION_WORDS})\\b`,
+    // Firms joined by "&", as in "Deloitte & Touche".
+    "\\w\\s*&\\s*\\w",
+    // An acronym no name could be, as in "DSCC".
+    "^[b-df-hj-np-tv-xz]{3,}(?:,?\\s+et\\s+al\\.?)?$",
+    // A group named for its state, as in "CLEANAIRE NC".
+    "[a-z]\\s+(?:ak|az|ar|ca|co|ct|de|fl|ga|hi|id|il|ia|ks|ky|mi|mn|ms|mo|mt|ne|nv|nh|nj|nm|ny|nc|nd|oh|ok|ri|sc|sd|tn|tx|ut|vt|va|wa|wv|wi|wy|dc|d\\.c\\.)(?:,?\\s+et\\s+al\\.?)?$",
+  ].join("|"),
+  "i",
+);
 
 function partyKind(name: string): PartyKind {
   if (FEDERAL_NAME.test(name)) return "federal";
@@ -235,8 +193,28 @@ function partyKind(name: string): PartyKind {
 export function caseParties(
   caption: string,
 ): readonly [PartyKind, PartyKind] | undefined {
+  // "In re: Motions ... Pursuant to Barrett v. USA" cites a case; it is not one.
+  if (/^(?:\([^)]*\)\s*)*in\s+re\b/i.test(caption.trim())) return undefined;
   const [first, second] = caption.trim().split(/\s+vs?\.?\s+/i, 2);
-  return first && second ? [partyKind(first), partyKind(second)] : undefined;
+  if (!first || !second) return undefined;
+  const plaintiff = partyKind(first);
+  // A cabinet officer is sued, not suing, and "USA v. Turner" is a
+  // prosecution of a person named Turner.
+  const defendant =
+    plaintiff !== "federal" && OFFICER_PARTY.test(second)
+      ? "federal"
+      : partyKind(second);
+  return [plaintiff, defendant];
+}
+
+/** Which side of a suit against the federal government the other party is on. */
+function federalFight(caption: string): FederalFight | undefined {
+  const parties = caseParties(caption);
+  if (!parties?.includes("federal")) return undefined;
+  const other = parties[0] === "federal" ? parties[1] : parties[0];
+  if (other === "public") return "public-v-federal";
+  if (other === "organization") return "organization-v-federal";
+  return undefined;
 }
 
 type ExclusionField =
@@ -293,7 +271,7 @@ export const ROUTINE_EXCLUSIONS: readonly RoutineExclusion[] = [
       caption:
         /^\s*\(\s*(ps\s*)?hc\s*\)|\bv\.? (warden|superintendent|sheriff)\b|\bdepartment of corrections\b|\bbureau of prisons\b/i,
     },
-    yieldsTo: [],
+    yieldsTo: ["public-v-federal", "organization-v-federal"],
   },
   {
     id: "habeas-docket",
@@ -306,7 +284,7 @@ export const ROUTINE_EXCLUSIONS: readonly RoutineExclusion[] = [
       entryTypes: /habeas|\b2241\b/i,
       caption: IMMIGRATION_RESPONDENT,
     },
-    yieldsTo: ["public"],
+    yieldsTo: ["public", "public-v-federal"],
   },
   {
     id: "immigration-mandamus",
@@ -314,7 +292,7 @@ export const ROUTINE_EXCLUSIONS: readonly RoutineExclusion[] = [
       entryTypes: /mandamus/i,
       caption: IMMIGRATION_RESPONDENT,
     },
-    yieldsTo: ["public"],
+    yieldsTo: ["public", "public-v-federal"],
   },
   {
     id: "immigration-petition-for-review",
@@ -323,7 +301,7 @@ export const ROUTINE_EXCLUSIONS: readonly RoutineExclusion[] = [
       caption:
         /\bv\.? (the )?(acting )?attorney general( of the)?( united states( of america)?| usa| u\.s\.a?\.?)?[\s,]*(et al\.?)?$/i,
     },
-    yieldsTo: ["public"],
+    yieldsTo: ["public", "public-v-federal"],
   },
   {
     id: "forfeiture-or-condemnation",
@@ -339,7 +317,7 @@ export const ROUTINE_EXCLUSIONS: readonly RoutineExclusion[] = [
       caption:
         /commissioner of social security|social security administration/i,
     },
-    yieldsTo: [],
+    yieldsTo: ["public-v-federal", "organization-v-federal"],
   },
 ];
 
@@ -366,11 +344,12 @@ function exclusionText(
   }
 }
 
-export function matchedSignals(caption: string): InterestSignal[] {
-  return INTEREST_SIGNALS.filter(
-    ({ pattern, onlyWith }) =>
-      pattern.test(caption) && (!onlyWith || onlyWith.test(caption)),
-  );
+function matchedSignals(caption: string): { id: string; kind: SignalKind }[] {
+  const fight = federalFight(caption);
+  return [
+    ...INTEREST_SIGNALS.filter(({ pattern }) => pattern.test(caption)),
+    ...(fight ? [{ id: fight, kind: fight }] : []),
+  ];
 }
 
 export function prefilterVerdict(candidate: PrefilterInput): PrefilterVerdict {

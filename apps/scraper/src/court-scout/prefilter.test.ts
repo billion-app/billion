@@ -53,7 +53,10 @@ void test("real captions: federal parties stay, routine categories go", async ()
   });
   assert.equal(verdict("1:26-cv-03856").keep, true);
   assert.equal(verdict("1:25-cv-04084").keep, true);
-  assert.deepEqual(verdict("26-1232"), { keep: true, via: ["named-agency"] });
+  assert.deepEqual(verdict("26-1232"), {
+    keep: true,
+    via: ["named-agency", "organization-v-federal"],
+  });
 
   // A new lawsuit is a major step, yet a pension fund collecting from a
   // contractor is routine.
