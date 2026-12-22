@@ -1392,6 +1392,7 @@ void test("a watched case carries its steps as data, with a plain card descripti
       rawType: "Status Report",
       significance: "minor",
       documentUrl: null,
+      closes: false,
     },
     {
       date: "2026-12-10",
@@ -1400,6 +1401,7 @@ void test("a watched case carries its steps as data, with a plain card descripti
       rawType: "Order on Motion for Preliminary Injunction; Scheduling Order",
       significance: "major",
       documentUrl: "https://ecf.dcd.uscourts.gov/doc1/9",
+      closes: false,
     },
     {
       date: "2026-12-03",
@@ -1408,6 +1410,7 @@ void test("a watched case carries its steps as data, with a plain card descripti
       rawType: "Preliminary Injunction",
       significance: "major",
       documentUrl: "https://ecf.dcd.uscourts.gov/doc1/3",
+      closes: false,
     },
     {
       date: "2026-12-01",
@@ -1415,12 +1418,25 @@ void test("a watched case carries its steps as data, with a plain card descripti
       rawType: "Complaint",
       significance: "major",
       documentUrl: "https://ecf.dcd.uscourts.gov/doc1/1",
+      closes: false,
     },
   ]);
   assert.equal(
     data?.description,
     "Latest: The judge decided whether to pause the challenged action while the case goes on.",
   );
+});
+
+void test("only the registry's ending steps are marked as closing the case", () => {
+  const closes = (entryType: string) =>
+    buildWatchedCase(dcd, "1:26-cv-02101", [
+      notice("20", entryType, "2026-12-20T15:00:00Z"),
+    ])?.timeline?.[0]?.closes;
+  assert.equal(closes("Order of Dismissal"), true);
+  assert.equal(closes("Voluntary Dismissal"), true);
+  assert.equal(closes("Judgment"), true);
+  assert.equal(closes("Order on Motion to Dismiss"), false);
+  assert.equal(closes("Notice of Appeal"), false);
 });
 
 void test("a case with no major step describes itself by its newest step", () => {

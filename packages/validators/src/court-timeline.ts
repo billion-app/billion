@@ -15,6 +15,8 @@ export const CourtTimelineEntrySchema = z.object({
   significance: z.enum(["major", "minor"]),
   /** Null when the notice names no document. */
   documentUrl: z.string().nullable(),
+  /** The step ends the case. Rows stored before this existed read as false. */
+  closes: z.boolean().default(false),
 });
 
 export const CourtTimelineSchema = z.array(CourtTimelineEntrySchema);

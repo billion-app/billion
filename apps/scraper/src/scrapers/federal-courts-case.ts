@@ -163,7 +163,7 @@ export function buildWatchedCase(
   const status = latestMajor?.step.plain;
 
   const timeline: CourtTimelineEntry[] = entries.map((entry) => {
-    const { plain, significance } = entry.step;
+    const { plain, significance, closes } = entry.step;
     return {
       date: day(entry.publishedAt),
       plain,
@@ -171,9 +171,9 @@ export function buildWatchedCase(
       // Noise never reaches a docket entry.
       significance: significance === "major" ? "major" : "minor",
       documentUrl: entry.documentUrl,
+      closes: closes === true,
     };
   });
-  // The newest step stands in when no major one has happened yet.
   const description = `Latest: ${status ?? timeline[0]!.plain}`;
 
   const fullText = [

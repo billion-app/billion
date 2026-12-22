@@ -140,19 +140,33 @@ void test(
           [],
         );
       assert.equal(writes, 1);
+      assert.ok(first.timeline?.every((step) => step.closes === false));
 
       // Nothing new in the feed: the row is not rewritten.
       await materializeWatchedCases(write);
       assert.equal(writes, 1);
 
+      // A row the base branch wrote has the same text and no timeline; it is
+      // filled in, not skipped.
+      await db
+        .update(CourtCase)
+        .set({ timeline: null })
+        .where(eq(CourtCase.id, first.id));
+      await materializeWatchedCases(write);
+      assert.equal(writes, 2);
+      assert.equal((await caseRows())[0]?.timeline?.length, 2);
+      await materializeWatchedCases(write);
+      assert.equal(writes, 2);
+
       // The case moves: same row, new timeline and status.
       await store.storeFeedItems([notice(watched, 4, "Judgment", 0)]);
       await materializeWatchedCases(write);
-      assert.equal(writes, 2);
+      assert.equal(writes, 3);
       const [second, ...duplicates] = await caseRows();
       assert.deepEqual(duplicates, []);
       assert.equal(second?.id, first.id);
       assert.equal(second?.status, "The court gave its final decision.");
+      assert.equal(second?.timeline?.[0]?.closes, true);
       assert.equal(second?.fullText?.match(/^- /gm)?.length, 3);
 
       // A closed watch keeps its case but is no longer refreshed.
@@ -160,7 +174,7 @@ void test(
       assert.equal(await store.closeWatch("dcd", unwatched), false);
       await store.storeFeedItems([notice(watched, 5, "Notice of Appeal", 0)]);
       await materializeWatchedCases(write);
-      assert.equal(writes, 2);
+      assert.equal(writes, 3);
       // Watching it again picks the case back up.
       await store.addWatch({
         courtCode: "dcd",
@@ -176,7 +190,7 @@ void test(
         ["Fixture, reopened"],
       );
       await materializeWatchedCases(write);
-      assert.equal(writes, 3);
+      assert.equal(writes, 4);
 
       // Only the second defendant's judgment is stored, and it decides only
       // that person's part.

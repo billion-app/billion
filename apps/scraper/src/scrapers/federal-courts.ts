@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "node:util";
+
 import pLimit from "p-limit";
 
 import type { Scraper } from "../utils/types.js";
@@ -11,7 +13,7 @@ import {
   listWatches,
   pruneFeedEntries,
   storedFeedItems,
-  storedTimeline,
+  storedWatchedCase,
   storeFeedItems,
 } from "./federal-courts-store.js";
 import { federalCourtsConfig } from "./federal-courts.config.js";
@@ -89,7 +91,12 @@ export async function materializeWatchedCases(
       );
       continue;
     }
-    if ((await storedTimeline(court.name, watch.caseNumber)) === data.fullText)
+    // A row written before steps were stored has the same text and no timeline.
+    const stored = await storedWatchedCase(court.name, watch.caseNumber);
+    if (
+      stored?.fullText === data.fullText &&
+      isDeepStrictEqual(stored.timeline, data.timeline)
+    )
       continue;
     const outcome = await write({ type: "court_case", data });
     if (outcome.status === "written")
