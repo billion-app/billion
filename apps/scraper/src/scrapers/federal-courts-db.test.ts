@@ -158,10 +158,25 @@ void test(
       await materializeWatchedCases(write);
       assert.equal(writes, 2);
 
+      // A row stored with the old closes flag is rewritten with caseEffect.
+      const current = (await caseRows())[0]?.timeline ?? [];
+      await db
+        .update(CourtCase)
+        .set({
+          timeline: current.map(({ caseEffect: _effect, ...step }) => ({
+            ...step,
+            closes: false,
+          })) as never,
+        })
+        .where(eq(CourtCase.id, first.id));
+      await materializeWatchedCases(write);
+      assert.equal(writes, 3);
+      assert.deepEqual((await caseRows())[0]?.timeline, current);
+
       // The case moves: same row, new timeline and status.
       await store.storeFeedItems([notice(watched, 4, "Judgment", 0)]);
       await materializeWatchedCases(write);
-      assert.equal(writes, 3);
+      assert.equal(writes, 4);
       const [second, ...duplicates] = await caseRows();
       assert.deepEqual(duplicates, []);
       assert.equal(second?.id, first.id);
@@ -174,7 +189,7 @@ void test(
       assert.equal(await store.closeWatch("dcd", unwatched), false);
       await store.storeFeedItems([notice(watched, 5, "Notice of Appeal", 0)]);
       await materializeWatchedCases(write);
-      assert.equal(writes, 3);
+      assert.equal(writes, 4);
       // Watching it again picks the case back up.
       await store.addWatch({
         courtCode: "dcd",
@@ -190,7 +205,7 @@ void test(
         ["Fixture, reopened"],
       );
       await materializeWatchedCases(write);
-      assert.equal(writes, 4);
+      assert.equal(writes, 5);
 
       // Only the second defendant's judgment is stored, and it decides only
       // that person's part.
