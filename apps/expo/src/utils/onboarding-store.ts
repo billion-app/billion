@@ -32,9 +32,20 @@ export type Sector =
   | "healthcare"
   | "infrastructure";
 
+/**
+ * Why the reader came: the news about government ("billion"), the debates
+ * ("trillion"), or both. Picked on the first screen.
+ */
+export const DOORS = ["billion", "trillion"] as const;
+export type Door = (typeof DOORS)[number];
+
 export interface OnboardingState {
   /** The flow ran to the end — the reader is not sent back through it. */
   completed: boolean;
+  /** Empty for a reader who finished before the question was asked. */
+  doors: Door[];
+  /** Came in through a shared link and said "Not now": don't force the flow. */
+  setupDeferred: boolean;
   vectors: TrackingVector[];
   sectors: Sector[];
   /** Sub-topics pulled out of a sector (e.g. AI under Technology). */
@@ -46,6 +57,8 @@ export interface OnboardingState {
 
 export const EMPTY_ONBOARDING: OnboardingState = {
   completed: false,
+  doors: [],
+  setupDeferred: false,
   vectors: [],
   sectors: [],
   topics: [],
@@ -112,6 +125,8 @@ export function parseOnboarding(raw: string | null): OnboardingState {
     const parsed = JSON.parse(raw) as Partial<OnboardingState>;
     return {
       completed: parsed.completed === true,
+      doors: DOORS.filter((door) => parsed.doors?.includes(door)),
+      setupDeferred: parsed.setupDeferred === true,
       vectors: Array.isArray(parsed.vectors) ? parsed.vectors : [],
       sectors: Array.isArray(parsed.sectors) ? parsed.sectors : [],
       topics: Array.isArray(parsed.topics) ? parsed.topics : [],

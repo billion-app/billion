@@ -2,20 +2,135 @@
 import type { Catalog } from "./types";
 
 export const onboardingStrings = {
-  "onboarding.helloTitle": {
-    en: "See what your government is doing",
-    es: "Mira lo que hace tu gobierno",
+  "onboarding.doorsTitle": {
+    en: "What brings you to Billion?",
+    es: "¿Qué te trae a Billion?",
+    zh: "你为什么来用 Billion？",
+  },
+  "onboarding.doorsDek": {
+    en: "Pick one or both.",
+    es: "Elige una o las dos.",
+    zh: "可以选一个，也可以两个都选。",
+  },
+  "onboarding.doorBillion": {
+    en: "See what government is doing",
+    es: "Ver qué hace el gobierno",
     zh: "看看政府在做什么",
   },
-  "onboarding.helloDek": {
-    en: "What they decide reaches your street.",
-    es: "Lo que deciden llega hasta tu calle.",
-    zh: "他们的决定会影响到你家门口。",
+  "onboarding.doorBillionLine": {
+    en: "Plain-language news on bills and laws.",
+    es: "Noticias claras sobre leyes y propuestas.",
+    zh: "用大白话讲法案和法律的新闻。",
   },
-  "onboarding.helloStart": {
-    en: "Show me",
-    es: "Muéstrame",
-    zh: "开始看看",
+  "onboarding.doorTrillion": {
+    en: "Argue about it, fairly",
+    es: "Debatirlo, con juego limpio",
+    zh: "公平地辩一辩",
+  },
+  "onboarding.doorTrillionLine": {
+    en: "Debates where reasons win, not volume.",
+    es: "Debates donde ganan las razones, no los gritos.",
+    zh: "靠道理取胜，而不是靠嗓门。",
+  },
+  "onboarding.debateTitle": {
+    en: "Here, every reply points at exact words.",
+    es: "Aquí, cada respuesta señala palabras exactas.",
+    zh: "在这里，每条回复都要指着原话。",
+  },
+  "onboarding.debateExample": {
+    en: "Example",
+    es: "Ejemplo",
+    zh: "示例",
+  },
+  "onboarding.debateExampleNames": {
+    en: "Sam|Rosa",
+    es: "Sam|Rosa",
+    zh: "小山|小雨",
+  },
+  "onboarding.debateExampleClaim": {
+    en: "Free buses would cut traffic, because {words}.",
+    es: "Los autobuses gratis reducirían el tráfico, porque {words}.",
+    zh: "公交免费能减少堵车，因为{words}。",
+  },
+  "onboarding.debateExampleWords": {
+    en: "most drivers would switch",
+    es: "la mayoría de quienes manejan se cambiaría",
+    zh: "大多数开车的人会改坐公交",
+  },
+  "onboarding.debateExampleReply": {
+    en: "I drive, and no bus stops near my job. Free wouldn’t change that.",
+    es: "Yo manejo, y ningún autobús para cerca de mi trabajo. Que sea gratis no cambia eso.",
+    zh: "我开车上班，公司附近没有公交站。免费也改变不了这一点。",
+  },
+  "onboarding.debateNoCounts": {
+    en: "No like counts and no follower counts.",
+    es: "Sin contadores de “me gusta” ni de seguidores.",
+    zh: "不显示点赞数，也不显示粉丝数。",
+  },
+  "onboarding.debateFlags": {
+    en: "Billion points out weak reasoning before a post goes up.",
+    es: "Billion señala los razonamientos flojos antes de publicar.",
+    zh: "发布之前，Billion 会指出站不住脚的推理。",
+  },
+  "onboarding.pickTitle": {
+    en: "Pick a debate to start in",
+    es: "Elige un debate para empezar",
+    zh: "选一场辩论开始看",
+  },
+  "onboarding.pickDek": {
+    en: "A “Prop” is a law that California voters decide.",
+    es: "Una “Prop.” es una ley que deciden los votantes de California.",
+    zh: "提案是交给加州选民投票决定的法律。",
+  },
+  "onboarding.pickAccount": {
+    en: "Reading is open. You’ll make an account when you first post.",
+    es: "Leer es libre. Crearás una cuenta la primera vez que publiques.",
+    zh: "看辩论不用注册。第一次发言时再建账号。",
+  },
+  "onboarding.pickError": {
+    en: "The debates didn’t load. You can still start reading.",
+    es: "No se cargaron los debates. Puedes empezar a leer igual.",
+    zh: "辩论没有加载出来。你仍然可以先开始看。",
+  },
+  "onboarding.offerTitle": {
+    en: "Want news on the bills behind this?",
+    es: "¿Quieres noticias de las leyes detrás de esto?",
+    zh: "想看和这个话题有关的法案新闻吗？",
+  },
+  "onboarding.offerDek": {
+    en: "Pick who to follow and what matters to you. We’ll tell you when something moves.",
+    es: "Elige a quién seguir y qué te importa. Te avisaremos cuando algo avance.",
+    zh: "选好要关注谁、在意什么。有进展时我们会告诉你。",
+  },
+  "onboarding.offerAccept": {
+    en: "Set up Billion",
+    es: "Configurar Billion",
+    zh: "设置 Billion",
+  },
+  "onboarding.offerDecline": {
+    en: "Not now",
+    es: "Ahora no",
+    zh: "以后再说",
+  },
+  "onboarding.bannerSetup": {
+    en: "Set up Billion",
+    es: "Configurar Billion",
+    zh: "设置 Billion",
+  },
+  "onboarding.bannerLater": {
+    en: "Set up Billion later",
+    es: "Configura Billion después",
+    zh: "稍后设置 Billion",
+  },
+  "onboarding.bannerSentDebate": {
+    en: "{name} sent you this debate",
+    es: "{name} te envió este debate",
+    zh: "{name} 给你发来了这场辩论",
+  },
+  "onboarding.bannerSentPuzzle": {
+    en: "{name} sent you this puzzle",
+    es: "{name} te envió este acertijo",
+    zh: "{name} 给你发来了这道题",
   },
   "onboarding.lawTitle": {
     en: "How does an idea become law?",

@@ -37,6 +37,12 @@ import "../styles.css";
 // have its own boundary. Without one, React Native aborts the process.
 export const ErrorBoundary = createRouteErrorBoundary("root");
 
+/**
+ * A link that opens the app on a debate or the puzzle still has the tabs
+ * under it, so Back leads somewhere.
+ */
+export const unstable_settings = { anchor: "(tabs)" };
+
 // Keep splash screen visible while fonts load
 void SplashScreen.preventAutoHideAsync();
 

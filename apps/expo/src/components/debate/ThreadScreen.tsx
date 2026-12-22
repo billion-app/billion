@@ -19,6 +19,7 @@ import type { ResponseVerb } from "@acme/validators";
 import type { ThreadItem } from "./model/quiet";
 import type { Reply, WordsFlash } from "./Post";
 import type { ReplyTarget } from "./ReplySheet";
+import { ArrivalBanner } from "~/components/onboarding/ArrivalBanner";
 import { personName } from "~/components/skills-check/navigation";
 import { Glass } from "~/components/ui/Glass";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
@@ -228,6 +229,7 @@ export function ThreadScreen({
         <DebateNavActions debateId={data?.debateId ?? null} />
       </View>
       <OfflineBanner />
+      <ArrivalBanner screen="debate" />
       {data ? (
         <Animated.View entering={entering} style={styles.fill}>
           <Animated.FlatList
