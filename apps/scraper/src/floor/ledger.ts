@@ -4,31 +4,48 @@ import { db } from "@acme/db/client";
 import { FloorPassage as FloorPassageRow } from "@acme/db/schema";
 import { classifyChamberDecision } from "@acme/validators";
 
+import type { RecordTextPointer } from "../bill-text/index.js";
 import type { PassageOutcome } from "./settle";
 import type { FloorPassage, MeasureId, MeasureType } from "./types";
+import { restoreRecordTextPointer } from "../bill-text/index.js";
 import { oldestLiveDay } from "./merge";
 import { recheckDelayMinutes } from "./settle";
 import { MEASURE_TYPES } from "./types";
 
-/** A ledger row as the watcher works on it. */
 export interface LedgerEntry {
   id: string;
   passage: FloorPassage;
   billId: string | null;
-  /** Checks already made, which sets how long the next one waits. */
   checks: number;
+  lastOutcome: string | null;
+  recordSearch: RecordSearch;
 }
 
-/** Everything the ledger holds about one measure that is still worth showing. */
+export type RecordSearch =
+  | { state: "unsearched" }
+  | { state: "absent"; searchedAt: Date }
+  | { state: "found"; pointer: RecordTextPointer };
+
 export interface FloorRecord {
   passages: FloorPassage[];
+  recordText: RecordTextPointer | null;
+}
+
+function recordSearchOf(row: Row): RecordSearch {
+  const stored = row.recordText;
+  if (stored?.found) {
+    const pointer = restoreRecordTextPointer(stored.pointer);
+    if (pointer) return { state: "found", pointer };
+  }
+  return stored && row.recordSearchedAt
+    ? { state: "absent", searchedAt: row.recordSearchedAt }
+    : { state: "unsearched" };
 }
 
 type Row = typeof FloorPassageRow.$inferSelect;
 
 const storedType = (billType: MeasureType) => billType.toUpperCase();
 
-/** Null for a row whose line no longer reads as a decision or whose type is unknown. */
 function passageOf(row: Row): FloorPassage | null {
   const billType = MEASURE_TYPES.find(
     (type) => type === row.billType.toLowerCase(),
@@ -53,11 +70,6 @@ const forMeasure = (measure: MeasureId) =>
     eq(FloorPassageRow.billNumber, measure.billNumber),
   );
 
-/**
- * Record floor decisions. One row per chamber, measure, legislative day and
- * result, so reading the same log again adds nothing. Returns how many rows
- * are new.
- */
 export async function recordPassages(
   passages: readonly FloorPassage[],
 ): Promise<number> {
@@ -77,12 +89,20 @@ export async function recordPassages(
         sourceUrl: passage.sourceUrl,
       })),
     )
-    .onConflictDoNothing()
+    .onConflictDoNothing({
+      target: [
+        FloorPassageRow.chamber,
+        FloorPassageRow.congress,
+        FloorPassageRow.billType,
+        FloorPassageRow.billNumber,
+        FloorPassageRow.legislativeDay,
+        FloorPassageRow.result,
+      ],
+    })
     .returning({ id: FloorPassageRow.id });
   return inserted.length;
 }
 
-/** The floor decisions on one measure that are young enough to show. */
 export async function floorRecordFor(
   measure: MeasureId,
   now: Date = new Date(),
@@ -96,8 +116,15 @@ export async function floorRecordFor(
         gte(FloorPassageRow.legislativeDay, oldestLiveDay(now)),
       ),
     );
+  const pointers = rows
+    .sort((a, b) => b.legislativeDay.localeCompare(a.legislativeDay))
+    .flatMap((row) => {
+      const search = recordSearchOf(row);
+      return search.state === "found" ? [search.pointer] : [];
+    });
   return {
     passages: rows.flatMap((row) => passageOf(row) ?? []),
+    recordText: pointers[0] ?? null,
   };
 }
 
@@ -127,7 +154,6 @@ export function passageMatches(
   );
 }
 
-/** Rows that have not been handed off, are due a check and are still live, longest-waiting first. */
 export async function duePassages(
   now: Date,
   filter: PassageFilter = {},
@@ -149,15 +175,20 @@ export async function duePassages(
   return rows.flatMap((row) => {
     const passage = passageOf(row);
     return passage && passageMatches(passage, filter)
-      ? [{ id: row.id, passage, billId: row.billId, checks: row.checks }]
+      ? [
+          {
+            id: row.id,
+            passage,
+            billId: row.billId,
+            checks: row.checks,
+            lastOutcome: row.lastOutcome,
+            recordSearch: recordSearchOf(row),
+          },
+        ]
       : [];
   });
 }
 
-/**
- * Close one check of some rows: note what it found, link the bill once there
- * is one, and schedule the next check or hand the rows off for good.
- */
 export async function settlePassages(
   entries: readonly LedgerEntry[],
   settlement: { outcome: PassageOutcome; billId: string | null },
@@ -179,4 +210,18 @@ export async function settlePassages(
       })
       .where(eq(FloorPassageRow.id, entry.id));
   }
+}
+
+export async function noteRecordSearch(
+  entry: LedgerEntry,
+  pointer: RecordTextPointer | null,
+  now: Date,
+): Promise<void> {
+  await db
+    .update(FloorPassageRow)
+    .set({
+      recordText: pointer ? { found: true, pointer } : { found: false },
+      recordSearchedAt: now,
+    })
+    .where(eq(FloorPassageRow.id, entry.id));
 }
