@@ -24,6 +24,7 @@ const docket170 = JSON.parse(fixture("docket-25-170.json")) as unknown;
 const docket332 = JSON.parse(fixture("docket-25-332.json")) as unknown;
 const docket250 = JSON.parse(fixture("docket-25-250.json")) as unknown;
 const docket886 = JSON.parse(fixture("docket-25-886.json")) as unknown;
+const docket238 = JSON.parse(fixture("docket-25-238.json")) as unknown;
 const emptyIndex = `<table><tr><th>Date</th><th>Docket</th><th>Name</th></tr></table>`;
 const emptyList = "SUPREME COURT OF THE UNITED STATES GRANTED & NOTED LIST";
 
@@ -174,6 +175,56 @@ void test("the docket reports posture, drops decided cases, and keeps only miles
       "25-170",
     ).status,
     "Argued",
+  );
+});
+
+void test("dismissing one party leaves the case alive for everyone else", async () => {
+  const khaya = parseDocket(docket238, "25-238");
+  assert.equal(khaya.decidedOn, undefined);
+  assert.equal(khaya.status, "Argued");
+  assert.ok(
+    khaya.proceedings.some((entry) =>
+      /only as to petitioner Cutberto Viramontes/.test(entry.text),
+    ),
+    "the partial dismissal still shows on the docket",
+  );
+
+  for (const storedPending of [[], ["25-238"]]) {
+    const cases = await collectScotusCases(100, december, {
+      ...court({ dockets: { "25-238": docket238 } }),
+      storedPending,
+    });
+    assert.equal(
+      cases.find((item) => item.caseNumber === "25-238")?.status,
+      "Argued",
+      `stored: ${storedPending.join(", ") || "none"}`,
+    );
+  }
+});
+
+void test("a docket outcome on a case the list still shows open needs a final entry", async () => {
+  const lagging = `${emptyList} 25-332 CFX TRUMP V. SLAUGHTER Court: USCA-DC Granted: 9/22/25 Argument Date: 12/8/25`;
+  const { ProceedingsandOrder, ...rest } = docket332 as {
+    ProceedingsandOrder: { Text: string }[];
+  };
+  const beforeJudgmentIssued = {
+    ...rest,
+    ProceedingsandOrder: ProceedingsandOrder.filter(
+      (entry) => !/^Judgment Issued/.test(entry.Text),
+    ),
+  };
+  const read = (docket: unknown) =>
+    collectScotusCases(10, december, {
+      ...court({ lists: { "26": lagging }, dockets: { "25-332": docket } }),
+      storedPending: ["25-332"],
+    });
+  assert.deepEqual(
+    (await read(beforeJudgmentIssued)).map((item) => item.status),
+    ["Argued"],
+  );
+  assert.deepEqual(
+    (await read(docket332)).map((item) => item.status),
+    ["Decided; see docket"],
   );
 });
 
