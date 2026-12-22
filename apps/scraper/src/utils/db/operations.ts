@@ -688,6 +688,7 @@ async function writeContent(
             fullText: d.fullText,
             url: d.url,
             sourceKind: d.sourceKind,
+            timeline: d.timeline,
             contentHash: newContentHash,
             updatedAt: new Date(),
           },

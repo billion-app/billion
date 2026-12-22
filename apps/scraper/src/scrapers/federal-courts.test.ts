@@ -1383,6 +1383,56 @@ void test("a watched case is stored as a newest-first timeline in plain words", 
   );
 });
 
+void test("a watched case carries its steps as data, with a plain card description", () => {
+  const data = buildWatchedCase(dcd, "1:26-cv-02101", notices);
+  assert.deepEqual(data?.timeline, [
+    {
+      date: "2026-12-20",
+      plain: "The two sides told the judge where the case stands.",
+      rawType: "Status Report",
+      significance: "minor",
+      documentUrl: null,
+    },
+    {
+      date: "2026-12-10",
+      plain:
+        "The judge decided whether to pause the challenged action while the case goes on.",
+      rawType: "Order on Motion for Preliminary Injunction; Scheduling Order",
+      significance: "major",
+      documentUrl: "https://ecf.dcd.uscourts.gov/doc1/9",
+    },
+    {
+      date: "2026-12-03",
+      plain:
+        "A request to pause the challenged action right away was filed or decided.",
+      rawType: "Preliminary Injunction",
+      significance: "major",
+      documentUrl: "https://ecf.dcd.uscourts.gov/doc1/3",
+    },
+    {
+      date: "2026-12-01",
+      plain: "Someone filed the lawsuit.",
+      rawType: "Complaint",
+      significance: "major",
+      documentUrl: "https://ecf.dcd.uscourts.gov/doc1/1",
+    },
+  ]);
+  assert.equal(
+    data?.description,
+    "Latest: The judge decided whether to pause the challenged action while the case goes on.",
+  );
+});
+
+void test("a case with no major step describes itself by its newest step", () => {
+  const data = buildWatchedCase(dcd, "1:26-cv-02101", [
+    notice("12", "Status Report", "2026-12-20T15:00:00Z"),
+  ]);
+  assert.equal(
+    data?.description,
+    "Latest: The two sides told the judge where the case stands.",
+  );
+});
+
 void test("the timeline cites the docket the way court source text is cited", () => {
   const data = buildWatchedCase(dcd, "1:26-cv-02101", notices);
   const [document, ...rest] = courtSourceDocuments(

@@ -1,0 +1,30 @@
+import { z } from "zod/v4";
+
+/**
+ * One step in a watched federal case, as the reader shows it. The scraper
+ * builds these from the court's filing notices, so `plain` is a fixed
+ * sentence from its entry-type registry and `rawType` is the court's own name
+ * for the event.
+ */
+export const CourtTimelineEntrySchema = z.object({
+  /** The day the court posted the notice, as `YYYY-MM-DD`. */
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  plain: z.string().trim().min(1),
+  rawType: z.string().trim().min(1),
+  /** Noise is dropped before storage, so only these two reach a reader. */
+  significance: z.enum(["major", "minor"]),
+  /** Null when the notice names no document. */
+  documentUrl: z.string().nullable(),
+});
+
+export const CourtTimelineSchema = z.array(CourtTimelineEntrySchema);
+
+export type CourtTimelineEntry = z.infer<typeof CourtTimelineEntrySchema>;
+
+/** Reads a stored timeline; a column that does not match yields nothing. */
+export function parseCourtTimeline(
+  value: unknown,
+): CourtTimelineEntry[] | null {
+  const parsed = CourtTimelineSchema.safeParse(value);
+  return parsed.success && parsed.data.length > 0 ? parsed.data : null;
+}

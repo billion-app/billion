@@ -119,7 +119,11 @@ void test(
         "U.S. District Court for the District of Columbia",
       );
       assert.equal(first.status, "Someone filed the lawsuit.");
-      assert.equal(first.description, null);
+      assert.equal(first.description, "Latest: Someone filed the lawsuit.");
+      assert.deepEqual(
+        first.timeline?.map((step) => step.rawType),
+        ["Status Report", "Complaint"],
+      );
       assert.equal(first.aiGeneratedArticle, null);
       assert.match(first.fullText ?? "", /^Source: https:\/\/ecf\.dcd\./);
       for (const table of [ContentBrief, ContentLens])

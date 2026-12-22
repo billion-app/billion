@@ -4,6 +4,7 @@ export * from "./bill-brief";
 export * from "./bill-status";
 export * from "./court-brief";
 export * from "./court-source";
+export * from "./court-timeline";
 
 export const unused = z.string().describe(
   `This lib is currently not used as we use drizzle-zod for simple schemas
