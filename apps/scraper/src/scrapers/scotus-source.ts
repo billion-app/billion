@@ -345,6 +345,11 @@ const DocketSchema = z.object({
 
 const DECIDED =
   /^(Judgment\b|Adjudged\b|Dismissed\b|Case Dismissed\b)|dismissed as improvidently granted/i;
+/** "Case dismissed under Rule 46.2 only as to petitioner X" drops one party. */
+const ONE_PARTY = /\bonly as to\b/i;
+/** Entries that end the whole case on their own: an issued judgment or a dismissal. */
+const FINAL =
+  /^(Judgment (and Mandate )?Issued\b|Case Dismissed\b)|dismissed as improvidently granted/i;
 /**
  * Filings that change what the case is about. Amicus briefs, extensions and
  * conference notices are left out: each one would change the stored text and
@@ -362,6 +367,8 @@ function plainText(html: string): string {
 
 interface ParsedDocket {
   decidedOn?: Date;
+  /** The docket shows a final entry, so its outcome holds even while the list lags. */
+  final: boolean;
   status: PendingScotusCase["status"];
   lowerCourtName?: string;
   qpUrl: string;
@@ -406,10 +413,14 @@ export function parseDocket(json: unknown, docket: string): ParsedDocket {
         })
         .slice(0, 1),
     }));
+  const outcomes = entries.filter(
+    ({ text }) => DECIDED.test(text) && !ONE_PARTY.test(text),
+  );
   const qpLink = parsed.QPLink?.replace(/^(\.\.\/)+/, "");
   const qp = qpLink ? new URL(qpLink, `${BASE}/`) : undefined;
   return {
-    decidedOn: entries.find(({ text }) => DECIDED.test(text))?.date,
+    decidedOn: outcomes[0]?.date,
+    final: outcomes.some(({ text }) => FINAL.test(text)),
     status: entries.some(({ text }) => ARGUED.test(text))
       ? "Argued"
       : "Granted",
@@ -581,7 +592,10 @@ async function readPendingCase(
       `Supreme Court docket returned ${response.status}: ${docketUrl}`,
     );
   const docket = parseDocket(await response.json(), granted.docket);
-  if (docket.decidedOn && !keepDecided) return null;
+  // An outcome the list does not show yet counts only once the docket is final.
+  const decidedOn =
+    granted.closed || docket.final ? docket.decidedOn : undefined;
+  if (decidedOn && !keepDecided) return null;
   const qp = await fetchSource(docket.qpUrl);
   if (!qp.ok)
     throw new Error(
@@ -597,7 +611,7 @@ async function readPendingCase(
     qpUrl: docket.qpUrl,
     qpText,
     status: docket.status,
-    decidedOn: docket.decidedOn,
+    decidedOn,
     proceedings: docket.proceedings,
   };
 }
