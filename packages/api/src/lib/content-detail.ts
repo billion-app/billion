@@ -490,6 +490,7 @@ export async function loadContentDetail(input: {
       fullText: CourtCase.fullText,
       thumbnailUrl: CourtCase.thumbnailUrl,
       url: CourtCase.url,
+      sourceKind: CourtCase.sourceKind,
       contentHash: CourtCase.contentHash,
     })
     .from(CourtCase)
