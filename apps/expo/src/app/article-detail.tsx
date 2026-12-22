@@ -752,6 +752,14 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
       </View>
     ) : null;
 
+  const recordNoteText =
+    isBill && brief ? briefFromRecordNote(content.text, tx) : null;
+  const recordNote = recordNoteText ? (
+    <Text style={s.textOriginNote} testID="brief-from-record">
+      {recordNoteText}
+    </Text>
+  ) : null;
+
   const byline = (
     <>
       {articleDates}
@@ -922,7 +930,12 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                 setReaderExpanded(true);
                 scrollRef.current?.scrollTo({ y: 0, animated: false });
               }}
-              byline={byline}
+              byline={
+                <>
+                  {byline}
+                  {recordNote}
+                </>
+              }
               onOriginal={() => {
                 handleModeChange("source");
                 scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -1097,11 +1110,7 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                   </TouchableOpacity>
                 )}
 
-              {mode === "explainer" && isBill && brief ? (
-                <Text style={s.textOriginNote} testID="brief-from-record">
-                  {briefFromRecordNote(content.text, tx)}
-                </Text>
-              ) : null}
+              {mode === "explainer" ? recordNote : null}
 
               {mode === "source" && isBill ? (
                 <Text style={s.textOriginNote} testID="source-caption">
