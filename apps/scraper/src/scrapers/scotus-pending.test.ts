@@ -580,6 +580,25 @@ void test("consolidated and starred entries each keep their own details", () => 
   assert.equal(lastTerm.get("25-250")?.closed, true);
   assert.equal(lastTerm.get("24-1287")?.lowerCourt, "USCA-DC");
 
+  // Appeals print "Noted:" where certiorari cases print "Granted:".
+  for (const docket of ["24-109", "24-110"]) {
+    const callais = lastTerm.get(docket);
+    assert.match(callais?.caption ?? "", /^(LOUISIANA|ROBINSON) V\. CALLAIS$/);
+    assert.equal(callais?.lowerCourt, "USDC-W. Dist., LA", docket);
+    assert.equal(
+      callais?.grantedDate.toISOString().slice(0, 10),
+      "2024-11-04",
+      docket,
+    );
+    assert.equal(callais?.closed, true, docket);
+  }
+  const career = lastTerm.get("24-413");
+  assert.equal(
+    career?.caption,
+    "DEPT. OF EDUCATION V. CAREER COLLEGES AND SCHOOLS OF TX",
+  );
+  assert.equal(career?.grantedDate.toISOString().slice(0, 10), "2025-01-10");
+
   const legend = `${emptyList} 24-1** CFX ALPHA V. BETA Court: USCA-1 Granted: 1/6/25 Argument Date: 3/3/25 Decided: 5/5/25 Result: AFFIRMED 24-2 CFX GAMMA V. DELTA Court: USCA-2 Granted: 2/3/25`;
   const [partly, open] = parseGrantedList(legend, 2024);
   assert.equal(partly?.docket, "24-1");
