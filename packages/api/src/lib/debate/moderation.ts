@@ -4,6 +4,7 @@
  * removes it. Every decision is recorded on the reports it closes, with who
  * decided and when, so it can be audited and appealed.
  */
+import type { DebateMascot } from "@acme/validators";
 import { and, asc, count, desc, eq, inArray, isNull, sql } from "@acme/db";
 import { db } from "@acme/db/client";
 import {
@@ -11,13 +12,13 @@ import {
   DebateModerator,
   DebatePost,
   DebateReport,
-  user,
 } from "@acme/db/schema";
+import { publicName } from "@acme/validators";
 
 import type { ContentProblem } from "./content-check";
 import { recheck } from "./content-check";
 import { debateError } from "./rules";
-import { lock } from "./store";
+import { loadPeople, lock } from "./store";
 
 export const QUEUE_PAGE = 20;
 
@@ -37,7 +38,11 @@ export interface QueueItem {
   };
   author: {
     id: string | null;
+    /** The account name, for the moderator to read. */
     name: string | null;
+    /** The name and chosen mascot the debate shows them with. */
+    publicName: string | null;
+    mascot: DebateMascot | null;
     /** Their earlier posts a moderator removed. */
     priorRemovals: number;
   };
@@ -125,12 +130,7 @@ export async function queue(cursor: number) {
           .from(DebatePost)
           .where(inArray(DebatePost.id, parentIds))
       : [],
-    authorIds.length
-      ? db
-          .select({ id: user.id, name: user.name })
-          .from(user)
-          .where(inArray(user.id, authorIds))
-      : [],
+    loadPeople(authorIds),
     authorIds.length
       ? db
           .select({ authorId: DebatePost.authorId, n: count() })
@@ -153,7 +153,6 @@ export async function queue(cursor: number) {
       .where(inArray(Debate.id, debateIds)),
   ]);
   const parentBody = new Map(parents.map((p) => [p.id, p.body]));
-  const names = new Map(authors.map((a) => [a.id, a.name]));
   const removed = new Map(removals.map((r) => [r.authorId, r.n]));
   const debateOf = new Map(debates.map((d) => [d.id, d]));
 
@@ -162,6 +161,7 @@ export async function queue(cursor: number) {
     const reasons: Partial<Record<Reason, number>> = {};
     for (const r of mine) reasons[r.reason] = (reasons[r.reason] ?? 0) + 1;
     const debate = debateOf.get(post.debateId);
+    const person = post.authorId ? authors.get(post.authorId) : undefined;
     return {
       post: {
         id: post.id,
@@ -177,7 +177,9 @@ export async function queue(cursor: number) {
       },
       author: {
         id: post.authorId,
-        name: post.authorId ? (names.get(post.authorId) ?? null) : null,
+        name: person?.name ?? null,
+        publicName: person ? publicName(person.name) : null,
+        mascot: person?.mascot ?? null,
         priorRemovals: post.authorId ? (removed.get(post.authorId) ?? 0) : 0,
       },
       debate: {

@@ -22,6 +22,7 @@ import {
   SYMBOL,
 } from "~/components/debate/kit";
 import { useOpenMissing } from "~/components/debate/MissingOptionRow";
+import { reportThanks } from "~/components/debate/model/reports";
 import { useFitSheetStyle } from "~/components/debate/sheet-fit";
 import { toast } from "~/components/debate/store";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
@@ -54,19 +55,31 @@ export default function PostMenuRoute() {
   const isMine = mine === "1";
   const canReview = !!viewer?.signedIn && !!viewer.checkPassedAt;
 
-  const report = (reason: (typeof REASONS)[number]) =>
+  const report = (reason: (typeof REASONS)[number]) => {
+    const thanks = reportThanks(!viewer?.signedIn);
     requireSignIn(t("debate.signIn.report"), () => {
       setBusy(reason);
       trpcClient.debate.report
         .mutate({ postId, reason })
         .then(() => {
           haptic.commit();
-          setStage("reported");
-          setTimeout(() => router.back(), 1200);
+          // A third report hides the post from the list under this sheet.
+          void refreshDebates();
+          if (thanks === "toast") {
+            router.back();
+            toast.show({
+              message: t("debate.toast.reported"),
+              durationMs: 10_000,
+            });
+          } else {
+            setStage("reported");
+            setTimeout(() => router.back(), 1200);
+          }
         })
         .catch((error: unknown) => failWith(error, t))
         .finally(() => setBusy(null));
     });
+  };
 
   const remove = () =>
     Alert.alert(t("debate.menu.removeTitle"), t("debate.menu.removeBody"), [

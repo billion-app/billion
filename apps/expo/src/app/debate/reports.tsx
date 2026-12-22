@@ -26,6 +26,11 @@ import {
   SYMBOL,
   VERB,
 } from "~/components/debate/kit";
+import {
+  authorOf,
+  keptCopy,
+  reportSummary,
+} from "~/components/debate/model/reports";
 import { VERB_PAST } from "~/components/debate/Post";
 import { toast } from "~/components/debate/store";
 import {
@@ -46,15 +51,7 @@ import { trpc, trpcClient } from "~/utils/api";
 
 type Page = RouterOutputs["debate"]["moderationQueue"];
 type Item = Page["items"][number];
-type Reason = keyof Item["reports"]["reasons"];
 type Check = NonNullable<Item["check"]>;
-
-const REASON: Record<Reason, AppStringKey> = {
-  abuse: "debate.reports.reason.abuse",
-  private_info: "debate.reports.reason.private_info",
-  spam: "debate.reports.reason.spam",
-  other: "debate.reports.reason.other",
-};
 
 const CHECK: Record<Check, AppStringKey> = {
   PRIVATE_INFO: "debate.reports.check.PRIVATE_INFO",
@@ -188,10 +185,6 @@ function ReportItem({
   ]
     .filter(Boolean)
     .join(" · ");
-  const reasons = (Object.entries(reports.reasons) as [Reason, number][])
-    .sort((a, b) => b[1] - a[1])
-    .map(([reason, n]) => `${t(REASON[reason])} ${n}`)
-    .join(" · ");
   const kind = post.kind as keyof typeof VERB;
 
   const decide = (outcome: "keep" | "remove") => {
@@ -204,9 +197,7 @@ function ReportItem({
         void refreshDebates();
         toast.show({
           message: t(
-            outcome === "keep"
-              ? "debate.reports.kept"
-              : "debate.reports.removed",
+            outcome === "keep" ? keptCopy(post.held) : "debate.reports.removed",
           ),
         });
       })
@@ -231,20 +222,7 @@ function ReportItem({
   return (
     <View style={styles.item}>
       <Avatar
-        author={
-          post.official
-            ? { kind: "official", name, via: "", url: "" }
-            : author.id
-              ? {
-                  kind: "person",
-                  id: author.id,
-                  name,
-                  isYou: false,
-                  checkPassedAt: null,
-                  mascot: null,
-                }
-              : { kind: "deleted" }
-        }
+        author={authorOf(author, post.official, t("debate.reports.official"))}
       />
       <View style={styles.main}>
         <View style={styles.headRow}>
@@ -293,7 +271,7 @@ function ReportItem({
           <Fact
             symbol="flag.fill"
             color={D.owed}
-            text={`${t("debate.reports.count", { count: reports.count })} · ${reasons}`}
+            text={reportSummary(reports.count, reports.reasons, t)}
           />
           {reports.notes.map((note) => (
             <Text key={note} style={styles.note} numberOfLines={3}>

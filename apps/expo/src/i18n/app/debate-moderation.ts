@@ -177,6 +177,11 @@ export const debateModerationStrings = {
     es: "Se mantuvo. Volvió al debate.",
     zh: "已保留，它已回到辩论中。",
   },
+  "debate.reports.keptVisible": {
+    en: "Kept. It stays in the debate.",
+    es: "Se mantuvo. Sigue en el debate.",
+    zh: "已保留，它仍在辩论中。",
+  },
   "debate.reports.removed": {
     en: "Removed for everyone.",
     es: "Quitada para todos.",
