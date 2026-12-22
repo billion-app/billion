@@ -68,7 +68,6 @@ export function readableCaption(caption: string): string {
     .map((word, index) => {
       const letters = word.replace(/[^A-Za-z]/g, "");
       if (letters.length < 2 || letters !== letters.toUpperCase()) return word;
-      // "U.S." and "N.A." are abbreviations, as are known acronyms.
       if (/^([A-Z]\.)+,?$/.test(word) || ACRONYMS.has(letters)) return word;
       const lower = word.toLowerCase();
       if (index > 0 && LOWERCASE_WORDS.has(lower)) return lower;

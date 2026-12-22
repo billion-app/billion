@@ -6,7 +6,8 @@ export const federalCourtsConfig = {
   source:
     "PACER CM/ECF public RSS feeds — filing notices from U.S. district and appeals courts",
   environment: {
-    // No model keys: nothing is generated from a filing notice.
+    // No model keys: the timeline is written without a model. Each written
+    // case is queued for translation, which the translation job runs.
     required: ["POSTGRES_URL"],
     optional: ["FEDERAL_COURTS_MAX_ITEMS"],
   },
