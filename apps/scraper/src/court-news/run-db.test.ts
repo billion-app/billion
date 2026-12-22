@@ -141,11 +141,15 @@ void test(
             }),
           };
         } else {
-          confirmCalls++;
-          // The fixture model takes any case but the one against a company.
-          const fits = after("Cases (JSON):").find(
-            ({ caseName }) => !/decoy/i.test(caseName ?? ""),
-          );
+          // Leads already in this database are turned down. For its own,
+          // the fixture model takes any case but the one against a company.
+          const own = text.includes(run);
+          if (own) confirmCalls++;
+          const fits = own
+            ? after("Cases (JSON):").find(
+                ({ caseName }) => !/decoy/i.test(caseName ?? ""),
+              )
+            : undefined;
           answer = { secondNameIs: "Fixture.", caseId: fits?.id ?? 0 };
         }
         return {
@@ -160,6 +164,14 @@ void test(
       },
     });
     const models = [{ model, modelVersion: "fixture:news" }];
+    // One new watch a day. The allowance is counted across the database, so
+    // today's starts from the news watches already there.
+    const today = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+    );
+    const settingsToday = {
+      maxNew: (await store.newsWatchesAddedSince(today)) + 1,
+    };
     const settings = { maxNew: 1 };
     const fetchArticles = async () => articles;
 
@@ -251,7 +263,7 @@ void test(
       const dryMatch = await matchLeads({
         apply: false,
         now,
-        settings,
+        settings: settingsToday,
         models,
       });
       assert.deepEqual(matchedHere(dryMatch)[0], ["alpha", true]);
@@ -261,7 +273,12 @@ void test(
       // Day one: the allowance is one new watch. Alpha takes it. Beta's case
       // is already watched, so its lead is matched without a slot and the
       // closed watch stays closed. Gamma waits. Epsilon is past its date.
-      const dayOne = await matchLeads({ apply: true, now, settings, models });
+      const dayOne = await matchLeads({
+        apply: true,
+        now,
+        settings: settingsToday,
+        models,
+      });
       assert.deepEqual(matchedHere(dayOne), [
         ["alpha", true],
         ["beta", false],
@@ -285,7 +302,12 @@ void test(
 
       // The same hour again: nothing is asked and nothing changes.
       let confirmsBefore = confirmCalls;
-      const rerun = await matchLeads({ apply: true, now, settings, models });
+      const rerun = await matchLeads({
+        apply: true,
+        now,
+        settings: settingsToday,
+        models,
+      });
       assert.deepEqual(matchedHere(rerun), []);
       assert.equal(confirmCalls, confirmsBefore);
       assert.equal((await watches()).size, 2);
