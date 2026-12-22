@@ -180,10 +180,19 @@ pnpm --filter @acme/scraper run court-watch close --court dcd --case 1:26-cv-038
 
 `--court` takes a code from [the court registry](src/scrapers/federal-courts-registry.ts), and `--case` may leave out a district docket number's leading zeros. `add` takes the case name from the newest stored notice; pass `--caption` for a case the feed has not shown yet. The case appears after the next `federal-courts` run that finds a notice for it. Adding a closed case again reopens it.
 
-The database test is opt-in. It needs a migrated local database and removes only the rows it creates:
+`court-watch-scout` picks cases for the watchlist; [how it chooses](../../docs/scraper.md#federal-court-dockets) is in the scraper guide. Without flags it scores the stored notices and prints the ranked cases with their scores and reasons, and writes nothing. `--apply` writes, and a production database also needs `--yes`, as for `court-watch`. The model is the structured-generation provider, local first.
 
 ```bash
-FEDERAL_COURTS_TEST_POSTGRES_URL=postgresql://LOCAL_USER@127.0.0.1:5432/LOCAL_FIXTURE_DB pnpm --filter @acme/scraper exec tsx --test src/scrapers/federal-courts-db.test.ts
+pnpm --filter @acme/scraper run court-watch-scout
+pnpm --filter @acme/scraper run court-watch-scout --apply
+```
+
+`COURT_WATCH_SCOUT_MIN_SCORE` (default 60) and `COURT_WATCH_SCOUT_MAX_NEW` (default 5 a day) set the bar and the pace. The supervisor runs it every morning as `court-watch-scout-daily`.
+
+The database tests are opt-in. They need a migrated local database and remove only the rows they create. Run them one at a time, because the timeline test turns every active watch into a case, including the scout test's:
+
+```bash
+FEDERAL_COURTS_TEST_POSTGRES_URL=postgresql://LOCAL_USER@127.0.0.1:5432/LOCAL_FIXTURE_DB pnpm --filter @acme/scraper exec tsx --test --test-concurrency=1 src/scrapers/federal-courts-db.test.ts src/court-scout/run-db.test.ts
 ```
 
 Each source declares its environment contract in an adjacent `*.config.ts`. Use those contracts and [the environment guide](../../docs/launch.md#scraper-and-scheduled-data-jobs) for required provider keys and current defaults.

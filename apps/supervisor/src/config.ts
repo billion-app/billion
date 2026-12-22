@@ -259,6 +259,19 @@ export const jobs: readonly JobDefinition[] = [
     maxRuntimeHours: 12,
   },
   {
+    // After the overnight feed reads have filled court_feed_entry. The next
+    // hourly run builds a timeline for each case this adds.
+    id: "court-watch-scout-daily",
+    description:
+      "Watch the federal cases readers would most want to follow, and stop watching scout-picked cases that went quiet",
+    script: "court-watch-scout.js",
+    args: ["--apply", "--yes"],
+    schedule: { kind: "daily", hour: 6, minute: 30 },
+    priority: 5,
+    idleTimeoutMinutes: 30,
+    maxRuntimeHours: 12,
+  },
+  {
     id: "scc-cvig-weekly",
     description: "Santa Clara County voter information guide",
     script: "main.js",

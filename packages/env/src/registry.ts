@@ -53,6 +53,14 @@ const positiveNumber = string.refine(
   (value) => Number.isFinite(Number(value)) && Number(value) >= 0,
   "must be a non-negative number",
 );
+const wholeNumber = (min: number, max: number) =>
+  string.refine(
+    (value) =>
+      Number.isInteger(Number(value)) &&
+      Number(value) >= min &&
+      Number(value) <= max,
+    `must be a whole number from ${min} to ${max}`,
+  );
 const positiveInteger = string.refine(
   (value) => Number.isInteger(Number(value)) && Number(value) > 0,
   "must be a positive integer",
@@ -779,6 +787,26 @@ export const envRegistry = [
     defaultValue: "10",
     requirements: { scraper: "optional" },
     schema: positiveNumber,
+  }),
+  define({
+    key: "COURT_WATCH_SCOUT_MIN_SCORE",
+    description:
+      "Lowest public-interest score (0-100) at which the court-watch scout starts following a federal case.",
+    group: "Scraper operations",
+    secret: false,
+    defaultValue: "60",
+    requirements: { scraper: "optional" },
+    schema: wholeNumber(0, 100),
+  }),
+  define({
+    key: "COURT_WATCH_SCOUT_MAX_NEW",
+    description:
+      "Most federal cases the court-watch scout starts following per UTC day; keeps the watchlist small.",
+    group: "Scraper operations",
+    secret: false,
+    defaultValue: "5",
+    requirements: { scraper: "optional" },
+    schema: wholeNumber(1, 100),
   }),
   define({
     key: "LEGISTAR_PAST_DAYS",

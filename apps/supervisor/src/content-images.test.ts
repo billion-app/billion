@@ -150,6 +150,7 @@ void test("covers all feed import and repair jobs but excludes civic caches and 
     "backfill-content-images",
     "change-images",
     "bill-interest-daily",
+    "court-watch-scout-daily",
     "notify-followers-hourly",
   ]) {
     assert.equal(

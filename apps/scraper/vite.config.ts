@@ -74,6 +74,9 @@ export default defineConfig({
         "court-watch": fileURLToPath(
           new URL("./src/court-watch.ts", import.meta.url),
         ),
+        "court-watch-scout": fileURLToPath(
+          new URL("./src/court-watch-scout.ts", import.meta.url),
+        ),
         "trillion-propositions": fileURLToPath(
           new URL("./src/trillion-propositions.ts", import.meta.url),
         ),
