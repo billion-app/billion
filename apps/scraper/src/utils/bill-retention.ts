@@ -276,6 +276,17 @@ export async function pruneBillJurisdiction(
           or is_talked_about
           or editorial_pin
         )
+        -- People's arguments outlive the activity window, and a debate
+        -- another argument cites cannot be deleted from under it.
+        and not exists (
+          select 1
+          from debate
+          where debate.bill_id = classified.id
+            and (
+              exists (select 1 from debate_post where debate_post.debate_id = debate.id)
+              or exists (select 1 from debate_step where debate_step.linked_debate_id = debate.id)
+            )
+        )
         and (
           ${jurisdiction} = 'US'
           or exists (
