@@ -3,6 +3,7 @@ import pLimit from "p-limit";
 
 import type { Scraper } from "../utils/types.js";
 import type { FederalCourt } from "./federal-courts-registry.js";
+import { matchLeads } from "../court-news/run.js";
 import { upsertContent } from "../utils/db/operations.js";
 import { createLogger } from "../utils/log.js";
 import { buildWatchedCase } from "./federal-courts-case.js";
@@ -110,6 +111,26 @@ export async function materializeWatchedCases(
   }
 }
 
+/**
+ * Watch the cases in the news that the feed has just shown. It runs here, on
+ * every read, so a story's case is watched within the hour of its next filing
+ * and gets its timeline in the same run. A failure must not cost the feed
+ * read: the leads are still there next hour.
+ */
+async function matchNewsLeads(): Promise<void> {
+  try {
+    const { matched } = await matchLeads({ apply: true });
+    for (const { lead, feedCase, newWatch } of matched)
+      logger.success(
+        `${newWatch ? "Watching" : "Already watching"} ${feedCase.courtCode} ${feedCase.caseNumber} (${feedCase.caption}) from the news: ${lead.headline}`,
+      );
+  } catch (error) {
+    logger.warn(
+      `News leads not matched (${error instanceof Error ? error.message : String(error)})`,
+    );
+  }
+}
+
 export const federalCourts: Scraper = {
   ...federalCourtsConfig,
   scrape: async (options) => {
@@ -122,6 +143,7 @@ export const federalCourts: Scraper = {
     const failed = await ingestCourtFeeds(courts);
     const pruned = await pruneFeedEntries();
     if (pruned) logger.info(`Pruned ${pruned} notice(s) past their window`);
+    await matchNewsLeads();
     await materializeWatchedCases();
     if (failed.length > courts.length * MAX_FAILED_FEED_SHARE)
       throw new Error(
