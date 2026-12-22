@@ -190,8 +190,6 @@ export const Bill = pgTable(
           text: string;
           type?: string;
           actionCode?: string;
-          // Set on an action Billion took from a chamber's floor log rather
-          // than from Congress.gov.
           source?: "floor-log";
         }[]
       >()
@@ -345,44 +343,29 @@ export const BillTextSection = pgTable(
   }),
 );
 
-/** Where the Congressional Record prints a floor-passed measure's text. */
 export type FloorRecordText =
   | { found: true; pointer: string }
   | { found: false };
 
-/**
- * One final decision on a measure that a chamber's floor log reported, kept
- * until Congress.gov publishes the same decision and the measure has its text.
- * The log names the measure but not its `Bill` row, so `billId` is filled in
- * only once a real Congress.gov record matches.
- *
- * The event key is one decision per measure, legislative day and result: the
- * log repeats a line on every refresh, and a later day may decide the same
- * measure again (a failed vote, then a passing one).
- */
 export const FloorPassage = pgTable(
   "floor_passage",
   (t) => ({
     id: t.uuid().notNull().primaryKey().defaultRandom(),
     chamber: t.varchar({ length: 10 }).$type<"House" | "Senate">().notNull(),
     congress: t.integer().notNull(),
-    // Congress.gov bill type code, e.g. "SRES", "HR".
     billType: t.varchar({ length: 12 }).notNull(),
     billNumber: t.integer().notNull(),
-    // The chamber's own calendar day, which can precede the date Congress.gov
-    // records for the same action.
     legislativeDay: t.date().notNull(),
     result: t.varchar({ length: 8 }).$type<"passed" | "failed">().notNull(),
     actionText: t.text().notNull(),
     actionDate: t.date().notNull(),
     sourceUrl: t.text().notNull(),
     firstSeenAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
-    // Null until the Congressional Record has been searched for this measure.
     recordText: t.jsonb().$type<FloorRecordText>(),
     recordSearchedAt: t.timestamp({ withTimezone: true }),
     billId: t.uuid().references(() => Bill.id, { onDelete: "set null" }),
     checks: t.integer().notNull().default(0),
-    nextCheckAt: t.timestamp({ withTimezone: true }),
+    nextCheckAt: t.timestamp({ withTimezone: true }).defaultNow(),
     lastOutcome: t.text(),
     handedOffAt: t.timestamp({ withTimezone: true }),
   }),
@@ -400,6 +383,11 @@ export const FloorPassage = pgTable(
       table.nextCheckAt,
     ),
     billIdx: index("floor_passage_bill_idx").on(table.billId),
+    measureIdx: index("floor_passage_measure_idx").on(
+      table.congress,
+      table.billType,
+      table.billNumber,
+    ),
   }),
 );
 

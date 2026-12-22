@@ -69,6 +69,7 @@ import {
   isUsableSourceText,
 } from "../reprocessing-policy.js";
 import {
+  billIdFor,
   checkExistingBill,
   checkExistingCourtCase,
   checkExistingGovernmentContent,
@@ -436,9 +437,6 @@ async function writeContent(
   // have — always for a reason a later run can resolve.
   let deferredReason: string | undefined;
 
-  // A bill a chamber has passed is news the day it passes. When it cannot be
-  // stored complete it is stored with its official facts alone, and the
-  // outcome stays what it was, so a deferred bill is still retried.
   const announceIfPassed = async (): Promise<string | undefined> =>
     !existing && input.type === "bill" && !sourceDescription
       ? announcePassedBill(input.data, label)
@@ -544,7 +542,6 @@ async function writeContent(
       return { status: "skipped", reason: "no summary source published" };
     }
     try {
-      // The CRS summary when there is one, otherwise the bill itself.
       let summarySource: string | Grounding | undefined =
         input.data.summary ?? undefined;
       if (!summarySource) {
@@ -1113,14 +1110,6 @@ export async function upsertContentLens(args: {
   return true;
 }
 
-/**
- * Store a bill a chamber has passed with its official facts alone: no text, no
- * description and no brief. The reader shows such a row as passed and awaiting
- * its explanation. Returns the row's id, or undefined for a bill no chamber
- * has passed.
- *
- * Storing it twice changes nothing: a second caller keeps the first row.
- */
 async function announcePassedBill(
   data: BillData,
   label: string,
@@ -1142,17 +1131,7 @@ async function announcePassedBill(
     logger.success(`${label} announced as passed, explanation to follow`);
     return inserted.id;
   }
-  const [stored] = await db
-    .select({ id: Bill.id })
-    .from(Bill)
-    .where(
-      and(
-        eq(Bill.billNumber, data.billNumber),
-        eq(Bill.sourceWebsite, data.sourceWebsite),
-      ),
-    )
-    .limit(1);
-  return stored?.id;
+  return (await billIdFor(data.billNumber, data.sourceWebsite)) ?? undefined;
 }
 
 type AssembleResult =

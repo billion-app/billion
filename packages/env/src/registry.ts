@@ -131,6 +131,11 @@ const scraperSourceLimitDefinitions = [
   ["FEDERALREGISTER_MAX_ITEMS", "Federal Register documents per run.", "20"],
   ["CONGRESS_MAX_ITEMS", "Congress.gov bills per run.", "100"],
   [
+    "CONGRESS_FLOOR_MAX_ITEMS",
+    "Floor-reported measures checked against Congress.gov per run.",
+    "40",
+  ],
+  [
     "SCOTUS_MAX_ITEMS",
     "Recent Supreme Court published decisions per run.",
     "20",

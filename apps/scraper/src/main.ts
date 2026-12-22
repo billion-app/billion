@@ -43,7 +43,7 @@ const argv = await yargs(hideBin(process.argv))
     type: "string",
     array: true,
     describe:
-      'Fetch specific bills by number (e.g. --bill "H.R. 7008" for congress, --bill "SB 243" for open-states), ignoring the incremental update cursor. Repeatable. Requires the "congress" or "open-states" scraper',
+      'Fetch specific bills by number (e.g. --bill "H.R. 7008" for congress, --bill "SB 243" for open-states), ignoring the incremental update cursor. Repeatable. With "congress-floor" it limits the run to those measures. Requires the "congress", "congress-floor" or "open-states" scraper',
   })
   .option("target", {
     type: "string",
@@ -76,6 +76,21 @@ const argv = await yargs(hideBin(process.argv))
     describe:
       "After a successful recent refresh, retain bills active within --retention-days plus the top N popular, controversial, and talked-about bills",
   })
+  .option("chamber", {
+    choices: ["house", "senate"] as const,
+    describe:
+      'Watch one chamber\'s floor log instead of both. Requires the "congress-floor" scraper',
+  })
+  .option("day", {
+    type: "string",
+    describe:
+      'Read one legislative day (YYYY-MM-DD) instead of the last three. Requires the "congress-floor" scraper',
+  })
+  .option("dry", {
+    type: "boolean",
+    describe:
+      'Print the final decisions the floor logs report and store nothing. Requires the "congress-floor" scraper',
+  })
   .option("retention-days", {
     type: "number",
     default: 90,
@@ -96,11 +111,20 @@ const argv = await yargs(hideBin(process.argv))
     if (
       bills?.length &&
       args.scraper !== "congress" &&
+      args.scraper !== "congress-floor" &&
       args.scraper !== "open-states"
     ) {
       throw new Error(
-        '--bill requires the "congress" or "open-states" scraper',
+        '--bill requires the "congress", "congress-floor" or "open-states" scraper',
       );
+    }
+    for (const flag of ["chamber", "day", "dry"] as const) {
+      if (args[flag] !== undefined && args.scraper !== "congress-floor") {
+        throw new Error(`--${flag} requires the "congress-floor" scraper`);
+      }
+    }
+    if (args.day !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(args.day)) {
+      throw new Error("--day must be a date like 2026-12-19");
     }
     if (args.session !== undefined) {
       if (args.scraper !== "open-states") {
@@ -177,6 +201,21 @@ const bulkDir = (argv as { bulkDir?: string }).bulkDir;
 const recent = (argv as { recent?: number }).recent;
 const retain = (argv as { retain?: number }).retain;
 const retentionDays = (argv as { retentionDays: number }).retentionDays;
+const floorArgs = argv as {
+  chamber?: "house" | "senate";
+  day?: string;
+  dry?: boolean;
+};
+const floor = {
+  chamber:
+    floorArgs.chamber === undefined
+      ? undefined
+      : floorArgs.chamber === "house"
+        ? ("House" as const)
+        : ("Senate" as const),
+  day: floorArgs.day,
+  dry: floorArgs.dry,
+};
 
 function logDatabaseTarget(): void {
   const target = databaseTarget(process.env.POSTGRES_URL!);
@@ -250,6 +289,7 @@ async function main() {
       session,
       bulkDir,
       recent,
+      floor,
     });
     if (retain !== undefined) {
       await applyRetentionAfterRefresh(arg, retain, retentionDays);
