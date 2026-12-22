@@ -62,6 +62,7 @@
     "bill-interest": "tsx src/bill-interest-entry.ts",
     "notify-followers": "tsx src/notify-followers-entry.ts",
     "prune-bills": "tsx src/prune-bills-entry.ts",
+    "court-watch": "tsx src/court-watch-entry.ts",
     "measure-relationships": "tsx src/measure-relationships-entry.ts",
     "trillion": "tsx src/trillion-entry.ts",
     "trillion-propositions": "tsx src/trillion-propositions-entry.ts",
