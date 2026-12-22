@@ -192,11 +192,13 @@ export function readerTranslationSource(detail: {
   courtTimeline?: unknown;
   lensData?: unknown;
   actions?: unknown;
+  explanation?: { state: "ready" | "pending" };
 }): TranslationSource {
   return {
     title: detail.title,
     description: detail.description,
     articleContent:
+      detail.explanation?.state !== "pending" &&
       detail.articleContent !== detail.originalContent &&
       detail.articleContent !== "No content available"
         ? detail.articleContent

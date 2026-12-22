@@ -1,0 +1,693 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<legislative_activity>
+<legislative_header>CURRENT HOUSE FLOOR PROCEEDINGS</legislative_header>
+<legislative_day date="20261221" previous-legislative-day-convened="20261217T09:00:00">LEGISLATIVE DAY OF DECEMBER 21, 2026 </legislative_day>
+<legislative_congress congress="119" session="2"> 119TH CONGRESS - SECOND SESSION </legislative_congress>
+<language>en-us</language>
+<copyright>Pursuant to Title 17 Section 105 of the United States Code, this file is not subject to copyright protection and is in the public domain.</copyright>
+<pubDate>Tue, 22 Dec 2026 10:45:01 EST</pubDate>
+<floor_actions>
+<legislative_day_finished next-legislative-day-convenes="20261224T11:00">Yes</legislative_day_finished>
+<floor_action act-id="H61000" update-date-time="20261221T17:08" unique-id="50984">
+<action_time for-search="20261221T17:02:41">5:02:41 P.M. -</action_time>
+<action_description>
+The Speaker announced that the House do now adjourn pursuant to clause 13 of Rule I. The next meeting is scheduled for 11:00 a.m. on December 24, 2026.
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T17:07" unique-id="50983">
+<action_time for-search="20261221T17:02:20">5:02:20 P.M. -</action_time>
+<action_description>
+DISTRICT WORK PERIOD - Pursuant to clause 13 of Rule I, the Chair announced the Speaker's designation of the period from Monday, December 21, 2026, through the remainder of the 119th Congress, as a "district work period."
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T16:46" unique-id="50980">
+<action_time for-search="20261221T16:44:44">4:44:44 P.M. -</action_time>
+<action_description>
+ONE MINUTE SPEECHES - The House proceeded with further one minute speeches.
+</action_description>
+</floor_action>
+<floor_action act-id="H41610" update-date-time="20261221T16:52" unique-id="50978">
+<action_time for-search="20261221T16:41:56">4:41:56 P.M. -</action_time>
+<action_item>H.R. 6504</action_item>
+<action_description>
+On motion that the House suspend the rules and agree to the Senate amendments Failed by the Yeas and Nays: (2/3 required): 182 - 150 <a rel="vote" href="http://clerk.house.gov/cgi-bin/vote.asp?year=2026&amp;rollnumber=383">(Roll no. 383)</a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H38310" update-date-time="20261221T16:34" unique-id="50976">
+<action_time for-search="20261221T16:34:25">4:34:25 P.M. -</action_time>
+<action_item>S. 6088</action_item>
+<action_description>
+Motion to reconsider laid on the table Agreed to without objection.
+</action_description>
+</floor_action>
+<floor_action act-id="H37300" update-date-time="20261221T16:52" unique-id="50975">
+<action_time for-search="20261221T16:34:23">4:34:23 P.M. -</action_time>
+<action_item>S. 6088</action_item>
+<action_description>
+On motion to suspend the rules and pass the bill Agreed to by the Yeas and Nays: (2/3 required): 331 - 0 <a rel="vote" href="http://clerk.house.gov/cgi-bin/vote.asp?year=2026&amp;rollnumber=382">(Roll no. 382)</a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H30000" update-date-time="20261221T16:27" unique-id="50973">
+<action_time for-search="20261221T16:27:08">4:27:08 P.M. -</action_time>
+<action_item>S. 6088</action_item>
+<action_description>
+Considered as unfinished business. <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/6088">S. 6088</a> &#8212; "<b>To require the Under Secretary of Commerce for Industry and Security to require a license for the export, reexport, or in-country transfer of certain integrated circuits, and for other purposes</b>."
+</action_description>
+</floor_action>
+<floor_action act-id="H37300" update-date-time="20261221T16:52" unique-id="50972">
+<action_time for-search="20261221T16:26:48">4:26:48 P.M. -</action_time>
+<action_item>S. 2440</action_item>
+<action_description>
+On motion to suspend the rules and pass the bill Failed by the Yeas and Nays: (2/3 required): 159 - 173 <a rel="vote" href="http://clerk.house.gov/cgi-bin/vote.asp?year=2026&amp;rollnumber=381">(Roll no. 381)</a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H30000" update-date-time="20261221T16:01" unique-id="50970">
+<action_time for-search="20261221T16:01:08">4:01:08 P.M. -</action_time>
+<action_item>S. 2440</action_item>
+<action_description>
+Considered as unfinished business. <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/2440">S. 2440</a> &#8212; "<b>To direct the Secretary of Agriculture to convey certain National Forest System land located in Franklin County, Mississippi, and for other purposes</b>."
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T16:00" unique-id="50969">
+<action_time for-search="20261221T16:00:12">4:00:12 P.M. -</action_time>
+<action_description>
+UNFINISHED BUSINESS - The Chair announced the unfinished business was the question on motions to suspend the rules, which had been debated earlier and on which further proceedings had been postponed.
+</action_description>
+</floor_action>
+<floor_action act-id="H20100" update-date-time="20261221T16:00" unique-id="50968">
+<action_time for-search="20261221T16:00:10">4:00:10 P.M. -</action_time>
+<action_description>
+The House convened, returning from a recess continuing the legislative day of December 21.
+</action_description>
+</floor_action>
+<floor_action act-id="H61000" update-date-time="20261221T13:58" unique-id="50965">
+<action_time for-search="20261221T13:58:19">1:58:19 P.M. -</action_time>
+<action_description>
+The Speaker announced that the House do now recess. The next meeting is subject to the call of the Chair.
+</action_description>
+</floor_action>
+<floor_action act-id="H40142" update-date-time="20261221T13:58" unique-id="50964">
+<action_time for-search="20261221T13:57:50">1:57:50 P.M. -</action_time>
+<action_item>H.R. 6504</action_item>
+<action_description>
+At the conclusion of debate, the Yeas and Nays were demanded and ordered. Pursuant to the provisions of clause 8, rule XX, the chair announced that further proceedings on the motion would be postponed.
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T13:35" unique-id="50963">
+<action_time for-search="20261221T13:32:44">1:32:44 P.M. -</action_time>
+<action_item>H.R. 6504</action_item>
+<action_description>
+DEBATE - The House proceeded with forty minutes of debate on the Senate amendments to <a rel="bill" href="https://www.congress.gov/bill/119th-congress/house-bill/6504"><a rel="bill" href="https://www.congress.gov/bill/119th-congress/house-bill/6504">H.R. 6504</a></a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H40140" update-date-time="20261221T13:34" unique-id="50962">
+<action_time for-search="20261221T13:32:32">1:32:32 P.M. -</action_time>
+<action_item>H.R. 6504</action_item>
+<action_description>
+Mr. Smith (MO) moved that the House suspend the rules and agree to the Senate amendments.
+</action_description>
+</floor_action>
+<floor_action act-id="H38310" update-date-time="20261221T13:31" unique-id="50961">
+<action_time for-search="20261221T13:30:40">1:30:40 P.M. -</action_time>
+<action_item>S. 277</action_item>
+<action_description>
+Motion to reconsider laid on the table Agreed to without objection.
+</action_description>
+</floor_action>
+<floor_action act-id="H37300" update-date-time="20261221T13:31" unique-id="50960">
+<action_time for-search="20261221T13:30:24">1:30:24 P.M. -</action_time>
+<action_item>S. 277</action_item>
+<action_description>
+On motion to suspend the rules and pass the bill Agreed to by voice vote.
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T13:22" unique-id="50959">
+<action_time for-search="20261221T13:22:37">1:22:37 P.M. -</action_time>
+<action_item>S. 277</action_item>
+<action_description>
+DEBATE - The House proceeded with forty minutes of debate on <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/277"><a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/277">S. 277</a></a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H30000" update-date-time="20261221T13:22" unique-id="50958">
+<action_time for-search="20261221T13:22:35">1:22:35 P.M. -</action_time>
+<action_item>S. 277</action_item>
+<action_description>
+Considered under suspension of the rules.
+</action_description>
+</floor_action>
+<floor_action act-id="H30300" update-date-time="20261221T13:22" unique-id="50957">
+<action_time for-search="20261221T13:22:25">1:22:25 P.M. -</action_time>
+<action_item>S. 277</action_item>
+<action_description>
+Mr. Nunn (IA) moved to suspend the rules and pass the bill. <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/277">S. 277</a> &#8212; "<b>To release a Federal reversionary interest and convey mineral interests in Chester County, Tennessee, and for other purposes</b>."
+</action_description>
+</floor_action>
+<floor_action act-id="H38310" update-date-time="20261221T13:22" unique-id="50956">
+<action_time for-search="20261221T13:22:24">1:22:24 P.M. -</action_time>
+<action_item>S. 1262</action_item>
+<action_description>
+Motion to reconsider laid on the table Agreed to without objection.
+</action_description>
+</floor_action>
+<floor_action act-id="H37300" update-date-time="20261221T13:22" unique-id="50955">
+<action_time for-search="20261221T13:22:22">1:22:22 P.M. -</action_time>
+<action_item>S. 1262</action_item>
+<action_description>
+On motion to suspend the rules and pass the bill Agreed to by voice vote.
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T13:16" unique-id="50954">
+<action_time for-search="20261221T13:15:58">1:15:58 P.M. -</action_time>
+<action_item>S. 1262</action_item>
+<action_description>
+DEBATE - The House proceeded with forty minutes of debate on <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/1262"><a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/1262">S. 1262</a></a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H30000" update-date-time="20261221T13:16" unique-id="50953">
+<action_time for-search="20261221T13:15:57">1:15:57 P.M. -</action_time>
+<action_item>S. 1262</action_item>
+<action_description>
+Considered under suspension of the rules.
+</action_description>
+</floor_action>
+<floor_action act-id="H30300" update-date-time="20261221T13:16" unique-id="50952">
+<action_time for-search="20261221T13:15:48">1:15:48 P.M. -</action_time>
+<action_item>S. 1262</action_item>
+<action_description>
+Mr. Nunn (IA) moved to suspend the rules and pass the bill. <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/1262">S. 1262</a> &#8212; "<b>To require the Secretary of Agriculture to release a reversionary interest in certain land in the Black River State Forest in Millston, Wisconsin, and for other purposes</b>."
+</action_description>
+</floor_action>
+<floor_action act-id="H37220" update-date-time="20261221T13:15" unique-id="50951">
+<action_time for-search="20261221T13:15:21">1:15:21 P.M. -</action_time>
+<action_item>S. 2440</action_item>
+<action_description>
+At the conclusion of debate, the Yeas and Nays were demanded and ordered. Pursuant to the provisions of clause 8, rule XX, the Chair announced that further proceedings on the motion would be postponed.
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T12:57" unique-id="50950">
+<action_time for-search="20261221T12:57:24">12:57:24 P.M. -</action_time>
+<action_item>S. 2440</action_item>
+<action_description>
+DEBATE - The House proceeded with forty minutes of debate on <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/2440"><a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/2440">S. 2440</a></a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H30000" update-date-time="20261221T12:57" unique-id="50949">
+<action_time for-search="20261221T12:57:22">12:57:22 P.M. -</action_time>
+<action_item>S. 2440</action_item>
+<action_description>
+Considered under suspension of the rules.
+</action_description>
+</floor_action>
+<floor_action act-id="H30300" update-date-time="20261221T12:57" unique-id="50948">
+<action_time for-search="20261221T12:57:11">12:57:11 P.M. -</action_time>
+<action_item>S. 2440</action_item>
+<action_description>
+Mr. Nunn (IA) moved to suspend the rules and pass the bill. <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/2440">S. 2440</a> &#8212; "<b>To direct the Secretary of Agriculture to convey certain National Forest System land located in Franklin County, Mississippi, and for other purposes</b>."
+</action_description>
+</floor_action>
+<floor_action act-id="H38310" update-date-time="20261221T12:57" unique-id="50947">
+<action_time for-search="20261221T12:57:10">12:57:10 P.M. -</action_time>
+<action_item>S. 4035</action_item>
+<action_description>
+Motion to reconsider laid on the table Agreed to without objection.
+</action_description>
+</floor_action>
+<floor_action act-id="H37300" update-date-time="20261221T12:57" unique-id="50946">
+<action_time for-search="20261221T12:57:09">12:57:09 P.M. -</action_time>
+<action_item>S. 4035</action_item>
+<action_description>
+On motion to suspend the rules and pass the bill Agreed to by voice vote.
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T12:39" unique-id="50945">
+<action_time for-search="20261221T12:38:54">12:38:54 P.M. -</action_time>
+<action_item>S. 4035</action_item>
+<action_description>
+DEBATE - The House proceeded with forty minutes of debate on <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/4035"><a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/4035">S. 4035</a></a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H30000" update-date-time="20261221T12:39" unique-id="50944">
+<action_time for-search="20261221T12:38:53">12:38:53 P.M. -</action_time>
+<action_item>S. 4035</action_item>
+<action_description>
+Considered under suspension of the rules.
+</action_description>
+</floor_action>
+<floor_action act-id="H30300" update-date-time="20261221T12:39" unique-id="50943">
+<action_time for-search="20261221T12:38:44">12:38:44 P.M. -</action_time>
+<action_item>S. 4035</action_item>
+<action_description>
+Mr. Nunn (IA) moved to suspend the rules and pass the bill. <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/4035">S. 4035</a> &#8212; "<b>To amend the Commodity Exchange Act to prohibit the listing of contracts relating to war, death, and similar activities</b>."
+</action_description>
+</floor_action>
+<floor_action act-id="H38310" update-date-time="20261221T12:38" unique-id="50942">
+<action_time for-search="20261221T12:37:56">12:37:56 P.M. -</action_time>
+<action_item>S. 1514</action_item>
+<action_description>
+Motion to reconsider laid on the table Agreed to without objection.
+</action_description>
+</floor_action>
+<floor_action act-id="H37300" update-date-time="20261221T12:38" unique-id="50941">
+<action_time for-search="20261221T12:37:54">12:37:54 P.M. -</action_time>
+<action_item>S. 1514</action_item>
+<action_description>
+On motion to suspend the rules and pass the bill Agreed to by voice vote.
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T12:29" unique-id="50940">
+<action_time for-search="20261221T12:29:04">12:29:04 P.M. -</action_time>
+<action_item>S. 1514</action_item>
+<action_description>
+DEBATE - The House proceeded with forty minutes of debate on <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/1514"><a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/1514">S. 1514</a></a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H30000" update-date-time="20261221T12:29" unique-id="50939">
+<action_time for-search="20261221T12:29:02">12:29:02 P.M. -</action_time>
+<action_item>S. 1514</action_item>
+<action_description>
+Considered under suspension of the rules.
+</action_description>
+</floor_action>
+<floor_action act-id="H30300" update-date-time="20261221T12:29" unique-id="50938">
+<action_time for-search="20261221T12:29:00">12:29:00 P.M. -</action_time>
+<action_item>S. 1514</action_item>
+<action_description>
+Mr. Westerman moved to suspend the rules and pass the bill. <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/1514">S. 1514</a> &#8212; "<b>To take certain land in the State of Washington into trust for the benefit of the Quinault Indian Nation, and for other purposes</b>."
+</action_description>
+</floor_action>
+<floor_action act-id="H38310" update-date-time="20261221T12:28" unique-id="50937">
+<action_time for-search="20261221T12:28:48">12:28:48 P.M. -</action_time>
+<action_item>S. 282</action_item>
+<action_description>
+Motion to reconsider laid on the table Agreed to without objection.
+</action_description>
+</floor_action>
+<floor_action act-id="H37300" update-date-time="20261221T12:28" unique-id="50936">
+<action_time for-search="20261221T12:28:47">12:28:47 P.M. -</action_time>
+<action_item>S. 282</action_item>
+<action_description>
+On motion to suspend the rules and pass the bill, as amended Agreed to by voice vote.
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T12:16" unique-id="50935">
+<action_time for-search="20261221T12:16:22">12:16:22 P.M. -</action_time>
+<action_item>S. 282</action_item>
+<action_description>
+DEBATE - The House proceeded with forty minutes of debate on <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/282"><a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/282">S. 282</a></a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H30000" update-date-time="20261221T12:16" unique-id="50934">
+<action_time for-search="20261221T12:16:21">12:16:21 P.M. -</action_time>
+<action_item>S. 282</action_item>
+<action_description>
+Considered under suspension of the rules.
+</action_description>
+</floor_action>
+<floor_action act-id="H30300" update-date-time="20261221T12:16" unique-id="50933">
+<action_time for-search="20261221T12:16:06">12:16:06 P.M. -</action_time>
+<action_item>S. 282</action_item>
+<action_description>
+Mr. Westerman moved to suspend the rules and pass the bill, as amended. <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/282">S. 282</a> &#8212; "<b>To provide greater regional access to the Katahdin Woods and Waters National Monument in the State of Maine, and for other purposes</b>."
+</action_description>
+</floor_action>
+<floor_action act-id="H38310" update-date-time="20261221T12:16" unique-id="50932">
+<action_time for-search="20261221T12:16:05">12:16:05 P.M. -</action_time>
+<action_item>S. 620</action_item>
+<action_description>
+Motion to reconsider laid on the table Agreed to without objection.
+</action_description>
+</floor_action>
+<floor_action act-id="H37300" update-date-time="20261221T12:16" unique-id="50931">
+<action_time for-search="20261221T12:16:02">12:16:02 P.M. -</action_time>
+<action_item>S. 620</action_item>
+<action_description>
+On motion to suspend the rules and pass the bill Agreed to by voice vote.
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T12:10" unique-id="50930">
+<action_time for-search="20261221T12:09:58">12:09:58 P.M. -</action_time>
+<action_item>S. 620</action_item>
+<action_description>
+DEBATE - The House proceeded with forty minutes of debate on <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/620"><a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/620">S. 620</a></a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H30000" update-date-time="20261221T12:10" unique-id="50929">
+<action_time for-search="20261221T12:09:57">12:09:57 P.M. -</action_time>
+<action_item>S. 620</action_item>
+<action_description>
+Considered under suspension of the rules.
+</action_description>
+</floor_action>
+<floor_action act-id="H30300" update-date-time="20261221T12:10" unique-id="50928">
+<action_time for-search="20261221T12:09:49">12:09:49 P.M. -</action_time>
+<action_item>S. 620</action_item>
+<action_description>
+Mr. Westerman moved to suspend the rules and pass the bill. <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/620">S. 620</a> &#8212; "<b>To provide public health veterinary services to Indian Tribes and Tribal organizations for rabies prevention, and for other purposes</b>."
+</action_description>
+</floor_action>
+<floor_action act-id="H38310" update-date-time="20261221T12:10" unique-id="50927">
+<action_time for-search="20261221T12:09:49">12:09:49 P.M. -</action_time>
+<action_item>S. 296</action_item>
+<action_description>
+Motion to reconsider laid on the table Agreed to without objection.
+</action_description>
+</floor_action>
+<floor_action act-id="H37300" update-date-time="20261221T12:10" unique-id="50926">
+<action_time for-search="20261221T12:09:43">12:09:43 P.M. -</action_time>
+<action_item>S. 296</action_item>
+<action_description>
+On motion to suspend the rules and pass the bill Agreed to by voice vote.
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T11:53" unique-id="50923">
+<action_time for-search="20261221T11:53:23">11:53:23 A.M. -</action_time>
+<action_item>S. 296</action_item>
+<action_description>
+DEBATE - The House proceeded with forty minutes of debate on <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/296"><a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/296">S. 296</a></a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H30000" update-date-time="20261221T11:53" unique-id="50922">
+<action_time for-search="20261221T11:53:22">11:53:22 A.M. -</action_time>
+<action_item>S. 296</action_item>
+<action_description>
+Considered under suspension of the rules.
+</action_description>
+</floor_action>
+<floor_action act-id="H30300" update-date-time="20261221T11:53" unique-id="50921">
+<action_time for-search="20261221T11:53:11">11:53:11 A.M. -</action_time>
+<action_item>S. 296</action_item>
+<action_description>
+Mr. Westerman moved to suspend the rules and pass the bill. <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/296">S. 296</a> &#8212; "<b>To make certain modifications to the repayment for the Arkansas Valley Conduit in the State of Colorado</b>."
+</action_description>
+</floor_action>
+<floor_action act-id="H38310" update-date-time="20261221T11:52" unique-id="50920">
+<action_time for-search="20261221T11:52:44">11:52:44 A.M. -</action_time>
+<action_item>S. 5691</action_item>
+<action_description>
+Motion to reconsider laid on the table Agreed to without objection.
+</action_description>
+</floor_action>
+<floor_action act-id="H37300" update-date-time="20261221T11:52" unique-id="50919">
+<action_time for-search="20261221T11:52:34">11:52:34 A.M. -</action_time>
+<action_item>S. 5691</action_item>
+<action_description>
+On motion to suspend the rules and pass the bill Agreed to by voice vote.
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T11:44" unique-id="50918">
+<action_time for-search="20261221T11:44:06">11:44:06 A.M. -</action_time>
+<action_item>S. 5691</action_item>
+<action_description>
+DEBATE - The House proceeded with forty minutes of debate on <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/5691"><a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/5691">S. 5691</a></a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H30000" update-date-time="20261221T11:44" unique-id="50917">
+<action_time for-search="20261221T11:44:05">11:44:05 A.M. -</action_time>
+<action_item>S. 5691</action_item>
+<action_description>
+Considered under suspension of the rules.
+</action_description>
+</floor_action>
+<floor_action act-id="H30300" update-date-time="20261221T11:44" unique-id="50916">
+<action_time for-search="20261221T11:44:01">11:44:01 A.M. -</action_time>
+<action_item>S. 5691</action_item>
+<action_description>
+Mr. Mast moved to suspend the rules and pass the bill. <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/5691">S. 5691</a> &#8212; "<b>To authorize certain death-related commemorative uses of the Peace Corps seal, emblem, logo, and name</b>."
+</action_description>
+</floor_action>
+<floor_action act-id="H37220" update-date-time="20261221T11:43" unique-id="50915">
+<action_time for-search="20261221T11:43:32">11:43:32 A.M. -</action_time>
+<action_item>S. 6088</action_item>
+<action_description>
+At the conclusion of debate, the Yeas and Nays were demanded and ordered. Pursuant to the provisions of clause 8, rule XX, the Chair announced that further proceedings on the motion would be postponed.
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T11:02" unique-id="50908">
+<action_time for-search="20261221T11:01:27">11:01:27 A.M. -</action_time>
+<action_item>S. 6088</action_item>
+<action_description>
+DEBATE - The House proceeded with forty minutes of debate on <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/6088"><a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/6088">S. 6088</a></a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H30000" update-date-time="20261221T11:02" unique-id="50907">
+<action_time for-search="20261221T11:01:25">11:01:25 A.M. -</action_time>
+<action_item>S. 6088</action_item>
+<action_description>
+Considered under suspension of the rules.
+</action_description>
+</floor_action>
+<floor_action act-id="H30300" update-date-time="20261221T11:02" unique-id="50906">
+<action_time for-search="20261221T11:01:12">11:01:12 A.M. -</action_time>
+<action_item>S. 6088</action_item>
+<action_description>
+Mr. Mast moved to suspend the rules and pass the bill. <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/6088">S. 6088</a> &#8212; "<b>To require the Under Secretary of Commerce for Industry and Security to require a license for the export, reexport, or in-country transfer of certain integrated circuits, and for other purposes</b>."
+</action_description>
+</floor_action>
+<floor_action act-id="H38800" update-date-time="20261221T11:00" unique-id="50905">
+<action_time for-search="20261221T11:00:28">11:00:28 A.M. -</action_time>
+<action_item>H. Res. 1705</action_item>
+<action_description>
+The title of the measure was amended. Agreed to without objection.
+</action_description>
+</floor_action>
+<floor_action act-id="H37300" update-date-time="20261221T11:00" unique-id="50904">
+<action_time for-search="20261221T11:00:02">11:00:02 A.M. -</action_time>
+<action_item>H. Res. 1705</action_item>
+<action_description>
+On motion to suspend the rules and agree to the resolution, as amended Agreed to by voice vote.
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T10:51" unique-id="50901">
+<action_time for-search="20261221T10:50:36">10:50:36 A.M. -</action_time>
+<action_item>H. Res. 1705</action_item>
+<action_description>
+DEBATE - The House proceeded with forty minutes of debate on <a rel="bill" href="https://www.congress.gov/bill/119th-congress/house-resolution/1705"><a rel="bill" href="https://www.congress.gov/bill/119th-congress/house-resolution/1705">H. Res. 1705</a></a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H30000" update-date-time="20261221T10:51" unique-id="50900">
+<action_time for-search="20261221T10:50:34">10:50:34 A.M. -</action_time>
+<action_item>H. Res. 1705</action_item>
+<action_description>
+Considered under suspension of the rules.
+</action_description>
+</floor_action>
+<floor_action act-id="H30300" update-date-time="20261221T10:51" unique-id="50899">
+<action_time for-search="20261221T10:50:07">10:50:07 A.M. -</action_time>
+<action_item>H. Res. 1705</action_item>
+<action_description>
+Mr. McCormick moved to suspend the rules and agree to the resolution, as amended. <a rel="bill" href="https://www.congress.gov/bill/119th-congress/house-resolution/1705">H. Res. 1705</a> &#8212; "<b>Calling on elected officials and civil society leaders to educate the public on the contributions of the Indian-American community</b>."
+</action_description>
+</floor_action>
+<floor_action act-id="H38310" update-date-time="20261221T10:51" unique-id="50903">
+<action_time for-search="20261221T10:49:50">10:49:50 A.M. -</action_time>
+<action_item>S. 71</action_item>
+<action_description>
+Motion to reconsider laid on the table Agreed to without objection.
+</action_description>
+</floor_action>
+<floor_action act-id="H37300" update-date-time="20261221T10:51" unique-id="50902">
+<action_time for-search="20261221T10:48:29">10:48:29 A.M. -</action_time>
+<action_item>S. 71</action_item>
+<action_description>
+On motion to suspend the rules and pass the bill Agreed to by voice vote.
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T10:43" unique-id="50898">
+<action_time for-search="20261221T10:42:42">10:42:42 A.M. -</action_time>
+<action_item>S. 71</action_item>
+<action_description>
+DEBATE - The House proceeded with forty minutes of debate on <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/71"><a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/71">S. 71</a></a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H30000" update-date-time="20261221T10:43" unique-id="50897">
+<action_time for-search="20261221T10:42:40">10:42:40 A.M. -</action_time>
+<action_item>S. 71</action_item>
+<action_description>
+Considered under suspension of the rules.
+</action_description>
+</floor_action>
+<floor_action act-id="H30300" update-date-time="20261221T10:43" unique-id="50896">
+<action_time for-search="20261221T10:42:25">10:42:25 A.M. -</action_time>
+<action_item>S. 71</action_item>
+<action_description>
+Mr. Taylor moved to suspend the rules and pass the bill. <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/71">S. 71</a> &#8212; "<b>To require Amtrak to install baby changing tables in bathrooms on passenger rail cars</b>."
+</action_description>
+</floor_action>
+<floor_action act-id="H38310" update-date-time="20261221T10:43" unique-id="50895">
+<action_time for-search="20261221T10:42:24">10:42:24 A.M. -</action_time>
+<action_item>S. 3467</action_item>
+<action_description>
+Motion to reconsider laid on the table Agreed to without objection.
+</action_description>
+</floor_action>
+<floor_action act-id="H37300" update-date-time="20261221T10:43" unique-id="50894">
+<action_time for-search="20261221T10:41:51">10:41:51 A.M. -</action_time>
+<action_item>S. 3467</action_item>
+<action_description>
+On motion to suspend the rules and pass the bill Agreed to by voice vote.
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T10:33" unique-id="50893">
+<action_time for-search="20261221T10:32:50">10:32:50 A.M. -</action_time>
+<action_item>S. 3467</action_item>
+<action_description>
+DEBATE - The House proceeded with forty minutes of debate on <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/3467"><a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/3467">S. 3467</a></a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H30000" update-date-time="20261221T10:33" unique-id="50892">
+<action_time for-search="20261221T10:32:48">10:32:48 A.M. -</action_time>
+<action_item>S. 3467</action_item>
+<action_description>
+Considered under suspension of the rules.
+</action_description>
+</floor_action>
+<floor_action act-id="H30300" update-date-time="20261221T10:33" unique-id="50891">
+<action_time for-search="20261221T10:32:33">10:32:33 A.M. -</action_time>
+<action_item>S. 3467</action_item>
+<action_description>
+Mr. Guthrie moved to suspend the rules and pass the bill. <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/3467">S. 3467</a> &#8212; "<b>To reauthorize the Virginia Graeme Baker Pool and Spa Safety Act, and for other purposes</b>."
+</action_description>
+</floor_action>
+<floor_action act-id="H38310" update-date-time="20261221T10:33" unique-id="50890">
+<action_time for-search="20261221T10:32:31">10:32:31 A.M. -</action_time>
+<action_item>S. 3923</action_item>
+<action_description>
+Motion to reconsider laid on the table Agreed to without objection.
+</action_description>
+</floor_action>
+<floor_action act-id="H37300" update-date-time="20261221T10:33" unique-id="50889">
+<action_time for-search="20261221T10:31:45">10:31:45 A.M. -</action_time>
+<action_item>S. 3923</action_item>
+<action_description>
+On motion to suspend the rules and pass the bill Agreed to by voice vote.
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T10:09" unique-id="50857">
+<action_time for-search="20261221T10:09:16">10:09:16 A.M. -</action_time>
+<action_item>S. 3923</action_item>
+<action_description>
+DEBATE - The House proceeded with forty minutes of debate on <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/3923"><a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/3923">S. 3923</a></a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H30000" update-date-time="20261221T10:09" unique-id="50856">
+<action_time for-search="20261221T10:09:14">10:09:14 A.M. -</action_time>
+<action_item>S. 3923</action_item>
+<action_description>
+Considered under suspension of the rules.
+</action_description>
+</floor_action>
+<floor_action act-id="H30300" update-date-time="20261221T10:09" unique-id="50855">
+<action_time for-search="20261221T10:09:01">10:09:01 A.M. -</action_time>
+<action_item>S. 3923</action_item>
+<action_description>
+Mr. Babin moved to suspend the rules and pass the bill. <a rel="bill" href="https://www.congress.gov/bill/119th-congress/senate-bill/3923">S. 3923</a> &#8212; "<b>To improve the weather research of the National Oceanic and Atmospheric Administration, support improvements in weather forecasting and prediction, and expand commercial opportunities for the provision of weather data</b>."
+</action_description>
+</floor_action>
+<floor_action act-id="H41931" update-date-time="20261221T10:09" unique-id="50854">
+<action_time for-search="20261221T10:07:59">10:07:59 A.M. -</action_time>
+<action_item>H.R. 8770</action_item>
+<action_description>
+Motion to reconsider laid on the table Agreed to without objection.
+</action_description>
+</floor_action>
+<floor_action act-id="H41610" update-date-time="20261221T10:09" unique-id="50853">
+<action_time for-search="20261221T10:07:58">10:07:58 A.M. -</action_time>
+<action_item>H.R. 8770</action_item>
+<action_description>
+On motion that the House suspend the rules and agree to the Senate amendment Agreed to by voice vote.
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T10:03" unique-id="50852">
+<action_time for-search="20261221T10:02:40">10:02:40 A.M. -</action_time>
+<action_item>H.R. 8770</action_item>
+<action_description>
+DEBATE - The House proceeded with 40 minutes of debate on the motion to suspend the rules and agree to the Senate amendment to <a rel="bill" href="https://www.congress.gov/bill/119th-congress/house-bill/8770"><a rel="bill" href="https://www.congress.gov/bill/119th-congress/house-bill/8770">H.R. 8770</a></a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H40140" update-date-time="20261221T10:03" unique-id="50851">
+<action_time for-search="20261221T10:02:08">10:02:08 A.M. -</action_time>
+<action_item>H.R. 8770</action_item>
+<action_description>
+Mr. Strong moved that the House suspend the rules and agree to the Senate amendment.
+</action_description>
+</floor_action>
+<floor_action act-id="H26200" update-date-time="20261221T10:02" unique-id="50850">
+<action_time for-search="20261221T10:01:37">10:01:37 A.M. -</action_time>
+<action_description>
+The Speaker announced that votes on suspensions, if ordered, will be postponed until a time to be announced.
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T10:26" unique-id="50849">
+<action_time for-search="20261221T10:00:18">10:00:18 A.M. -</action_time>
+<action_description>
+The House received a message from the Senate. The Senate passed S. 8, S. 527, S. 1052, S. 1316, S. 1787, S. 1874, S. 2019, S. 4110, S. 4846, S. 5241, S. 5416, S. 5780, S. 6084, S. 6085, S. 6088, H.R. 255, H.R. 375, H.R. 1628, H.R. 1964, H.R. 2071, H.R. 2159, H.R. 2488, H.R. 3100, H.R. 3307, H.R. 4283, H.R. 4288, H.R. 4465, H.R. 4499, H.R. 4523, H.R. 4584, H.R. 5174, H.R. 5182, H.R. 5210, H.R. 5645, H.R. 6006, H.R. 6099, H.R. 6963, H.R. 7273, H.R. 7365, H.R. 8225, H.R. 8326, H.R. 8419, H.R. 8481, H.R. 8945, H.R. 8999, H.R. 9026, H.R. 9570, H.R. 11424, H.J. Res. 223, H.J. Res. 224, H.J. Res. 225, H.J. Res. 226, H.J. Res. 227, H.J. Res. 228, H.R. 1829 amended, H.R. 2252 amended, H.R. 9600 amended, and H.R. 3937 with amendments. The Senate agreed to the House amendment to S. 1353, agreed to the House amendments to S. 4668, agreed to the House amendments to the Senate amendments to H.R. 2290, and agreed to the House amendment to the Senate amendment to H.R. 2317.
+</action_description>
+</floor_action>
+<floor_action act-id="H20100" update-date-time="20261221T10:02" unique-id="50848">
+<action_time for-search="20261221T10:00:12">10:00:12 A.M. -</action_time>
+<action_description>
+The House convened, returning from a recess continuing the legislative day of December 21.
+</action_description>
+</floor_action>
+<floor_action act-id="H61000" update-date-time="20261221T09:10" unique-id="50841">
+<action_time for-search="20261221T09:09:52">9:09:52 A.M. -</action_time>
+<action_description>
+The Speaker announced that the House do now recess. The next meeting is subject to the call of the Chair.
+</action_description>
+</floor_action>
+<floor_action act-id="H8D000" update-date-time="20261221T09:08" unique-id="50840">
+<action_time for-search="20261221T09:06:57">9:06:57 A.M. -</action_time>
+<action_description>
+ONE MINUTE SPEECHES - The House proceeded with one minute speeches which by direction of the Chair, would be limited to 5 per side of the aisle.
+</action_description>
+</floor_action>
+<floor_action act-id="H26300" update-date-time="20261221T10:21" unique-id="50839">
+<action_time for-search="20261221T09:06:36">9:06:36 A.M. -</action_time>
+<action_description>
+Health Information Technology Advisory Committee - Pursuant to section 4003(e) of the 21st Century Cures Act (<a rel="publaw" target="_blank" href="http://www.gpo.gov/fdsys/pkg/PLAW-114publ255/pdf/PLAW-114publ255.pdf">Public Law 114-255</a>), and the order of the House of January 3, 2025, the Speaker appointed Mr. Brett Meeks, Nashville, Tennessee, and Mr. Jake O'Shea, Nashville, Tennessee.
+</action_description>
+</floor_action>
+<floor_action act-id="H24500" update-date-time="20261221T09:25" unique-id="50835">
+<action_time for-search="20261221T09:03:18">9:03:18 A.M. -</action_time>
+<action_description>
+The House received a message from the Clerk. Pursuant to the permission granted in Clause 2(h) of Rule II of the Rules of the U.S. House of Representatives, the Clerk notified the House that he had received the following message from the Secretary of the Senate on December 18, 2026, at 1:00 p.m.: That the Senate passed S. 1784, S. 1924, H.R. 11270, and that the Senate agreed to the House amendments to the Senate amendment to H.R. 6703.
+</action_description>
+</floor_action>
+<floor_action act-id="H24500" update-date-time="20261221T09:19" unique-id="50834">
+<action_time for-search="20261221T09:02:48">9:02:48 A.M. -</action_time>
+<action_description>
+The House received a message from the Clerk. Pursuant to the permission granted in Clause 2(h) of Rule II of the Rules of the U.S. House of Representatives, the Clerk notified the House that he had received the following message from the Secretary of the Senate on December 17, 2026, at 3:25 p.m.: That the Senate overrides veto of <a rel="bill" href="https://www.congress.gov/bill/119th-congress/house-bill/185">H.R. 185</a>, and passed <a rel="bill" href="https://www.congress.gov/bill/119th-congress/house-bill/6685">H.R. 6685</a>.
+</action_description>
+</floor_action>
+<floor_action act-id="H2C000" update-date-time="20261221T09:02" unique-id="50833">
+<action_time for-search="20261221T09:02:09">9:02:09 A.M. -</action_time>
+<action_description>
+PLEDGE OF ALLEGIANCE - The Chair designated Ms. Foxx to lead the Members in reciting the Pledge of Allegiance to the Flag.
+</action_description>
+</floor_action>
+<floor_action act-id="H23100" update-date-time="20261221T09:02" unique-id="50832">
+<action_time for-search="20261221T09:02:06">9:02:06 A.M. -</action_time>
+<action_description>
+The Speaker announced approval of the Journal.  Pursuant to clause 1, rule I, the Journal stands approved.
+</action_description>
+</floor_action>
+<floor_action act-id="H21000" update-date-time="20261221T09:00" unique-id="50831">
+<action_time for-search="20261221T09:00:39">9:00:39 A.M. -</action_time>
+<action_description>
+Today's prayer was offered by the House Chaplain, Chaplain Margaret Grun Kibben.
+</action_description>
+</floor_action>
+<floor_action act-id="H22000" update-date-time="20261221T09:00" unique-id="50830">
+<action_time for-search="20261221T09:00:23">9:00:23 A.M. -</action_time>
+<action_description>
+The Speaker designated the Honorable Michael K. Simpson to act as Speaker pro tempore for today.
+</action_description>
+</floor_action>
+<floor_action act-id="H20100" update-date-time="20261221T09:00" unique-id="50829">
+<action_time for-search="20261221T09:00:00">9:00:00 A.M. -</action_time>
+<action_description>
+The House convened, starting a new legislative day.
+</action_description>
+</floor_action>
+</floor_actions>
+</legislative_activity>

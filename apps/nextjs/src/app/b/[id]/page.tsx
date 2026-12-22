@@ -10,6 +10,7 @@ import type { SharedContent } from "./shared-content";
 import type { ReaderLanguage } from "~/app/_lib/reader-language";
 import { ArticleDates } from "~/app/_components/article-dates";
 import { readerLanguage, readerText } from "~/app/_lib/reader-language";
+import { pendingBillLines } from "~/lib/bill-text";
 import { WaitlistForm } from "../../_components/waitlist-form";
 import { isAndroidUserAgent } from "../../_lib/platform";
 import { CourtRecord, courtRecordKind } from "./court-record";
@@ -167,6 +168,7 @@ export default async function SharedContentPage({
   const courtRecord = courtRecordKind(content);
   const courtTimeline =
     content.type === "court_case" ? content.courtTimeline : undefined;
+  const pendingLines = pendingBillLines(content);
 
   return (
     <main className="bg-background text-foreground min-h-screen">
@@ -237,13 +239,13 @@ export default async function SharedContentPage({
           updatedAt={content.updatedAt}
         />
 
-        {content.description && !courtRecord ? (
+        {content.description && !courtRecord && !pendingLines ? (
           <p className="text-muted-foreground mb-[22px] font-sans text-[15px] leading-[22px]">
             {markdownToPlainText(content.description)}
           </p>
         ) : null}
 
-        {courtRecord ? null : (
+        {courtRecord || pendingLines ? null : (
           // Quiet on purpose. The reader has to be told this before they
           // read, but it is not the thing they came for. Billion wrote none
           // of a court timeline or a not-ready note.
@@ -277,6 +279,17 @@ export default async function SharedContentPage({
             language={language}
             accent={type.color}
           />
+        ) : pendingLines ? (
+          <section data-testid="share-bill-pending">
+            <h2 className="font-display mb-2 text-[20px] font-bold">
+              {t("What Congress did")}
+            </h2>
+            <div className="flex flex-col gap-2 font-sans text-[15px] leading-[24px] text-white/[0.82]">
+              {[...pendingLines.facts, ...pendingLines.waiting].map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+          </section>
         ) : (
           <Excerpt content={content} />
         )}
