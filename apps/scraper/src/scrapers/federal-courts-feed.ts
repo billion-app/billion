@@ -62,12 +62,20 @@ function htmlText(value: string): string {
 }
 
 /**
+ * Some courts date a notice centuries ahead: ilcd and ctd served "Thu, 30 Dec
+ * 3926" on Dec 22, 2026. Such a notice would sort above every real step
+ * forever, so a date more than a day past the read is unreadable.
+ */
+const LATEST_PLAUSIBLE_MS = 24 * 60 * 60 * 1000;
+
+/**
  * Reads a CM/ECF "Recent Entries" feed. A feed with no items is a quiet court;
  * a response with no channel at all is a court that has stopped publishing.
  */
 export function parseCourtFeed(
   xml: string,
   court: FederalCourt,
+  readAt = new Date(),
 ): ParsedCourtFeed {
   const $ = load(xml, { xml: true });
   if (!$("rss > channel").length)
@@ -91,7 +99,8 @@ export function parseCourtFeed(
       !entryType ||
       !guid ||
       !docketUrl ||
-      Number.isNaN(publishedAt.valueOf())
+      Number.isNaN(publishedAt.valueOf()) ||
+      publishedAt.valueOf() > readAt.valueOf() + LATEST_PLAUSIBLE_MS
     ) {
       unreadable++;
       return;
