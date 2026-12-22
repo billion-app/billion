@@ -49,8 +49,7 @@ void test("a reported writer wears the face the debate draws for them", () => {
     authorOf({ ...writer, mascot: "moon" }, false, "Official guide").kind,
     "person",
   );
-  assert.deepEqual(
-    authorOf({ ...writer, id: null }, false, "Official guide"),
-    { kind: "deleted" },
-  );
+  assert.deepEqual(authorOf({ ...writer, id: null }, false, "Official guide"), {
+    kind: "deleted",
+  });
 });
