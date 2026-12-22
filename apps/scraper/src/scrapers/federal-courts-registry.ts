@@ -161,5 +161,9 @@ export function normalizeCaseNumber(
   court: FederalCourt,
   value: string,
 ): string | undefined {
-  return COURT_FEEDS[court.feed].title.exec(value.trim())?.[1];
+  const caseNumber = COURT_FEEDS[court.feed].title.exec(value.trim())?.[1];
+  if (!caseNumber || court.feed !== "cmecf-district") return caseNumber;
+  // District feeds write the sequence in at least five digits, and people
+  // often drop the zeros: "1:26-cv-2101" is "1:26-cv-02101".
+  return caseNumber.replace(/\d+$/, (sequence) => sequence.padStart(5, "0"));
 }

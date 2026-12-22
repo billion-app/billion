@@ -171,6 +171,8 @@ void test("the registry holds each court once and addresses it by its feed forma
     normalizeCaseNumber(dcd, " 1:26-cv-02101-ABC "),
     "1:26-cv-02101",
   );
+  assert.equal(normalizeCaseNumber(dcd, "1:26-cv-2101"), "1:26-cv-02101");
+  assert.equal(normalizeCaseNumber(dcd, "1:26-cv-123456"), "1:26-cv-123456");
   assert.equal(normalizeCaseNumber(cadc, "26-1121"), "26-1121");
   assert.equal(normalizeCaseNumber(cadc, "1:26-cv-02101"), undefined);
   assert.ok(scrapers.some((scraper) => scraper.id === "federal-courts"));
