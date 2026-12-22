@@ -28,3 +28,18 @@ export function parseCourtTimeline(
   const parsed = CourtTimelineSchema.safeParse(value);
   return parsed.success && parsed.data.length > 0 ? parsed.data : null;
 }
+
+/**
+ * Who is on each side of a watched case, read from its caption. The names are
+ * the court's own, with "et al" removed and its meaning kept as a flag, so a
+ * reader can say "and others" in their own language.
+ */
+export type CourtParties =
+  | {
+      kind: "versus";
+      first: string;
+      firstHasOthers: boolean;
+      second: string;
+      secondHasOthers: boolean;
+    }
+  | { kind: "in_re"; subject: string };

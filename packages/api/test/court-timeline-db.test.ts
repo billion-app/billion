@@ -68,6 +68,14 @@ void test(
         courtName: "U.S. District Court for the District of Columbia",
         caseNumber: `TEST-FEED-${feedId}`,
         docketUrl: "https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?1",
+        parties: {
+          kind: "versus",
+          first: "Doe",
+          firstHasOthers: false,
+          second: "U.S. Department of Testing",
+          secondHasOthers: false,
+        },
+        isAppeal: false,
         steps,
       });
       assert.equal(feed.courtBrief, null);

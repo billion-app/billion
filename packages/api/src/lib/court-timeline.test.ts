@@ -13,6 +13,7 @@ const step = {
   documentUrl: null,
 };
 const row = {
+  title: "Wishnick et al v. U.S. Department of Commerce et al",
   court: "U.S. District Court for the District of Columbia",
   caseNumber: "1:26-cv-02101",
   url: "https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?1",
@@ -25,6 +26,14 @@ void test("a docket-feed case returns its stored steps, court, number and docket
       courtName: row.court,
       caseNumber: row.caseNumber,
       docketUrl: row.url,
+      parties: {
+        kind: "versus",
+        first: "Wishnick",
+        firstHasOthers: true,
+        second: "U.S. Department of Commerce",
+        secondHasOthers: true,
+      },
+      isAppeal: false,
       steps: [step],
     },
   );
