@@ -75,10 +75,17 @@ void test(
 
     const { and, count, eq, inArray, sql } = await import("@acme/db");
     const { db } = await import("@acme/db/client");
-    const { CivicApiCache, Debate, DebateAiUsage, DebateProfile, user } =
-      await import("@acme/db/schema");
+    const {
+      CivicApiCache,
+      Debate,
+      DebateAiUsage,
+      DebatePost,
+      DebateProfile,
+      user,
+    } = await import("@acme/db/schema");
     const { POST_CHECK_HOURLY_CAP } =
       await import("../src/lib/debate/draft-check");
+    const { WRITE_LIMITS } = await import("../src/lib/debate/rules");
     const reads = await import("../src/lib/debate/reads");
     const writes = await import("../src/lib/debate/writes");
     const { loadViewer } = await import("../src/lib/debate/store");
@@ -165,6 +172,10 @@ void test(
       ...(await loadViewer(id)),
       userId: id,
     });
+    // The same words from the same writer on the same post are a repeat, so a
+    // test that retries them clears the first post.
+    const forget = (...ids: string[]) =>
+      db.delete(DebatePost).where(inArray(DebatePost.id, ids));
     const rejectsWith = (promise: Promise<unknown>, code: string) =>
       assert.rejects(promise, (e: Error) => {
         assert.equal(e.message, code);
@@ -394,6 +405,7 @@ void test(
             gate,
           });
           assert.deepEqual(posted.flags, []);
+          await forget(posted.id);
         }
         for (const [verb, advisory] of [
           ["challenge", down],
@@ -476,6 +488,7 @@ void test(
           gate: { advisory: late, timeoutMs: 20 },
         });
         assert.deepEqual(posted.flags, []);
+        await forget(posted.id);
         resolveLate({ problems: [HASTY], moveToStep: null });
         await new Promise((resolve) => setTimeout(resolve, 200));
         const { advisory, checked } = countyModel();
@@ -547,6 +560,7 @@ void test(
         );
         assert.deepEqual(posted.flags, [{ ...HASTY, reason }]);
         assert.equal(calls, 1, "the post kept the verdict Kim was shown");
+        await forget(posted.id);
         await storeFailsFor(null);
       },
     );
@@ -658,6 +672,48 @@ void test(
           "CHECK_CAP",
         );
         assert.equal(checked.length, 0);
+      },
+    );
+
+    await t.test(
+      "a post the write cap or the content check refuses never reaches the model",
+      async () => {
+        const flooder = await person("Flood Tester");
+        const { advisory, checked } = countyModel();
+        const gated = { gate: { advisory } };
+        const argue = async (n: number, deps = {}) =>
+          writes.postArgument(
+            {
+              debateId,
+              side: "no",
+              body: `Point ${n}: taxes pass in my county.`,
+              steps: [],
+            },
+            await as(flooder),
+            deps,
+          );
+        await argue(0);
+        await rejectsWith(argue(0, gated), "REPEATED");
+        await rejectsWith(
+          writes.respond(
+            challenge("Call me at (415) 555-0134 to talk about my county."),
+            await as(flooder),
+            gated,
+          ),
+          "PRIVATE_INFO",
+        );
+        for (let n = 1; n < WRITE_LIMITS.argument.hour; n++) await argue(n);
+        await rejectsWith(argue(99, gated), "POST_LIMIT");
+        assert.equal(
+          checked.length,
+          0,
+          "no refused post was sent to the model",
+        );
+        const [spent] = await db
+          .select({ n: count() })
+          .from(DebateAiUsage)
+          .where(eq(DebateAiUsage.userId, flooder));
+        assert.equal(spent?.n, 0, "no refused post spent a check");
       },
     );
   },
