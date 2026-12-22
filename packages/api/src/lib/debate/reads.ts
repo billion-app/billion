@@ -22,6 +22,7 @@ import {
 } from "@acme/db";
 import { db } from "@acme/db/client";
 import {
+  Bill,
   Debate,
   DebateAiUsage,
   DebateMindChange,
@@ -55,8 +56,10 @@ import {
 import { debateError } from "./rules";
 import {
   argumentCounts,
+  billRefColumns,
   checkPassedAt,
   debateIdOfPost,
+  ensureBillDebate,
   ensureFrameworkDebates,
   ensureMeasureDebate,
   loadMeasureGraph,
@@ -144,6 +147,75 @@ export async function forCrux(
     .limit(1);
   if (!existing) throw debateError("NOT_FOUND");
   return getDebate(existing.id, viewer, input.limit);
+}
+
+/** A bill's debate, created on first open, so every bill has one. */
+export async function forBill(
+  input: { billId: string; limit?: number },
+  viewer: Viewer,
+) {
+  const id = await ensureBillDebate(input.billId);
+  if (!id) throw debateError("NOT_FOUND");
+  return getDebate(id, viewer, input.limit);
+}
+
+/** What a bill's reader shows before opening its debate; reading creates nothing. */
+export async function billArguments(billId: string) {
+  const [debate] = await db
+    .select({ id: Debate.id })
+    .from(Debate)
+    .where(eq(Debate.billId, billId));
+  const counts = debate ? await argumentCounts([debate.id]) : null;
+  return { argumentCount: (debate && counts?.get(debate.id)) ?? 0 };
+}
+
+/** Where a page of `billDebates` ended: the last row's exact activity time and id. */
+export const BILL_DEBATES_CURSOR = /^(.+)\|([0-9a-f-]{36})$/;
+
+/**
+ * Bill debates that have arguments, the most recently argued first. Pages by
+ * keyset, so a debate that moves to the top between pages is not shown twice
+ * and none is skipped.
+ */
+export async function billDebates(input: { cursor?: string; limit: number }) {
+  const lastPost = sql`max(${DebatePost.createdAt})`;
+  const argumentCount = sql<number>`(count(*) filter (where ${DebatePost.kind} = 'argument'))::int`;
+  const after = input.cursor ? BILL_DEBATES_CURSOR.exec(input.cursor) : null;
+  const rows = await db
+    .select({
+      id: Debate.id,
+      question: Debate.question,
+      bill: billRefColumns,
+      argumentCount,
+      lastPostAt: lastPost.mapWith(DebatePost.createdAt),
+      // Text keeps the microseconds a JS Date would drop.
+      at: sql<string>`${lastPost}::text`,
+    })
+    .from(Debate)
+    .innerJoin(Bill, eq(Bill.id, Debate.billId))
+    .innerJoin(
+      DebatePost,
+      and(eq(DebatePost.debateId, Debate.id), isNull(DebatePost.removedAt)),
+    )
+    .where(eq(Debate.kind, "bill"))
+    .groupBy(Debate.id, Bill.id)
+    .having(
+      and(
+        sql`${argumentCount} > 0`,
+        after
+          ? sql`(${lastPost}, ${Debate.id}) < (${after[1]}::timestamptz, ${after[2]}::uuid)`
+          : undefined,
+      ),
+    )
+    .orderBy(desc(lastPost), desc(Debate.id))
+    .limit(input.limit + 1);
+  const page = rows.slice(0, input.limit);
+  const last = page.at(-1);
+  return {
+    items: page.map(({ at: _at, ...row }) => row),
+    nextCursor:
+      rows.length > input.limit && last ? `${last.at}|${last.id}` : null,
+  };
 }
 
 export async function forFramework(
@@ -713,7 +785,14 @@ export async function searchDebates(q: string) {
   const rows = await db
     .select({ id: Debate.id, question: Debate.question, kind: Debate.kind })
     .from(Debate)
-    .where(ilike(Debate.question, pattern))
+    .where(
+      and(
+        ilike(Debate.question, pattern),
+        // Every bill has a debate once someone opens it; an empty one is not
+        // worth citing yet.
+        sql`(${Debate.kind} <> 'bill' or exists (select 1 from ${DebatePost} where ${DebatePost.debateId} = ${Debate.id} and ${DebatePost.kind} = 'argument' and ${DebatePost.removedAt} is null))`,
+      ),
+    )
     .orderBy(desc(sql`${Debate.kind} = 'framework'`), asc(Debate.question))
     .limit(20);
   const ids = rows.map((r) => r.id);

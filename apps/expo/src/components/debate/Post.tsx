@@ -58,7 +58,11 @@ const BODY_MAX_SCALE = 1.8;
 
 export type Reply = RouterOutputs["debate"]["thread"]["replies"][number];
 export type PostView = RouterOutputs["debate"]["thread"]["post"];
-export type Measure = RouterOutputs["debate"]["thread"]["debate"]["measure"];
+/** What a debate argues about, which names its sides. */
+export type DebateAbout = Pick<
+  RouterOutputs["debate"]["thread"]["debate"],
+  "measure" | "bill"
+>;
 
 export const VERB_PAST: Record<PostKind, AppStringKey> = {
   argument: "debate.verb.argument.past",
@@ -103,12 +107,14 @@ export function VerbPast({ kind }: { kind: PostKind }) {
 
 export function useSideLabel() {
   const { t } = useAppTranslation();
-  return (side: Side, measure: Measure | null) =>
-    measure
+  return (side: Side, about: DebateAbout | null) =>
+    about?.measure
       ? t(side === "yes" ? "debate.side.yesOn" : "debate.side.noOn", {
-          number: measure.number,
+          number: about.measure.number,
         })
-      : t(side === "yes" ? "debate.side.yes" : "debate.side.no");
+      : about?.bill
+        ? t(side === "yes" ? "debate.side.yesBill" : "debate.side.noBill")
+        : t(side === "yes" ? "debate.side.yes" : "debate.side.no");
 }
 
 /** "Prop 40 opponents · official voter guide", or a person's name. */
@@ -812,7 +818,7 @@ export function ReplyRow({
 export function ArgumentHead({
   author,
   side,
-  measure,
+  about,
   body,
   removed,
   children,
@@ -825,7 +831,7 @@ export function ArgumentHead({
 }: {
   author: Author;
   side: Side | null;
-  measure: Measure | null;
+  about: DebateAbout | null;
   body: string;
   removed: boolean;
   squiggles?: Squiggle[];
@@ -846,7 +852,7 @@ export function ArgumentHead({
         <View style={styles.headWho}>
           <AuthorLine author={author} after={aside} />
           {side ? (
-            <SideLabel side={side} label={sideLabel(side, measure)} />
+            <SideLabel side={side} label={sideLabel(side, about)} />
           ) : null}
         </View>
       </View>

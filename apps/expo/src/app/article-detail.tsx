@@ -48,6 +48,7 @@ import {
 } from "~/components/ui";
 import { ArticleOpening } from "~/components/ui/ArticleOpening";
 import { BillSummary } from "~/components/ui/BillBrief";
+import { BillDebateEntry } from "~/components/ui/BillDebateEntry";
 import { BillOverview } from "~/components/ui/BillOverview";
 import { CourtProceeding } from "~/components/ui/CourtBrief";
 import { CourtGlance } from "~/components/ui/CourtGlance";
@@ -817,6 +818,7 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                 scrollRef.current?.scrollTo({ y: 0, animated: false });
               }}
               onViewSource={handleViewSource}
+              debate={<BillDebateEntry billId={content.id} />}
             />
           ) : (
             <>
@@ -1111,6 +1113,9 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                     dualLens={
                       lensData ? <LensPanel data={lensData} reader /> : null
                     }
+                    debate={
+                      isBill ? <BillDebateEntry billId={content.id} /> : null
+                    }
                     onViewSource={handleViewSource}
                   />
                 ) : mode === "source" && sourceHighlight ? (
@@ -1142,6 +1147,11 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                   <LensPanel data={lensData} reader />
                 </View>
               )}
+              {isBill && mode === "explainer" && !brief ? (
+                <View style={{ marginBottom: 24 }}>
+                  <BillDebateEntry billId={content.id} />
+                </View>
+              ) : null}
 
               {/* Legislative stages apply only to bills. Court posture lives in its brief. */}
               {content.type === "bill" ? (
