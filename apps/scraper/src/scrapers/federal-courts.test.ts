@@ -648,9 +648,9 @@ void test("a request, a draft, an appeal or advice about an ending never reads a
     ],
     [
       "Order Vacating Order of Dismissal",
-      majorStep("The court reopened the case."),
+      reopeningStep("The court reopened the case."),
     ],
-    ["Judgment Vacated", majorStep("The court reopened the case.")],
+    ["Judgment Vacated", reopeningStep("The court reopened the case.")],
   ] as const)
     assert.deepEqual(classifyEntryType(name), expected, name);
 });
@@ -682,8 +682,11 @@ void test("an ending that covers only part of the case, or only for now, does no
     ["Administratively Closing Case", FOR_NOW],
     ["Order of Dismissal or Administrative Closure", FOR_NOW],
     ["Order 60-Day Administrative Termination", FOR_NOW],
-    ["Order to Dismiss on Settlement", majorStep("The court ended the case.")],
-    ["Settlement Order of Dismissal", majorStep("The court ended the case.")],
+    [
+      "Order to Dismiss on Settlement",
+      closingStep("The court ended the case."),
+    ],
+    ["Settlement Order of Dismissal", closingStep("The court ended the case.")],
   ] as const)
     assert.deepEqual(classifyEntryType(name), expected, name);
 });
@@ -861,7 +864,7 @@ void test("a judgment for one of several defendants decides only that person's p
   );
   assert.deepEqual(
     classifyEntryType("Judgment", inCase("0:25-cr-00496", "USA v. Perkins")),
-    majorStep("The court gave its final decision."),
+    closingStep("The court gave its final decision."),
   );
 
   const ord = federalCourt("ord")!;
@@ -1121,7 +1124,7 @@ void test("only undoing the whole case's ending reads as reopening it", () => {
 });
 
 void test("a voluntary dismissal that does not say whose claims reads as partial when the case has several parties", () => {
-  const DROPPED = majorStep("The side that sued dropped the case.");
+  const DROPPED = closingStep("The side that sued dropped the case.");
   const PART = majorStep("Some claims or parties were dropped from the case.");
   for (const [caseNumber, caption, name, expected] of [
     [
@@ -1158,7 +1161,7 @@ void test("a voluntary dismissal that does not say whose claims reads as partial
       "25-4166",
       "Uyte, et al v. Mammoth Hockey",
       "Case termination for opinion",
-      majorStep("The court ended the case."),
+      closingStep("The court ended the case."),
     ],
   ] as const)
     assert.deepEqual(
@@ -1459,12 +1462,17 @@ void test("a watched case carries its steps as data, with a plain card descripti
 void test("only the registry's ending and reopening steps change whether a case is open", () => {
   const effect = (entryType: string) =>
     buildWatchedCase(dcd, "1:26-cv-02101", [
-      notice("20", entryType, "2026-12-20T15:00:00Z"),
+      {
+        ...notice("20", entryType, "2026-12-20T15:00:00Z"),
+        caption: "Doe v. Roe",
+      },
     ])?.timeline?.[0]?.caseEffect;
   assert.equal(effect("Order of Dismissal"), "closes");
   assert.equal(effect("Voluntary Dismissal"), "closes");
   assert.equal(effect("Judgment"), "closes");
   assert.equal(effect("Order Reopening Case"), "reopens");
+  assert.equal(effect("Judgment Vacated"), "reopens");
+  assert.equal(effect("Administrative Closing Order"), null);
   assert.equal(effect("Reopen Case"), null);
   assert.equal(effect("Order on Motion to Dismiss"), null);
   assert.equal(effect("Notice of Appeal"), null);
