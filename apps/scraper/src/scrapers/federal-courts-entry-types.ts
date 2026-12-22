@@ -1,20 +1,29 @@
+import type { CourtTimelineEntry } from "@acme/validators";
+
 import type { CourtFeedItem } from "./federal-courts-feed.js";
 
 export type EntrySignificance = "major" | "minor" | "noise";
+
+export type CaseEffect = NonNullable<CourtTimelineEntry["caseEffect"]>;
 
 export interface EntryClass {
   significance: EntrySignificance;
   /** What happened, in reader-rules words for someone who knows no law. */
   plain: string;
-  /** The step ends the case, so the reader's heading stops saying it goes on. */
-  closes?: true;
+  /** The step ends or reopens the whole case; the newest one decides. */
+  caseEffect?: CaseEffect;
 }
 
 const major = (plain: string): EntryClass => ({ significance: "major", plain });
 const closing = (plain: string): EntryClass => ({
   significance: "major",
   plain,
-  closes: true,
+  caseEffect: "closes",
+});
+const reopening = (plain: string): EntryClass => ({
+  significance: "major",
+  plain,
+  caseEffect: "reopens",
 });
 const minor = (plain: string): EntryClass => ({ significance: "minor", plain });
 const NOISE: EntryClass = {
@@ -78,7 +87,7 @@ const DROPPED = closing("The side that sued dropped the case.");
 /** The name says the whole case was dropped, so no context makes it partial. */
 const DROPPED_WHOLE = closing("The side that sued dropped the case.");
 const FINAL = closing("The court gave its final decision.");
-const REOPENED = major("The court reopened the case.");
+const REOPENED = reopening("The court reopened the case.");
 const PART_REOPENED = major("The court brought part of the case back.");
 const SOME_DROPPED = major(
   "Some claims or parties were dropped from the case.",

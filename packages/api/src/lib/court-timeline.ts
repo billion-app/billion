@@ -23,6 +23,9 @@ export function courtTimelineView(
     parties: parseCourtCaption(row.title, row.caseNumber),
     isAppeal: isAppealsCourt(row.court),
     steps,
-    hasEnded: steps.some((step) => step.closes),
+    // Steps are newest first, so the first that opens or closes the case
+    // says where it stands now.
+    hasEnded:
+      steps.find((step) => step.caseEffect !== null)?.caseEffect === "closes",
   };
 }

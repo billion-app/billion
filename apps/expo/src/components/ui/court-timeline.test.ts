@@ -23,7 +23,7 @@ const step = (
   rawType: "Order",
   significance,
   documentUrl: null,
-  closes: false,
+  caseEffect: null,
 });
 
 const steps = [

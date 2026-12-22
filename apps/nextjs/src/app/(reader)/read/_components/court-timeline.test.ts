@@ -12,7 +12,7 @@ const steps: CourtTimelineEntry[] = [
     rawType: "Status Report",
     significance: "minor",
     documentUrl: null,
-    closes: false,
+    caseEffect: null,
   },
   {
     date: "2026-12-10",
@@ -20,7 +20,7 @@ const steps: CourtTimelineEntry[] = [
     rawType: "Order on Motion for Preliminary Injunction",
     significance: "major",
     documentUrl: "https://ecf.dcd.uscourts.gov/doc1/9",
-    closes: false,
+    caseEffect: null,
   },
   {
     date: "2026-12-05",
@@ -28,7 +28,7 @@ const steps: CourtTimelineEntry[] = [
     rawType: "Notice",
     significance: "minor",
     documentUrl: null,
-    closes: false,
+    caseEffect: null,
   },
   {
     date: "2026-12-01",
@@ -36,7 +36,7 @@ const steps: CourtTimelineEntry[] = [
     rawType: "Complaint",
     significance: "major",
     documentUrl: null,
-    closes: false,
+    caseEffect: null,
   },
 ];
 
@@ -100,7 +100,7 @@ void test("a case with a closing step says it has ended", async () => {
           rawType: "Order of Dismissal",
           significance: "major",
           documentUrl: null,
-          closes: true,
+          caseEffect: "closes",
         },
       ],
       accent: "#0891B2",

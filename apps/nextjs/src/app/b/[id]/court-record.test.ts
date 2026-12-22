@@ -24,7 +24,7 @@ const timeline = {
     rawType: "Order",
     significance: "major" as const,
     documentUrl: "https://ecf.dcd.uscourts.gov/doc1/9",
-    closes: false,
+    caseEffect: null,
   })),
 };
 

@@ -6,18 +6,25 @@ import { z } from "zod/v4";
  * sentence from its entry-type registry and `rawType` is the court's own name
  * for the event.
  */
-export const CourtTimelineEntrySchema = z.object({
-  /** The day the court posted the notice, as `YYYY-MM-DD`. */
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  plain: z.string().trim().min(1),
-  rawType: z.string().trim().min(1),
-  /** Noise is dropped before storage, so only these two reach a reader. */
-  significance: z.enum(["major", "minor"]),
-  /** Null when the notice names no document. */
-  documentUrl: z.string().nullable(),
-  /** The step ends the case. Rows stored before this existed read as false. */
-  closes: z.boolean().default(false),
-});
+export const CourtTimelineEntrySchema = z
+  .object({
+    /** The day the court posted the notice, as `YYYY-MM-DD`. */
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    plain: z.string().trim().min(1),
+    rawType: z.string().trim().min(1),
+    /** Noise is dropped before storage, so only these two reach a reader. */
+    significance: z.enum(["major", "minor"]),
+    /** Null when the notice names no document. */
+    documentUrl: z.string().nullable(),
+    /** The step ends or reopens the whole case; most steps do neither. */
+    caseEffect: z.enum(["closes", "reopens"]).nullable().optional(),
+    /** What rows stored before `caseEffect` existed hold instead. */
+    closes: z.boolean().optional(),
+  })
+  .transform(({ closes, caseEffect, ...step }) => ({
+    ...step,
+    caseEffect: caseEffect ?? (closes ? ("closes" as const) : null),
+  }));
 
 export const CourtTimelineSchema = z.array(CourtTimelineEntrySchema);
 
