@@ -265,6 +265,7 @@ void test("captions read as ordinary case names", () => {
   );
   // Y is a vowel in a name, so these are words, not initialisms.
   assert.equal(captionTitle("LYNCH V. FLYNN"), "Lynch v. Flynn");
+  assert.equal(captionTitle("NYC V. NYPD"), "NYC v. NYPD");
   assert.equal(captionTitle("BYRD V. SMYTH"), "Byrd v. Smyth");
 });
 
