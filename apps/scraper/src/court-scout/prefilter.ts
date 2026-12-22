@@ -67,7 +67,10 @@ export const INTEREST_SIGNALS: readonly InterestSignal[] = [
   {
     id: "united-states",
     kind: "public",
-    pattern: /\bunited states\b|^usa v\b|\bv\.? usa$/i,
+    // The whole party name, so "United States Fire Insurance Company" is not
+    // the government.
+    pattern:
+      /(^|\bv\.? )(the )?united states( of america)?(?= *(,|\(|$|et al|ex rel|v\b|and\b|for\b|government\b))|^usa v\b|\bv\.? usa$/i,
   },
   {
     id: "state",
@@ -83,39 +86,89 @@ export const INTEREST_SIGNALS: readonly InterestSignal[] = [
   },
 ];
 
+type ExclusionField = "caption" | "caseNumber" | "entryTypes";
+
 interface RoutineExclusion {
   id: string;
-  field: "caption" | "caseNumber";
-  pattern: RegExp;
+  /** Every pattern must match the case for the rule to claim it. */
+  matches: Partial<Record<ExclusionField, RegExp>>;
   /** A suit that names a federal official stays in. */
   exceptWhenOfficial: boolean;
 }
 
+// Individual immigration petitions are filed by the thousand against the same
+// agencies, so the agency's name alone says nothing about public interest.
+const IMMIGRATION_RESPONDENT =
+  /\b(ice|dhs|immigration|customs enforcement|homeland security|field office director|uscis|noem|mullin|bondi)\b/i;
+
+// Words that mark a plaintiff as an organization, a government or a place
+// rather than a person, so a suit by one of them against DHS stays in.
+const STATE_NAMES =
+  "alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|hampshire|jersey|mexico|york|carolina|dakota|ohio|oklahoma|oregon|pennsylvania|rhode|island|tennessee|texas|utah|vermont|virginia|washington|wisconsin|wyoming|columbia";
+const NOT_A_PERSON = `the|of|for|and|inc|llc|corp|co|state|states|city|county|town|village|union|center|centre|project|coalition|league|alliance|council|association|institute|foundation|fund|network|society|action|justice|rights|civil|legal|services|american|national|united|people|workers|immigrants|immigrant|church|university|college|school|district|board|${STATE_NAMES}`;
+const INDIVIDUAL_PLAINTIFF = new RegExp(
+  `^(?:\\(\\w+\\)\\s*)?(?:(?!(?:${NOT_A_PERSON})\\b)[\\p{L}'.\\-,]+\\s+){1,4}?(?:\\(\\w+\\)\\s+)?(?:et al\\.?\\s+)?v\\.?\\s+(?=.*${IMMIGRATION_RESPONDENT.source})`,
+  "iu",
+);
+
 export const ROUTINE_EXCLUSIONS: readonly RoutineExclusion[] = [
   {
     id: "criminal-prosecution",
-    field: "caseNumber",
-    pattern: /-(cr|mj)-/i,
+    matches: { caseNumber: /-(cr|mj)-/i },
     exceptWhenOfficial: true,
   },
   {
     id: "pension-fund-collection",
-    field: "caption",
-    pattern:
-      /\b(pension|welfare|annuity|vacation|apprentice\w*|training|benefit|health) (and \w+ )?(trust )?funds?\b|\btrustees of\b/i,
+    matches: {
+      caption:
+        /\b(pension|welfare|annuity|vacation|apprentice\w*|training|benefit|health) (and \w+ )?(trust )?funds?\b|\btrustees of\b/i,
+    },
     exceptWhenOfficial: true,
   },
   {
     id: "prisoner-habeas",
-    field: "caption",
-    pattern:
-      /\bv\.? (warden|superintendent|sheriff)\b|\bdepartment of corrections\b|\bbureau of prisons\b/i,
+    matches: {
+      caption:
+        /\bv\.? (warden|superintendent|sheriff)\b|\bdepartment of corrections\b|\bbureau of prisons\b/i,
+    },
+    exceptWhenOfficial: false,
+  },
+  {
+    id: "immigration-habeas",
+    matches: {
+      entryTypes: /habeas|\b2241\b/i,
+      caption: IMMIGRATION_RESPONDENT,
+    },
+    exceptWhenOfficial: false,
+  },
+  {
+    id: "individual-immigration-case",
+    matches: { caption: INDIVIDUAL_PLAINTIFF },
+    exceptWhenOfficial: false,
+  },
+  {
+    id: "immigration-petition-for-review",
+    matches: {
+      caseNumber: /^\d{2}-\d+$/,
+      caption:
+        /\bv\.? (the )?(acting )?attorney general( of the)?( united states( of america)?| usa| u\.s\.a?\.?)?[\s,]*(et al\.?)?$/i,
+    },
+    exceptWhenOfficial: false,
+  },
+  {
+    id: "forfeiture-or-condemnation",
+    matches: {
+      caption:
+        /^(the )?united states( of america)? v\.? .*(\$\d|\bcurrency\b|\bacres of land\b|\busdt\b|\breal property\b)|^(the )?united states( of america)? v\.? (one|two|three|approximately|\d)\b/i,
+    },
     exceptWhenOfficial: false,
   },
   {
     id: "benefits-appeal",
-    field: "caption",
-    pattern: /commissioner of social security|social security administration/i,
+    matches: {
+      caption:
+        /commissioner of social security|social security administration/i,
+    },
     exceptWhenOfficial: false,
   },
 ];
@@ -126,8 +179,17 @@ export type PrefilterVerdict =
 
 type PrefilterInput = Pick<
   CaseCandidate,
-  "caption" | "caseNumber" | "hasMajorStep"
+  "caption" | "caseNumber" | "entryTypes" | "hasMajorStep"
 >;
+
+function exclusionText(
+  candidate: PrefilterInput,
+  field: ExclusionField,
+): string {
+  return field === "entryTypes"
+    ? candidate.entryTypes.map(({ name }) => name).join("\n")
+    : candidate[field];
+}
 
 export function matchedSignals(caption: string): InterestSignal[] {
   return INTEREST_SIGNALS.filter(({ pattern }) => pattern.test(caption));
@@ -138,8 +200,9 @@ export function prefilterVerdict(candidate: PrefilterInput): PrefilterVerdict {
   const official = signals.some(({ kind }) => kind === "official");
   const exclusion = ROUTINE_EXCLUSIONS.find(
     (rule) =>
-      rule.pattern.test(candidate[rule.field]) &&
-      !(rule.exceptWhenOfficial && official),
+      Object.entries(rule.matches).every(([field, pattern]) =>
+        pattern.test(exclusionText(candidate, field as ExclusionField)),
+      ) && !(rule.exceptWhenOfficial && official),
   );
   if (exclusion) return { keep: false, because: exclusion.id };
   const via = [

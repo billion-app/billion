@@ -74,8 +74,18 @@ void test("real captions: federal parties stay, routine categories go", async ()
 });
 
 void test("routine categories yield to a federal official but not to the United States", () => {
-  const verdict = (caption: string, caseNumber: string, hasMajorStep = true) =>
-    prefilterVerdict({ caption, caseNumber, hasMajorStep });
+  const verdict = (
+    caption: string,
+    caseNumber: string,
+    hasMajorStep = true,
+    entryTypes: string[] = [],
+  ) =>
+    prefilterVerdict({
+      caption,
+      caseNumber,
+      hasMajorStep,
+      entryTypes: entryTypes.map((name) => ({ name, count: 1 })),
+    });
 
   assert.equal(verdict("USA v. SMITH", "1:25-cr-00012").keep, false);
   assert.equal(
@@ -132,6 +142,91 @@ void test("routine categories yield to a federal official but not to the United 
   );
   assert.equal(
     verdict("STATE OF OHIO v. ACME CORP", "2:26-cv-00600", false).keep,
+    true,
+  );
+});
+
+void test("high-volume filings are routine: immigration habeas, forfeitures, appeals petitions", () => {
+  const verdict = (
+    caption: string,
+    caseNumber: string,
+    entryTypes: string[] = [],
+  ) =>
+    prefilterVerdict({
+      caption,
+      caseNumber,
+      hasMajorStep: true,
+      entryTypes: entryTypes.map((name) => ({ name, count: 1 })),
+    });
+  const habeas = ["Petition for Writ of Habeas Corpus"];
+
+  for (const caption of [
+    "Medrano v. U.S. Immigration and Customs Enforcement et al",
+    "Polanco Reyes v. DHS et al",
+    "v. MULLIN, Secretary of U.S. Department of Homeland Security et al",
+  ])
+    assert.deepEqual(verdict(caption, "5:26-cv-07654", habeas), {
+      keep: false,
+      because: "immigration-habeas",
+    });
+  for (const caption of [
+    "Chaabane v. U.S. Citizenship and Immigration Services et al",
+    "Juan Cuevas Arroyo et al v. U.S. Department of Homeland Security et al",
+    "(HC) Padilla v. Estime ICE Detention",
+  ])
+    assert.deepEqual(verdict(caption, "2:26-cv-00200", ["Complaint"]), {
+      keep: false,
+      because: "individual-immigration-case",
+    });
+  for (const caption of [
+    "Texas v. U.S. Department of Homeland Security",
+    "Make the Road New York v. DHS",
+    "CITY OF CHICAGO v. IMMIGRATION AND CUSTOMS ENFORCEMENT",
+    "Texas Civil Rights Project v. DHS",
+  ])
+    assert.equal(
+      verdict(caption, "1:26-cv-00201", ["Complaint"]).keep,
+      true,
+      caption,
+    );
+  // The same agencies sued over policy, or a habeas case about something else.
+  assert.equal(
+    verdict("STATE OF OREGON v. DHS", "3:26-cv-00100", ["Complaint"]).keep,
+    true,
+  );
+  assert.equal(
+    verdict("CREW v. U.S. DEPARTMENT OF DEFENSE", "1:26-cv-00101", habeas).keep,
+    true,
+  );
+
+  for (const caption of [
+    "United States of America v. $45,000 in U.S. Currency",
+    "United States of America v. One 2019 Ford F-150",
+    "UNITED STATES OF AMERICA v. REAL PROPERTY AT 12 OAK ST",
+    "United States of America v. 99 Acres of Land, More or Less",
+  ])
+    assert.deepEqual(verdict(caption, "4:26-cv-00124"), {
+      keep: false,
+      because: "forfeiture-or-condemnation",
+    });
+  assert.equal(
+    verdict(
+      "United States of America v. State of Louisiana et al",
+      "3:24-cv-01041",
+    ).keep,
+    true,
+  );
+
+  assert.deepEqual(
+    verdict("United States Fire Insurance Company v. Roe", "1:26-cv-00300"),
+    { keep: true, via: ["major-step"] },
+  );
+  assert.deepEqual(
+    verdict("Doe v. Attorney General United States of America", "25-1234"),
+    { keep: false, because: "immigration-petition-for-review" },
+  );
+  assert.equal(
+    verdict("Doe v. Attorney General New Jersey", "25-1235").keep,
     true,
   );
 });
