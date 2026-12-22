@@ -693,6 +693,9 @@ importers:
       cheerio:
         specifier: ^1.2.0
         version: 1.2.0
+      obscenity:
+        specifier: ^0.4.6
+        version: 0.4.6
       superjson:
         specifier: 2.2.6
         version: 2.2.6
@@ -2946,6 +2949,7 @@ packages:
   '@posthog/cli@0.7.34':
     resolution: {integrity: sha512-wrRwj0FhbypW01TLpFRo1HkPBrwZHKP2tFE9xI4NTb84yMKZnXy49ibBdbImktJ5NbW7ndeWidOCZx+2Lkk7/Q==}
     engines: {node: '>=14.14', npm: '>=6'}
+    deprecated: 'posthog-cli is retiring. Move to hog: https://posthog.com/docs/cli/migrating'
     hasBin: true
 
   '@posthog/core@1.40.1':
@@ -7077,6 +7081,10 @@ packages:
     resolution: {integrity: sha512-gXah6aZrcUxjWg2zR2MwouP2eHlCBzdV4pygudehaKXSGW4v2AsRQUK+lwwXhii6KFZcunEnmSUoYp5CXibxtA==}
     engines: {node: '>= 0.4'}
 
+  obscenity@0.4.6:
+    resolution: {integrity: sha512-pHk7kNN7j3L3zGhhGnwxjvXIGsPpLrcZl2r58fqWh/V/rH6b/dafscj2sMmAY+A/9/wPsocLmimgGk2DKeKsFQ==}
+    engines: {node: '>=18.0.0'}
+
   obuf@1.1.2:
     resolution: {integrity: sha512-PX1wu0AmAdPqOL1mWhqmlOd8kOIZQwGZw6rh7uby9fTc5lhaOWFLX3I6R1hrF9k3zUY40e6igsLGkDXK92LJNg==}
 
@@ -9980,7 +9988,7 @@ snapshots:
       metro-babel-transformer: 0.84.5
       metro-cache: 0.84.5
       metro-cache-key: 0.84.5
-      metro-config: 0.84.5(bufferutil@4.1.0)
+      metro-config: 0.84.5(bufferutil@4.1.0)(utf-8-validate@6.0.4)
       metro-core: 0.84.5
       metro-file-map: 0.84.5
       metro-minify-terser: 0.84.5
@@ -11580,7 +11588,7 @@ snapshots:
       debug: 4.4.3
       invariant: 2.2.4
       metro: 0.84.5(bufferutil@4.1.0)(utf-8-validate@6.0.4)
-      metro-config: 0.84.5(bufferutil@4.1.0)
+      metro-config: 0.84.5(bufferutil@4.1.0)(utf-8-validate@6.0.4)
       metro-core: 0.84.5
       semver: 7.7.4
     optionalDependencies:
@@ -14896,6 +14904,21 @@ snapshots:
       - supports-color
       - utf-8-validate
 
+  metro-config@0.84.5(bufferutil@4.1.0)(utf-8-validate@6.0.4):
+    dependencies:
+      connect: 3.7.0
+      flow-enums-runtime: 0.0.6
+      jest-validate: 29.7.0
+      metro: 0.84.5(bufferutil@4.1.0)(utf-8-validate@6.0.4)
+      metro-cache: 0.84.5
+      metro-core: 0.84.5
+      metro-runtime: 0.84.5
+      yaml: 2.9.0
+    transitivePeerDependencies:
+      - bufferutil
+      - supports-color
+      - utf-8-validate
+
   metro-core@0.83.7:
     dependencies:
       flow-enums-runtime: 0.0.6
@@ -15211,7 +15234,7 @@ snapshots:
       metro-babel-transformer: 0.84.5
       metro-cache: 0.84.5
       metro-cache-key: 0.84.5
-      metro-config: 0.84.5(bufferutil@4.1.0)
+      metro-config: 0.84.5(bufferutil@4.1.0)(utf-8-validate@6.0.4)
       metro-core: 0.84.5
       metro-file-map: 0.84.5
       metro-resolver: 0.84.5
@@ -15452,6 +15475,8 @@ snapshots:
       call-bound: 1.0.4
       define-properties: 1.2.1
       es-object-atoms: 1.1.1
+
+  obscenity@0.4.6: {}
 
   obuf@1.1.2: {}
 

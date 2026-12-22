@@ -217,6 +217,16 @@ An automated check runs before publishing, followed by post-moderation and repor
 
 Identity, sign-in providers, rate limits, appeals, and revision handling are out of scope for the prototype. Before public contribution launches, those need decisions.
 
+**Implemented for the participatory debate (first version).** The parts below exist; the numbers are first guesses to tune before launch.
+
+- **Automated check before publishing** (`packages/api/src/lib/debate/content-check.ts`). An argument or response is refused, with a rule code the composer explains, when it holds a phone number, email or street address; a slur or a threat of harm; more than two links; or the writer's own words already posted in the same debate (arguments) or under the same post (responses) in the last day. Plain swearing and policy words such as "rape kit" or "sex education" pass. The check is rules, not a model, so every decision can be read in the code.
+- **Write caps** (`WRITE_LIMITS` in `rules.ts`). Per person: 5 arguments an hour and 20 a day, 30 responses an hour and 150 a day, 20 reports an hour and 50 a day. The cap is checked again under a per-person lock inside the insert, so parallel requests can't slip past it.
+- **Reports and holds.** When three people have open reports on a post, it reads as removed until a moderator decides. Official arguments are never held or removed: they are the published guide's words.
+- **Moderators.** An operator grants moderation from the command line (`pnpm -F @acme/api debate-moderator grant <userId> <grantedBy> --write`); nobody can grant it in the app. Moderators see a flag next to Your turn that opens **Reports**: held posts first, then by report count and age, each with its reasons, reporters' notes, the automated check's reading of the words as they stand, and how many of the author's posts were removed before. **Keep** restores a held post; **Remove** takes it down for everyone. Each decision is written on the reports it closes with who decided and when (`debate_report.resolved_by`, `outcome`), which is the record an appeal starts from.
+- **Paging.** A debate returns its first 30 arguments in reading order with how many remain, and the app asks for 30 more with "Show more". The server still reads the whole debate to order it, which is fine at today's sizes; a very large debate will need ordering in SQL.
+
+Still open: appeals have no screen (people email), moderators can't suspend an account, and edits to a published post are not supported.
+
 ## Historical precedent
 
 The guide alone cannot answer one of the first questions a voter asks: has this been tried before, and did it work? So each measure can carry curated precedent, held to the same rules as the rest of the seed.

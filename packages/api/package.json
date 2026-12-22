@@ -165,7 +165,8 @@
     "lint": "eslint --flag unstable_native_nodejs_ts_config",
     "test": "tsx --test --test-concurrency=1 \"src/**/*.test.ts\" \"test/*.test.ts\"",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false && tsc -p test/tsconfig.json",
-    "candidate-research": "tsx src/cli/candidate-research.ts"
+    "candidate-research": "tsx src/cli/candidate-research.ts",
+    "debate-moderator": "tsx src/cli/debate-moderator.ts"
   },
   "dependencies": {
     "@acme/auth": "workspace:*",
@@ -180,6 +181,7 @@
     "@trpc/server": "catalog:",
     "ai": "^6.0.325",
     "cheerio": "^1.2.0",
+    "obscenity": "^0.4.6",
     "superjson": "2.2.6",
     "unpdf": "^1.6.2",
     "zod": "catalog:"
