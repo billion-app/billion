@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+
+<rss version="2.0"
+ xmlns:blogChannel="http://backend.userland.com/blogChannelModule"
+>
+
+<channel>
+<title>Southern District of New York - Recent Entries</title>
+<link>https://ecf.nysd.uscourts.gov</link>
+<description>Docket entries of type: adr,answer,appeal,appeal-cr,charge-cr,cmp,discov,discovery-cr,misc,misc-cr,misccs,mot2255,motion,notice,notice-cr,order,order-cr,respm,respm-cr,respoth,service,service-cr,transfer,transfer-cr,trial,trial-cr,waiver-cr,detention-cr,minutes,minutes-cr,plea</description>
+<lastBuildDate>Tue, 22 Dec 2026 06:05:02 GMT</lastBuildDate>
+
+<item>
+<title>1:23-cv-11195 The New York Times Company v. Microsoft Corporation et al</title>
+<link>https://ecf.nysd.uscourts.gov/cgi-bin/DktRpt.pl?612697</link>
+<description>[Redacted Document] (&#x3C;a href=&#x22;https://ecf.nysd.uscourts.gov/doc1/127140987275?caseid=612697&#x26;de_seq_num=5978&#x22; &#x3E;1965&#x3C;/a&#x3E;)</description>
+<guid isPermaLink="true">https://ecf.nysd.uscourts.gov/cgi-bin/DktRpt.pl?612697&#x26;5978</guid>
+<pubDate>Tue, 22 Dec 2026 06:00:32 GMT</pubDate>
+</item>
+<item>
+<title>1:25-cv-04315 Ziff Davis, Inc. et al v. OpenAI, Inc. et al</title>
+<link>https://ecf.nysd.uscourts.gov/cgi-bin/DktRpt.pl?643043</link>
+<description>[Redacted Document] (&#x3C;a href=&#x22;https://ecf.nysd.uscourts.gov/doc1/127140987275?caseid=643043&#x26;de_seq_num=2906&#x22; &#x3E;962&#x3C;/a&#x3E;)</description>
+<guid isPermaLink="true">https://ecf.nysd.uscourts.gov/cgi-bin/DktRpt.pl?643043&#x26;2906</guid>
+<pubDate>Tue, 22 Dec 2026 06:00:32 GMT</pubDate>
+</item>
+<item>
+<title>1:12-cr-00945-1 USA v. Flake et al</title>
+<link>https://ecf.nysd.uscourts.gov/cgi-bin/DktRpt.pl?405330</link>
+<description>[~Util - Set/Reset Deadlines/Hearings] </description>
+<guid isPermaLink="true">https://ecf.nysd.uscourts.gov/cgi-bin/DktRpt.pl?405330&#x26;1736</guid>
+<pubDate>Mon, 21 Dec 2026 15:49:53 GMT</pubDate>
+</item>
+<item>
+<title>1:12-cr-00945-1 USA v. Flake et al</title>
+<link>https://ecf.nysd.uscourts.gov/cgi-bin/DktRpt.pl?405330</link>
+<description>[Revocation of Supervised Release - Interim Hearing] </description>
+<guid isPermaLink="true">https://ecf.nysd.uscourts.gov/cgi-bin/DktRpt.pl?405330&#x26;1736</guid>
+<pubDate>Mon, 21 Dec 2026 15:49:53 GMT</pubDate>
+</item>
+</channel>
+</rss>

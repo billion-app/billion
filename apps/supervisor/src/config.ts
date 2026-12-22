@@ -246,6 +246,19 @@ export const jobs: readonly JobDefinition[] = [
     maxRuntimeHours: 12,
   },
   {
+    // Hourly because each court feed only reaches back about 20 hours; a
+    // missed day is a hole in every watched case's timeline.
+    id: "federal-courts-hourly",
+    description:
+      "Read federal court filing feeds and refresh the watched cases' timelines",
+    script: "main.js",
+    args: ["federal-courts"],
+    schedule: { kind: "interval", everyMinutes: 60 },
+    priority: 5,
+    idleTimeoutMinutes: 30,
+    maxRuntimeHours: 12,
+  },
+  {
     id: "scc-cvig-weekly",
     description: "Santa Clara County voter information guide",
     script: "main.js",

@@ -11,6 +11,7 @@ import {
   GovernmentContent,
   normalizeGovernmentContentTitleSql,
 } from "@acme/db/schema";
+import { EXPLAINABLE_COURT_SOURCE_KINDS } from "@acme/validators";
 
 import type { ExistingRecordCheck } from "../types.js";
 import {
@@ -19,6 +20,16 @@ import {
   SCOTUS_PENDING_STATUSES,
 } from "../court-identity.js";
 import { createLogger } from "../log.js";
+
+/**
+ * Court cases whose stored text can carry a brief, a lens or header art. Every
+ * job that selects cases to generate from applies it, so a docket-feed case is
+ * never explained from its caption.
+ */
+export const explainableCourtCase = inArray(
+  CourtCase.sourceKind,
+  EXPLAINABLE_COURT_SOURCE_KINDS,
+);
 
 const logger = createLogger("db");
 

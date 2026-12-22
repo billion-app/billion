@@ -8,7 +8,9 @@ For setup, bounded examples, active source names, and production builds, use the
 
 ## Scrapers
 
-[The registry](../apps/scraper/src/scrapers.ts) includes White House, Federal Register, Legistar, Congress, SCOTUS, eCourt Records, Open States, Santa Clara County voter guides, and California candidate statements. SCOTUS reads official Supreme Court opinion and order-opinion indexes and their full PDFs, including published emergency order opinions, and the Court's granted and noted lists for cases it has agreed to hear but not yet decided. It does not depend on CourtListener indexing or authentication. The eCourt Records adapter reads independently hosted Massachusetts criminal docket snapshots and does not treat them as an official live court feed.
+[The registry](../apps/scraper/src/scrapers.ts) includes White House, Federal Register, Legistar, Congress, SCOTUS, eCourt Records, federal court dockets, Open States, Santa Clara County voter guides, and California candidate statements. SCOTUS reads official Supreme Court opinion and order-opinion indexes and their full PDFs, including published emergency order opinions, and the Court's granted and noted lists for cases it has agreed to hear but not yet decided. It does not depend on CourtListener indexing or authentication. The eCourt Records adapter reads independently hosted Massachusetts criminal docket snapshots and does not treat them as an official live court feed.
+
+Federal court dockets follow cases that are still in progress in the district and appeals courts. That source stores filing notices and generates nothing; see [Federal court dockets](#federal-court-dockets).
 
 Congress and Open States normalize legislation into `bill`. White House and Federal Register documents share `government_content`; source identity and title normalization prevent duplicate presidential records. Legistar has its own normalized local-decision ingestion path, described in [Local government and Legistar](local-government-legistar.md).
 
@@ -410,7 +412,8 @@ loud instead of mid-run. The contract has four tiers:
 
 **Per-scraper item caps.** Each content scraper reads its own
 `*_MAX_ITEMS` (`CONGRESS_MAX_ITEMS`, `FEDERALREGISTER_MAX_ITEMS`,
-`SCOTUS_MAX_ITEMS`, `SCC_CVIG_MAX_ITEMS`, `CA_SOS_MAX_ITEMS`) which bounds how
+`SCOTUS_MAX_ITEMS`, `SCC_CVIG_MAX_ITEMS`, `CA_SOS_MAX_ITEMS`,
+`FEDERAL_COURTS_MAX_ITEMS`) which bounds how
 many source records that scraper pulls per run. The `--max-items` flag overrides
 all of them for one run. This is distinct from `SCRAPER_MAX_NEW_ITEMS_PER_RUN`,
 which caps how many fetched items may _pay for AI_ (see
@@ -535,6 +538,26 @@ this mode. The default `hosted` mode preserves existing behavior and uses a
 configured Tavily key as an outage fallback. The OAuth setting continues to
 control text generation independently. See
 [free-tier host setup](../deploy/big-mac/README.md#free-tier-search-with-tavily).
+
+## Federal court dockets
+
+Most lawsuits that make the news are still in progress in a federal district or appeals court. The `federal-courts` source follows them from the courts themselves: each court's case-management system (CM/ECF) publishes a free RSS feed of recent docket activity. CourtListener is not involved.
+
+A feed item is a notice that something was filed. It carries the docket number, the case name, the court's name for the event ("Order on Motion to Dismiss") and a link to the document. The document itself needs a paid PACER login and is never fetched. The source therefore knows that a judge ruled on a motion, and never what the ruling says.
+
+Each run does three things, in this order:
+
+1. **Read every registered feed.** [The court registry](../apps/scraper/src/scrapers/federal-courts-registry.ts) lists 79 district courts and 7 appeals courts, each with its feed format; the parser takes the URL and docket-number shape from that format. The other 15 districts and 6 circuits publish no feed. The run makes one request per court. One court's failure is logged and skipped. The run fails only when more than a quarter of the feeds fail.
+2. **Store the notices** in `court_feed_entry`, one row per feed item. One docket entry can carry several event names, and the feed lists it once for each, so a row is identified by the entry's `guid` and the event name. A notice already stored is left alone, which makes a rerun safe.
+3. **Rebuild each watched case.** `court_watch` names the cases Billion follows. Each active watch becomes a `court_case` whose `fullText` is a newest-first timeline of its stored notices. The timeline is a pure function of those notices, and a case whose timeline has not changed is not rewritten.
+
+**Why hourly.** A feed reaches back about 20 hours. The supervisor's `federal-courts-hourly` job reads well inside that window, so one failed run loses nothing. A full day without a run leaves a hole in every watched case's timeline that cannot be filled later.
+
+**What is kept.** [The entry-type registry](../apps/scraper/src/scrapers/federal-courts-entry-types.ts) sorts each court event name into a major step, a minor step or noise, and gives it a one-sentence label written to the [reader rules](reader-rules.md). An event name no pattern knows is a minor step, shown under the court's own name. Noise, such as a lawyer's notice of appearance, is never stored, and a notice the feed has moved past cannot be read again, so the registry errs toward storing: the broad noise patterns never apply to a name that mentions an order, a judgment, a ruling or another decision, and only a short housekeeping list (deadlines, out-of-state lawyers, transcripts) is noise when it names an order. A label never states an outcome the event name does not: CM/ECF names a request by what it asks for, so "Alter Judgment" is a request and is labelled as one. Three labels say the whole case ended: "The court ended the case.", "The side that sued dropped the case." and "The court gave its final decision." The feed carries only the event's name, and the same name can end one part of a case, so a watched case's timeline reads each name with what the case number and its notices show. On a multidistrict litigation (MDL) docket, numbered "-md-", "-mn-" or "-ml-", every member case's dismissal is entered too, so a dismissal there reads as one grouped case ending and is a minor step. In a criminal case with several defendants, a judgment decides one person's part, and a reopening reopens one person's part. The feed title numbers each defendant's docket under the shared number, as in "3:24-cr-02434-3", and the notice stores that number. A notice from a defendant numbered above 1 marks the case as charging several people even when the caption does not say "et al" and no other defendant's notice is stored. Courts also write the caption's "et al" as "et el" or "et. al.". In a civil case whose caption says "et al" or "Schedule A", a voluntary dismissal that does not say it covers the whole case reads as dropping some claims or parties. Undoing an ending reads as reopening the case only when it undoes the whole ending: an order that vacates a judgment and dismisses the case ends it, an order that vacates a hearing reopens nothing, and an order that vacates a dismissal "as to" one party brings part of the case back. One docket entry can carry several event names, such as "Opinion and Order" and "Order Dismissing Case". The timeline shows the step that ranks highest after context, and among major steps an ending or a reopening of the whole case comes first. Context only lowers a step: it never turns noise into a step or a minor step into a major one, so storage and retention go by the name alone. An administrative closing pauses a case and reads as "The court closed the case for now." Some courts date a notice centuries ahead, such as ilcd's "30 Dec 3926", and the parser skips a notice dated more than a day after the read. The 86 feeds carried 59,614 items in one read on Dec 21, 2026, about 70,000 a day: 8% major, 64% minor and 28% noise. To hold the table to a few hundred thousand rows, a major step is kept for 30 days and a minor step for 3. A watched case, active or closed, keeps every stored notice, because those rows are its timeline.
+
+**Why no briefs yet.** A brief, a lens or header art written from a filing notice would be invented from a case name. `court_case.source_kind` records what a case's text is, and [`COURT_SOURCE_KINDS`](../packages/validators/src/court-source.ts) says whether each kind can be explained. A `docket_feed` case is stored and shown, and `upsertContent`, `reprocess-content`, `retroactive-lenses` and `content-images` all skip it. The reader does not yet have a timeline card for these cases; until it does, a watched case appears with its title and its timeline as source text. Document text, and with it a real brief, would need PACER access and is separate work.
+
+**Choosing cases.** `court-watch` adds, closes and lists watches by hand; see the [CLI guide](../apps/scraper/README.md#watch-a-federal-case). A scout that reads `court_feed_entry` and writes watches with `added_by = 'scout'` is planned and not built. A new watch shows the notices already stored for that case and everything the feed carries afterwards. Closing a watch stops the refresh and keeps the case.
 
 ## California statewide polling
 
