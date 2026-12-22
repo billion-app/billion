@@ -1,5 +1,4 @@
 import { isDeepStrictEqual } from "node:util";
-
 import pLimit from "p-limit";
 
 import type { Scraper } from "../utils/types.js";

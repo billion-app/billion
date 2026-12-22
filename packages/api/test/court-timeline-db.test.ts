@@ -78,6 +78,7 @@ void test(
           secondHasOthers: false,
         },
         isAppeal: false,
+        hasEnded: false,
         steps,
       });
       assert.equal(feed.courtBrief, null);
