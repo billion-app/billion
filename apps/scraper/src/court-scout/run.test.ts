@@ -4,7 +4,7 @@ import test from "node:test";
 import type { CaseCandidate } from "./candidates.js";
 import type { ScoredCase } from "./score.js";
 import {
-  quietScoutWatches,
+  quietAutomaticWatches,
   rankScored,
   scoutSettings,
   selectWatches,
@@ -71,7 +71,7 @@ void test("a scout watch goes quiet after 60 days without a stored notice, count
     lastNoticeAt: noticeDaysAgo === null ? null : daysAgo(noticeDaysAgo),
   });
   assert.deepEqual(
-    quietScoutWatches(
+    quietAutomaticWatches(
       [
         watch("stale notice", 200, 61),
         watch("recent notice", 200, 59),
