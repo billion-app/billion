@@ -621,7 +621,12 @@ export const CourtWatch = pgTable(
     caption: t.text().notNull(),
     // Why this case matters to readers, in the words of whoever added it.
     reason: t.text().notNull(),
-    addedBy: t.varchar({ length: 20 }).$type<"scout" | "manual">().notNull(),
+    // "news" watches come from a matched `court_news_lead`, which holds the
+    // articles that are the reason.
+    addedBy: t
+      .varchar({ length: 20 })
+      .$type<"scout" | "manual" | "news">()
+      .notNull(),
     // When the scout created the watch. Kept when a person re-adds it and
     // takes it over, so the scout's daily allowance stays used.
     scoutAddedAt: t.timestamp({ withTimezone: true }),
@@ -636,6 +641,76 @@ export const CourtWatch = pgTable(
   }),
   (table) => ({
     pk: primaryKey({ columns: [table.courtCode, table.caseNumber] }),
+  }),
+);
+
+export interface CourtNewsLeadParty {
+  side: "challenger" | "defendant";
+  /** The party in the headline's own words. */
+  name: string;
+  /** Spellings a court caption might use for it. */
+  captionNames: string[];
+  /** A federal department, agency or official. */
+  federal: boolean;
+}
+
+export interface CourtNewsArticle {
+  url: string;
+  headline: string;
+  outlet: string;
+}
+
+/**
+ * A news story about a federal lawsuit, waiting for the case to show up in a
+ * court feed. A headline names the parties and never the docket number; the
+ * feed carries the number the next time the case has a filing.
+ *
+ * A lead is `unmatched` until it is `matched` to a case or is `expired`; the
+ * check constraint keeps the matched columns in step with the status.
+ */
+export const CourtNewsLead = pgTable(
+  "court_news_lead",
+  (t) => ({
+    // The first article seen for the story.
+    url: t.text().primaryKey(),
+    headline: t.text().notNull(),
+    outlet: t.text().notNull(),
+    publishedAt: t.timestamp({ withTimezone: true }).notNull(),
+    // Other outlets that ran a near-identical headline.
+    alsoReportedBy: t.jsonb().$type<CourtNewsArticle[]>().notNull().default([]),
+    parties: t.jsonb().$type<CourtNewsLeadParty[]>().notNull(),
+    // One plain sentence; becomes the watch's reason.
+    topic: t.text().notNull(),
+    modelVersion: t.varchar({ length: 100 }).notNull(),
+    status: t
+      .varchar({ length: 20 })
+      .$type<"unmatched" | "matched" | "expired">()
+      .notNull()
+      .default("unmatched"),
+    // Cases a model has already said are not this story, as "court number",
+    // so the hourly match does not ask about them again.
+    declinedCases: t.jsonb().$type<string[]>().notNull().default([]),
+    expiresAt: t.timestamp({ withTimezone: true }).notNull(),
+    matchedCourtCode: t.varchar({ length: 10 }),
+    matchedCaseNumber: t.varchar({ length: 100 }),
+    matchedAt: t.timestamp({ withTimezone: true }),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => ({
+    matchedHasCase: check(
+      "court_news_lead_matched_has_case",
+      sql`(${table.status} = 'matched') = (${table.matchedCourtCode} is not null)
+        and (${table.status} = 'matched') = (${table.matchedCaseNumber} is not null)
+        and (${table.status} = 'matched') = (${table.matchedAt} is not null)`,
+    ),
+    statusIdx: index("court_news_lead_status_idx").on(
+      table.status,
+      table.expiresAt,
+    ),
+    matchedCaseIdx: index("court_news_lead_matched_case_idx").on(
+      table.matchedCourtCode,
+      table.matchedCaseNumber,
+    ),
   }),
 );
 

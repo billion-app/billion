@@ -281,6 +281,13 @@
       "when": 1797932837145,
       "tag": "0039_white_kitty_pryde",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797933760624,
+      "tag": "0040_silent_flatman",
+      "breakpoints": true
     }
   ]
 }
