@@ -85,6 +85,61 @@ void test("a caption that names no two sides yields nothing instead of a wrong l
     assert.equal(parseCourtCaption(caption), null, caption);
 });
 
+void test("only one separator between parties is read, and a middle initial is not one", () => {
+  assert.equal(parseCourtCaption("Doe v. Roe v. Wade"), null);
+  assert.equal(parseCourtCaption("Doe vs. Roe v. Wade"), null);
+  assert.deepEqual(
+    parseCourtCaption("John V Smith v. Acme"),
+    versus("John V Smith", "Acme"),
+  );
+  assert.deepEqual(
+    parseCourtCaption("John V. Smith v. Acme"),
+    versus("John V. Smith", "Acme"),
+  );
+  assert.deepEqual(parseCourtCaption("Doe v Roe"), versus("Doe", "Roe"));
+  assert.equal(parseCourtCaption("Mavis Dev. Co. v. Roe")?.kind, "versus");
+  assert.equal(parseCourtCaption("Devon.v.Roe"), null);
+});
+
+void test("et al, et alia and trailing parentheticals are read off each side", () => {
+  assert.deepEqual(
+    parseCourtCaption("Doe, et al. v. Roe et alia"),
+    versus("Doe", "Roe", true, true),
+  );
+  assert.deepEqual(
+    parseCourtCaption("Doe et. al. v. Roe (Official Capacity)"),
+    versus("Doe", "Roe", true, false),
+  );
+  assert.deepEqual(
+    parseCourtCaption("Doe (A Minor) v. Roe, et al. (Trustee)"),
+    versus("Doe", "Roe", false, true),
+  );
+  assert.deepEqual(parseCourtCaption("In re: Acme Holdings (Debtor)"), {
+    kind: "in_re",
+    subject: "Acme Holdings",
+  });
+});
+
+void test("a criminal docket with the United States first reads as a prosecution", () => {
+  for (const first of ["USA", "United States", "United States of America"])
+    assert.deepEqual(
+      parseCourtCaption(`${first} v. Flake et al`, "1:26-cr-00123"),
+      {
+        kind: "criminal",
+        defendant: "Flake",
+        defendantHasOthers: true,
+      },
+    );
+  assert.equal(
+    parseCourtCaption("USA v. Flake", "1:26-cv-00123")?.kind,
+    "versus",
+  );
+  assert.equal(
+    parseCourtCaption("Doe v. Flake", "1:26-cr-00123")?.kind,
+    "versus",
+  );
+});
+
 void test("only a court of appeals counts as an appeal", () => {
   assert.equal(
     isAppealsCourt("U.S. Court of Appeals for the D.C. Circuit"),

@@ -11,6 +11,7 @@ const step = {
   rawType: "Order on Motion for Preliminary Injunction",
   significance: "major" as const,
   documentUrl: null,
+  closes: false,
 };
 const row = {
   title: "Wishnick et al v. U.S. Department of Commerce et al",
@@ -35,7 +36,43 @@ void test("a docket-feed case returns its stored steps, court, number and docket
       },
       isAppeal: false,
       steps: [step],
+      hasEnded: false,
     },
+  );
+});
+
+void test("a case has ended once one of its steps closes it", () => {
+  const ending = { ...step, plain: "The court ended the case.", closes: true };
+  assert.equal(
+    courtTimelineView({
+      ...row,
+      sourceKind: "docket_feed",
+      timeline: [ending, step],
+    })?.hasEnded,
+    true,
+  );
+  // A row stored before steps could close a case has no flag to read.
+  const { closes: _closes, ...legacy } = ending;
+  assert.equal(
+    courtTimelineView({
+      ...row,
+      sourceKind: "docket_feed",
+      timeline: [legacy],
+    })?.hasEnded,
+    false,
+  );
+});
+
+void test("a criminal docket number makes the parties a prosecution", () => {
+  assert.deepEqual(
+    courtTimelineView({
+      ...row,
+      title: "USA v. Flake et al",
+      caseNumber: "1:26-cr-00123",
+      sourceKind: "docket_feed",
+      timeline: [step],
+    })?.parties,
+    { kind: "criminal", defendant: "Flake", defendantHasOthers: true },
   );
 });
 

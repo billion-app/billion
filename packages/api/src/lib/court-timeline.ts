@@ -15,12 +15,14 @@ export function courtTimelineView(
   >,
 ) {
   if (row.sourceKind !== "docket_feed") return undefined;
+  const steps = parseCourtTimeline(row.timeline) ?? [];
   return {
     courtName: row.court,
     caseNumber: row.caseNumber,
     docketUrl: row.url,
-    parties: parseCourtCaption(row.title),
+    parties: parseCourtCaption(row.title, row.caseNumber),
     isAppeal: isAppealsCourt(row.court),
-    steps: parseCourtTimeline(row.timeline) ?? [],
+    steps,
+    hasEnded: steps.some((step) => step.closes),
   };
 }

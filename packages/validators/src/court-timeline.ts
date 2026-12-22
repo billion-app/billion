@@ -44,4 +44,6 @@ export type CourtParties =
       second: string;
       secondHasOthers: boolean;
     }
-  | { kind: "in_re"; subject: string };
+  | { kind: "in_re"; subject: string }
+  /** The United States prosecuting someone, read from "United States v. X" in a criminal docket. */
+  | { kind: "criminal"; defendant: string; defendantHasOthers: boolean };
