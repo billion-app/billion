@@ -1,4 +1,4 @@
-import { inArray } from "@acme/db";
+import { and, eq, inArray, or, sql } from "@acme/db";
 import { db } from "@acme/db/client";
 import { Bill } from "@acme/db/schema";
 
@@ -86,7 +86,17 @@ export interface ScoutDeps {
 const key = (bill: Pick<BillRecord, "billNumber" | "jurisdiction">) =>
   `${JURISDICTIONS[bill.jurisdiction].sourceWebsite}|${bill.billNumber}`;
 
-/** Bills already in `bill`, by the table's unique key: number and source. */
+/** Lower case with runs of spaces collapsed, as companion titles are compared. */
+export const companionTitle = (title: string) =>
+  title.replace(/\s+/g, " ").trim().toLowerCase();
+
+/**
+ * Bills already in `bill`, by the table's unique key: number and source. A
+ * federal bill also counts as stored when a bill with the same title in the
+ * same congress is, because House and Senate companions share a title
+ * ("DEATH BETS Act" is S. 4035 and H.R. 11160) and readers would see one law
+ * twice.
+ */
 async function storedBills(bills: readonly BillRecord[]): Promise<Set<string>> {
   if (!bills.length) return new Set();
   const rows = await db
@@ -95,7 +105,35 @@ async function storedBills(bills: readonly BillRecord[]): Promise<Set<string>> {
     .where(
       inArray(Bill.billNumber, [...new Set(bills.map((b) => b.billNumber))]),
     );
-  return new Set(rows.map((row) => `${row.source}|${row.billNumber}`));
+  const stored = new Set(rows.map((row) => `${row.source}|${row.billNumber}`));
+  const federal = bills.filter((bill) => bill.kind === "federal");
+  if (!federal.length) return stored;
+  const companions = await db
+    .select({ title: Bill.title, congress: Bill.congress })
+    .from(Bill)
+    .where(
+      and(
+        eq(Bill.sourceWebsite, JURISDICTIONS.us.sourceWebsite),
+        or(
+          ...federal.map((bill) =>
+            and(
+              eq(Bill.congress, bill.congress),
+              eq(
+                sql`lower(regexp_replace(trim(${Bill.title}), '\\s+', ' ', 'g'))`,
+                companionTitle(bill.title),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  const storedTitles = new Set(
+    companions.map((row) => `${row.congress}|${companionTitle(row.title)}`),
+  );
+  for (const bill of federal)
+    if (storedTitles.has(`${bill.congress}|${companionTitle(bill.title)}`))
+      stored.add(key(bill));
+  return stored;
 }
 
 export function defaultDeps(
