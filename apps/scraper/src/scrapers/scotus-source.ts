@@ -205,9 +205,11 @@ export function parseGrantedList(text: string, year: number): GrantedCase[] {
       start.index + start[0].length,
       starts[index + 1]?.index,
     );
-    const details = /\bCourt: (.*?) Granted: (\d{1,2}\/\d{1,2}\/\d{2})/.exec(
-      body,
-    );
+    // Appeals print "Noted:" and postponed jurisdiction "Postponed:".
+    const details =
+      /\bCourt: (.*?) (?:Granted|Noted|Postponed): (\d{1,2}\/\d{1,2}\/\d{2})/.exec(
+        body,
+      );
     const caption = body
       .slice(0, details?.index ?? body.length)
       .replace(/ OCTOBER TERM \d{4} CASES FOR ARGUMENT.*$/, "")
