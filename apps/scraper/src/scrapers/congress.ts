@@ -1,6 +1,6 @@
-import { eq } from "@acme/db";
+import { and, eq } from "@acme/db";
 import { db } from "@acme/db/client";
-import { ScraperCursor } from "@acme/db/schema";
+import { ContentBrief, ScraperCursor } from "@acme/db/schema";
 import { billTextOrigin } from "@acme/validators";
 
 import type { BillRefresh, MeasureId } from "../floor/index.js";
@@ -391,17 +391,33 @@ export async function refreshCongressBill(
     chamberForBillType(measure.billType),
     newItemLimiter,
   );
+  const billId =
+    outcome.status === "written"
+      ? outcome.id
+      : await billIdFor(data.billNumber, data.sourceWebsite);
   return {
     status: outcome.status,
-    billId:
-      outcome.status === "written"
-        ? outcome.id
-        : await billIdFor(data.billNumber, data.sourceWebsite),
+    billId,
     textOrigin: data.source ? billTextOrigin(data.source.version.code) : null,
     awaitingCorroboration: (data.actions ?? []).some(
       (action) => action.source === "floor-log",
     ),
+    hasBrief: billId ? await hasBillBrief(billId) : false,
   };
+}
+
+async function hasBillBrief(billId: string): Promise<boolean> {
+  const [brief] = await db
+    .select({ id: ContentBrief.id })
+    .from(ContentBrief)
+    .where(
+      and(
+        eq(ContentBrief.contentType, "bill"),
+        eq(ContentBrief.contentId, billId),
+      ),
+    )
+    .limit(1);
+  return brief !== undefined;
 }
 
 /**

@@ -153,6 +153,7 @@ void test("a row is handed off only when Congress.gov has both the decision and 
     status: "written",
     billId: "b",
     awaitingCorroboration: false,
+    hasBrief: true,
   } as const;
   assert.equal(outcomeOf({ ...stored, textOrigin: "official" }), "handed-off");
   assert.equal(
@@ -166,6 +167,14 @@ void test("a row is handed off only when Congress.gov has both the decision and 
   assert.equal(
     outcomeOf({ ...stored, textOrigin: "congressional-record" }),
     "explained-from-record",
+  );
+  assert.equal(
+    outcomeOf({
+      ...stored,
+      textOrigin: "congressional-record",
+      hasBrief: false,
+    }),
+    "awaiting-explanation",
   );
   assert.equal(outcomeOf({ ...stored, textOrigin: null }), "announced");
   assert.equal(
