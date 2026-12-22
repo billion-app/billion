@@ -202,7 +202,11 @@ export function QuestionScreen({
                       ? t("debate.question.empty")
                       : t("debate.question.emptySide")
                   }
-                  body={t("debate.question.emptyBody")}
+                  body={
+                    tab === "all" && debate.bill
+                      ? t("debate.bill.emptyBody")
+                      : t("debate.question.emptyBody")
+                  }
                 />
               }
               renderItem={({ item }) =>

@@ -13,9 +13,14 @@ export const debateBillStrings = {
     zh: { one: "{count} 个论点", other: "{count} 个论点" },
   },
   "debate.bill.entry.empty": {
-    en: "Is this bill a good idea? No one has argued about it yet.",
-    es: "¿Es buena idea este proyecto de ley? Nadie lo ha debatido todavía.",
-    zh: "这项法案是个好主意吗？还没有人讨论过。",
+    en: "No reader has argued about it yet.",
+    es: "Ningún lector lo ha debatido todavía.",
+    zh: "还没有读者讨论过。",
+  },
+  "debate.bill.emptyBody": {
+    en: "Be the first. Tap the pencil to say Yes or No, and why.",
+    es: "Sé el primero. Toca el lápiz para decir Sí o No, y por qué.",
+    zh: "来做第一个吧。点铅笔，说说你赞成还是反对，以及原因。",
   },
   "debate.bill.entry.join": {
     en: "Join the debate",

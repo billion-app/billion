@@ -31,7 +31,7 @@ export function BillDebateEntry({ billId }: { billId: string }) {
       accessibilityRole="button"
       accessibilityLabel={[
         empty
-          ? t("debate.bill.entry.empty")
+          ? `${t("debate.bill.question")} ${t("debate.bill.entry.empty")}`
           : n
             ? `${t("debate.bill.entry.arguing")}. ${t("debate.bill.entry.count", { count: n })}.`
             : null,
@@ -42,7 +42,10 @@ export function BillDebateEntry({ billId }: { billId: string }) {
       testID="bill-debate-entry"
     >
       {empty ? (
-        <Text style={s.lead}>{t("debate.bill.entry.empty")}</Text>
+        <>
+          <Text style={s.kicker}>{t("debate.bill.question")}</Text>
+          <Text style={s.lead}>{t("debate.bill.entry.empty")}</Text>
+        </>
       ) : n ? (
         <>
           <Text style={s.kicker}>{t("debate.bill.entry.arguing")}</Text>
@@ -53,7 +56,7 @@ export function BillDebateEntry({ billId }: { billId: string }) {
       ) : null}
       <View style={s.action}>
         <Text style={s.actionText}>{action}</Text>
-        <Icon name="chevR" size={15} color={R.accent} />
+        <Icon name="arrowRight" size={18} color={R.accent} />
       </View>
     </ReaderPressable>
   );
