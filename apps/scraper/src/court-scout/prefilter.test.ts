@@ -378,8 +378,71 @@ void test("the model sees the likeliest cases first and never more than the limi
   );
   assert.deepEqual(
     kept.map((c) => c.caseNumber),
-    ["1:26-cv-00003", "1:26-cv-00005", "1:26-cv-00002"],
+    ["1:26-cv-00002", "1:26-cv-00003", "1:26-cv-00005"],
   );
   assert.equal(cut, 1);
   assert.equal(dropped.get("no-signal"), 1);
+});
+
+void test("governments and groups suing the federal government fill the model's slots before individual suits", () => {
+  const day = (n: number) => new Date(Date.UTC(2026, 11, n));
+  let docket = 0;
+  const candidate = (
+    caption: string,
+    { latestAt = day(15), hasMajorStep = false } = {},
+  ): CaseCandidate => ({
+    courtCode: "dcd",
+    caseNumber: `1:26-cv-${String(++docket).padStart(5, "0")}`,
+    caption,
+    entryTypes: [],
+    latestAt,
+    hasMajorStep,
+  });
+  // From one week of real feeds. The cabinet officers are named without
+  // their department, and none of these took a major step that week.
+  const publicSuits = [
+    "State of California et al v. Kennedy et al",
+    "State of California v. Oz et al",
+    "State of California et al v. Wright et al",
+    "State of Oregon et al v. Bessent et al",
+    "State of Oregon et al v. Oz et al",
+    "State of Nevada et al v. Burgum et al",
+    "State of Missouri et al v. Becerra et al",
+    "State of California v. United States National Archives and Records Administration et al",
+    "State of New Jersey et al v. U.S. Office of Management and Budget et al",
+    "Commonwealth of Massachusetts et al v. United States Fish And Wildlife Service et al",
+    "Make the Road New York et al v. United States Department of Homeland Security et al",
+    "American Civil Liberties Union et al v. National Security Agency et al",
+    "American Civil Liberties Union of Connecticut v. Blanche et al",
+    "State of New Jersey et al v. Trump et al",
+    "State of Colorado, The v. U.S. Department of Homeland Security et al",
+    "County of Mora v. Federal Emergency Management Agency et al",
+  ].map((caption) => candidate(caption));
+  // Newer, and some with a court ruling, but brought by or against one person.
+  const individualSuits = [
+    "Rutledge v. Trump et al",
+    "Gil v. Federal Bureau of Investigation",
+    "Abreu et al v. Federal Emergency Management Agency",
+    "Anaya v. Federal Emergency Management Agency",
+    "Chavez et al v. Federal Emergency Management Agency",
+    "Baca et al v. Federal Emergency Management Agency et al",
+    "Securities and Exchange Commission v. Ahmed et al",
+    "Afram v. United States Postal Service",
+    "DUNN v. UNITED STATES DEPARTMENT OF VETERANS AFFAIRS et al",
+    "Celestine v. Trump",
+    "Lochmaier v. Federal Bureau of Investigation (FBI) et al",
+  ].flatMap((caption) => [
+    candidate(caption, { latestAt: day(21) }),
+    candidate(caption, { latestAt: day(21), hasMajorStep: true }),
+  ]);
+
+  const { kept, cut } = prefilterCandidates(
+    [...individualSuits, ...publicSuits],
+    publicSuits.length,
+  );
+  assert.deepEqual(
+    kept.map(({ caption }) => caption).sort(),
+    publicSuits.map(({ caption }) => caption).sort(),
+  );
+  assert.equal(cut, individualSuits.length);
 });
