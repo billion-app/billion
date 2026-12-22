@@ -8,6 +8,7 @@ import type { CourtFeedItem } from "./federal-courts-feed.js";
 import { scrapers } from "../scrapers.js";
 import { buildWatchedCase, readableCaption } from "./federal-courts-case.js";
 import {
+  caseContext,
   classifyEntryType,
   ENTRY_CLASSES,
 } from "./federal-courts-entry-types.js";
@@ -528,7 +529,6 @@ void test("only a whole-case ending uses the sentences that close a case", () =>
   const SOME_OR_ALL = "The court dismissed some or all of the case.";
   const PART = "Some claims or parties were dropped from the case.";
   for (const [name, expected] of [
-    ["Order 60-Day Administrative Termination", majorStep(ENDED)],
     ["Closed Dismissed", majorStep(ENDED)],
     ["Dismissal - Case", majorStep(ENDED)],
     ["Dismissal Order", majorStep(ENDED)],
@@ -596,6 +596,283 @@ void test("only a whole-case ending uses the sentences that close a case", () =>
     ],
   ] as const)
     assert.deepEqual(classifyEntryType(name), expected, name);
+});
+
+// Names from the Dec 22, 2026 feeds unless marked as probes. Each one reads
+// as the court ending the case if a closing rule above its own rule sees it.
+void test("a request, a draft, an appeal or advice about an ending never reads as the ending", () => {
+  for (const [name, expected] of [
+    [
+      "Joint Motion for Voluntary Dismissal",
+      minorStep("The side that sued asked the judge to let it drop the case."),
+    ],
+    [
+      "Unopposed Motion for Voluntary Dismissal",
+      minorStep("The side that sued asked the judge to let it drop the case."),
+    ],
+    [
+      "Proposed Stipulation of Dismissal",
+      minorStep("One side sent the judge a draft to consider."),
+    ],
+    [
+      "Notice of Appeal of Order of Dismissal",
+      majorStep("One side asked a higher court to review a decision."),
+    ],
+    [
+      "Appeal of Order Dismissing Case",
+      majorStep("One side asked a higher court to review a decision."),
+    ],
+    [
+      "Report and Recommendation re Order of Dismissal",
+      minorStep("A magistrate judge advised the judge how to rule."),
+    ],
+    [
+      "Motion to Vacate Order of Dismissal",
+      minorStep("One side asked the judge to change a decision."),
+    ],
+    ["Order Vacating Order of Dismissal", majorStep("The court reopened the case.")],
+    ["Judgment Vacated", majorStep("The court reopened the case.")],
+  ] as const)
+    assert.deepEqual(classifyEntryType(name), expected, name);
+});
+
+void test("an ending that covers only part of the case, or only for now, does not close it", () => {
+  const PART = "The court dismissed part of the case.";
+  const FOR_NOW = majorStep("The court closed the case for now.");
+  for (const [name, expected] of [
+    ["Order of Dismissal of Counts", majorStep(PART)],
+    ["Order Dismissing Case Without Prejudice as to Defendant", majorStep(PART)],
+    [
+      "Partial Dismissal",
+      majorStep("Some claims or parties were dropped from the case."),
+    ],
+    [
+      "Stipulation of Dismissal as to Certain Defendants",
+      majorStep("Some claims or parties were dropped from the case."),
+    ],
+    [
+      "Case Terminated as to Defendant",
+      majorStep("The court closed one person's part of the case."),
+    ],
+    ["Partial Judgment", majorStep("The court decided part of the case.")],
+    ["Order for Administrative Case Closing", FOR_NOW],
+    ["Administrative Closing Order", FOR_NOW],
+    ["Administratively Closing Case", FOR_NOW],
+    ["Order of Dismissal or Administrative Closure", FOR_NOW],
+    ["Order 60-Day Administrative Termination", FOR_NOW],
+    ["Order to Dismiss on Settlement", majorStep("The court ended the case.")],
+    ["Settlement Order of Dismissal", majorStep("The court ended the case.")],
+  ] as const)
+    assert.deepEqual(classifyEntryType(name), expected, name);
+});
+
+void test("a judgment that is not the decision of the case says what it decides", () => {
+  for (const [name, expected] of [
+    [
+      "Judgment of Forfeiture",
+      majorStep("The court ruled that the government can keep the property."),
+    ],
+    [
+      "Judgment - Attorney Fees",
+      minorStep("The court decided what one side pays for the other's lawyers."),
+    ],
+    [
+      "Clerk's Judgment on Attorney Fees",
+      minorStep("The court decided what one side pays for the other's lawyers."),
+    ],
+    [
+      "Judgment under Sentence 4/6",
+      majorStep("The court sent the matter back to the government agency."),
+    ],
+    // dcd 1:24-cr-00276: no reading of "error code" is safe to put in words.
+    ["Judgment - Error Code", minorStep("Judgment - Error Code")],
+  ] as const)
+    assert.deepEqual(classifyEntryType(name), expected, name);
+});
+
+void test("a probation officer's petition about supervised release is kept", () => {
+  for (const name of [
+    "Prob 12C Petition for Warrant / Summons",
+    "PROB 12C Petition for Warrant or Summons – Supervised Offender",
+    "Unrestricted Petition for Warrant/Summons - 12C",
+    "Petition for Warrant or Summons for Offender Under Supervision and Order (12C)",
+    "Probation Form 12c/Emergency Form 12c-2",
+  ])
+    assert.deepEqual(
+      classifyEntryType(name),
+      majorStep(
+        "A probation officer told the judge a person may have broken release rules.",
+      ),
+      name,
+    );
+  assert.equal(
+    classifyEntryType(
+      "Notice of Deficiency in Electronically filed Pro Hac Vice Application (G-112C) - optional html form",
+    ).plain,
+    "The court told the filer to fix a filing.",
+  );
+});
+
+const docket = (court: string, id: number) =>
+  `https://ecf.${court}.uscourts.gov/cgi-bin/DktRpt.pl?${id}`;
+const inCase = (
+  caseNumber: string,
+  caption: string,
+  docketUrls = [docket("dcd", 1)],
+) =>
+  caseContext(
+    caseNumber,
+    docketUrls.map((docketUrl) => ({ caption, docketUrl })),
+  );
+
+void test("a dismissal on a grouped (MDL) docket ends one member case, never the group", () => {
+  const DISMISSED = minorStep("One of the cases grouped here was dismissed.");
+  for (const [caseNumber, caption, name] of [
+    [
+      "2:18-mn-02873",
+      "In Re Aqueous Film-Forming Foams Products Liability Litigation MDL 2873",
+      "Notice of Voluntary Dismissal",
+    ],
+    [
+      "2:18-mn-02873",
+      "In Re Aqueous Film-Forming Foams Products Liability Litigation MDL 2873",
+      "Stipulation of Dismissal",
+    ],
+    [
+      "2:10-md-02179",
+      'In Re: Oil Spill by the Oil Rig "Deepwater Horizon" in the Gulf of Mexico, on April 20, 2010',
+      "Order Dismissing Case",
+    ],
+    [
+      "1:23-md-03083",
+      "IN RE: MOVEit Customer Data Security Breach Litigation",
+      "Stipulation of Dismissal",
+    ],
+    [
+      "2:25-ml-03144",
+      "In Re: Tiktok, Inc., Minor Privacy Litigation",
+      "Notice of Voluntary Dismissal (Party/Case)",
+    ],
+  ] as const)
+    assert.deepEqual(
+      classifyEntryType(name, inCase(caseNumber, caption)),
+      DISMISSED,
+      `${caseNumber} ${name}`,
+    );
+  assert.deepEqual(
+    classifyEntryType(
+      "Judgment",
+      inCase("2:18-mn-02873", "In Re Aqueous Film-Forming Foams"),
+    ),
+    minorStep("The court decided one of the cases grouped here."),
+  );
+
+  const scd = federalCourt("scd")!;
+  const afff = (guid: string, entryType: string, publishedAt: string) => ({
+    ...notice(guid, entryType, publishedAt),
+    courtCode: "scd",
+    caseNumber: "2:18-mn-02873",
+    caption:
+      "In Re Aqueous Film-Forming Foams Products Liability Litigation MDL 2873",
+    docketUrl: docket("scd", 245563),
+  });
+  const data = buildWatchedCase(scd, "2:18-mn-02873", [
+    afff("1", "Order on Motion to Dismiss", "2026-12-01T15:00:00Z"),
+    afff("2", "Notice of Voluntary Dismissal", "2026-12-21T20:26:36Z"),
+    afff("3", "Stipulation of Dismissal", "2026-12-21T21:21:06Z"),
+  ]);
+  assert.equal(data?.status, "The judge decided whether to end the case early.");
+  assert.doesNotMatch(data?.fullText ?? "", /dropped the case|ended the case/);
+});
+
+void test("a judgment for one of several defendants decides only that person's part", () => {
+  const ONE = majorStep("The court sentenced or decided one person's part of the case.");
+  // ord 3:24-cr-00383 entered two of these 20 minutes apart.
+  assert.deepEqual(
+    classifyEntryType(
+      "Judgment & Commitment",
+      inCase("3:24-cr-00383", "USA v. Dumitru et al"),
+    ),
+    ONE,
+  );
+  // akd 3:26-cr-00106: three defendants, one caption, a docket each.
+  const holmes = inCase("3:26-cr-00106", "USA v. Holmes", [
+    docket("akd", 80425),
+    docket("akd", 80532),
+    docket("akd", 80533),
+  ]);
+  assert.deepEqual(classifyEntryType("Judgment", holmes), ONE);
+  assert.deepEqual(
+    classifyEntryType("Criminal Case Terminated", holmes),
+    majorStep("The court closed one person's part of the case."),
+  );
+  assert.deepEqual(
+    classifyEntryType("Judgment", inCase("0:25-cr-00496", "USA v. Perkins")),
+    majorStep("The court gave its final decision."),
+  );
+
+  const ord = federalCourt("ord")!;
+  const dumitru = (guid: string, entryType: string, publishedAt: string) => ({
+    ...notice(guid, entryType, publishedAt),
+    courtCode: "ord",
+    caseNumber: "3:24-cr-00383",
+    caption: "USA v. Dumitru et al",
+  });
+  assert.equal(
+    buildWatchedCase(ord, "3:24-cr-00383", [
+      dumitru("1", "Judgment & Commitment", "2026-12-22T00:06:17Z"),
+      dumitru("2", "Judgment & Commitment", "2026-12-22T00:25:53Z"),
+    ])?.status,
+    "The court sentenced or decided one person's part of the case.",
+  );
+});
+
+void test("a voluntary dismissal that does not say whose claims reads as partial when the case has several parties", () => {
+  const DROPPED = majorStep("The side that sued dropped the case.");
+  const PART = majorStep("Some claims or parties were dropped from the case.");
+  for (const [caseNumber, caption, name, expected] of [
+    [
+      "1:26-cv-02555",
+      "Shao v. The Corporations, Partnerships, and Unincorporated Associations Identified on Schedule A",
+      "Notice of Voluntary Dismissal",
+      PART,
+    ],
+    [
+      "2:26-cv-00554",
+      "Southern Natural Gas Company, L.L.C. v. 2.191 Acres in Dallas County, Alabama et al",
+      "Notice of Voluntary Dismissal",
+      PART,
+    ],
+    [
+      "2:26-cv-00554",
+      "Southern Natural Gas Company, L.L.C. v. 2.191 Acres in Dallas County, Alabama et al",
+      "Stipulation of Dismissal",
+      PART,
+    ],
+    [
+      "2:26-cv-00554",
+      "Southern Natural Gas Company, L.L.C. v. 2.191 Acres in Dallas County, Alabama et al",
+      "Notice of Voluntary Dismissal - Entire Case/Action",
+      DROPPED,
+    ],
+    [
+      "1:26-cv-14385",
+      "Strike 3 Holdings, LLC v. Doe",
+      "Notice of Voluntary Dismissal",
+      DROPPED,
+    ],
+    [
+      "25-4166",
+      "Uyte, et al v. Mammoth Hockey",
+      "Case termination for opinion",
+      majorStep("The court ended the case."),
+    ],
+  ] as const)
+    assert.deepEqual(
+      classifyEntryType(name, inCase(caseNumber, caption)),
+      expected,
+      `${caption}: ${name}`,
+    );
 });
 
 void test("the court's own remand and reopening are major steps", () => {
