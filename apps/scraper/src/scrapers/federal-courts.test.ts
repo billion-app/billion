@@ -24,6 +24,9 @@ const dcd = federalCourt("dcd")!;
 const nysd = federalCourt("nysd")!;
 const cadc = federalCourt("cadc")!;
 
+const majorStep = (plain: string) => ({ significance: "major", plain });
+const minorStep = (plain: string) => ({ significance: "minor", plain });
+
 // Trimmed copies of the feeds as the courts served them on Dec 21, 2026.
 const fixture = (code: string) =>
   readFile(
@@ -243,6 +246,130 @@ void test("a narrow event name wins over the broad one it contains", () => {
     classifyEntryType("Waiver of Indictment").plain,
     "Waiver of Indictment",
   );
+});
+
+// Event names from the 86 feeds read on Dec 22, 2026.
+void test("a ruling or a decision the court entered is never dropped as paperwork", () => {
+  const ORDER = "The court issued an order.";
+  const RULED = "The judge ruled on a request from one side.";
+  for (const [name, expected] of [
+    ["1 - Order", minorStep(ORDER)],
+    ["2 - Minute Order", minorStep(ORDER)],
+    ["1 - Text Only Order", minorStep(ORDER)],
+    [
+      "1 - Sentencing Held",
+      minorStep("The court held the hearing to decide a punishment."),
+    ],
+    [
+      "Judgment - Terminate Case",
+      majorStep("The court gave its final decision."),
+    ],
+    ["~Util - Case Stayed", minorStep("The court marked the case as on hold.")],
+    [
+      "Magistrate Judge Findings & Recommendation",
+      minorStep("A magistrate judge advised the judge how to rule."),
+    ],
+    [
+      "Objection to Magistrate Judge Report and Recommendations",
+      minorStep("One side asked the judge to overrule a magistrate judge."),
+    ],
+    ["Order on Appeal of Magistrate Judge Decision", minorStep(RULED)],
+    ["Order on Motion to Disqualify Counsel", minorStep(RULED)],
+    ["Order on Motion for Certificate of Appealability", minorStep(RULED)],
+    [
+      "Order on Petition for Writ of Habeas Corpus",
+      majorStep("The judge decided whether to order a person's release."),
+    ],
+    [
+      "Remand to State Court",
+      majorStep("The court sent the case back to a state court."),
+    ],
+  ] as const)
+    assert.deepEqual(classifyEntryType(name), expected, name);
+});
+
+void test("a request, a draft or a notice is never described as the ruling it asks for", () => {
+  const DRAFT = "One side sent the judge a draft to consider.";
+  const FIX = "The court told a lawyer to fix a filing.";
+  for (const [name, expected] of [
+    ["Proposed Jury Verdict", minorStep(DRAFT)],
+    ["Proposed Verdict Form", minorStep(DRAFT)],
+    ["Jury Verdict (Proposed)", minorStep(DRAFT)],
+    [
+      "Partial Summary Judgment",
+      minorStep(
+        "One side asked the judge to decide all or part of the case without a trial.",
+      ),
+    ],
+    [
+      "Alter Judgment",
+      minorStep("One side asked the judge to change a decision."),
+    ],
+    [
+      "Set Aside Judgment",
+      minorStep("One side asked the judge to change a decision."),
+    ],
+    [
+      "Enforce Judgment",
+      minorStep("One side asked the judge to enforce a decision."),
+    ],
+    [
+      "Request for Default Judgment",
+      minorStep(
+        "One side asked to win because the other side did not respond.",
+      ),
+    ],
+    [
+      "Response in Opposition to Motion for Summary Judgment",
+      minorStep("One side told the judge why a request should be denied."),
+    ],
+    [
+      "Notice to Attorney Regarding Deficient Proposed Satisfaction of Judgment",
+      minorStep(FIX),
+    ],
+    [
+      "Notice to Attorney Regarding Deficient Voluntary Dismissal",
+      minorStep(FIX),
+    ],
+    [
+      "Order on Motion for Extension of Time Non-Dispositive",
+      minorStep("The judge decided whether to give one side more time."),
+    ],
+    [
+      "Notice of Intent to File Dispositive Motions",
+      minorStep("One side told the court what it plans to do."),
+    ],
+    [
+      "Objections to non-dispositive Mag. Judge Order",
+      minorStep("One side asked the judge to overrule a magistrate judge."),
+    ],
+  ] as const)
+    assert.deepEqual(classifyEntryType(name), expected, name);
+});
+
+void test("a request filed after a step is not shown as the case's status", () => {
+  const data = buildWatchedCase(dcd, "1:26-cv-02101", [
+    notice("1", "Complaint", "2026-12-01T15:00:00Z"),
+    notice("40", "Proposed Jury Verdict", "2026-12-20T15:00:00Z"),
+    notice("41", "Request for Default Judgment", "2026-12-21T15:00:00Z"),
+  ]);
+  assert.equal(data?.status, "Someone filed the lawsuit.");
+});
+
+void test("no order or judgment in the saved feeds is dropped as paperwork", async () => {
+  const names = (
+    await Promise.all(
+      [dcd, nysd, cadc].map(
+        async (court) => parseCourtFeed(await fixture(court.code), court).items,
+      ),
+    )
+  )
+    .flat()
+    .map((item) => item.entryType)
+    .filter((name) => /order|judgment/i.test(name));
+  assert.ok(names.length > 0);
+  for (const name of names)
+    assert.notEqual(classifyEntryType(name).significance, "noise", name);
 });
 
 void test("courts' decorations on an event name do not change its class", () => {
