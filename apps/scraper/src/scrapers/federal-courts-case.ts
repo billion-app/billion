@@ -3,7 +3,7 @@ import type { EntryClass } from "./federal-courts-entry-types.js";
 import type { CourtFeedItem } from "./federal-courts-feed.js";
 import type { FederalCourt } from "./federal-courts-registry.js";
 import {
-  bySignificance,
+  byStepRank,
   caseContext,
   classifyEntryType,
 } from "./federal-courts-entry-types.js";
@@ -84,15 +84,15 @@ export function readableCaption(caption: string): string {
 interface DocketEntry {
   guid: string;
   publishedAt: Date;
-  /** Shown event names, most significant first. */
+  /** Shown event names, the one that gives the step first. */
   entryTypes: string[];
-  /** The first event name read in the context of its case. */
+  /** The highest-ranking event name, read in the context of its case. */
   step: EntryClass;
   link: string;
 }
 
 /** One line per docket entry: the feed repeats an entry for each of its event names. */
-function docketEntries(
+export function docketEntries(
   caseNumber: string,
   items: CourtFeedItem[],
 ): DocketEntry[] {
@@ -104,16 +104,23 @@ function docketEntries(
   }
   return [...byGuid.entries()]
     .map(([guid, group]) => {
-      const entryTypes = [...new Set(group.map((item) => item.entryType))].sort(
-        bySignificance,
-      );
+      const steps = [...new Set(group.map((item) => item.entryType))]
+        .map((entryType) => ({
+          entryType,
+          step: classifyEntryType(entryType, context),
+        }))
+        .sort(
+          (left, right) =>
+            byStepRank(left.step, right.step) ||
+            left.entryType.localeCompare(right.entryType),
+        );
       return {
         guid,
         publishedAt: new Date(
           Math.max(...group.map((item) => item.publishedAt.valueOf())),
         ),
-        entryTypes,
-        step: classifyEntryType(entryTypes[0]!, context),
+        entryTypes: steps.map(({ entryType }) => entryType),
+        step: steps[0]!.step,
         link:
           group.map((item) => item.documentUrl).find((url) => url !== null) ??
           group[0]!.docketUrl,

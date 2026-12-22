@@ -157,7 +157,7 @@ Before changing [the entry-type registry](src/scrapers/federal-courts-entry-type
 pnpm --filter @acme/scraper exec tsx src/scrapers/federal-courts-event-table.ts "$PWD"/apps/scraper/src/scrapers/__fixtures__/federal-courts/*.xml > before.tsv
 ```
 
-The event table reads names alone. To check how names read within their cases, count the notices that say a whole case ended, by docket kind and party count, and list every case that ends more than once on one day:
+The event table reads names alone. To check how names read within their cases, count the timeline lines that say a whole case ended, by docket kind and party count, and list every case whose timeline ends it more than once on one day. A dismissal order and the clerk's judgment that follows it often land on the same day, so treat each listed case as a lead to check:
 
 ```bash
 pnpm --filter @acme/scraper exec tsx src/scrapers/federal-courts-endings.ts "$PWD"/apps/scraper/src/scrapers/__fixtures__/federal-courts/*.xml

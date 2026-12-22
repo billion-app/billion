@@ -635,11 +635,24 @@ function classifyEventName(entryType: string): EntryClass {
   return { significance: "minor", plain: entryType.trim() };
 }
 
-/** Most significant first; ties keep the court's own name order. */
-export function bySignificance(left: string, right: string): number {
+/**
+ * Steps that change whether the whole case is open. One docket entry can carry
+ * several event names ("Opinion and Order; Order Dismissing Case"), and the
+ * one that ends or reopens the case is the step it records.
+ */
+const CASE_STATE_STEPS: ReadonlySet<EntryClass> = new Set([
+  ENDED,
+  DROPPED,
+  DROPPED_WHOLE,
+  FINAL,
+  REOPENED,
+]);
+
+/** Most significant first, and among equals a change to the whole case first. */
+export function byStepRank(left: EntryClass, right: EntryClass): number {
   return (
-    RANK[classifyEntryType(left).significance] -
-      RANK[classifyEntryType(right).significance] || left.localeCompare(right)
+    RANK[left.significance] - RANK[right.significance] ||
+    Number(CASE_STATE_STEPS.has(right)) - Number(CASE_STATE_STEPS.has(left))
   );
 }
 
