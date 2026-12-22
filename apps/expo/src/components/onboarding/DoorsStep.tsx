@@ -1,6 +1,3 @@
-/**
- * The first screen: why the reader came. Either answer or both.
- */
 import {
   ScrollView,
   StyleSheet,
@@ -9,12 +6,12 @@ import {
   View,
 } from "react-native";
 
-import type { Door } from "~/utils/onboarding-store";
+import type { Door } from "~/utils/onboarding-flow";
 import { Icon } from "~/components/ui/Icon";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { DigestPalette as P, sf } from "~/styles";
 import { choiceA11y } from "~/utils/choice-a11y";
-import { DOORS } from "~/utils/onboarding-store";
+import { DOORS } from "~/utils/onboarding-flow";
 import { FittedTown } from "./art/FittedTown";
 import { step } from "./type";
 

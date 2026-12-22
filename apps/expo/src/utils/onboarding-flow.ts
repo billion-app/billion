@@ -1,8 +1,7 @@
-/**
- * Which onboarding screens a reader sees, and the news choices that come out.
- * Pure, so the two doors can be tested without a device.
- */
-import type { Door, Sector, TrackingVector } from "./onboarding-store";
+import type { Sector, TrackingVector } from "./onboarding-store";
+
+export const DOORS = ["billion", "trillion"] as const;
+export type Door = (typeof DOORS)[number];
 
 export type StepId =
   | "doors"
@@ -14,18 +13,14 @@ export type StepId =
   | "debateRules"
   | "debatePick";
 
-/**
- * "full" is first launch. "short" is for a reader who came in through a shared
- * link and then asked for the news: no doors, no lesson.
- */
-export type Setup = "full" | "short";
+export type Setup = "full" | "news";
 
 const DOOR_STEPS: Record<Door, readonly StepId[]> = {
   billion: ["law", "deciders", "topics", "alerts", "ready"],
   trillion: ["debateRules", "debatePick"],
 };
 
-const SHORT_STEPS: readonly StepId[] = [
+const NEWS_SETUP_STEPS: readonly StepId[] = [
   "deciders",
   "topics",
   "alerts",
@@ -36,30 +31,21 @@ export function onboardingSteps(
   doors: readonly Door[],
   setup: Setup,
 ): readonly StepId[] {
-  if (setup === "short") return SHORT_STEPS;
-  // In the table's order, not the order they were tapped: news comes first.
+  if (setup === "news") return NEWS_SETUP_STEPS;
   return [
     "doors",
-    ...(["billion", "trillion"] as const).flatMap((door) =>
-      doors.includes(door) ? DOOR_STEPS[door] : [],
-    ),
+    ...DOORS.flatMap((door) => (doors.includes(door) ? DOOR_STEPS[door] : [])),
   ];
 }
 
 export interface NewsChoices {
   vectors: TrackingVector[];
   sectors: Sector[];
-  /** An alert when something the reader follows moves. */
   instant: boolean;
-  /** The evening summary. */
   evening: boolean;
 }
 
-/**
- * A reader who only came to argue was never asked about news: alerts for
- * what they later choose to follow stay on, and no daily summary is sent.
- */
-const NO_NEWS: NewsChoices = {
+const DEBATE_ONLY_CHOICES: NewsChoices = {
   vectors: [],
   sectors: [],
   instant: true,
@@ -70,5 +56,5 @@ export function newsChoices(
   doors: readonly Door[],
   answers: NewsChoices,
 ): NewsChoices {
-  return doors.includes("billion") ? answers : NO_NEWS;
+  return doors.includes("billion") ? answers : DEBATE_ONLY_CHOICES;
 }

@@ -1,7 +1,3 @@
-/**
- * How debate works here, shown as one made-up exchange in the debate screen's
- * own look: a claim, and a reply that points at its exact words.
- */
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { D, VERB } from "~/components/debate/kit";

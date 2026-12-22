@@ -8,7 +8,6 @@
  */
 export const IOS_BUNDLE_ID = "app.billion-news.billion";
 
-/** Web pages an installed app opens itself. */
 export const APP_LINK_PATHS = ["/d/*", "/puzzle"];
 
 export function appleAppSiteAssociation(teamId: string | undefined): Response {

@@ -1,7 +1,3 @@
-/**
- * Shown once, when a reader who came in through a shared link leaves it for
- * home: a short setup, or nothing at all.
- */
 import { useEffect } from "react";
 import {
   AccessibilityInfo,
@@ -18,6 +14,7 @@ import { StatusBar } from "expo-status-bar";
 
 import { LanguageButton } from "~/components/LanguageButton";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { useArrival } from "~/hooks/useArrival";
 import { useOnboarding } from "~/hooks/useOnboarding";
 import { DigestPalette as P, sf } from "~/styles";
 import { clearArrival } from "~/utils/arrival";
@@ -31,7 +28,13 @@ export function SetupOffer() {
   const { width, height } = useWindowDimensions();
   const onboarding = useOnboarding();
 
-  const title = t("onboarding.offerTitle");
+  const arrival = useArrival();
+  // A shared puzzle is made up, so there are no bills behind it.
+  const title = t(
+    arrival?.kind === "puzzle"
+      ? "onboarding.offerTitlePuzzle"
+      : "onboarding.offerTitle",
+  );
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(title);
   }, [title]);
@@ -61,7 +64,7 @@ export function SetupOffer() {
           onPress={() =>
             router.replace({
               pathname: "/(onboarding)/welcome",
-              params: { setup: "short" },
+              params: { setup: "news" },
             })
           }
           accessibilityRole="button"

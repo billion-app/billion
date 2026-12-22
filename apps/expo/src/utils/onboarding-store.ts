@@ -11,6 +11,9 @@
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+import type { Door } from "./onboarding-flow";
+import { DOORS } from "./onboarding-flow";
+
 /**
  * Versioned so a future change to the stored shape can be migrated — or
  * ignored — rather than mis-parsed. Bump the suffix, never reuse it.
@@ -32,19 +35,10 @@ export type Sector =
   | "healthcare"
   | "infrastructure";
 
-/**
- * Why the reader came: the news about government ("billion"), the debates
- * ("trillion"), or both. Picked on the first screen.
- */
-export const DOORS = ["billion", "trillion"] as const;
-export type Door = (typeof DOORS)[number];
-
 export interface OnboardingState {
   /** The flow ran to the end — the reader is not sent back through it. */
   completed: boolean;
-  /** Empty for a reader who finished before the question was asked. */
   doors: Door[];
-  /** Came in through a shared link and said "Not now": don't force the flow. */
   setupDeferred: boolean;
   vectors: TrackingVector[];
   sectors: Sector[];

@@ -1,6 +1,3 @@
-/**
- * Pick the debate to start in: real ones, the most argued first.
- */
 import {
   ActivityIndicator,
   ScrollView,
@@ -23,20 +20,18 @@ type Starter = RouterOutputs["debate"]["starters"][number];
 
 export function DebatePickStep({
   debates,
-  loading,
   selected,
   onPick,
   onRetry,
 }: {
-  /** Undefined until they load, or when they could not. */
-  debates: readonly Starter[] | undefined;
-  loading: boolean;
+  debates: readonly Starter[] | "loading" | "failed";
   selected: string | undefined;
   onPick: (id: string) => void;
   onRetry: () => void;
 }) {
   const { t } = useAppTranslation();
-  const onMeasures = debates?.some((debate) => debate.measure);
+  const loaded = typeof debates === "string" ? null : debates;
+  const onMeasures = loaded?.some((debate) => debate.measure);
 
   return (
     <ScrollView
@@ -51,8 +46,8 @@ export function DebatePickStep({
       ) : null}
 
       <View style={s.list}>
-        {debates ? (
-          debates.map((debate) => (
+        {loaded ? (
+          loaded.map((debate) => (
             <Debate
               key={debate.id}
               debate={debate}
@@ -60,7 +55,7 @@ export function DebatePickStep({
               onPress={() => onPick(debate.id)}
             />
           ))
-        ) : loading ? (
+        ) : debates === "loading" ? (
           <ActivityIndicator color={D.muted} style={s.wait} />
         ) : (
           <View style={s.failed}>

@@ -1,9 +1,3 @@
-/**
- * The first screen asks what brings the reader here. The news door leads to
- * how a law is made, who to hear about, what matters, alerts and a summary;
- * the debate door to how debate works and a first debate. One step is on screen
- * at a time, so a screen reader only meets what a sighted reader sees.
- */
 import { useCallback, useEffect, useState } from "react";
 import {
   AccessibilityInfo,
@@ -20,8 +14,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 
 import type { SymbolIconName } from "~/components/ui/Icon";
 import type { AppStringKey } from "~/i18n/app-strings";
-import type { NewsChoices, Setup, StepId } from "~/utils/onboarding-flow";
-import type { Door, Sector, TrackingVector } from "~/utils/onboarding-store";
+import type { Door, NewsChoices, Setup, StepId } from "~/utils/onboarding-flow";
+import type { Sector, TrackingVector } from "~/utils/onboarding-store";
 import { requestGreetingPlay } from "~/components/DigestGreetingBar";
 import { LanguageButton } from "~/components/LanguageButton";
 import { posthog } from "~/config/posthog";
@@ -136,9 +130,8 @@ export function OnboardingFlow({ setup }: { setup: Setup }) {
   const [index, setIndex] = useState(0);
   const [back, setBack] = useState(false);
   const [lesson, setLesson] = useState(0);
-  // The short setup is for the news, so that door is already open.
   const [doors, setDoors] = useState<Door[]>(
-    setup === "short" ? ["billion"] : [],
+    setup === "news" ? ["billion"] : [],
   );
   const [vectors, setVectors] = useState<TrackingVector[]>([]);
   const [sectors, setSectors] = useState<Sector[]>([]);
@@ -150,10 +143,8 @@ export function OnboardingFlow({ setup }: { setup: Setup }) {
   const current = steps[index] ?? "doors";
   const isLast = index === steps.length - 1;
   const progress = steps.filter((name) => name !== "doors");
-  // The first question has no way past it: the reader picks at least one.
-  const mustAnswer = index === 0 && setup === "full";
+  const debatesNext = current === "ready" && !isLast;
 
-  // Asked for as soon as the door is picked, so the list is there on arrival.
   const starters = useQuery({
     ...trpc.debate.starters.queryOptions(),
     enabled: doors.includes("trillion"),
@@ -165,16 +156,14 @@ export function OnboardingFlow({ setup }: { setup: Setup }) {
     setIndex(Math.max(0, Math.min(steps.length - 1, next)));
   };
 
-  // The short setup was opened from a shared link or from the offer after it:
-  // go back to what the reader was reading, or home.
-  const leave = useCallback(() => {
+  const leaveNewsSetup = useCallback(() => {
     if (router.canGoBack()) router.back();
     else router.replace("/(tabs)");
   }, [router]);
 
   const finish = useCallback(
     (answers: NewsChoices) => {
-      const news = doors.includes("billion");
+      const choseNews = doors.includes("billion");
       const {
         vectors: v,
         sectors: sec,
@@ -193,8 +182,7 @@ export function OnboardingFlow({ setup }: { setup: Setup }) {
         topics: sec.map((id) => SECTOR_SHORT[id]),
         alerts: { instant: alerts.instant, digest: alerts.evening },
       });
-      // A reader who only came to argue chose no news, so nothing to store.
-      if (news && session.data?.user) {
+      if (choseNews && session.data?.user) {
         setPrefs.mutate({
           topics: sec.map((id) => SECTOR_SHORT[id]),
           contentTypes: [
@@ -213,7 +201,7 @@ export function OnboardingFlow({ setup }: { setup: Setup }) {
         evening: alerts.evening,
       });
       void requestGreetingPlay().then(() => {
-        if (setup === "short") return leave();
+        if (setup === "news") return leaveNewsSetup();
         router.replace("/(tabs)");
         if (doors.includes("trillion") && debate)
           router.push({ pathname: "/debate/[id]", params: { id: debate } });
@@ -223,7 +211,7 @@ export function OnboardingFlow({ setup }: { setup: Setup }) {
       doors,
       setup,
       debate,
-      leave,
+      leaveNewsSetup,
       updateNotificationPrefs,
       onboarding,
       router,
@@ -252,8 +240,12 @@ export function OnboardingFlow({ setup }: { setup: Setup }) {
       ? t("onboarding.lawNext")
       : current === "debatePick"
         ? t("onboarding.pickStart")
-        : current === "ready" && isLast
-          ? t("onboarding.readyStart")
+        : current === "ready"
+          ? t(
+              debatesNext
+                ? "onboarding.readyNextDebates"
+                : "onboarding.readyStart",
+            )
           : t("common.continue");
 
   const onAction = () => {
@@ -272,14 +264,21 @@ export function OnboardingFlow({ setup }: { setup: Setup }) {
     go(index + 1);
   };
 
-  // The short setup's first step has nowhere to go back to inside the flow.
-  const onQuiet = () => (index === 0 ? notNow() : go(index - 1));
   const notNow = () => {
     onboarding.update({ setupDeferred: true });
-    leave();
+    leaveNewsSetup();
   };
+  // The first question has no way past it: the reader picks at least one.
+  const quiet =
+    index > 0
+      ? { label: t("common.back"), onPress: () => go(index - 1) }
+      : setup === "news"
+        ? { label: t("onboarding.offerDecline"), onPress: notNow }
+        : null;
 
-  const announcement = t(HEADINGS[current]);
+  const announcement = t(
+    debatesNext ? "onboarding.readyNewsTitle" : HEADINGS[current],
+  );
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(announcement);
   }, [announcement]);
@@ -359,12 +358,15 @@ export function OnboardingFlow({ setup }: { setup: Setup }) {
             onEvening={() => setEvening((value) => !value)}
           />
         ) : null}
-        {current === "ready" ? <ReadyStep picks={picks} /> : null}
+        {current === "ready" ? (
+          <ReadyStep picks={picks} debatesNext={debatesNext} />
+        ) : null}
         {current === "debateRules" ? <DebateRulesStep /> : null}
         {current === "debatePick" ? (
           <DebatePickStep
-            debates={starters.data}
-            loading={starters.isLoading}
+            debates={
+              starters.data ?? (starters.isLoading ? "loading" : "failed")
+            }
             selected={debate}
             onPick={setPicked}
             onRetry={() => void starters.refetch()}
@@ -383,18 +385,16 @@ export function OnboardingFlow({ setup }: { setup: Setup }) {
         >
           <Text style={[s.ctaText, !ready && s.ctaTextOff]}>{action}</Text>
         </TouchableOpacity>
-        {mustAnswer ? (
-          <View style={s.quiet} />
-        ) : (
+        {quiet ? (
           <TouchableOpacity
             style={s.quiet}
-            onPress={onQuiet}
+            onPress={quiet.onPress}
             accessibilityRole="button"
           >
-            <Text style={s.quietText}>
-              {index > 0 ? t("common.back") : t("onboarding.offerDecline")}
-            </Text>
+            <Text style={s.quietText}>{quiet.label}</Text>
           </TouchableOpacity>
+        ) : (
+          <View style={s.quiet} />
         )}
       </View>
     </View>

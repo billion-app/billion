@@ -184,7 +184,6 @@ export const debateRouter = {
       writes.position(input, await writerOf(ctx), advisory),
     ),
 
-  /** A short list for a reader who has not opened a debate yet. */
   starters: publicProcedure.query(() => reads.starterDebates()),
 
   searchDebates: publicProcedure

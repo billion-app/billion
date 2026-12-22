@@ -2,11 +2,6 @@ import { Stack } from "expo-router";
 
 import { DigestPalette } from "~/styles";
 
-/**
- * The flow is one route: a single publication, with nothing to navigate
- * between. No header, no swipe-back — the reader moves forward by answering.
- * The offer is what a reader from a shared link sees before it, if at all.
- */
 export default function OnboardingLayout() {
   return (
     <Stack

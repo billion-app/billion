@@ -102,6 +102,11 @@ export const onboardingStrings = {
     es: "¿Quieres noticias de las leyes detrás de esto?",
     zh: "想看和这个话题有关的法案新闻吗？",
   },
+  "onboarding.offerTitlePuzzle": {
+    en: "Want plain news on what government is doing?",
+    es: "¿Quieres noticias claras sobre lo que hace el gobierno?",
+    zh: "想看通俗易懂的政府动态吗？",
+  },
   "onboarding.offerDek": {
     en: "Pick who to follow and what matters to you. We’ll tell you when something moves.",
     es: "Elige a quién seguir y qué te importa. Te avisaremos cuando algo avance.",
@@ -292,6 +297,16 @@ export const onboardingStrings = {
     en: "No alerts. Open Billion any time.",
     es: "Sin avisos. Abre Billion cuando quieras.",
     zh: "不发提醒。随时打开 Billion 查看。",
+  },
+  "onboarding.readyNewsTitle": {
+    en: "Your news is ready",
+    es: "Tus noticias están listas",
+    zh: "新闻设置好了",
+  },
+  "onboarding.readyNextDebates": {
+    en: "Next: debates",
+    es: "Siguiente: debates",
+    zh: "下一步：辩论",
   },
   "onboarding.readyTitle": {
     en: "You’re all set",

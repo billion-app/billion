@@ -40,8 +40,8 @@ void test("both doors show news first, whichever was tapped first", () => {
   ]);
 });
 
-void test("the short setup asks only about news", () => {
-  assert.deepEqual(onboardingSteps(["billion"], "short"), [
+void test("the news-only setup skips the doors and the lesson", () => {
+  assert.deepEqual(onboardingSteps(["billion"], "news"), [
     "deciders",
     "topics",
     "alerts",

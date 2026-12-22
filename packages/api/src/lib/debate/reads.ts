@@ -779,14 +779,14 @@ export async function profile(userId: string, viewer: Viewer) {
   };
 }
 
-/**
- * Where a newcomer can start: the most argued debates, no two on the same
- * measure, so the list shows different subjects. A tie goes to a measure, the
- * more concrete question.
- */
+function subjectKey(debate: typeof Debate.$inferSelect) {
+  return debate.framework ?? `${debate.electionDate}:${debate.measureNumber}`;
+}
+
 export async function starterDebates() {
   await ensureFrameworkDebates();
   const argumentCount = count(DebatePost.id);
+  const measureFirst = desc(sql`${Debate.kind} = 'measure'`);
   const rows = await db
     .select({ debate: Debate, argumentCount })
     .from(Debate)
@@ -799,16 +799,11 @@ export async function starterDebates() {
       ),
     )
     .groupBy(Debate.id)
-    .orderBy(
-      desc(argumentCount),
-      desc(sql`${Debate.kind} = 'measure'`),
-      asc(Debate.question),
-    );
+    .orderBy(desc(argumentCount), measureFirst, asc(Debate.question));
   const subjects = new Set<string>();
   const top = rows
     .filter(({ debate }) => {
-      const subject =
-        debate.framework ?? `${debate.electionDate}:${debate.measureNumber}`;
+      const subject = subjectKey(debate);
       if (subjects.has(subject)) return false;
       subjects.add(subject);
       return true;

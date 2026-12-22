@@ -1,8 +1,4 @@
 /**
- * Sends a first-time reader into the onboarding flow, unless a shared link
- * brought them: then the link is shown first and setup is offered on the way
- * out.
- *
  * A component rather than a redirect in the root layout: the decision depends
  * on a disk read, and the router has to be mounted before anything can be
  * replaced. Renders nothing — it only ever navigates.

@@ -1,7 +1,3 @@
-/**
- * The town sized to whatever room is left on a screen, so the words and
- * choices around it are never pushed off.
- */
 import type { ComponentProps } from "react";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -24,7 +20,7 @@ export function FittedTown({
       }}
     >
       {width > 0 ? (
-        <View style={s.fill}>
+        <View style={s.outOfFlow}>
           <Town width={width} {...town} />
         </View>
       ) : null}
@@ -34,8 +30,7 @@ export function FittedTown({
 
 const s = StyleSheet.create({
   room: { flexGrow: 1, flexBasis: 0, alignSelf: "stretch" },
-  // Out of the flow, so the drawing never changes the room it is sized from.
-  fill: {
+  outOfFlow: {
     ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",

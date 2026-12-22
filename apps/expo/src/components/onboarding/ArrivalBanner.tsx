@@ -1,7 +1,3 @@
-/**
- * The slim line over a shared debate or puzzle for a reader who has not set up
- * yet: who sent it, when the link says, and a way into setup.
- */
 import { Pressable, StyleSheet, Text } from "react-native";
 import { useRouter } from "expo-router";
 
@@ -34,12 +30,11 @@ export function ArrivalBanner({ screen }: { screen: SharedLink["kind"] }) {
     <Pressable
       style={({ pressed }) => [s.banner, pressed && s.pressed]}
       onPress={() => {
-        // A second setup on top would leave the first one stranded below.
-        if (arrival.duringSetup) router.dismissTo("/(onboarding)/welcome");
+        if (arrival.setupUnderneath) router.dismissTo("/(onboarding)/welcome");
         else
           router.push({
             pathname: "/(onboarding)/welcome",
-            params: { setup: "short" },
+            params: { setup: "news" },
           });
       }}
       accessibilityRole="button"
@@ -47,11 +42,12 @@ export function ArrivalBanner({ screen }: { screen: SharedLink["kind"] }) {
     >
       <Icon name="message" size={16} color={D.accent} />
       <Text style={s.text} maxFontSizeMultiplier={1.6}>
-        {sent ? `${sent} · ` : null}
+        {sent ? `${sent}\n` : null}
         <Text style={s.action}>
           {t(sent ? "onboarding.bannerLater" : "onboarding.bannerSetup")}
         </Text>
       </Text>
+      <Icon name="chevR" size={14} color={D.accent} />
     </Pressable>
   );
 }
