@@ -160,8 +160,12 @@ export interface DebateView extends DebateSummary {
   arguments: ArgumentCard[];
   /** Arguments past this page, for "Show more". */
   more: number;
-  /** Visible arguments and every visible response under them. */
-  totals: { arguments: number; posts: number };
+  /**
+   * Visible arguments and every visible response under them, and every time
+   * someone said a post here changed their mind. Mind changes on a removed
+   * or held post leave the count with the post. A label: nothing orders by it.
+   */
+  totals: { arguments: number; posts: number; mindChanges: number };
   viewer: {
     signedIn: boolean;
     checkPassed: boolean;
@@ -637,6 +641,10 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
         totals: {
           arguments: args.length,
           posts: snapshot.posts.filter(visible).length,
+          mindChanges: snapshot.mindChanges.filter((m) => {
+            const post = posts.get(m.postId);
+            return post !== undefined && !removed(post);
+          }).length,
         },
         viewer: {
           signedIn: viewer.userId !== null,
