@@ -19,8 +19,11 @@ interface InterestSignal {
   pattern: RegExp;
 }
 
+// Names only a federal department carries. "Department of Education" or
+// "of Labor" also names a city or state agency, so those need "U.S." or
+// "United States" in front, which the next signal already looks for.
 const FEDERAL_DEPARTMENTS =
-  "defense|war|homeland security|the interior|the treasury|veterans affairs|housing and urban development|health and human services|energy|commerce|agriculture|transportation|justice|education|labor";
+  "defense|war|homeland security|the interior|the treasury|veterans affairs|housing and urban development|health and human services";
 
 export const INTEREST_SIGNALS: readonly InterestSignal[] = [
   {
@@ -64,13 +67,13 @@ export const INTEREST_SIGNALS: readonly InterestSignal[] = [
   {
     id: "united-states",
     kind: "public",
-    pattern: /\bunited states\b|\busa\b/i,
+    pattern: /\bunited states\b|^usa v\b|\bv\.? usa$/i,
   },
   {
     id: "state",
     kind: "public",
     pattern:
-      /\bstates? of [a-z]|\bcommonwealth of\b|\bpeople of the state\b|\battorney general\b/i,
+      /(?<!united )\bstates? of (?!america)[a-z]|\bcommonwealth of\b|\bpeople of the state\b|\battorney general\b/i,
   },
   {
     id: "advocacy-group",

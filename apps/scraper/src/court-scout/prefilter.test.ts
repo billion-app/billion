@@ -99,6 +99,25 @@ void test("routine categories yield to a federal official but not to the United 
     verdict("DOE v. COMMISSIONER OF SOCIAL SECURITY", "1:26-cv-00300"),
     { keep: false, because: "benefits-appeal" },
   );
+  // "United States of America" is the federal government, not a state, and a
+  // city's Department of Education is not a federal department.
+  assert.deepEqual(
+    verdict("GOEL v. UNITED STATES OF AMERICA", "1:25-cv-01987", false),
+    { keep: true, via: ["united-states"] },
+  );
+  assert.deepEqual(
+    verdict(
+      "J.W. v. New York City Department Of Education",
+      "1:26-cv-11266",
+      false,
+    ),
+    { keep: false, because: "no-signal" },
+  );
+  assert.equal(
+    verdict("RAPAPORT USA, INC. v. NIVODA USA LLC", "1:25-cv-00171", false)
+      .keep,
+    false,
+  );
   // "U.S. Bank" is a bank, not the government.
   assert.deepEqual(
     verdict("U.S. BANK NATIONAL ASSOCIATION v. ROE", "1:26-cv-00400", false),
