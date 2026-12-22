@@ -8,6 +8,7 @@ import { db } from "@acme/db/client";
 import { CivicApiCache } from "@acme/db/schema";
 
 import type { Scraper } from "../utils/types.js";
+import { createLogger } from "../utils/log.js";
 import {
   electionDateFromUrl,
   parseCaElectionLogistics,
@@ -16,6 +17,8 @@ import { fetchCaElectionPage as fetchPage } from "./ca-election-logistics-source
 import { caElectionLogisticsConfig } from "./ca-election-logistics.config.js";
 
 const INDEX = "https://www.sos.ca.gov/elections/upcoming-elections";
+const logger = createLogger("ca-election-logistics");
+
 export const caElectionLogistics: Scraper = {
   ...caElectionLogisticsConfig,
   async scrape(options) {
@@ -36,8 +39,14 @@ export const caElectionLogistics: Scraper = {
         /* Ignore links that are not election pages. */
       }
     });
-    if (!urls.size)
-      throw new Error("No upcoming election-specific CA pages discovered");
+    // Between statewide elections the Secretary of State lists none, and the
+    // last cached dates simply expire.
+    if (!urls.size) {
+      logger.info(
+        "No upcoming statewide election is listed; nothing to refresh",
+      );
+      return;
+    }
     for (const url of [...urls]
       .sort((a, b) =>
         electionDateFromUrl(a).localeCompare(electionDateFromUrl(b)),

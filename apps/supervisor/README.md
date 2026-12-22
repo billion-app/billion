@@ -70,7 +70,7 @@ supervisor job uses it.
 | `whitehouse-daily`                           | daily 01:00 local | Reads presidential actions directly from the White House RSS feed                                                                          |
 | `federalregister-daily`                      | daily 01:30 local | Refreshes executive orders and presidential documents                                                                                      |
 | `scotus-daily`                               | daily 01:45 local | Reads 20 recent Court rulings, every stored case still waiting for a ruling, and up to 20 new granted cases; five generation slots per run |
-| `ecourt-records-daily`                       | daily 02:15 local | Refreshes up to five indexed Massachusetts criminal dockets; two generation slots                                                          |
+| `ecourt-records-daily`                       | manual            | Up to five Massachusetts dockets; manual while the site returns 503 since Oct 2                                                            |
 | `federal-courts-hourly`                      | every 60 minutes  | Reads federal court filing feeds, matches news leads and refreshes watched timelines                                                       |
 | `court-watch-scout-daily`                    | daily 06:30 local | Watches up to five newly active federal cases a day; closes quiet scout and news watches                                                   |
 | `court-news-leads`                           | every 720 minutes | Finds federal lawsuits in the news; up to ten matched cases a day are watched                                                              |
@@ -214,6 +214,16 @@ domain verified in Resend) and `SUPERVISOR_ALERT_TO_EMAIL` in the host's
 alerts are off and keeps running. A Resend error is logged and never stops a
 job. The logic lives in [`src/alerts.ts`](src/alerts.ts).
 
+A raw stack trace still leaves the owner to work out the cause, so a failing
+alert is investigated before it is sent. The supervisor runs in Docker and has
+no agent, so when the failure investigator is installed on the host it writes
+the alert to `incidents/pending/` in the state directory instead of emailing.
+The host's [failure investigator](../../deploy/big-mac/README.md#failure-investigator)
+runs Claude Code over that job's logs and the deployed source, then sends one
+email with the agent's findings above the original alert. The recovery email
+is still sent directly. Without the investigator, failing alerts go straight to
+Resend as before.
+
 A job only fails if it exits non-zero, so an alert depends on the job reporting
 its own failure. An importer that defers every item for the same reason should
 exit non-zero rather than succeed with nothing written.
@@ -277,8 +287,9 @@ or explicit operator requests. It never falls back to the full catalog when
 demand is empty or unmatched. An empty set makes no source or model calls and
 does not withdraw existing publications. The two legacy pilot collectors are
 manual jobs. See [candidate research demand](../scraper/README.md#candidate-research-demand)
-for scoped operator requests. The researcher runs serially
-every 30 minutes with finite ceilings of 48 races, 96 candidates, 500 source
+for scoped operator requests. The researcher is manual for now: it requires
+the Codex proxy for text, which production keeps off. Each run is serial, with
+finite ceilings of 48 races, 96 candidates, 500 source
 requests, 250 MB of response bodies, 192 model calls and 4 million conservative
 input-token reservations. This job explicitly selects SearXNG and requires
 `SCRAPER_SEARXNG_BASE_URL` in the supervisor environment. Discovery has no paid
