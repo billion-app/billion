@@ -289,8 +289,9 @@ export function captionTitle(caption: string): string {
       if (
         KEPT_UPPER.has(bare) ||
         /^([A-Z]\.){2,}$/.test(bare) ||
-        // A word with no vowel is an initialism: FTC, NY, FCC, NLRB.
-        /^[B-DF-HJ-NP-TV-Z&]{2,}$/.test(bare)
+        // A word with no vowel is an initialism: FTC, NY, FCC, NLRB. A Y
+        // before another letter is a vowel, as in Lynch or Byrd.
+        /^(?:[B-DF-HJ-NP-TV-XZ&]|Y$){2,}$/.test(bare)
       )
         return word;
       return lower
