@@ -1478,6 +1478,107 @@ void test("only the registry's ending and reopening steps change whether a case 
   assert.equal(effect("Notice of Appeal"), null);
 });
 
+void test("a step the case's context reads as partial is stored as partial and never closes the case", () => {
+  const newestStep = (
+    court: ReturnType<typeof federalCourt> & object,
+    caseNumber: string,
+    caption: string,
+    entryType: string,
+    docketUrls = [docket(court.code, 1)],
+  ) => {
+    const data = buildWatchedCase(
+      court,
+      caseNumber,
+      docketUrls.map((docketUrl, index) => ({
+        ...notice(`${index}`, entryType, "2026-12-20T15:00:00Z"),
+        courtCode: court.code,
+        caseNumber,
+        caption,
+        docketUrl,
+      })),
+    );
+    return { status: data?.status, step: data?.timeline?.[0] };
+  };
+  for (const [label, { status, step }, plain] of [
+    [
+      "MDL member dismissal",
+      newestStep(
+        federalCourt("scd")!,
+        "2:18-mn-02873",
+        "In Re Aqueous Film-Forming Foams Products Liability Litigation MDL 2873",
+        "Order of Dismissal",
+      ),
+      "One of the cases grouped here was dismissed.",
+    ],
+    [
+      "judgment for one of several defendants",
+      newestStep(
+        federalCourt("akd")!,
+        "3:26-cr-00106",
+        "USA v. Holmes",
+        "Judgment",
+        [docket("akd", 80425), docket("akd", 80532)],
+      ),
+      "The court sentenced or decided one person's part of the case.",
+    ],
+    [
+      "unspecified voluntary dismissal in an et al case",
+      newestStep(
+        dcd,
+        "1:26-cv-02101",
+        "WISHNICK et al v. U.S. DEPARTMENT OF COMMERCE et al",
+        "Notice of Voluntary Dismissal",
+      ),
+      "Some claims or parties were dropped from the case.",
+    ],
+  ] as const) {
+    assert.equal(step?.plain, plain, label);
+    assert.equal(step?.caseEffect, null, label);
+    if (step?.significance === "major") assert.equal(status, plain, label);
+  }
+  assert.equal(
+    newestStep(
+      dcd,
+      "1:26-cv-02101",
+      "WISHNICK et al v. U.S. DEPARTMENT OF COMMERCE et al",
+      "Notice of Voluntary Dismissal - Entire Case/Action",
+    ).step?.caseEffect,
+    "closes",
+  );
+});
+
+void test("a judgment that read as final becomes one person's part when a second defendant's docket appears", () => {
+  const akd = federalCourt("akd")!;
+  const holmes = (guid: string, entryType: string, docketId: number) => ({
+    ...notice(guid, entryType, "2026-12-20T15:00:00Z"),
+    courtCode: "akd",
+    caseNumber: "3:26-cr-00106",
+    caption: "USA v. Holmes",
+    docketUrl: docket("akd", docketId),
+  });
+  const judgment = holmes("1", "Judgment", 80425);
+  const alone = buildWatchedCase(akd, "3:26-cr-00106", [judgment]);
+  assert.equal(
+    alone?.timeline?.[0]?.plain,
+    "The court gave its final decision.",
+  );
+  assert.equal(alone?.timeline?.[0]?.caseEffect, "closes");
+
+  const joined = buildWatchedCase(akd, "3:26-cr-00106", [
+    judgment,
+    {
+      ...holmes("2", "Indictment", 80532),
+      publishedAt: new Date("2026-12-19T15:00:00Z"),
+    },
+  ]);
+  const step = joined?.timeline?.find((entry) => entry.rawType === "Judgment");
+  assert.equal(
+    step?.plain,
+    "The court sentenced or decided one person's part of the case.",
+  );
+  assert.equal(step?.caseEffect, null);
+});
+
 void test("a case with no major step describes itself by its newest step", () => {
   const data = buildWatchedCase(dcd, "1:26-cv-02101", [
     notice("12", "Status Report", "2026-12-20T15:00:00Z"),
