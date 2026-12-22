@@ -33,6 +33,12 @@ const DEBATE_ERRORS = {
   SCREENSHOT_INVALID: "BAD_REQUEST",
   SCREENSHOT_TOO_LARGE: "PAYLOAD_TOO_LARGE",
   SCREENSHOT_CAP: "TOO_MANY_REQUESTS",
+  ABUSIVE: "BAD_REQUEST",
+  TOO_MANY_LINKS: "BAD_REQUEST",
+  REPEATED: "BAD_REQUEST",
+  POST_LIMIT: "TOO_MANY_REQUESTS",
+  REPORT_LIMIT: "TOO_MANY_REQUESTS",
+  NOT_MODERATOR: "FORBIDDEN",
 } as const satisfies Record<string, TRPC_ERROR_CODE_KEY>;
 export type DebateErrorCode = keyof typeof DEBATE_ERRORS;
 
@@ -53,6 +59,30 @@ const STREET =
 export function hasPrivateInfo(text: string): boolean {
   return EMAIL.test(text) || PHONE.test(text) || STREET.test(text);
 }
+
+/**
+ * How much one person may write. Arguments are the scarce, considered thing;
+ * replies come in quick back-and-forth, so they get more room. The hour cap
+ * stops a burst; the day cap stops a slow flood. Official posts never count.
+ */
+export const WRITE_LIMITS = {
+  argument: { hour: 5, day: 20 },
+  response: { hour: 30, day: 150 },
+  report: { hour: 20, day: 50 },
+} as const;
+export type WriteKind = keyof typeof WRITE_LIMITS;
+
+/** True when one more write would pass a cap, given what was written. */
+export function overLimit(
+  kind: WriteKind,
+  used: { hour: number; day: number },
+): boolean {
+  const cap = WRITE_LIMITS[kind];
+  return used.hour >= cap.hour || used.day >= cap.day;
+}
+
+/** Distinct people whose reports hold a post out of view until a moderator looks. */
+export const HOLD_AFTER_REPORTS = 3;
 
 /** What the server knows about a response before it is written. */
 export interface ResponseAttempt {

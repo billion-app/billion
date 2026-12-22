@@ -9,7 +9,7 @@ import type {
   RespondInput,
   reviewInputSchema,
 } from "@acme/validators";
-import { and, count, eq, inArray, isNull, lte, sql } from "@acme/db";
+import { and, count, eq, gt, inArray, isNull, lte, ne, sql } from "@acme/db";
 import { db } from "@acme/db/client";
 import {
   Debate,
@@ -31,7 +31,9 @@ import {
 import type { AdvisoryModel, CheckDraft } from "./ai";
 import type { DraftGate, DraftKey } from "./draft-check";
 import type { EvidenceDeps } from "./evidence";
+import type { WriteKind } from "./rules";
 import type { DebateViews, Viewer } from "./views";
+import { contentProblem } from "./content-check";
 import {
   draftHash,
   flagsForPost,
@@ -45,12 +47,85 @@ import { viewsOfDebate, viewsOfPost } from "./reads";
 import {
   askProofLeft,
   debateError,
-  hasPrivateInfo,
+  HOLD_AFTER_REPORTS,
+  overLimit,
   responseProblem,
 } from "./rules";
 import { lock, recentAsks, trySpendAiCall } from "./store";
 
 type Writer = Viewer & { userId: string };
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** The writer's own posts of one kind from the last day. */
+async function recentPosts(
+  userId: string,
+  kind: Exclude<WriteKind, "report">,
+  q: typeof db | Tx = db,
+) {
+  const rows = await q
+    .select({
+      body: DebatePost.body,
+      debateId: DebatePost.debateId,
+      parentId: DebatePost.parentId,
+      createdAt: DebatePost.createdAt,
+    })
+    .from(DebatePost)
+    .where(
+      and(
+        eq(DebatePost.authorId, userId),
+        kind === "argument"
+          ? eq(DebatePost.kind, "argument")
+          : ne(DebatePost.kind, "argument"),
+        gt(DebatePost.createdAt, sql`now() - interval '1 day'`),
+      ),
+    );
+  const hourAgo = Date.now() - 60 * 60 * 1000;
+  return {
+    rows,
+    used: {
+      hour: rows.filter((r) => r.createdAt.getTime() > hourAgo).length,
+      day: rows.length,
+    },
+  };
+}
+
+/**
+ * Runs the automated check and the write cap before anything slow happens,
+ * so a refused post costs no source fetch. The cap is checked again under a
+ * lock inside the insert, where two posts at once can't both slip past it.
+ */
+async function precheck(
+  writer: Writer,
+  kind: Exclude<WriteKind, "report">,
+  texts: string[],
+  /** Where it goes: the debate for an argument, the target for a response. */
+  scope: { debateId: string } | { parentId: string },
+) {
+  const recent = await recentPosts(writer.userId, kind);
+  if (overLimit(kind, recent.used)) throw debateError("POST_LIMIT");
+  // The same words twice in one place is a flood; "Source?" asked of two
+  // different posts is not.
+  const here = recent.rows.filter((r) =>
+    "debateId" in scope
+      ? r.debateId === scope.debateId
+      : r.parentId === scope.parentId,
+  );
+  const problem = contentProblem(
+    texts,
+    here.map((r) => r.body),
+  );
+  if (problem) throw debateError(problem);
+}
+
+async function holdWriteSlot(
+  tx: Tx,
+  writer: Writer,
+  kind: Exclude<WriteKind, "report">,
+) {
+  await lock(tx, `debate-write:${writer.userId}`);
+  const { used } = await recentPosts(writer.userId, kind, tx);
+  if (overLimit(kind, used)) throw debateError("POST_LIMIT");
+}
 
 /** What a post reaches beyond the database: source pages and Billion's draft check. */
 export interface WriteDeps {
@@ -76,7 +151,7 @@ export async function postArgument(
     ...input.steps.map((s) => (s.type === "text" ? s.text : s.reason)),
     ...(input.flagAnswers ?? []).map((a) => a.reason),
   ];
-  if (texts.some(hasPrivateInfo)) throw debateError("PRIVATE_INFO");
+  await precheck(writer, "argument", texts, { debateId: debate.id });
   const linkedIds = input.steps.flatMap((s) =>
     s.type === "debate" ? [s.debateId] : [],
   );
@@ -118,6 +193,7 @@ export async function postArgument(
     : null;
 
   const id = await db.transaction(async (tx) => {
+    await holdWriteSlot(tx, writer, "argument");
     const [post] = await tx
       .insert(DebatePost)
       .values({
@@ -191,12 +267,12 @@ export async function respond(
   if (problem) throw debateError(problem);
   if (!quoteMatches(step ? step.text : target.body, input.quote))
     throw debateError("QUOTE_MISMATCH");
-  if (
-    [input.body, ...(input.flagAnswers ?? []).map((a) => a.reason)].some(
-      hasPrivateInfo,
-    )
-  )
-    throw debateError("PRIVATE_INFO");
+  await precheck(
+    writer,
+    "response",
+    [input.body, ...(input.flagAnswers ?? []).map((a) => a.reason)],
+    { parentId: target.id },
+  );
   const flags =
     gate && isCheckedKind(input.verb)
       ? await flagsForPost(
@@ -232,6 +308,7 @@ export async function respond(
     parent?.authorId === writer.userId;
 
   const id = await db.transaction(async (tx) => {
+    await holdWriteSlot(tx, writer, "response");
     if (input.verb === "ask_proof" && !writer.checkPassed) {
       await lock(tx, `debate-ask:${writer.userId}`);
       if (askProofLeft(false, await recentAsks(writer.userId, tx)) === 0)
@@ -413,11 +490,45 @@ export async function report(
   },
   writer: Writer,
 ) {
-  await viewsOfPost(input.postId, writer);
-  await db
-    .insert(DebateReport)
-    .values({ reporterId: writer.userId, ...input })
-    .onConflictDoNothing();
+  const { post } = await viewsOfPost(input.postId, writer);
+  await db.transaction(async (tx) => {
+    await lock(tx, `debate-report:${writer.userId}`);
+    const [hour, day] = await Promise.all(
+      (["1 hour", "1 day"] as const).map(async (span) => {
+        const [row] = await tx
+          .select({ n: count() })
+          .from(DebateReport)
+          .where(
+            and(
+              eq(DebateReport.reporterId, writer.userId),
+              gt(DebateReport.createdAt, sql`now() - ${span}::interval`),
+            ),
+          );
+        return row?.n ?? 0;
+      }),
+    );
+    if (overLimit("report", { hour: hour ?? 0, day: day ?? 0 }))
+      throw debateError("REPORT_LIMIT");
+    await tx
+      .insert(DebateReport)
+      .values({ reporterId: writer.userId, ...input })
+      .onConflictDoNothing();
+    // Official arguments are the published guide's words; reports on them
+    // still reach a moderator but never hide them.
+    if (post.official || post.heldAt || post.removedAt) return;
+    await lock(tx, `debate-hold:${post.id}`);
+    const [open] = await tx
+      .select({ n: count() })
+      .from(DebateReport)
+      .where(
+        and(eq(DebateReport.postId, post.id), isNull(DebateReport.resolvedAt)),
+      );
+    if ((open?.n ?? 0) >= HOLD_AFTER_REPORTS)
+      await tx
+        .update(DebatePost)
+        .set({ heldAt: new Date() })
+        .where(and(eq(DebatePost.id, post.id), isNull(DebatePost.heldAt)));
+  });
   return { reported: true as const };
 }
 
@@ -426,7 +537,7 @@ export async function remove(postId: string, writer: Writer) {
   if (post.authorId !== writer.userId) throw debateError("NOT_YOURS");
   await db
     .update(DebatePost)
-    .set({ removedAt: new Date() })
+    .set({ removedAt: new Date(), removedBy: "author" })
     .where(and(eq(DebatePost.id, postId), isNull(DebatePost.removedAt)));
   return { removed: true as const };
 }

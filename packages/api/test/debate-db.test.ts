@@ -37,6 +37,7 @@ void test(
     } = await import("@acme/db/schema");
     const reads = await import("../src/lib/debate/reads");
     const writes = await import("../src/lib/debate/writes");
+    const { WRITE_LIMITS } = await import("../src/lib/debate/rules");
     const { loadViewer } = await import("../src/lib/debate/store");
 
     const graph = evidence("prop40-graph.json") as TrillionGraph;
@@ -255,13 +256,14 @@ void test(
       async () => {
         const viewer = await as(newcomer);
         const results = await Promise.allSettled(
-          [1, 2, 3, 4].map(() =>
+          [1, 2, 3, 4].map((n) =>
             writes.respond(
               {
                 targetPostId: priyaPost,
                 verb: "ask_proof",
                 quote: { start: 0, end: 10, text: "Rich peopl" },
-                body: "Which study shows people leave before a tax?",
+                // Distinct words, so only the cap can refuse one.
+                body: `Which study shows people leave before a tax? (${n})`,
               },
               viewer,
             ),
@@ -996,5 +998,140 @@ void test(
         assert.equal(after.closed, before.closed + 1);
       },
     );
+
+    await t.test(
+      "three reports hold a post until a moderator keeps or removes it",
+      async () => {
+        const moderation = await import("../src/lib/debate/moderation");
+        const { DebateModerator, DebateReport } =
+          await import("@acme/db/schema");
+        const reported = (
+          await writes.postArgument(
+            {
+              debateId,
+              side: "yes",
+              body: "A short claim that people will report.",
+              steps: [],
+            },
+            await as(await person("Rae Patel", true)),
+          )
+        ).id;
+        const reportAs = async (id: string) =>
+          writes.report({ postId: reported, reason: "spam" }, await as(id));
+        await reportAs(priya);
+        await reportAs(priya); // the same person twice counts once
+        await reportAs(devon);
+        const visible = async () =>
+          (await reads.getDebate(debateId, await as(priya))).arguments.find(
+            (a) => a.id === reported,
+          );
+        assert.equal((await visible())?.removed, false);
+        await reportAs(newcomer);
+        // With no replies under it, a held post leaves the list entirely.
+        assert.equal(await visible(), undefined, "held after three");
+
+        const queue = await moderation.queue(0);
+        const item = queue.items.find((i) => i.post.id === reported);
+        assert.equal(item?.post.held, true);
+        assert.equal(item.reports.count, 3);
+        assert.deepEqual(item.reports.reasons, { spam: 3 });
+        assert.equal(queue.items[0]?.post.held, true, "held posts first");
+
+        assert.equal(await moderation.isModerator(devon), false);
+        await db
+          .insert(DebateModerator)
+          .values({ userId: devon, grantedBy: "test" });
+        assert.equal(await moderation.isModerator(devon), true);
+
+        const kept = await moderation.decide(
+          { postId: reported, outcome: "keep" },
+          devon,
+        );
+        assert.deepEqual(kept, { outcome: "kept", closedReports: 3 });
+        assert.equal((await visible())?.removed, false);
+        assert.ok(
+          !(await moderation.queue(0)).items.some(
+            (i) => i.post.id === reported,
+          ),
+        );
+
+        // A new report reopens it; removing takes it down for good.
+        await writes.report(
+          { postId: reported, reason: "abuse" },
+          await as(await person("Ana Ruiz", false)),
+        );
+        const removed = await moderation.decide(
+          { postId: reported, outcome: "remove" },
+          devon,
+        );
+        assert.equal(removed.outcome, "removed");
+        assert.equal(await visible(), undefined);
+        const [row] = await db
+          .select()
+          .from(DebatePost)
+          .where(eq(DebatePost.id, reported));
+        assert.equal(row?.removedBy, "moderator");
+        const decided = await db
+          .select({
+            outcome: DebateReport.outcome,
+            by: DebateReport.resolvedBy,
+          })
+          .from(DebateReport)
+          .where(eq(DebateReport.postId, reported));
+        assert.deepEqual(decided.map((d) => d.outcome).sort(), [
+          "kept",
+          "kept",
+          "kept",
+          "removed",
+        ]);
+        assert.ok(decided.every((d) => d.by === devon));
+      },
+    );
+
+    await t.test(
+      "the write cap refuses a flood and the same words twice",
+      async () => {
+        const flooder = await person("Flo Rider", true);
+        const argue = async (n: number) =>
+          writes.postArgument(
+            {
+              debateId,
+              side: "no",
+              body: `Flood argument number ${n} about revenue.`,
+              steps: [],
+            },
+            await as(flooder),
+          );
+        const first = await argue(0);
+        await rejectsWith(argue(0), "REPEATED");
+        for (let n = 1; n < WRITE_LIMITS.argument.hour; n++) await argue(n);
+        await rejectsWith(argue(99), "POST_LIMIT");
+        await rejectsWith(
+          writes.respond(
+            {
+              targetPostId: first.id,
+              verb: "challenge",
+              quote: { start: 0, end: 5, text: "Flood" },
+              body: "You are a retard.",
+            },
+            await as(priya),
+          ),
+          "ABUSIVE",
+        );
+      },
+    );
+
+    await t.test("a debate's arguments come a page at a time", async () => {
+      const full = await reads.getDebate(debateId, await loadViewer(null), 300);
+      assert.ok(full.arguments.length > 3);
+      const page = await reads.getDebate(debateId, await loadViewer(null), 3);
+      assert.deepEqual(
+        page.arguments.map((a) => a.id),
+        full.arguments.slice(0, 3).map((a) => a.id),
+      );
+      assert.equal(page.more, full.arguments.length - 3);
+      assert.equal(page.totals.arguments, full.arguments.length);
+      assert.equal(page.totals.posts, full.totals.posts);
+    });
   },
 );

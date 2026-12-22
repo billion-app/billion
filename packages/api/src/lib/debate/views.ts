@@ -146,7 +146,12 @@ export interface DebateSummary {
 export interface DebateView extends DebateSummary {
   kind: "measure" | "framework";
   framework: Framework | null;
+  /** The first `limit` arguments in reading order; see `more`. */
   arguments: ArgumentCard[];
+  /** Arguments past this page, for "Show more". */
+  more: number;
+  /** Visible arguments and every visible response under them. */
+  totals: { arguments: number; posts: number };
   viewer: {
     signedIn: boolean;
     checkPassed: boolean;
@@ -271,6 +276,11 @@ export function datedSource(
     : null;
 }
 
+/** Arguments in one page of a debate. */
+export const DEBATE_PAGE = 30;
+/** The most one request may ask for, however far someone has scrolled. */
+export const DEBATE_PAGE_MAX = 300;
+
 export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
   const posts = new Map(snapshot.posts.map((p) => [p.id, p]));
   const steps = new Map(snapshot.steps.map((s) => [s.id, s]));
@@ -308,7 +318,9 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
     walk(id);
     return out.sort(oldestFirst);
   };
-  const removed = (post: PostRow) => post.removedAt !== null;
+  // A post held for review reads as removed until a moderator decides.
+  const removed = (post: PostRow) =>
+    post.removedAt !== null || post.heldAt !== null;
   const closed = (post: PostRow): boolean => {
     const seen = new Set<string>();
     let at: PostRow | undefined = post;
@@ -582,7 +594,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       }));
     },
 
-    debate(): DebateView {
+    debate(limit: number = DEBATE_PAGE): DebateView {
       const shown = snapshot.posts
         .filter((p) => p.kind === "argument" && visible(p))
         .sort(oldestFirst);
@@ -609,7 +621,12 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
         ...summary,
         kind: snapshot.debate.kind,
         framework: snapshot.debate.framework,
-        arguments: args.map(card),
+        arguments: args.slice(0, limit).map(card),
+        more: Math.max(0, args.length - limit),
+        totals: {
+          arguments: args.length,
+          posts: snapshot.posts.filter(visible).length,
+        },
         viewer: {
           signedIn: viewer.userId !== null,
           checkPassed: viewer.checkPassed,

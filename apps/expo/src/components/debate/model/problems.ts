@@ -38,6 +38,12 @@ const RULE_COPY: Record<DebateErrorCode, AppStringKey> = {
   SCREENSHOT_INVALID: "quoteSource.uploadFailed",
   SCREENSHOT_TOO_LARGE: "quoteSource.uploadTooLarge",
   SCREENSHOT_CAP: "quoteSource.uploadCap",
+  ABUSIVE: "debate.problem.abusive",
+  TOO_MANY_LINKS: "debate.problem.tooManyLinks",
+  REPEATED: "debate.problem.repeated",
+  POST_LIMIT: "debate.problem.postLimit",
+  REPORT_LIMIT: "debate.problem.reportLimit",
+  NOT_MODERATOR: "debate.problem.notModerator",
 };
 
 const isCode = (value: unknown): value is DebateErrorCode =>

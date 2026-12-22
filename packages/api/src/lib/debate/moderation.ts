@@ -1,0 +1,245 @@
+/**
+ * Post-moderation for the debate: reports wait in one queue, the automated
+ * check gives its reading of each reported post, and a moderator keeps or
+ * removes it. Every decision is recorded on the reports it closes, with who
+ * decided and when, so it can be audited and appealed.
+ */
+import { and, asc, count, desc, eq, inArray, isNull, sql } from "@acme/db";
+import { db } from "@acme/db/client";
+import {
+  Debate,
+  DebateModerator,
+  DebatePost,
+  DebateReport,
+  user,
+} from "@acme/db/schema";
+
+import type { ContentProblem } from "./content-check";
+import { recheck } from "./content-check";
+import { debateError } from "./rules";
+import { lock } from "./store";
+
+export const QUEUE_PAGE = 20;
+
+type Reason = (typeof DebateReport.$inferSelect)["reason"];
+
+export interface QueueItem {
+  post: {
+    id: string;
+    kind: string;
+    body: string;
+    createdAt: Date;
+    held: boolean;
+    removed: boolean;
+    official: boolean;
+    /** The words it answers, so a reply is read in context. */
+    replyingTo: string | null;
+  };
+  author: {
+    id: string | null;
+    name: string | null;
+    /** Their earlier posts a moderator removed. */
+    priorRemovals: number;
+  };
+  debate: { id: string; question: string; measureNumber: string | null };
+  reports: {
+    count: number;
+    reasons: Partial<Record<Reason, number>>;
+    /** What reporters wrote under "Another reason", newest first. */
+    notes: string[];
+    firstAt: Date;
+  };
+  /** The automated check's reading of the words as they stand now. */
+  check: ContentProblem | null;
+}
+
+export async function isModerator(userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ userId: DebateModerator.userId })
+    .from(DebateModerator)
+    .where(eq(DebateModerator.userId, userId));
+  return !!row;
+}
+
+/**
+ * Reported posts with an open report. Held posts come first, since they are
+ * out of view and their author is waiting; then the most reported; then the
+ * longest waiting.
+ */
+export async function queue(cursor: number) {
+  const open = db
+    .select({
+      postId: DebateReport.postId,
+      n: count().as("n"),
+      firstAt: sql<Date>`min(${DebateReport.createdAt})`.as("first_at"),
+    })
+    .from(DebateReport)
+    .where(isNull(DebateReport.resolvedAt))
+    .groupBy(DebateReport.postId)
+    .as("open");
+  const rows = await db
+    .select({ post: DebatePost, n: open.n, firstAt: open.firstAt })
+    .from(open)
+    .innerJoin(DebatePost, eq(DebatePost.id, open.postId))
+    .orderBy(
+      sql`${DebatePost.heldAt} is null`,
+      desc(open.n),
+      asc(open.firstAt),
+      asc(DebatePost.id),
+    )
+    .limit(QUEUE_PAGE + 1)
+    .offset(cursor);
+  const page = rows.slice(0, QUEUE_PAGE);
+  const [total] = await db
+    .select({ n: sql<number>`count(distinct ${DebateReport.postId})::int` })
+    .from(DebateReport)
+    .where(isNull(DebateReport.resolvedAt));
+  if (!page.length) return { items: [], nextCursor: null, total: 0 };
+
+  const postIds = page.map((r) => r.post.id);
+  const parentIds = page.flatMap((r) =>
+    r.post.parentId ? [r.post.parentId] : [],
+  );
+  const authorIds = [
+    ...new Set(page.flatMap((r) => (r.post.authorId ? [r.post.authorId] : []))),
+  ];
+  const debateIds = [...new Set(page.map((r) => r.post.debateId))];
+  const [reports, parents, authors, removals, debates] = await Promise.all([
+    db
+      .select({
+        postId: DebateReport.postId,
+        reason: DebateReport.reason,
+        note: DebateReport.note,
+      })
+      .from(DebateReport)
+      .where(
+        and(
+          inArray(DebateReport.postId, postIds),
+          isNull(DebateReport.resolvedAt),
+        ),
+      )
+      .orderBy(desc(DebateReport.createdAt)),
+    parentIds.length
+      ? db
+          .select({ id: DebatePost.id, body: DebatePost.body })
+          .from(DebatePost)
+          .where(inArray(DebatePost.id, parentIds))
+      : [],
+    authorIds.length
+      ? db
+          .select({ id: user.id, name: user.name })
+          .from(user)
+          .where(inArray(user.id, authorIds))
+      : [],
+    authorIds.length
+      ? db
+          .select({ authorId: DebatePost.authorId, n: count() })
+          .from(DebatePost)
+          .where(
+            and(
+              inArray(DebatePost.authorId, authorIds),
+              eq(DebatePost.removedBy, "moderator"),
+            ),
+          )
+          .groupBy(DebatePost.authorId)
+      : [],
+    db
+      .select({
+        id: Debate.id,
+        question: Debate.question,
+        measureNumber: Debate.measureNumber,
+      })
+      .from(Debate)
+      .where(inArray(Debate.id, debateIds)),
+  ]);
+  const parentBody = new Map(parents.map((p) => [p.id, p.body]));
+  const names = new Map(authors.map((a) => [a.id, a.name]));
+  const removed = new Map(removals.map((r) => [r.authorId, r.n]));
+  const debateOf = new Map(debates.map((d) => [d.id, d]));
+
+  const items: QueueItem[] = page.map(({ post, n, firstAt }) => {
+    const mine = reports.filter((r) => r.postId === post.id);
+    const reasons: Partial<Record<Reason, number>> = {};
+    for (const r of mine) reasons[r.reason] = (reasons[r.reason] ?? 0) + 1;
+    const debate = debateOf.get(post.debateId);
+    return {
+      post: {
+        id: post.id,
+        kind: post.kind,
+        body: post.body,
+        createdAt: post.createdAt,
+        held: post.heldAt !== null,
+        removed: post.removedAt !== null,
+        official: post.official !== null,
+        replyingTo: post.parentId
+          ? (post.quote?.text ?? parentBody.get(post.parentId) ?? null)
+          : null,
+      },
+      author: {
+        id: post.authorId,
+        name: post.authorId ? (names.get(post.authorId) ?? null) : null,
+        priorRemovals: post.authorId ? (removed.get(post.authorId) ?? 0) : 0,
+      },
+      debate: {
+        id: post.debateId,
+        question: debate?.question ?? "",
+        measureNumber: debate?.measureNumber ?? null,
+      },
+      reports: {
+        count: n,
+        reasons,
+        notes: mine.flatMap((r) => (r.note ? [r.note] : [])).slice(0, 3),
+        firstAt: new Date(firstAt),
+      },
+      check: post.removedAt ? null : recheck(post.body),
+    };
+  });
+  return {
+    items,
+    nextCursor: rows.length > QUEUE_PAGE ? cursor + QUEUE_PAGE : null,
+    total: total?.n ?? items.length,
+  };
+}
+
+/**
+ * Keep restores a held post; remove takes it down for everyone, as its
+ * author's own removal would. Either way every open report on it closes.
+ */
+export async function decide(
+  input: { postId: string; outcome: "keep" | "remove" },
+  moderatorId: string,
+) {
+  return db.transaction(async (tx) => {
+    await lock(tx, `debate-hold:${input.postId}`);
+    const [post] = await tx
+      .select({ id: DebatePost.id, official: DebatePost.official })
+      .from(DebatePost)
+      .where(eq(DebatePost.id, input.postId));
+    if (!post) throw debateError("NOT_FOUND");
+    // The published guide's words are not Billion's to take down.
+    const remove = input.outcome === "remove" && post.official === null;
+    await tx
+      .update(DebatePost)
+      .set(
+        remove
+          ? { removedAt: new Date(), removedBy: "moderator", heldAt: null }
+          : { heldAt: null },
+      )
+      .where(eq(DebatePost.id, post.id));
+    const closed = await tx
+      .update(DebateReport)
+      .set({
+        resolvedAt: new Date(),
+        resolvedBy: moderatorId,
+        outcome: remove ? "removed" : "kept",
+      })
+      .where(
+        and(eq(DebateReport.postId, post.id), isNull(DebateReport.resolvedAt)),
+      )
+      .returning({ id: DebateReport.id });
+    return {
+      outcome: remove ? ("removed" as const) : ("kept" as const),
+      closedReports: closed.length,
+    };
+  });
+}

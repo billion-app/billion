@@ -21,8 +21,11 @@ import {
   uploadScreenshot,
   uploadScreenshotInputSchema,
 } from "../lib/debate/evidence-files";
+import * as moderation from "../lib/debate/moderation";
 import * as reads from "../lib/debate/reads";
+import { debateError } from "../lib/debate/rules";
 import { loadViewer } from "../lib/debate/store";
+import { DEBATE_PAGE, DEBATE_PAGE_MAX } from "../lib/debate/views";
 import * as writes from "../lib/debate/writes";
 import { localModel } from "../lib/local-model";
 import { protectedProcedure, publicProcedure } from "../trpc";
@@ -41,8 +44,17 @@ const writerOf = async (ctx: { session: { user: { id: string } } }) => ({
   userId: ctx.session.user.id,
 });
 
+/** Only people an operator granted moderation to; see `debate-moderator` CLI. */
+const moderatorProcedure = protectedProcedure.use(async ({ ctx, next }) => {
+  if (!(await moderation.isModerator(ctx.session.user.id)))
+    throw debateError("NOT_MODERATOR");
+  return next();
+});
+
 const measureNumber = z.string().regex(/^\d+[A-Z]?$/);
 const postId = z.object({ postId: z.uuid() });
+/** How many arguments to return; the app asks for more as the reader scrolls. */
+const limit = z.number().int().min(1).max(DEBATE_PAGE_MAX).default(DEBATE_PAGE);
 
 /**
  * The Trillion debate. Reads are public and viewer-aware; every write rule is
@@ -58,20 +70,21 @@ export const debateRouter = {
           .regex(/^[a-z0-9-]+$/)
           .max(80),
         electionDate: z.iso.date().optional(),
+        limit,
       }),
     )
     .query(async ({ ctx, input }) => reads.forCrux(input, await viewerOf(ctx))),
 
   forFramework: publicProcedure
-    .input(z.object({ framework: z.enum(FRAMEWORKS) }))
+    .input(z.object({ framework: z.enum(FRAMEWORKS), limit }))
     .query(async ({ ctx, input }) =>
-      reads.forFramework(input.framework, await viewerOf(ctx)),
+      reads.forFramework(input.framework, await viewerOf(ctx), input.limit),
     ),
 
   get: publicProcedure
-    .input(z.object({ id: z.uuid() }))
+    .input(z.object({ id: z.uuid(), limit }))
     .query(async ({ ctx, input }) =>
-      reads.getDebate(input.id, await viewerOf(ctx)),
+      reads.getDebate(input.id, await viewerOf(ctx), input.limit),
     ),
 
   thread: publicProcedure.input(postId).query(async ({ ctx, input }) => ({
@@ -101,6 +114,17 @@ export const debateRouter = {
   viewer: publicProcedure.query(({ ctx }) =>
     reads.viewerSummary(ctx.session?.user ?? null),
   ),
+
+  /** Reported posts waiting for a moderator, most urgent first. */
+  moderationQueue: moderatorProcedure
+    .input(z.object({ cursor: z.number().int().min(0).default(0) }))
+    .query(({ input }) => moderation.queue(input.cursor)),
+
+  moderate: moderatorProcedure
+    .input(z.object({ postId: z.uuid(), outcome: z.enum(["keep", "remove"]) }))
+    .mutation(({ ctx, input }) =>
+      moderation.decide(input, ctx.session.user.id),
+    ),
 
   inbox: protectedProcedure.query(async ({ ctx }) =>
     reads.inbox(await writerOf(ctx)),

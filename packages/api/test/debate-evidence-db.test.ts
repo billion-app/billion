@@ -29,12 +29,13 @@ void test(
     assert.match(target.pathname, /_test$/);
     process.env.POSTGRES_URL = target.toString();
 
-    const { and, eq, inArray } = await import("@acme/db");
+    const { and, eq, inArray, sql } = await import("@acme/db");
     const { db } = await import("@acme/db/client");
     const {
       CivicApiCache,
       Debate,
       DebateAiUsage,
+      DebatePost,
       DebateProfile,
       DebateSourceSnapshot,
       user,
@@ -175,14 +176,24 @@ void test(
       [testUrl("article")]: page(testUrl("article"), ARTICLE),
       [testUrl("other")]: page(testUrl("other"), ARTICLE),
     });
-    const post = (source: SourceQuoteInput, writer = priya) => {
+    let posted = 0;
+    // These tests post far more than a person may in an hour, so earlier
+    // posts are moved out of the write cap's window first.
+    const forgetRecentPosts = (writer: string) =>
+      db
+        .update(DebatePost)
+        .set({ createdAt: sql`${DebatePost.createdAt} - interval '2 days'` })
+        .where(eq(DebatePost.authorId, writer));
+    const post = async (source: SourceQuoteInput, writer = priya) => {
       if (source.url) snapshotUrls.push(source.url);
+      await forgetRecentPosts(writer);
       return as(writer).then((w) =>
         writes.postArgument(
           {
             debateId: debate.id,
             side: "no",
-            body: "The money it raises depends on who stays.",
+            // New words each time: the same words twice in a debate are refused.
+            body: `The money it raises depends on who stays (${++posted}).`,
             steps: [],
             source,
           },
@@ -411,7 +422,7 @@ void test(
               targetPostId: target.id,
               verb: "ask_proof",
               quote: { start: 0, end: 9, text: "The money" },
-              body: "Where does that number come from?",
+              body: `Where does that number come from? (${n})`,
               source: {
                 via: "pasted",
                 url: testUrl(`ask-${n}`),

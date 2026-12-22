@@ -7,7 +7,7 @@ import { ScreenShell } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { DigestHair, DigestPalette as P, sf } from "~/styles";
 
-const LAST_UPDATED = "2026-10-18";
+const LAST_UPDATED = "2026-12-17";
 const CONTACT_EMAIL = "thatxliner@gmail.com";
 
 type Section = readonly [title: AppStringKey, body: AppStringKey];
@@ -17,6 +17,8 @@ const TERMS_SECTIONS: Section[] = [
   ["terms.t2Title", "terms.t2Body"],
   ["terms.t3Title", "terms.t3Body"],
   ["terms.t4Title", "terms.t4Body"],
+  ["terms.tAccountTitle", "terms.tAccountBody"],
+  ["terms.tDebateTitle", "terms.tDebateBody"],
   ["terms.t5Title", "terms.t5Body"],
   ["terms.t6Title", "terms.t6Body"],
   ["terms.t7Title", "terms.t7Body"],
@@ -37,6 +39,8 @@ const PRIVACY_SECTIONS: Section[] = [
   ["terms.p8Title", "terms.p8Body"],
   ["terms.p9Title", "terms.p9Body"],
   ["terms.p10Title", "terms.p10Body"],
+  ["terms.pAccountTitle", "terms.pAccountBody"],
+  ["terms.pDebateTitle", "terms.pDebateBody"],
   ["terms.p11Title", "terms.p11Body"],
   ["terms.p12Title", "terms.p12Body"],
 ];
