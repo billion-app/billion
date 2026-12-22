@@ -611,3 +611,151 @@ void test("a cabinet officer's surname is the government only as the defendant f
     ["public", "federal"],
   );
 });
+
+void test("a federal department or agency named without “United States” is the government, and a state's is not", () => {
+  // From one day of real feeds, each dropped or ranked last while its
+  // defendant read as a person.
+  const fights = [
+    ["DEMOCRACY DEFENDERS FUND v. DEPARTMENT OF JUSTICE", "organization"],
+    [
+      "GOVERNMENT ACCOUNTABILITY & OVERSIGHT v. DEPARTMENT OF COMMERCE et al",
+      "organization",
+    ],
+    [
+      "PROTECT THE PUBLIC'S TRUST v. OFFICE OF MANAGEMENT AND BUDGET",
+      "organization",
+    ],
+    [
+      "Venezuelan Association of Massachusetts et al v. Transportation Security Administration et al",
+      "organization",
+    ],
+    [
+      "New York Legal Assistance Group v. Social Security Administration",
+      "organization",
+    ],
+    [
+      "R&L Carriers Shared Services, LLC v. Occupational Safety & Health Review Commission et al",
+      "company",
+    ],
+    [
+      "WP COMPANY LLC v. NATIONAL ARCHIVES AND RECORDS ADMINISTRATION",
+      "public",
+    ],
+    [
+      "JUDICIAL WATCH, INC. v. OFFICE OF THE DIRECTOR OF NATIONAL INTELLIGENCE",
+      "public",
+    ],
+    ["PUBLIC CITIZEN v. OFFICE OF PERSONNEL MANAGEMENT", "public"],
+    [
+      "SOUTHERN POVERTY LAW CENTER v. OFFICE OF THE INSPECTOR GENERAL",
+      "public",
+    ],
+  ] as const;
+  for (const [caption, plaintiff] of fights) {
+    assert.deepEqual(caseParties(caption), [plaintiff, "federal"], caption);
+    assert.equal(
+      prefilterVerdict({
+        courtCode: "dcd",
+        caption,
+        caseNumber: "1:26-cv-03791",
+        hasMajorStep: false,
+        entryTypes: [{ name: "Status Report", count: 1 }],
+      }).keep,
+      true,
+      caption,
+    );
+  }
+
+  // Federal bodies a person sues, by name or by acronym.
+  for (const caption of [
+    "Christopher Conte v. MSPB",
+    "Amir Bordbar v. TSA, et al",
+    "Smith v. Department of Justice (DOJ) et al",
+    "Jones v. Department of Veterans  Affairs et al",
+  ])
+    assert.deepEqual(caseParties(caption), ["person", "federal"], caption);
+
+  // A state's department of the same name.
+  for (const caption of [
+    "Ruiz-Romero v. Puerto Rico Department of Labor",
+    "James Plas Sams v. California Department of Corrections and Rehabilitation",
+    "Penor v. State of Alaska, Department of Labor & Workforce Development, Workers' Compensation Division",
+    "Doe v. Department of Education, State of Hawai'i",
+    "Doe v. Department of State Hospitals et al",
+  ])
+    assert.notEqual(caseParties(caption)?.[1], "federal", caption);
+});
+
+void test("groups suing the federal government reach the model's slots ahead of companies", () => {
+  const day = (n: number) => new Date(Date.UTC(2026, 11, n));
+  let docket = 0;
+  const candidate = (
+    caption: string,
+    { latestAt = day(15), hasMajorStep = false } = {},
+  ): CaseCandidate => ({
+    courtCode: "dcd",
+    caseNumber: `1:26-cv-${String(++docket).padStart(5, "0")}`,
+    caption,
+    entryTypes: [],
+    latestAt,
+    hasMajorStep,
+  });
+  // From one day of real feeds. A newsroom's company counts as the press.
+  const groups = [
+    "AMERICAN BAR ASSOCIATION v. EXECUTIVE OFFICE OF THE PRESIDENT et al",
+    "Greater Boston Legal Services et al v. Mullin et al",
+    "PUBLIC EMPLOYEES FOR ENVIRONMENTAL RESPONSIBILITY v. U.S. FISH AND WILDLIFE SERVICE",
+    "Catholic Legal Immigration Network, Inc. et al v. Rubio et al",
+    "WP COMPANY LLC v. CENTRAL INTELLIGENCE AGENCY",
+    "Bloomberg L.P. v. The United States Immigration and Customs Enforcement et al",
+  ].map((caption) => candidate(caption));
+  // Newer, and some with a court ruling, but brought by or against a business.
+  const companies = [
+    "CENTERS LAB NJ LLC v. DEPARTMENT OF HEALTH AND HUMAN SERVICES et al",
+    "Southeastern Advanced Wound Care, LLC v. Kennedy et al",
+    "PAMPA REGIONAL MEDICAL CENTER et al v. KENNEDY",
+    "ENORAMA PHARMA INC. v. U.S. FOOD AND DRUG ADMINISTRATION et al",
+    "State Farm Mutual Automobile Insurance Company v. United States of America",
+    "Securities and Exchange Commission v. Markman Biologics Corp. et al",
+  ].flatMap((caption) => [
+    candidate(caption, { latestAt: day(21) }),
+    candidate(caption, { latestAt: day(21), hasMajorStep: true }),
+  ]);
+
+  const { kept, cut } = prefilterCandidates(
+    [...companies, ...groups],
+    groups.length,
+  );
+  assert.deepEqual(
+    kept.map(({ caption }) => caption).sort(),
+    groups.map(({ caption }) => caption).sort(),
+  );
+  assert.equal(cut, companies.length);
+});
+
+void test("a sealed grand jury matter is not an organization", () => {
+  for (const caption of [
+    "USA v. GRAND JURY MATTER #1",
+    "USA v. IN THE MATTER OF GRAND JURY CASE NUMBER USAO #2026R02120",
+  ])
+    assert.deepEqual(caseParties(caption), ["federal", "person"], caption);
+  assert.deepEqual(
+    caseParties("BLACK LIVES MATTER D.C. et al v. TRUMP et al"),
+    ["organization", "federal"],
+  );
+});
+
+void test("an immigration officer's surname is the government only as the defendant", () => {
+  // Shaped like "RUBIO v. FEDERAL EXPRESS CORPORATION": a person who shares
+  // the DHS secretary's surname, suing a company.
+  for (const caption of [
+    "Mullin v. Federal Express Corporation",
+    "Noem v. Federal Express Corporation",
+  ])
+    assert.deepEqual(caseParties(caption), ["person", "company"], caption);
+  for (const caption of [
+    "Friends of the Ruidosa Church et al v. Mullin etal",
+    "Martinez Mier v. Mullin et al",
+  ])
+    assert.equal(caseParties(caption)?.[1], "federal", caption);
+});
