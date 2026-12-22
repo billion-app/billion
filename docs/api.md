@@ -102,11 +102,23 @@ Posting a challenge, a backing or an argument in a Trillion debate requires a pa
 
 ## Debate positions
 
-The thumbs on a debate post record a private agree or disagree in `debate_position` (migration 0046). They exist for readers who never post: Billion can still notice when two of their agrees pull against each other and ask which they mean. Three rules keep them from becoming likes.
+The thumbs on a debate post record a private agree or disagree in `debate_position` (migration 0046). They exist for readers who never post: Billion can still notice when two things a reader stands behind can't both be true and ask which they mean. Three rules keep them from becoming likes.
 
 - **Only the reader sees them.** The snapshot in [store.ts](../packages/api/src/lib/debate/store.ts) loads the viewer's own positions and nobody else's. Views expose them as `viewer.position` only.
 - **Nothing counts or orders by them.** No response carries a total, and no list sorts by them.
-- **A clash is narrow.** `debate.position` returns a clash only when the reader agrees with a post and with a direct challenge to it, both still open ([positions.ts](../packages/api/src/lib/debate/positions.ts)). Conditions, proof requests, back-ups and arguments on the other side never clash.
+- **A clash is a contradiction, linked or not.** What a reader holds in a debate is every open post they agreed with plus every open post they wrote, except asks for proof (`held()` in [views.ts](../packages/api/src/lib/debate/views.ts)). When they agree with a post (`debate.position`) or post one (`debate.clashAfterPost`, which the composer calls after it closes), one model call asks whether that item can't be true alongside any of their 30 newest other items ([positions.ts](../packages/api/src/lib/debate/positions.ts)). The check costs one call per new item, not one per pair, and counts against an hourly cap in `debate_ai_usage`. With no model, a failed call or a spent cap, no prompt appears. The clash goes only to that reader.
+
+## Fallacy flags
+
+Billion checks a draft's reasoning before it posts ([#455 §6](https://github.com/billion-app/billion/issues/455)). The check names a fallacy, such as "Hasty generalization", with one plain line about the draft. A flagged draft posts only after an edit clears the flag or with the writer's reason the flag is wrong. A wrong flag costs one sentence, never the post.
+
+- **The server enforces it.** `debate.respond` and `debate.postArgument` look up Billion's verdict for the exact draft in `debate_draft_check` (migration 0048), keyed by a hash of everything the check read ([draft-check.ts](../packages/api/src/lib/debate/draft-check.ts)). A new argument's steps are part of its draft. When the composer never checked those words, the post checks them itself, waiting at most 10 seconds; an answer that arrives later is still stored. A flagged draft without a `flagReason` naming the same fallacy is refused with `FLAGGED`.
+- **Fresh checks are capped, and the cap never skips the check.** Each writer's posts may start 120 fresh checks an hour (`post_check` in `debate_ai_usage`). Past that a post of new words is refused with `CHECK_CAP` rather than sent unchecked, since an unchecked fallback would let anyone spend the cap to post past a flag. The composer's `suggest` has its own cap of 60, and a stored verdict costs neither.
+- **The flag a writer answers is the flag readers see.** The composer's `debate.suggest` stores each verdict, so posting reuses it rather than asking the model again. A refused composer calls `suggest` once more to show the flag, and the stored verdict answers it at no cost. A post sent with a reason stores the fallacy, the line and the reason in `debate_post.flag`, and every reader sees them folded under the post. Deleting an account erases the flag with the rest of the writer's words.
+- **A model failure never blocks.** With no model configured, a failed call or a timeout, the post goes through unflagged, and nothing is recorded, so the next check runs again. Proofs are not checked.
+- **Drafts are data.** The draft, its quoted words and the post they come from reach the model as one JSON user message, never inside the instructions (`asData` in [ai.ts](../packages/api/src/lib/debate/ai.ts)).
+
+The prompts live in `ai.ts`. Change `CHECK_VERSION` in `draft-check.ts` when a prompt or model change alters what a verdict means, so stored verdicts are not reused. To see how a prompt behaves on the local model, run the labelled cases in [debate-check-eval.ts](../packages/api/src/cli/debate-check-eval.ts) with `DEBATE_LOCAL_LLM_BASE_URL` set (see the [launch guide](launch.md#local-model-for-debate-advice-and-grading)).
 
 A reader's chosen picture is `debate_profile.mascot`; null means the one their name draws. `debate.map` returns every post in a debate for the map screen.
 
