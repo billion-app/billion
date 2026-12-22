@@ -1,0 +1,797 @@
+{
+  "CaseNumber": "25-886 ",
+  "bCapitalCase": false,
+  "sJsonCreationDate": "09/15/2026",
+  "sJsonTerm": "2025",
+  "sJsonCaseNumber": "00886",
+  "sJsonCaseType": "Paid",
+  "RelatedCaseNumber": [],
+  "PetitionerTitle": "Kenneth Genalo, Director of the New York Field Office of U.S. Immigration and Customs Enforcement, et al., Petitioners",
+  "RespondentTitle": "Carol Williams Black, et al.",
+  "DocketedDate": "January 28, 2026",
+  "LowerCourt": "United States Court of Appeals for the Second Circuit",
+  "LowerCourtCaseNumbers": "(20-3224, 22-70)",
+  "LowerCourtDecision": "May 31, 2024",
+  "LowerCourtRehearingDenied": "October 24, 2025",
+  "QPLink": "../qp/25-00886qp.pdf",
+  "ProceedingsandOrder": [
+    {
+      "Date": "Jan 22 2026",
+      "Text": "Petition for a writ of certiorari filed. (Response due February 27, 2026)",
+      "Links": [
+        {
+          "Description": "Petition",
+          "File": "Black_Cert_Petition_FINAL.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/392904/20260128153223852_Black_Cert_Petition_FINAL.pdf"
+        },
+        {
+          "Description": "Appendix",
+          "File": "25-886_Pet_App_Redacted_FINAL.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/392904/20260805125227349_25-886_Pet_App_Redacted_FINAL.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Jan 22 2026",
+      "Text": "Pursuant to Rule 34.6 and Paragraph 9 of the Guidelines for the Submission of Documents to the Supreme Court's Electronic Filing System, filings in this case should be submitted in paper form only, and should not be submitted through the Court's electronic filing system."
+    },
+    {
+      "Date": "Feb 11 2026",
+      "Text": "Motion to extend the time to file a response from February 27, 2026 to April 28, 2026, submitted to The Clerk.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "2026.02.11 Black GM EoT Request_ACLU.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/396075/20260211172147871_2026.02.11%20Black%20GM%20EoT%20Request_ACLU.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "2026.02.11 Black GM ACLU Certificate of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/396075/20260211172154876_2026.02.11%20Black%20GM%20ACLU%20Certificate%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Feb 12 2026",
+      "Text": "Motion to extend the time to file a response is granted and the time is extended to and including April 28, 2026."
+    },
+    {
+      "Date": "Apr 28 2026",
+      "Text": "Brief of respondents Carol Williams Black, et al. in opposition filed.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-886 Brief in Opposition for public posting.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/407944/20260805112158349_25-886%20Brief%20in%20Opposition%20for%20public%20posting.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "May 04 2026",
+      "Text": "Letter of May 4, 2026 from counsel for respondents Carol Williams Black, et al. filed.  (Docket entry corrected June 2, 2026)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-886 Notice of Errata.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/407955/20260504152459935_25-886%20Notice%20of%20Errata.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "May 06 2026",
+      "Text": "Suggestion of mootness submitted by respondent Carol W. Black and filed April 28, 2025, removed from the docket. Brief not accepted for filing.  See Rule 15.4."
+    },
+    {
+      "Date": "May 11 2026",
+      "Text": "Letter of May 6, 2026 from counsel for respondents filed.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "2026.05.06 ACLU Letter to the Clerk public docket.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/408546/20260805112957261_2026.05.06%20ACLU%20Letter%20to%20the%20Clerk%20public%20docket.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "May 12 2026",
+      "Text": "DISTRIBUTED for Conference of 5/28/2026."
+    },
+    {
+      "Date": "May 12 2026",
+      "Text": "Reply of petitioners Kenneth Genalo, et al. filed.  (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "1842_001.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/408874/20260514150529556_1842_001.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Jun 01 2026",
+      "Text": "DISTRIBUTED for Conference of 6/4/2026."
+    },
+    {
+      "Date": "Jun 01 2026",
+      "Text": "Record Requested."
+    },
+    {
+      "Date": "Jun 02 2026",
+      "Text": "Electronic record of sealed materials received from the U.S. District Court for the Southern District of New York."
+    },
+    {
+      "Date": "Jun 03 2026",
+      "Text": "Electronic record of sealed materials received from the U.S. Court of Appeals for the Second Circuit."
+    },
+    {
+      "Date": "Jun 08 2026",
+      "Text": "DISTRIBUTED for Conference of 6/11/2026."
+    },
+    {
+      "Date": "Jun 15 2026",
+      "Text": "Petition GRANTED as to United States Court of Appeals for the Second Circuit Case No. 22-70.  In addition to the questions presented by the petition, the parties are directed to brief and argue the following question:  Whether G. M.'s case is now moot."
+    },
+    {
+      "Date": "Jun 15 2026",
+      "Text": "As Rule 34.6 provides, “If the Court schedules briefing and oral argument in a case that was governed by Federal Rule of Civil Procedure 5.2(c) or Federal Rule of Criminal Procedure 49.1(c), the parties shall submit electronic versions of all prior and subsequent filings with this Court in the case, subject to [applicable] redaction rules.” Subsequent party and amicus filings in the case should now be submitted through the Court’s electronic filing system, with any necessary redactions."
+    },
+    {
+      "Date": "Jul 14 2026",
+      "Text": "Motion to abbreviate and redact respondent’s last name filed by respondent G. M.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "2026.07.14 GM_Motion to Abbreviate.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/416431/20260714120502595_2026.07.14%20GM_Motion%20to%20Abbreviate.pdf"
+        },
+        {
+          "Description": "Other",
+          "File": "2026.07.14 GM_Motion to Abbreviate Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/416431/20260714120512101_2026.07.14%20GM_Motion%20to%20Abbreviate%20Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "2026.07.14 GM_Motion to Abbreviate Certificate of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/416431/20260714120519456_2026.07.14%20GM_Motion%20to%20Abbreviate%20Certificate%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Jul 30 2026",
+      "Text": "Brief of petitioners Kenneth Genalo, et al. filed.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-886tsUnitedStates.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/417653/20260730183018583_25-886tsUnitedStates.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "certificate. 25-886.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/417653/20260730183040185_certificate.%2025-886.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Jul 30 2026",
+      "Text": "Motion to dispense with printing the joint appendix filed by petitioners Kenneth Genalo, et al.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-886_Genalo_Motion_to_Dispense_FINAL.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/417654/20260730183509348_25-886_Genalo_Motion_to_Dispense_FINAL.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "certificate. ja. 25-886.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/417654/20260730183541674_certificate.%20ja.%2025-886.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Aug 04 2026",
+      "Text": "SET FOR ARGUMENT on Tuesday, October 13, 2026."
+    },
+    {
+      "Date": "Aug 06 2026",
+      "Text": "Brief amicus curiae of America First Legal Foundation filed.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-886 Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/418281/20260806112150918_25-886%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-886 Word count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/418281/20260806112156092_25-886%20Word%20count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-886 Service affidavit.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/418281/20260806112200887_25-886%20Service%20affidavit.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Aug 06 2026",
+      "Text": "Brief amicus curiae of Federation for American Immigration Reform filed.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-886_Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/418347/20260806174855469_25-886_Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-886_Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/418347/20260806174903872_25-886_Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-886_Affidavit of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/418347/20260806174914571_25-886_Affidavit%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Aug 06 2026",
+      "Text": "Amicus brief of Iowa and 26 States not accepted for filing. (To be corrected - August 10, 2026)"
+    },
+    {
+      "Date": "Aug 06 2026",
+      "Text": "Brief amici curiae of Iowa, et al. filed. (Corrected)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25886 tsac Iowa and 26 States.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/419068/20260814101828337_25886%20tsac%20Iowa%20and%2026%20States.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25886 Iowa COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/419068/20260814102008314_25886%20Iowa%20COC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25886 Iowa COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/419068/20260814102017993_25886%20Iowa%20COS.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Aug 17 2026",
+      "Text": "Motion to abbreviate and redact respondent’s last name GRANTED."
+    },
+    {
+      "Date": "Aug 17 2026",
+      "Text": "CIRCULATED"
+    },
+    {
+      "Date": "Aug 31 2026",
+      "Text": "Brief of respondent G. M. filed.  (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-886 Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/422591/20260831163920404_25-886%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-886 Word Count Certificate.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/422591/20260831163928937_25-886%20Word%20Count%20Certificate.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-886 Affidavit.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/422591/20260831163936491_25-886%20Affidavit.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Motion to dispense with printing the joint appendix filed by petitioners GRANTED."
+    },
+    {
+      "Date": "Sep 08 2026",
+      "Text": "Brief amicus curiae of Miñana Family Center for Immigration Law and Policy, UCLA School of Law filed.  (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-886_Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423345/20260908134720963_25-886_Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-886_Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423345/20260908134735255_25-886_Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-886_Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423345/20260908134758365_25-886_Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 08 2026",
+      "Text": "Brief amici curiae of The United States Conference of Catholic Bishops, et al. filed.  (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Genalo v Keisy G.M. - USCCB and CLINIC Amici Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423319/20260908123447742_Genalo%20v%20Keisy%20G.M.%20-%20USCCB%20and%20CLINIC%20Amici%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Genalo v Keisy G.M. - Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423319/20260908123514421_Genalo%20v%20Keisy%20G.M.%20-%20Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Genalo v Keisy G.M. - Certificate of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423319/20260908123543845_Genalo%20v%20Keisy%20G.M.%20-%20Certificate%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 08 2026",
+      "Text": "Brief amici curiae of Data and Policy Analysts filed.  (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Genalo - Data Analysts Amicus ISO Respondent.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423419/20260908155157217_Genalo%20-%20Data%20Analysts%20Amicus%20ISO%20Respondent.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Genalo - COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423419/20260908155205432_Genalo%20-%20COC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Genalo - COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423419/20260908155213819_Genalo%20-%20COS.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 08 2026",
+      "Text": "Brief amici curiae of Scholars of Early Immigration Detention filed.  (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25886 Genalo v Keisy Scholars Amicus.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423363/20260908143610007_25886%20Genalo%20v%20Keisy%20Scholars%20Amicus.pdf"
+        },
+        {
+          "Description": "Other",
+          "File": "25886 Genalo v Keisy Scholars Amicus Appendix.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423363/20260908143621153_25886%20Genalo%20v%20Keisy%20Scholars%20Amicus%20Appendix.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25886 COC Hogan Lovells.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423363/20260908143640135_25886%20COC%20Hogan%20Lovells.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25886 COS Hogan Lovells.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423363/20260908143647895_25886%20COS%20Hogan%20Lovells.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 08 2026",
+      "Text": "Amicus brief of American Bar Association not accepted for filing. (To be corrected - September 10, 2026)"
+    },
+    {
+      "Date": "Sep 08 2026",
+      "Text": "Brief amicus curiae of American Bar Association filed. (Corrected) (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-886_bsac American Bar Association.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423864/20260910184927703_25-886_bsac%20American%20Bar%20Association.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-886_Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423864/20260910184941870_25-886_Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-886_Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423864/20260910184954361_25-886_Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 08 2026",
+      "Text": "Brief amici curiae of Republican Former Senior Government Officials, et al. filed.  (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Genalo 25-886 - AC Brief of Former Officials and Socy for ROL_efiling.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423326/20260908125131416_Genalo%2025-886%20-%20AC%20Brief%20of%20Former%20Officials%20and%20Socy%20for%20ROL_efiling.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-886 COC Kaplan Grady LLC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423326/20260908125149846_25-886%20COC%20Kaplan%20Grady%20LLC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-886 COS Kaplan Grady LLC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423326/20260908125204736_25-886%20COS%20Kaplan%20Grady%20LLC.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 08 2026",
+      "Text": "Brief amici curiae of New York, et al. filed.  (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-886 Br for NY et al Amici Curiae.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423453/20260908171047472_25-886%20Br%20for%20NY%20et%20al%20Amici%20Curiae.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-886 COC OAG NY.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423453/20260908171209858_25-886%20COC%20OAG%20NY.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-886 COS OAG NY.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423453/20260908171327394_25-886%20COS%20OAG%20NY.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 08 2026",
+      "Text": "Brief amicus curiae of The National Immigration Project filed.  (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-886 Genalo v. G.M. - NIPNLG Amicus.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423246/20260908130318998_25-886%20Genalo%20v.%20G.M.%20-%20NIPNLG%20Amicus.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-886 Genalo v. G.M. - NIPNLG Amicus COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423246/20260908130348680_25-886%20Genalo%20v.%20G.M.%20-%20NIPNLG%20Amicus%20COC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-886 Genalo v. G.M. - NIPNLG Amicus COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423246/20260908130402805_25-886%20Genalo%20v.%20G.M.%20-%20NIPNLG%20Amicus%20COS.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 08 2026",
+      "Text": "Brief amicus curiae of Constitutional Accountability Center filed.  (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Genalo CAC Brief - FINAL.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423483/20260908194750222_Genalo%20CAC%20Brief%20-%20FINAL.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Certificate of Word Count - FINAL.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423483/20260908194804900_Certificate%20of%20Word%20Count%20-%20FINAL.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Proof of Service - FINAL.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423483/20260908194850969_Proof%20of%20Service%20-%20FINAL.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 08 2026",
+      "Text": "Brief amici curiae of The American Immigration Council, et al. filed.  (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-886 bsac American Immigration Council.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423301/20260908120349345_25-886%20bsac%20American%20Immigration%20Council.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "CERTIFICATE OF WORD COUNT AIC 25-886.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423301/20260908120400669_CERTIFICATE%20OF%20WORD%20COUNT%20AIC%2025-886.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "CERTIFICATE OF SERVICE AIC 25-886_arr.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423301/20260908120408167_CERTIFICATE%20OF%20SERVICE%20AIC%2025-886_arr.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 08 2026",
+      "Text": "Brief amici curiae of Former Immigration Judges, et al. filed.  (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Amicus Brief - Genalo v GM.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423490/20260908211010180_Amicus%20Brief%20-%20Genalo%20v%20GM.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Genalo v. GM_certificate of compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423490/20260908211026562_Genalo%20v.%20GM_certificate%20of%20compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Genalo v. GM_certificate of service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423490/20260908211041312_Genalo%20v.%20GM_certificate%20of%20service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 11 2026",
+      "Text": "Letter from the Solicitor General regarding forthcoming dismissal received.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-886 - Letter from Petitioners Regarding Forthcoming Dismissal.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423952/20260911150332786_25-886%20-%20Letter%20from%20Petitioners%20Regarding%20Forthcoming%20Dismissal.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 11 2026",
+      "Text": "Joint stipulation to dismiss the case pursuant to Rule 46.1 filed by petitioners.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-886_Joint_Stipulation_FINAL.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423960/20260911152704886_25-886_Joint_Stipulation_FINAL.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Certificate - 25-886 - Joint Stipultaion to Dismiss.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-886/423960/20260911152723281_Certificate%20-%2025-886%20-%20Joint%20Stipultaion%20to%20Dismiss.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 11 2026",
+      "Text": "Case Dismissed - Rule 46."
+    }
+  ],
+  "AttorneyHeaderPetitioner": "Attorneys for Petitioners",
+  "Petitioner": [
+    {
+      "Attorney": "D. John Sauer",
+      "IsCounselofRecord": true,
+      "Title": "Solicitor General",
+      "PrisonerId": null,
+      "Phone": "202-514-2217",
+      "Address": "United States Department of Justice\r\n950 Pennsylvania Avenue, NW",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20530-0001",
+      "Email": "SUPREMECTBRIEFS@USDOJ.GOV",
+      "PartyName": "Kenneth Genalo, et al."
+    },
+    {
+      "Attorney": "D. John Sauer",
+      "IsCounselofRecord": true,
+      "Title": null,
+      "PrisonerId": null,
+      "Phone": "202-514-2217",
+      "Address": "U.S. Department of Justice\r\n950 Pennsylvania Avenue, NW",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20530",
+      "Email": "SUPREMECTBRIEFS@USDOJ.GOV",
+      "PartyName": "Kenneth Genalo, et al."
+    }
+  ],
+  "AttorneyHeaderRespondent": "Attorneys for Respondents",
+  "Respondent": [
+    {
+      "Attorney": "Cecillia Derphine Wang",
+      "IsCounselofRecord": true,
+      "Title": "American Civil Liberties Union Foundation",
+      "PrisonerId": null,
+      "Phone": "212-549-2500",
+      "Address": "425 California Street, Suite 700",
+      "City": "San Francisco",
+      "State": "CA",
+      "Zip": "94104",
+      "Email": "cwang@aclu.org",
+      "PartyName": "Carol W. Black, et al."
+    }
+  ],
+  "AttorneyHeaderOther": "Other",
+  "Other": [
+    {
+      "Attorney": "Kwaku Affawua Akowuah",
+      "IsCounselofRecord": true,
+      "Title": "Sidley Austin LLP",
+      "PrisonerId": null,
+      "Phone": "202 736 8000",
+      "Address": "1501 K Street NW",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20005",
+      "Email": "kakowuah@sidley.com",
+      "PartyName": "Data and Policy Analysts"
+    },
+    {
+      "Attorney": "Ahilan T. Arulanantham",
+      "IsCounselofRecord": true,
+      "Title": "UCLA SCHOOL OF LAW",
+      "PrisonerId": null,
+      "Phone": "(310) 825-1029",
+      "Address": "385 Charles Young Drive East",
+      "City": "Los Angeles",
+      "State": "CA",
+      "Zip": "90095",
+      "Email": "ARULANANTHAM@LAW.UCLA.EDU",
+      "PartyName": "Miñana Family Center for Immigration Law and Policy, UCLA School of Law"
+    },
+    {
+      "Attorney": "Matt Austin Crapo",
+      "IsCounselofRecord": true,
+      "Title": "Federation for American Immigration Reform",
+      "PrisonerId": null,
+      "Phone": "(202) 328-7004",
+      "Address": "25 Massachusetts Ave., NW, Suite 330\r\nSuite 330",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20001",
+      "Email": "mcrapo@fairus.org",
+      "PartyName": "Federation for American Immigration Reform"
+    },
+    {
+      "Attorney": "Matt Aidan Getz",
+      "IsCounselofRecord": true,
+      "Title": "Gibson, Dunn & Crutcher LLP",
+      "PrisonerId": null,
+      "Phone": "213-229-7754",
+      "Address": "333 South Grand Avenue",
+      "City": "Los Angeles",
+      "State": "CA",
+      "Zip": "90071",
+      "Email": "mgetz@gibsondunn.com",
+      "PartyName": "The United States Conference of Catholic Bishops and The Catholic Legal Immigration Network, Inc."
+    },
+    {
+      "Attorney": "Jed Wolf Glickstein",
+      "IsCounselofRecord": true,
+      "Title": "Kaplan & Grady LLC",
+      "PrisonerId": null,
+      "Phone": "312-254-8628",
+      "Address": "2071 N. Southport Ave\r\nSuite 205",
+      "City": "Chicago",
+      "State": "IL",
+      "Zip": "60614",
+      "Email": "jglickstein@kaplangrady.com",
+      "PartyName": "Former Senior Government Officials, Lawyers, Members of Congress, a Former Federal Judge, and Members of the Society for the Rule of Law"
+    },
+    {
+      "Attorney": "Brianne Jenna Gorod",
+      "IsCounselofRecord": true,
+      "Title": "Constitutional Accountability Center",
+      "PrisonerId": null,
+      "Phone": "202 296 6889",
+      "Address": "1730 Rhode Island Ave. NW\r\nSuite 1200",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20036",
+      "Email": "BRIANNE@THEUSCONSTITUTION.ORG",
+      "PartyName": "Constitutional Accountability Center"
+    },
+    {
+      "Attorney": "Barbara Jean Howard",
+      "IsCounselofRecord": true,
+      "Title": "Barbara J. Howard Co., PA",
+      "PrisonerId": null,
+      "Phone": "312-988-5000",
+      "Address": "321 North Clark Street",
+      "City": "Chicago",
+      "State": "IL",
+      "Zip": "60654",
+      "Email": "amicusbriefs@americanbar.org",
+      "PartyName": "American Bar Association"
+    },
+    {
+      "Attorney": "Richard W. Mark",
+      "IsCounselofRecord": true,
+      "Title": "Gibson, Dunn & Crutcher LLP",
+      "PrisonerId": null,
+      "Phone": "(212) 351-4000",
+      "Address": "200 Park Avenue",
+      "City": "New York",
+      "State": "NY",
+      "Zip": "10166",
+      "Email": "RMark@gibsondunn.com",
+      "PartyName": "Former Immigration Judges and Former Members of the Board of Immigration Appeals"
+    },
+    {
+      "Attorney": "Christopher E. Mills",
+      "IsCounselofRecord": true,
+      "Title": "Spero Law LLC",
+      "PrisonerId": null,
+      "Phone": "8436060640",
+      "Address": "557 East Bay Street #22251",
+      "City": "Charleston",
+      "State": "SC",
+      "Zip": "29413",
+      "Email": "cmills@spero.law",
+      "PartyName": "America First Legal Foundation"
+    },
+    {
+      "Attorney": "Arjun Ravi Ramamurti",
+      "IsCounselofRecord": true,
+      "Title": "Jenner & Block LLP",
+      "PrisonerId": null,
+      "Phone": "202-639-6000",
+      "Address": "1099 New York Avenue NW, Suite 900",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20001",
+      "Email": "aramamurti@jenner.com",
+      "PartyName": "The American Immigration Council, et al."
+    },
+    {
+      "Attorney": "Jo-Ann Tamila Sagar",
+      "IsCounselofRecord": true,
+      "Title": "Hogan Lovells Cadwalader US LLP",
+      "PrisonerId": null,
+      "Phone": "202-637-5600",
+      "Address": "555 Thirteenth Street, NW",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20004",
+      "Email": "jo-ann.sagar@hlc.com",
+      "PartyName": "Scholars of Early Immigration Detention"
+    },
+    {
+      "Attorney": "Barbara Dale Underwood",
+      "IsCounselofRecord": true,
+      "Title": "New York Solicitor General",
+      "PrisonerId": null,
+      "Phone": "212-416-8016",
+      "Address": "Office of the Attorney General\r\n28 Liberty Street",
+      "City": "New York",
+      "State": "NY",
+      "Zip": "10005-1400",
+      "Email": "BARBARA.UNDERWOOD@AG.NY.GOV",
+      "PartyName": "States of New York, Arizona, California, Colorado, Connecticut, Delaware, Hawai‘i, Illinois, Maine, Maryland, Massachusetts, Michigan, Minnesota, Nevada, New Jersey, Oregon, Rhode Island, Vermont, Virginia, and Washington, and the District of Columbia"
+    },
+    {
+      "Attorney": "Eric Harris Wessan",
+      "IsCounselofRecord": true,
+      "Title": "Iowa Attorney General's Office",
+      "PrisonerId": null,
+      "Phone": "(515) 823-9117",
+      "Address": "1305 E Walnut Street",
+      "City": "Des Moines",
+      "State": "IA",
+      "Zip": "50319",
+      "Email": "wessan.eric@gmail.com",
+      "PartyName": "Iowa and 26 States"
+    },
+    {
+      "Attorney": "Stanley Young",
+      "IsCounselofRecord": true,
+      "Title": "COVINGTON & BURLING LLP",
+      "PrisonerId": null,
+      "Phone": "6506324704",
+      "Address": "3000 El Camino Real\r\n5 Palo Alto Square, 10th Floor",
+      "City": "Palo Alto",
+      "State": "CA",
+      "Zip": "94306",
+      "Email": "syoung@cov.com",
+      "PartyName": "The National Immigration Project"
+    }
+  ]
+}

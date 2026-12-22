@@ -3,7 +3,7 @@ import test from "node:test";
 import { APICallError } from "ai";
 import { MockLanguageModelV3 } from "ai/test";
 
-import { parseCourtBriefRecord } from "@acme/validators";
+import { CourtBriefRecordSchema, parseCourtBriefRecord } from "@acme/validators";
 
 import {
   courtProceeding,
@@ -334,11 +334,27 @@ void test("a granted case is framed as the question the Court will decide, never
       ],
     },
   };
+  // One stray point costs that point, not the whole brief.
+  const strays = validateCourtBrief(
+    { ...pendingOutput, ...Object.assign({}, ...Object.values(claims)) },
+    pending,
+    "fixture",
+  );
+  assert.deepEqual(strays.reasoning, []);
+  assert.deepEqual(strays.opinions, []);
+  assert.deepEqual(
+    strays.effects.map((effect) => [effect.text, effect.certainty]),
+    [["The suits end.", "possible_effect"]],
+  );
+  assert.equal(strays.takeaway.text, pendingOutput.takeaway.text);
   for (const [name, change] of Object.entries(claims)) {
     assert.throws(
       () =>
-        validateCourtBrief({ ...pendingOutput, ...change }, pending, "fixture"),
-      /merits holding|has not decided/,
+        CourtBriefRecordSchema.parse({
+          ...validateCourtBrief(pendingOutput, pending, "fixture"),
+          ...change,
+        }),
+      /has not decided/,
       name,
     );
   }

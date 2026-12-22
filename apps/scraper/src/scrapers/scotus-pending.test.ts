@@ -6,6 +6,7 @@ import { courtSourceDocuments } from "@acme/validators";
 
 import { courtProceeding } from "../utils/ai/court-brief.js";
 import { SCOTUS_COURT } from "../utils/court-identity.js";
+import { runScotus } from "./scotus.js";
 import {
   captionTitle,
   collectScotusCases,
@@ -21,6 +22,8 @@ const list26 = fixture("granted-list-26.txt");
 const list25 = fixture("granted-list-25.txt");
 const docket170 = JSON.parse(fixture("docket-25-170.json")) as unknown;
 const docket332 = JSON.parse(fixture("docket-25-332.json")) as unknown;
+const docket250 = JSON.parse(fixture("docket-25-250.json")) as unknown;
+const docket886 = JSON.parse(fixture("docket-25-886.json")) as unknown;
 const emptyIndex = `<table><tr><th>Date</th><th>Docket</th><th>Name</th></tr></table>`;
 const emptyList = "SUPREME COURT OF THE UNITED STATES GRANTED & NOTED LIST";
 
@@ -31,6 +34,8 @@ interface Site {
   lists?: Record<string, string | number>;
   /** HTML for a slip-opinion index row, by two-digit term. */
   slip?: Record<string, string>;
+  /** Whole index page, by two-digit term, for pages that are not a table. */
+  index?: Record<string, string>;
 }
 
 /** The Court's site as the scraper sees it: PDFs arrive as their extracted text. */
@@ -59,9 +64,10 @@ function court(site: Site = {}) {
     );
     if (index)
       return new Response(
-        index[1] === "slipopinion"
-          ? (site.slip?.[index[2]!] ?? emptyIndex)
-          : emptyIndex,
+        site.index?.[index[2]!] ??
+          (index[1] === "slipopinion"
+            ? (site.slip?.[index[2]!] ?? emptyIndex)
+            : emptyIndex),
       );
     const docket = /^\/RSS\/Cases\/JSON\/(.+)\.json$/.exec(path)?.[1];
     if (docket)
@@ -359,4 +365,225 @@ void test("a broken granted list fails the run after rulings are stored", async 
     /SCOTUS cases failed/,
   );
   assert.deepEqual(delivered, ["26A400"]);
+});
+
+const ruling = `<table><tr><th>R-</th><th>Date</th><th>Docket</th><th>Name</th></tr>
+<tr><td>9</td><td>12/18/26</td><td>26A400</td><td><a href="/opinions/26pdf/26a400_abcd.pdf">Example v. Example</a></td></tr></table>`;
+// What /opinions/slipopinion/27 serves before that term exists: a redirect to US Reports.
+const usReports = "<html><body><h1>United States Reports</h1></body></html>";
+
+/** runScotus against an in-memory retry queue and store. */
+function scheduler(
+  collect: Parameters<typeof runScotus>[1]["collect"],
+  write: Parameters<typeof runScotus>[1]["write"],
+  stored: string[] = [],
+) {
+  const queue = new Map<string, string>();
+  const dependencies: Parameters<typeof runScotus>[1] = {
+    collect,
+    write,
+    due: async () =>
+      [...queue.keys()].map((itemKey) => ({ itemKey, attempts: 1 })),
+    record: async (_key, itemKey, reason) => {
+      queue.set(itemKey, reason);
+    },
+    clear: async (_key, itemKey) => {
+      queue.delete(itemKey);
+    },
+    storedPending: async () => stored,
+  };
+  return { queue, dependencies };
+}
+
+void test("a next-term grant waiting for budget never blocks the next day's rulings", async () => {
+  const next = `${emptyList} 26-500 CFX NEXT V. TERM Court: USCA-1 Granted: 1/12/27`;
+  const february = new Date("2027-02-16");
+  const site = court({
+    lists: { "27": next },
+    slip: { "26": ruling },
+    index: { "27": usReports },
+  });
+  const written: string[] = [];
+  const { queue, dependencies } = scheduler(
+    (limit, _now, hooks) =>
+      collectScotusCases(limit, february, { ...site, ...hooks }),
+    async (input) => {
+      if (input.type !== "court_case") throw new Error("Unexpected type");
+      if (input.data.status !== "Published order opinion")
+        return { status: "deferred", reason: "run budget reached" };
+      written.push(input.data.caseNumber);
+      return { status: "written", id: input.data.caseNumber, created: true };
+    },
+  );
+  await runScotus(20, dependencies);
+  assert.ok(queue.has("pending/26-500"), [...queue.keys()].join(", "));
+  assert.ok(![...queue.keys()].some((key) => key.startsWith("2027/")));
+  await runScotus(20, dependencies);
+  assert.deepEqual(written, ["26A400", "26A400"]);
+});
+
+void test("an unreadable index for one term never hides rulings from another", async () => {
+  const delivered: string[] = [];
+  await assert.rejects(
+    collectScotusCases(5, december, {
+      ...court({ slip: { "26": ruling }, index: { "27": usReports } }),
+      retries: [{ kind: "opinion", year: 2027, caseNumber: "26-500" }],
+      onCase: async (data) => {
+        delivered.push(data.caseNumber);
+      },
+    }),
+    /SCOTUS cases failed/,
+  );
+  assert.deepEqual(
+    delivered,
+    ["26A400"],
+    "pending cases wait for a run whose ruling indexes all loaded",
+  );
+});
+
+void test("consolidated and starred entries each keep their own details", () => {
+  const byDocket = new Map(
+    parseGrantedList(list26, 2026).map((entry) => [entry.docket, entry]),
+  );
+  const expected = {
+    "26-12": ["ASSOCIATION FOR EDUCATION FAIRNESS V. MONTGOMERY COUNTY BD. OF ED.", "USCA-4", "2026-10-19"],
+    "26-96": ["DEPARTMENT OF INTERIOR V. SHOSHONE-BANNOCK TRIBES", "USCA-9", "2026-12-16"],
+    "26-109": ["J.R. SIMPLOT COMPANY, LLC V. SHOSHONE-BANNOCK TRIBES", "USCA-9", "2026-12-16"],
+    "26-142": ["UNITED STATES V. CARROLL", "USCA-2", "2026-12-16"],
+    "26-199": ["HORSERACING INTEGRITY AND SAFETY AUTHORITY, INC. V. NATIONAL HORSEMEN’S BENEVOLENT AND PROTECTIVE ASSN.", "USCA-5", "2026-12-11"],
+    "26-201": ["FTC V. NATIONAL HORSEMEN’S BENEVOLENT AND PROTECTIVE ASSN.", "USCA-5", "2026-12-11"],
+  };
+  for (const [docket, [caption, lowerCourt, granted]] of Object.entries(expected)) {
+    const entry = byDocket.get(docket);
+    assert.equal(entry?.caption, caption, docket);
+    assert.equal(entry.lowerCourt, lowerCourt, docket);
+    assert.equal(entry.grantedDate.toISOString().slice(0, 10), granted, docket);
+    assert.equal(entry.argumentDate, undefined, docket);
+    assert.equal(entry.closed, false, docket);
+  }
+  assert.equal(
+    byDocket.get("26-426")?.argumentDate?.toISOString().slice(0, 10),
+    "2026-12-09",
+  );
+
+  const lastTerm = new Map(
+    parseGrantedList(list25, 2025).map((entry) => [entry.docket, entry]),
+  );
+  assert.equal(lastTerm.get("25-250")?.lowerCourt, "USCA-Fed.");
+  assert.equal(lastTerm.get("25-250")?.closed, true);
+  assert.equal(lastTerm.get("24-1287")?.lowerCourt, "USCA-DC");
+
+  const legend = `${emptyList} 24-1** CFX ALPHA V. BETA Court: USCA-1 Granted: 1/6/25 Argument Date: 3/3/25 Decided: 5/5/25 Result: AFFIRMED 24-2 CFX GAMMA V. DELTA Court: USCA-2 Granted: 2/3/25`;
+  const [partly, open] = parseGrantedList(legend, 2024);
+  assert.equal(partly?.docket, "24-1");
+  assert.equal(partly.closed, true);
+  assert.equal(open?.docket, "24-2");
+  assert.equal(open.caption, "GAMMA V. DELTA");
+  assert.equal(open.closed, false);
+  assert.equal(open.argumentDate, undefined);
+});
+
+void test("stored grants are re-read every run, so argued cases are reached and kept current", async () => {
+  const undecided = parseGrantedList(list26, 2026)
+    .filter((entry) => !entry.closed)
+    .map((entry) => entry.docket);
+  const argued = {
+    CaseNumber: "26-426 ",
+    ProceedingsandOrder: [
+      { Date: "Sep 29 2026", Text: "Petition GRANTED.", Links: [] },
+      { Date: "Dec 09 2026", Text: "Argued. For petitioners: someone.", Links: [] },
+    ],
+  };
+  const stored: string[] = [];
+  const reads: number[] = [];
+  let dvd: string | undefined;
+  for (let run = 0; run < 3; run++) {
+    const site = court({ dockets: { "26-426": argued } });
+    const cases = await collectScotusCases(20, december, {
+      ...site,
+      storedPending: [...stored],
+    });
+    reads.push(
+      site.requests.filter((url) => url.includes("/RSS/Cases/JSON/")).length,
+    );
+    dvd ??= cases.find((item) => item.caseNumber === "26-426")?.status;
+    for (const item of cases)
+      if (!stored.includes(item.caseNumber)) stored.push(item.caseNumber);
+  }
+  assert.equal(dvd, "Argued");
+  assert.deepEqual(stored.sort(), [...undecided].sort());
+  assert.deepEqual(reads, [20, 40, undecided.length]);
+});
+
+void test("a stored grant decided without its own opinion leaves pending review", async () => {
+  const stored = ["25-250", "25-886"];
+  const delivered: string[] = [];
+  const cases = await collectScotusCases(1, december, {
+    ...court({
+      lists: {
+        "26": `${emptyList} 25-886 CFH GENALO V. BLACK Court: USCA-2 Granted: 6/15/26 Argument Date: 10/13/26 Order: 9/11/26 Result: CASE DISMISSED – Rule 46`,
+      },
+      dockets: { "25-250": docket250, "25-886": docket886 },
+    }),
+    storedPending: stored,
+    onCase: async (data) => {
+      delivered.push(data.caseNumber);
+    },
+  });
+  assert.deepEqual(delivered.sort(), stored);
+  for (const item of cases) {
+    assert.equal(item.status, "Decided; see docket");
+    assert.equal(courtProceeding(item), "unknown");
+  }
+  const member = cases.find((item) => item.caseNumber === "25-250");
+  assert.equal(member?.filedDate?.toISOString().slice(0, 10), "2026-02-20");
+  assert.match(member?.fullText ?? "", /Adjudged to be AFFIRMED/);
+  assert.equal(
+    cases.find((item) => item.caseNumber === "25-886")?.filedDate?.toISOString().slice(0, 10),
+    "2026-09-11",
+  );
+});
+
+void test("a queued grant that is decided, dropped, or ruled on leaves the queue", async () => {
+  const lagging = `${emptyList} 25-332 CFX TRUMP V. SLAUGHTER Court: USCA-DC Granted: 9/22/25 Argument Date: 12/8/25`;
+  const slip = `<table><tr><th>R-</th><th>Date</th><th>Docket</th><th>Name</th></tr>
+<tr><td>9</td><td>12/18/26</td><td>25-170</td><td><a href="/opinions/26pdf/25-170_abcd.pdf">Suncor Energy v. Boulder County</a></td></tr></table>`;
+  const site = court({
+    lists: { "26": lagging },
+    dockets: { "25-332": docket332 },
+    slip: { "26": slip },
+  });
+  const { queue, dependencies } = scheduler(
+    (limit, _now, hooks) =>
+      collectScotusCases(limit, december, { ...site, ...hooks }),
+    async (input) => ({
+      status: "written",
+      id: input.type === "court_case" ? input.data.caseNumber : "",
+      created: false,
+    }),
+  );
+  for (const key of ["pending/25-332", "pending/99-1", "pending/25-170"])
+    queue.set(key, "run budget reached");
+  await runScotus(20, dependencies);
+  assert.deepEqual([...queue.keys()], []);
+});
+
+void test("a stored grant whose ruling falls outside the recent window still gets it", async () => {
+  const rows = Array.from({ length: 3 }, (_, index) => {
+    const docket = index === 2 ? "25-170" : `26A40${index}`;
+    return `<tr><td>9</td><td>12/${18 - index}/26</td><td>${docket}</td><td><a href="/opinions/26pdf/${docket.toLowerCase()}_abcd.pdf">Case ${index}</a></td></tr>`;
+  });
+  const slip = `<table><tr><th>R-</th><th>Date</th><th>Docket</th><th>Name</th></tr>${rows.join("")}</table>`;
+  const cases = await collectScotusCases(2, december, {
+    ...court({ slip: { "26": slip }, lists: { "26": emptyList } }),
+    storedPending: ["25-170"],
+  });
+  assert.deepEqual(
+    cases.map((item) => [item.caseNumber, item.status]),
+    [
+      ["26A400", "Published order opinion"],
+      ["26A401", "Published order opinion"],
+      ["25-170", "Published merits opinion"],
+    ],
+  );
 });
