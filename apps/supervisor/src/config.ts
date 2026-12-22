@@ -224,7 +224,7 @@ export const jobs: readonly JobDefinition[] = [
   {
     id: "scotus-daily",
     description:
-      "Refresh Supreme Court opinions and emergency order opinions from the Court",
+      "Refresh Supreme Court opinions, emergency order opinions, and cases the Court has agreed to hear",
     script: "main.js",
     args: ["scotus", "--max-items", "20", "--concurrency", "1"],
     env: { SCRAPER_MAX_NEW_ITEMS_PER_RUN: "5" },

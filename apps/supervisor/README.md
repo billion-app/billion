@@ -69,7 +69,7 @@ supervisor job uses it.
 | `bill-interest-daily`                        | daily 02:00 local | Scores missing or changed bills for interest, controversy, and outside attention          |
 | `whitehouse-daily`                           | daily 01:00 local | Reads presidential actions directly from the White House RSS feed                         |
 | `federalregister-daily`                      | daily 01:30 local | Refreshes executive orders and presidential documents                                     |
-| `scotus-daily`                               | daily 01:45 local | Reads 20 recent official Court decisions, including order opinions; five generation slots |
+| `scotus-daily`                               | daily 01:45 local | Reads 20 recent Court rulings and 20 granted cases to hear; five generation slots per run |
 | `ecourt-records-daily`                       | daily 02:15 local | Refreshes up to five indexed Massachusetts criminal dockets; two generation slots         |
 | `content-images-daily`                       | daily 04:15 local | Generates illustrated Storage-backed header art for recent retained content               |
 | `notify-followers-hourly`                    | every 60 minutes  | Sends saved-bill updates and opted-in new-bill and executive-order alerts                 |

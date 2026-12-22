@@ -40,7 +40,7 @@ Source limits and generation budgets are different. `--max-items` limits source 
 | `ca-official-guide`     | Date-scoped California official measure and candidate guide | Official guide records in `civic_api_cache`    |
 | `ca-election-logistics` | California SOS election-specific key dates                  | Statewide voting guidance in `civic_api_cache` |
 | `ca-sos-statements`     | California candidate-statement pages and PDF fallback       | Candidate statements in `civic_api_cache`      |
-| `scotus`                | Supreme Court opinion and order-opinion indexes/PDFs        | `court_case`                                   |
+| `scotus`                | Supreme Court opinion indexes/PDFs and granted-case lists   | `court_case`                                   |
 | `ecourt-records`        | Publicly indexed Massachusetts criminal docket snapshots    | `court_case`                                   |
 
 `ca-election-polling` refreshes the PPIC likely-voter report catalog and supported
@@ -71,6 +71,25 @@ use separate PDFs, their URLs are retained alongside their text. Browse uses the
 decision's publication date, stored in the shared `filedDate` field, rather than
 the original lawsuit's filing date. No CourtListener token is needed.
 
+After the decisions, `scotus` reads the Court's granted and noted lists for the
+next, current, and previous October terms (the next term's list may not exist
+yet) and stores each case that has no ruling as a pending case. A pending case
+needs three official pages: the list line (granted and argument dates, lower
+court), the docket JSON (`/RSS/Cases/JSON/<docket>.json`) and the
+questions-presented PDF. Its text is the question sheet followed by a short
+docket of milestones: the grant, the argument date, party briefs and the
+argument. Amicus filings, extensions and conference notices are left out because
+each one would change the stored text and pay for a new brief. Cases are ordered
+by soonest argument date, then newest grant, then argued cases awaiting a ruling,
+and `--max-items` bounds both the decisions and the pending cases in one run.
+Its status is `Granted` or `Argued`, read from the docket. The row uses the
+same court and docket number as a ruling, so when the opinion is published it
+updates the pending row instead of adding a second one. A case whose docket
+already shows a judgment is skipped. Its brief says what question the Court will
+decide, never a holding (`pending_review` in the court brief schema). A
+consolidated case is stored once per docket, and the ruling may be filed under
+only one of them.
+
 To scan the latest published decision with one generation slot, after checking the selected database:
 
 ```bash
@@ -79,7 +98,7 @@ SCRAPER_MAX_NEW_ITEMS_PER_RUN=1 pnpm --filter @acme/scraper run start scotus --m
 
 This command writes and may pay for one item's enrichment. Each run also selects
 up to `max-items` due retries, sharing the same generation budget. The supervisor's
-`scotus-daily` job scans 20 recent decisions plus up to 20 due retries with five
+`scotus-daily` job scans 20 recent decisions, then up to 20 pending cases, plus up to 20 due retries with five
 generation slots per run. Deferred cases and PDF failures are stored in
 `scraper_retry`, keyed by term and docket, and remain eligible outside the recent
 window. Queued terms are fetched even after they age out of the two-term scan.
