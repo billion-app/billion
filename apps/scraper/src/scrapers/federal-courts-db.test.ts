@@ -207,7 +207,7 @@ void test(
       await materializeWatchedCases(write);
       assert.equal(writes, 5);
 
-      // A second party's docket under the same number turns a dismissal that
+      // A second defendant's docket under the same number turns a dismissal that
       // read as the whole case into a partial one, and the row is rewritten.
       const dismissal = async () =>
         (await caseRows())[0]?.timeline?.find(
@@ -219,12 +219,7 @@ void test(
       await materializeWatchedCases(write);
       assert.equal(writes, 6);
       assert.equal((await dismissal())?.caseEffect, "closes");
-      await store.storeFeedItems([
-        {
-          ...notice(watched, 7, "Status Report", 0),
-          docketUrl: `${guidBase}&${watched}&second-party`,
-        },
-      ]);
+      await store.storeFeedItems([notice(watched, 7, "Status Report", 0, 2)]);
       await materializeWatchedCases(write);
       assert.equal(writes, 7);
       const lowered = await dismissal();

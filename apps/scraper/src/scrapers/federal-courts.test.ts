@@ -970,7 +970,7 @@ void test("a caption that misspells or punctuates et al still names several part
     );
   assert.deepEqual(
     classifyEntryType("Judgment", inCase("2:21-cr-00020", "USA v. Etelson")),
-    majorStep("The court gave its final decision."),
+    closingStep("The court gave its final decision."),
   );
 });
 
@@ -1058,12 +1058,12 @@ void test("a docket entry that explains a decision and ends the case reads as en
 
 // Probe names, not in the feeds: none of these reopens the whole case.
 void test("only undoing the whole case's ending reads as reopening it", () => {
-  const REOPENED = majorStep("The court reopened the case.");
+  const REOPENED = reopeningStep("The court reopened the case.");
   const PART_BACK = majorStep("The court brought part of the case back.");
   for (const [name, expected] of [
     [
       "Order Vacating Judgment and Dismissing Case",
-      majorStep("The court ended the case."),
+      closingStep("The court ended the case."),
     ],
     [
       "Order Vacating Hearing on Motion to Dismiss",
@@ -1073,7 +1073,7 @@ void test("only undoing the whole case's ending reads as reopening it", () => {
     ["Order Vacating Dismissal of Party", PART_BACK],
     ["Order Granting in Part Motion to Vacate Judgment", PART_BACK],
     ["Order Vacating Order Dismissing Case", REOPENED],
-    ["Order Terminating Case", majorStep("The court ended the case.")],
+    ["Order Terminating Case", closingStep("The court ended the case.")],
     [
       "Order Terminating Case Management Conference",
       minorStep("The court issued an order."),
@@ -1484,17 +1484,18 @@ void test("a step the case's context reads as partial is stored as partial and n
     caseNumber: string,
     caption: string,
     entryType: string,
-    docketUrls = [docket(court.code, 1)],
+    defendants: (number | null)[] = [null],
   ) => {
     const data = buildWatchedCase(
       court,
       caseNumber,
-      docketUrls.map((docketUrl, index) => ({
+      defendants.map((defendant, index) => ({
         ...notice(`${index}`, entryType, "2026-12-20T15:00:00Z"),
         courtCode: court.code,
         caseNumber,
         caption,
-        docketUrl,
+        docketUrl: docket(court.code, 1),
+        defendant,
       })),
     );
     return { status: data?.status, step: data?.timeline?.[0] };
@@ -1517,7 +1518,7 @@ void test("a step the case's context reads as partial is stored as partial and n
         "3:26-cr-00106",
         "USA v. Holmes",
         "Judgment",
-        [docket("akd", 80425), docket("akd", 80532)],
+        [1, 2],
       ),
       "The court sentenced or decided one person's part of the case.",
     ],
@@ -1549,14 +1550,20 @@ void test("a step the case's context reads as partial is stored as partial and n
 
 void test("a judgment that read as final becomes one person's part when a second defendant's docket appears", () => {
   const akd = federalCourt("akd")!;
-  const holmes = (guid: string, entryType: string, docketId: number) => ({
+  const holmes = (
+    guid: string,
+    entryType: string,
+    docketId: number,
+    defendant: number,
+  ) => ({
     ...notice(guid, entryType, "2026-12-20T15:00:00Z"),
     courtCode: "akd",
     caseNumber: "3:26-cr-00106",
     caption: "USA v. Holmes",
     docketUrl: docket("akd", docketId),
+    defendant,
   });
-  const judgment = holmes("1", "Judgment", 80425);
+  const judgment = holmes("1", "Judgment", 80425, 1);
   const alone = buildWatchedCase(akd, "3:26-cr-00106", [judgment]);
   assert.equal(
     alone?.timeline?.[0]?.plain,
@@ -1567,7 +1574,7 @@ void test("a judgment that read as final becomes one person's part when a second
   const joined = buildWatchedCase(akd, "3:26-cr-00106", [
     judgment,
     {
-      ...holmes("2", "Indictment", 80532),
+      ...holmes("2", "Indictment", 80532, 2),
       publishedAt: new Date("2026-12-19T15:00:00Z"),
     },
   ]);
