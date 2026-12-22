@@ -111,6 +111,12 @@ Before changing [the entry-type registry](src/scrapers/federal-courts-entry-type
 pnpm --filter @acme/scraper exec tsx src/scrapers/federal-courts-event-table.ts "$PWD"/apps/scraper/src/scrapers/__fixtures__/federal-courts/*.xml > before.tsv
 ```
 
+The event table reads names alone. To check how names read within their cases, count the notices that say a whole case ended, by docket kind and party count, and list every case that ends more than once on one day:
+
+```bash
+pnpm --filter @acme/scraper exec tsx src/scrapers/federal-courts-endings.ts "$PWD"/apps/scraper/src/scrapers/__fixtures__/federal-courts/*.xml
+```
+
 After checking the selected database, read the three highest-priority courts. `--max-items` counts court feeds, in registry order:
 
 ```bash
