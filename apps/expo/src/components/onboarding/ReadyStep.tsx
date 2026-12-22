@@ -125,7 +125,7 @@ function MailingList() {
   return (
     <View style={s.mail}>
       <Text style={s.mailTitle} accessibilityRole="header">
-        {t("onboarding.soonKicker")}
+        {t("onboarding.mailingTitle")}
       </Text>
       <Text style={s.mailDek}>{t("onboarding.mailingList")}</Text>
       {done ? (

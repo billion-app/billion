@@ -87,6 +87,11 @@ export const onboardingStrings = {
     es: "Leer es libre. Crearás una cuenta la primera vez que publiques.",
     zh: "看辩论不用注册。第一次发言时再建账号。",
   },
+  "onboarding.pickStart": {
+    en: "Start reading",
+    es: "Empezar a leer",
+    zh: "开始看",
+  },
   "onboarding.pickError": {
     en: "The debates didn’t load. You can still start reading.",
     es: "No se cargaron los debates. Puedes empezar a leer igual.",
@@ -394,6 +399,11 @@ export const onboardingStrings = {
     en: "Accounts are coming soon",
     es: "Pronto habrá cuentas",
     zh: "账户功能即将推出",
+  },
+  "onboarding.mailingTitle": {
+    en: "Want news about Billion?",
+    es: "¿Quieres novedades de Billion?",
+    zh: "想了解 Billion 的新动态吗？",
   },
   "onboarding.mailingList": {
     en: "Get an email about new features.",

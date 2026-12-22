@@ -6,12 +6,17 @@ import {
   clearArrival,
   gateStep,
   getArrival,
-  markArrivalSeen,
+  noteArrivalPlace,
   openArrival,
   placeOf,
 } from "./arrival";
 
-const fresh: Arrival = { kind: "debate", sender: null, seen: false };
+const fresh: Arrival = {
+  kind: "debate",
+  sender: null,
+  seen: false,
+  duringSetup: false,
+};
 const read: Arrival = { ...fresh, seen: true };
 
 function step(
@@ -62,14 +67,27 @@ void test("places come from the route's first segment", () => {
 
 void test("a new link starts unread", () => {
   openArrival({ kind: "puzzle", href: "/puzzle", sender: "Maya" });
-  markArrivalSeen();
+  noteArrivalPlace("reading");
   assert.deepEqual(getArrival(), {
     kind: "puzzle",
     sender: "Maya",
     seen: true,
+    duringSetup: false,
   });
   openArrival({ kind: "debate", href: "/debate/x", sender: null });
   assert.equal(getArrival()?.seen, false);
   clearArrival();
   assert.equal(getArrival(), null);
+});
+
+void test("a link that interrupts setup remembers setup is underneath", () => {
+  openArrival({ kind: "debate", href: "/debate/x", sender: null });
+  noteArrivalPlace("setup");
+  noteArrivalPlace("reading");
+  assert.equal(getArrival()?.duringSetup, true);
+  openArrival({ kind: "debate", href: "/debate/x", sender: null });
+  noteArrivalPlace("reading");
+  noteArrivalPlace("setup");
+  assert.equal(getArrival()?.duringSetup, false);
+  clearArrival();
 });

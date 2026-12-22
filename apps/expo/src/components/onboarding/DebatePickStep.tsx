@@ -43,7 +43,7 @@ export function DebatePickStep({
       contentContainerStyle={[step.page, s.page]}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={step.headline} accessibilityRole="header">
+      <Text style={[step.headline, s.headline]} accessibilityRole="header">
         {t("onboarding.pickTitle")}
       </Text>
       {onMeasures ? (
@@ -128,22 +128,24 @@ function Debate({
 }
 
 const s = StyleSheet.create({
-  page: { gap: 4 },
-  list: { flexGrow: 1, justifyContent: "center", gap: 10, paddingVertical: 18 },
+  page: { paddingBottom: 4 },
+  headline: { fontSize: 31, lineHeight: 36 },
+  list: { flexGrow: 1, justifyContent: "center", gap: 8, paddingVertical: 14 },
   card: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     borderRadius: 18,
     borderWidth: 1.5,
     borderColor: "transparent",
     backgroundColor: D.card,
   },
   cardOn: { borderColor: P.spark },
-  copy: { flex: 1, gap: 5 },
+  copy: { flex: 1, gap: 4 },
   context: { ...sf.semibold, fontSize: 13, color: D.soft },
-  question: { ...sf.bold, fontSize: 17, lineHeight: 22, color: D.text },
+  question: { ...sf.bold, fontSize: 16, lineHeight: 21, color: D.text },
   count: { ...sf.regular, fontSize: 13, color: D.muted },
   box: {
     width: 24,

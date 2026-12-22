@@ -12,6 +12,8 @@ export interface Arrival {
   sender: string | null;
   /** The linked screen has been on screen, so leaving it can be noticed. */
   seen: boolean;
+  /** It came while the reader was setting up, so that screen is underneath. */
+  duringSetup: boolean;
 }
 
 /** Where the reader is, as far as the gate cares. */
@@ -71,11 +73,15 @@ export function getArrival(): Arrival | null {
 }
 
 export function openArrival({ kind, sender }: SharedLink) {
-  publish({ kind, sender, seen: false });
+  publish({ kind, sender, seen: false, duringSetup: false });
 }
 
-export function markArrivalSeen() {
-  if (arrival && !arrival.seen) publish({ ...arrival, seen: true });
+/** The gate reports where the reader is while a link is waiting. */
+export function noteArrivalPlace(place: Place) {
+  if (!arrival || arrival.seen) return;
+  if (place === "reading") publish({ ...arrival, seen: true });
+  if (place === "setup" && !arrival.duringSetup)
+    publish({ ...arrival, duringSetup: true });
 }
 
 export function clearArrival() {

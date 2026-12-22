@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from "react-native";
 
@@ -16,7 +15,7 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { DigestPalette as P, sf } from "~/styles";
 import { choiceA11y } from "~/utils/choice-a11y";
 import { DOORS } from "~/utils/onboarding-store";
-import { Town } from "./art/Town";
+import { FittedTown } from "./art/FittedTown";
 import { step } from "./type";
 
 const COPY = {
@@ -40,16 +39,13 @@ export function DoorsStep({
   onToggle: (door: Door) => void;
 }) {
   const { t } = useAppTranslation();
-  const { width, height } = useWindowDimensions();
 
   return (
     <ScrollView
       contentContainerStyle={[step.page, s.page]}
       showsVerticalScrollIndicator={false}
     >
-      <View style={s.town}>
-        <Town width={Math.min(width, height * 0.36)} linked />
-      </View>
+      <FittedTown minHeight={120} linked />
       <View>
         <Text style={step.headline} accessibilityRole="header">
           {t("onboarding.doorsTitle")}
@@ -87,8 +83,7 @@ export function DoorsStep({
 }
 
 const s = StyleSheet.create({
-  page: { justifyContent: "flex-end", gap: 20, paddingBottom: 12 },
-  town: { flexGrow: 1, alignItems: "center", justifyContent: "center" },
+  page: { gap: 18, paddingBottom: 8 },
   doors: { gap: 12 },
   door: {
     flexDirection: "row",

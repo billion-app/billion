@@ -15,7 +15,7 @@ import { useOnboarding } from "~/hooks/useOnboarding";
 import {
   clearArrival,
   gateStep,
-  markArrivalSeen,
+  noteArrivalPlace,
   placeOf,
 } from "~/utils/arrival";
 
@@ -26,7 +26,7 @@ export function OnboardingGate() {
   const { completed, setupDeferred, isLoading } = useOnboarding();
 
   useEffect(() => {
-    if (place === "reading") markArrivalSeen();
+    noteArrivalPlace(place);
   }, [arrival, place]);
 
   useEffect(() => {

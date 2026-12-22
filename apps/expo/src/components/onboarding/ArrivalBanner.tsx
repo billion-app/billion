@@ -33,12 +33,15 @@ export function ArrivalBanner({ screen }: { screen: SharedLink["kind"] }) {
   return (
     <Pressable
       style={({ pressed }) => [s.banner, pressed && s.pressed]}
-      onPress={() =>
-        router.push({
-          pathname: "/(onboarding)/welcome",
-          params: { setup: "short" },
-        })
-      }
+      onPress={() => {
+        // A second setup on top would leave the first one stranded below.
+        if (arrival.duringSetup) router.dismissTo("/(onboarding)/welcome");
+        else
+          router.push({
+            pathname: "/(onboarding)/welcome",
+            params: { setup: "short" },
+          });
+      }}
       accessibilityRole="button"
       testID="arrival-banner"
     >

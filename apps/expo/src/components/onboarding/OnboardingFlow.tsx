@@ -250,9 +250,11 @@ export function OnboardingFlow({ setup }: { setup: Setup }) {
   const action =
     current === "law" && lesson < LESSON_STEPS
       ? t("onboarding.lawNext")
-      : isLast && current !== "doors"
-        ? t("onboarding.readyStart")
-        : t("common.continue");
+      : current === "debatePick"
+        ? t("onboarding.pickStart")
+        : current === "ready" && isLast
+          ? t("onboarding.readyStart")
+          : t("common.continue");
 
   const onAction = () => {
     if (!ready) return;
