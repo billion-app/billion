@@ -102,11 +102,11 @@ void test("the share page leads with major steps over a newer minor one", async 
       timeline: {
         ...timeline,
         steps: [
-          {
-            ...timeline.steps[1],
+          ...timeline.steps.slice(0, 1).map((step) => ({
+            ...step,
             plain: "Letter",
             significance: "minor" as const,
-          },
+          })),
           ...timeline.steps.slice(1),
         ],
       },

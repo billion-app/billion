@@ -27,6 +27,11 @@ const cadc = federalCourt("cadc")!;
 
 const majorStep = (plain: string) => ({ significance: "major", plain });
 const minorStep = (plain: string) => ({ significance: "minor", plain });
+const closingStep = (plain: string) => ({
+  significance: "major",
+  plain,
+  closes: true,
+});
 
 // Trimmed copies of the feeds as the courts served them on Dec 21, 2026.
 const fixture = (code: string) =>
@@ -311,7 +316,7 @@ void test("a ruling or a decision the court entered is never dropped as paperwor
     ],
     [
       "Judgment - Terminate Case",
-      majorStep("The court gave its final decision."),
+      closingStep("The court gave its final decision."),
     ],
     ["~Util - Case Stayed", minorStep("The court marked the case as on hold.")],
     [
@@ -535,13 +540,13 @@ void test("only a whole-case ending uses the sentences that close a case", () =>
   const SOME_OR_ALL = "The court dismissed some or all of the case.";
   const PART = "Some claims or parties were dropped from the case.";
   for (const [name, expected] of [
-    ["Closed Dismissed", majorStep(ENDED)],
-    ["Dismissal - Case", majorStep(ENDED)],
-    ["Dismissal Order", majorStep(ENDED)],
-    ["Order Dismissing Pro Se Case", majorStep(ENDED)],
+    ["Closed Dismissed", closingStep(ENDED)],
+    ["Dismissal - Case", closingStep(ENDED)],
+    ["Dismissal Order", closingStep(ENDED)],
+    ["Order Dismissing Pro Se Case", closingStep(ENDED)],
     [
       "Civil case terminated for plaintiff's failure to pay initial partial filing fee",
-      majorStep(ENDED),
+      closingStep(ENDED),
     ],
     ["Order Dismissing/Closing Case or Party", majorStep(SOME_OR_ALL)],
     ["Order Dismissing Case/Party (LR41.3)", majorStep(SOME_OR_ALL)],
@@ -589,7 +594,7 @@ void test("only a whole-case ending uses the sentences that close a case", () =>
       "Appeal Order/Opinion/Judgment",
       majorStep("The appeals court made a decision."),
     ],
-    ["Consent Judgment", majorStep("The court gave its final decision.")],
+    ["Consent Judgment", closingStep("The court gave its final decision.")],
     [
       "USCA Mandate",
       majorStep(
@@ -1195,11 +1200,11 @@ void test("the court's own remand and reopening are major steps", () => {
     ],
     [
       "Order Dismissing Case and Directing Clerk to Prepare Transcript",
-      majorStep("The court ended the case."),
+      closingStep("The court ended the case."),
     ],
     [
       "Order Granting Motion to Withdraw as Attorney and Dismissing Case",
-      majorStep("The court ended the case."),
+      closingStep("The court ended the case."),
     ],
     ["Jury Verdict - Transcript", majorStep("The trial ended with a verdict.")],
   ] as const)
