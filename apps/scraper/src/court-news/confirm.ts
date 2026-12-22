@@ -22,6 +22,9 @@ export const ConfirmOutputSchema = z.object({
   caseId: z.number(),
 });
 
+/** A model that hangs on one story gives up, so the hourly run moves on. */
+export const CONFIRM_TIMEOUT_MS = 2 * 60 * 1000;
+
 const day = (date: Date) => date.toISOString().slice(0, 10);
 
 export function buildConfirmPrompt(
@@ -96,6 +99,7 @@ export async function confirmMatch(
         maxRetries: 0,
         output: Output.object({ schema: ConfirmOutputSchema }),
         prompt: buildConfirmPrompt(lead, candidates),
+        abortSignal: AbortSignal.timeout(CONFIRM_TIMEOUT_MS),
       });
       trackLLMUsage(usage.inputTokens, usage.outputTokens);
       return chosenCandidate(candidates, output);

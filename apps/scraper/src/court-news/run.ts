@@ -43,6 +43,12 @@ export const FEED_WINDOW_DAYS = 3;
  * the same headline under another masthead. A search reaches back two days.
  */
 const KNOWN_ARTICLE_DAYS = 4;
+/**
+ * How long one run may spend asking the model. Matching runs inside the
+ * hourly feed job, before the watched cases' timelines are rebuilt; the
+ * leads left over wait for the next run.
+ */
+export const MATCH_TIME_BUDGET_MS = 10 * 60 * 1000;
 
 export interface NewsLeadSettings {
   /** New news watches per UTC day. */
@@ -168,7 +174,10 @@ export async function matchLeads(options: {
   now?: Date;
   settings?: NewsLeadSettings;
   models?: readonly StructuredLlmCandidate[];
+  timeBudgetMs?: number;
 }): Promise<MatchResult> {
+  const startedAt = performance.now();
+  const timeBudgetMs = options.timeBudgetMs ?? MATCH_TIME_BUDGET_MS;
   const now = options.now ?? new Date();
   const settings = options.settings ?? newsLeadSettings();
   const result: MatchResult = {
@@ -215,8 +224,17 @@ export async function matchLeads(options: {
     const undeclined = ({ caption }: CaseCandidate) =>
       !declined.has(comparableName(caption));
     if (!candidates.some(({ feedCase }) => undeclined(feedCase))) continue;
+    if (performance.now() - startedAt >= timeBudgetMs) {
+      logger.info(
+        "Out of time for matching; the remaining leads wait for the next run",
+      );
+      break;
+    }
     models ??= localModels();
     if (!models.length) break;
+    logger.info(
+      `Asking which of ${candidates.length} case(s) is the story "${lead.headline}"`,
+    );
     let chosen: CaseCandidate | null;
     try {
       chosen = await confirmMatch(lead, candidates, models);

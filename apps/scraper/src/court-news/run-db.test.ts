@@ -529,6 +529,14 @@ void test(
       await store.storeFeedItems([
         notice(6, "LYONS", new Date(dayFive.valueOf() - HOUR_MS)),
       ]);
+      await matchLeads({
+        apply: true,
+        now: dayFive,
+        settings,
+        models,
+        timeBudgetMs: 0,
+      });
+      assert.equal(confirmCalls, 1, "a run out of time asks nothing");
       await match(dayFive);
       assert.equal(confirmCalls, 2);
       assert.equal((await lead())?.status, "unmatched");
