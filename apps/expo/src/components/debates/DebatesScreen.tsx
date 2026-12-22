@@ -24,7 +24,13 @@ import { Glyph } from "../debate/glyphs";
 import { D, SkeletonBlock } from "../debate/kit";
 import { Mascot } from "../debate/Mascot";
 import { VERB_PAST } from "../debate/Post";
-import { Avatar, EmptyState, ErrorState, useAuthorName } from "../debate/ui";
+import {
+  Avatar,
+  EmptyState,
+  ErrorState,
+  LinkLine,
+  useAuthorName,
+} from "../debate/ui";
 import { TopicRow } from "./TopicRow";
 
 const WAITING_SHOWN = 2;
@@ -141,6 +147,13 @@ export function DebatesScreen() {
         <Text style={s.intro} maxFontSizeMultiplier={1.8}>
           {t("debatesTab.intro")}
         </Text>
+        <View style={s.how}>
+          <LinkLine onPress={() => router.push("/debate/how")}>
+            <Text style={s.howText} maxFontSizeMultiplier={1.8}>
+              {t("debate.how.open")}
+            </Text>
+          </LinkLine>
+        </View>
 
         {owed && inbox.data?.owed.length ? (
           <View style={s.section}>
@@ -279,6 +292,13 @@ const s = StyleSheet.create({
     height: 44,
     alignItems: "center",
     justifyContent: "center",
+  },
+  how: { paddingHorizontal: 20, paddingTop: 10 },
+  howText: {
+    ...sf.semibold,
+    fontSize: 15,
+    lineHeight: 20,
+    color: P.inkOnNight,
   },
   intro: {
     ...sf.regular,

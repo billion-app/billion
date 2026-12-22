@@ -33,6 +33,7 @@ import {
 } from "./DebateBar";
 import { Glyph } from "./glyphs";
 import { D, DebateSymbol, enterRow, haptic, Unfold } from "./kit";
+import { MindsChanged } from "./MindsChanged";
 import { firstScreenRows } from "./model/first-screen";
 import { standing } from "./model/standing";
 import { listQuoteLines } from "./model/text-size";
@@ -373,6 +374,7 @@ function QuestionHeader({
                 {responses}
               </Text>
             </View>
+            <MindsChanged count={debate.totals.mindChanges} />
             <Pressable
               onPress={() =>
                 router.push({
