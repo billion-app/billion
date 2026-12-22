@@ -26,6 +26,7 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { expandTabBar, useTabBarScroll } from "~/hooks/useTabBarMinimize";
 import { trpc } from "~/utils/api";
 import { useWriteGate } from "./actions";
+import { BillSummary } from "./BillSummary";
 import {
   BarCircle,
   BarTabs,
@@ -184,6 +185,12 @@ export function QuestionScreen({
                 <>
                   <ArrivalBanner screen="debate" />
                   <QuestionHeader debate={debate} framework={fw} />
+                  {debate.bill ? (
+                    <BillSummary
+                      billId={debate.bill.id}
+                      initiallyOpen={debate.arguments.length === 0}
+                    />
+                  ) : null}
                 </>
               }
               ItemSeparatorComponent={() => <View style={styles.line} />}

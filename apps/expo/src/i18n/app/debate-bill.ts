@@ -67,4 +67,49 @@ export const debateBillStrings = {
     es: "En contra",
     zh: "反对法案",
   },
+  "debate.bill.tab": {
+    en: "Debate",
+    es: "Debate",
+    zh: "辩论",
+  },
+  "debate.bill.tabIntro": {
+    en: "Readers argue for or against this bill here. First, Billion sums up what each side says.",
+    es: "Aquí los lectores argumentan a favor o en contra de este proyecto de ley. Primero, Billion resume lo que dice cada lado.",
+    zh: "读者在这里支持或反对这项法案。先看看 Billion 对双方观点的概括。",
+  },
+  "debate.bill.readers": {
+    en: "What readers say",
+    es: "Lo que dicen los lectores",
+    zh: "读者怎么说",
+  },
+  "debate.summary.title": {
+    en: "Billion’s summary",
+    es: "Resumen de Billion",
+    zh: "Billion 的概括",
+  },
+  "debate.summary.note": {
+    en: "What each side says, written by Billion from the sources listed. It is not a reader’s argument, and nobody votes on it.",
+    es: "Lo que dice cada lado, escrito por Billion a partir de las fuentes indicadas. No es el argumento de un lector y nadie vota sobre él.",
+    zh: "由 Billion 根据所列来源写成，概括双方的说法。这不是读者的论点，也不参与投票。",
+  },
+  "debate.summary.noteUncited": {
+    en: "What each side says, written by Billion from the bill’s text. It lists no sources yet. It is not a reader’s argument.",
+    es: "Lo que dice cada lado, escrito por Billion a partir del texto del proyecto de ley. Todavía no indica fuentes. No es el argumento de un lector.",
+    zh: "由 Billion 根据法案原文写成，概括双方的说法。目前还没有列出来源。这不是读者的论点。",
+  },
+  "debate.summary.more": {
+    en: "Every point, with sources",
+    es: "Todos los puntos, con fuentes",
+    zh: "查看全部观点和来源",
+  },
+  "debate.summary.moreArticle": {
+    en: "Read all of it",
+    es: "Leer todo",
+    zh: "阅读全文",
+  },
+  "debate.summary.less": {
+    en: "Show less",
+    es: "Mostrar menos",
+    zh: "收起",
+  },
 } satisfies Catalog;
