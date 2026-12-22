@@ -19,7 +19,9 @@ import type {
   CandidateRaceManifest,
   CandidateResearchCollectionDocument,
   CourtBriefRecord,
+  CourtSourceKind,
 } from "@acme/validators";
+import { COURT_SOURCE_KIND_NAMES } from "@acme/validators";
 
 // Custom bytea type for binary data storage
 const bytea = customType<{ data: Buffer; notNull: false; default: false }>({
@@ -518,6 +520,13 @@ export const CourtCase = pgTable(
     aiGeneratedArticle: t.text(), // AI-generated accessible article version
     thumbnailUrl: t.text(), // URL of the thumbnail image
     url: t.text().notNull(),
+    // What `fullText` is. Only a court's own document can be explained; a
+    // docket feed's filing notices are shown as a timeline with no AI brief.
+    sourceKind: t
+      .varchar({ length: 20 })
+      .$type<CourtSourceKind>()
+      .notNull()
+      .default("document"),
     contentHash: t.varchar({ length: 64 }).notNull().default(""), // SHA-256 hash for version tracking
     versions: t
       .jsonb()
@@ -552,11 +561,72 @@ export const CourtCase = pgTable(
   }),
 );
 
-export const CreateCourtCaseSchema = createInsertSchema(CourtCase).omit({
+export const CreateCourtCaseSchema = createInsertSchema(CourtCase, {
+  sourceKind: z.enum(COURT_SOURCE_KIND_NAMES).optional(),
+}).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
 });
+
+/**
+ * One item from a federal court's RSS feed: a notice that something was filed.
+ *
+ * A docket entry (`guid`) can carry several event types, and the feed lists it
+ * once for each, so the type is part of the identity. The document behind a
+ * notice needs a PACER login and is never fetched.
+ */
+export const CourtFeedEntry = pgTable(
+  "court_feed_entry",
+  (t) => ({
+    guid: t.text().notNull(),
+    entryType: t.text().notNull(),
+    // Registry code, e.g. "dcd"; see federal-courts-registry.ts.
+    courtCode: t.varchar({ length: 10 }).notNull(),
+    caseNumber: t.varchar({ length: 100 }).notNull(),
+    caption: t.text().notNull(),
+    documentUrl: t.text(),
+    docketUrl: t.text().notNull(),
+    publishedAt: t.timestamp({ withTimezone: true }).notNull(),
+    fetchedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => ({
+    pk: primaryKey({ columns: [table.guid, table.entryType] }),
+    caseIdx: index("court_feed_entry_case_idx").on(
+      table.courtCode,
+      table.caseNumber,
+      table.publishedAt,
+    ),
+    publishedIdx: index("court_feed_entry_published_idx").on(table.publishedAt),
+  }),
+);
+
+/**
+ * The in-progress federal cases Billion follows. A watched case is shown as a
+ * `court_case` whose timeline is rebuilt from its `court_feed_entry` rows.
+ */
+export const CourtWatch = pgTable(
+  "court_watch",
+  (t) => ({
+    courtCode: t.varchar({ length: 10 }).notNull(),
+    caseNumber: t.varchar({ length: 100 }).notNull(),
+    caption: t.text().notNull(),
+    // Why this case matters to readers, in the words of whoever added it.
+    reason: t.text().notNull(),
+    addedBy: t.varchar({ length: 20 }).$type<"scout" | "manual">().notNull(),
+    // A closed watch keeps its case and entries; it only stops being refreshed.
+    status: t
+      .varchar({ length: 20 })
+      .$type<"active" | "closed">()
+      .notNull()
+      .default("active"),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => ({
+    pk: primaryKey({ columns: [table.courtCode, table.caseNumber] }),
+  }),
+);
 
 // Elections table — persists scraped election data from Google Civic, VOTE411, etc.
 export const ElectionRecord = pgTable(
