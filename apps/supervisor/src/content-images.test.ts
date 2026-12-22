@@ -153,6 +153,7 @@ void test("covers all feed import and repair jobs but excludes civic caches and 
     "court-watch-scout-daily",
     "court-news-leads",
     "notify-followers-hourly",
+    "congress-floor",
   ]) {
     assert.equal(
       producesContent(definitions.find((j) => j.id === id)!),

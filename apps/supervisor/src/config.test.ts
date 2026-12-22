@@ -107,6 +107,16 @@ void test("bill interest scoring runs before source refreshes", () => {
   assert.equal(job.priority, 0);
 });
 
+void test("the floor watcher runs every 15 minutes ahead of the daily refreshes, on a small budget", () => {
+  const job = findJob("congress-floor");
+  assert.ok(job, "congress-floor job is missing");
+  assert.equal(job.script, "main.js");
+  assert.deepEqual(job.args, ["congress-floor"]);
+  assert.deepEqual(job.schedule, { kind: "interval", everyMinutes: 15 });
+  assert.equal(job.priority, 0);
+  assert.deepEqual(job.env, { SCRAPER_MAX_NEW_ITEMS_PER_RUN: "3" });
+});
+
 void test("image jobs keep suitability review enabled", () => {
   for (const id of [
     "content-images-daily",

@@ -8,7 +8,7 @@ For setup, bounded examples, active source names, and production builds, use the
 
 ## Scrapers
 
-[The registry](../apps/scraper/src/scrapers.ts) includes White House, Federal Register, Legistar, Congress, SCOTUS, eCourt Records, federal court dockets, Open States, Santa Clara County voter guides, and California candidate statements. SCOTUS reads official Supreme Court opinion and order-opinion indexes and their full PDFs, including published emergency order opinions, and the Court's granted and noted lists for cases it has agreed to hear but not yet decided. It does not depend on CourtListener indexing or authentication. The eCourt Records adapter reads independently hosted Massachusetts criminal docket snapshots and does not treat them as an official live court feed.
+[The registry](../apps/scraper/src/scrapers.ts) includes White House, Federal Register, Legistar, Congress, the House and Senate floor logs, SCOTUS, eCourt Records, federal court dockets, Open States, Santa Clara County voter guides, and California candidate statements. SCOTUS reads official Supreme Court opinion and order-opinion indexes and their full PDFs, including published emergency order opinions, and the Court's granted and noted lists for cases it has agreed to hear but not yet decided. It does not depend on CourtListener indexing or authentication. The eCourt Records adapter reads independently hosted Massachusetts criminal docket snapshots and does not treat them as an official live court feed.
 
 Federal court dockets follow cases that are still in progress in the district and appeals courts. That source stores filing notices and generates nothing; see [Federal court dockets](#federal-court-dockets).
 
@@ -56,6 +56,24 @@ regenerating one for testing.
 The scheduled federal `--recent` refresh also records failed or deferred bills
 in the retry queue. A count-limited source window cannot promise that an item
 will still be present on the next run.
+
+## Measures passed on the floor (`congress-floor`)
+
+Congress.gov is slow on the day it matters most. When a chamber passes a measure, the chamber's own floor log says so within minutes. Congress.gov lists the action hours or a day later, and its text can take days more. S.Res. 1011 was agreed to by the Senate on December 19, 2026, and two days later Congress.gov still listed no text and no summary. The `congress-floor` source closes that gap in three stages: it announces the measure the same day, explains it from the Congressional Record, then hands it back to the ordinary Congress.gov pipeline.
+
+Each run of [`runFloorWatch`](../apps/scraper/src/floor/watch.ts) does five things in order.
+
+1. **Record.** It reads the House Clerk's and the Senate's floor logs for the last three days and stores each final decision on a bill or resolution in `floor_passage`, the floor ledger. [`classifyChamberDecision`](../packages/validators/src/bill-floor.ts) decides what a final decision is. A motion to reconsider, a cloture vote, an amendment or a nomination is not one. A row is one decision per chamber, measure, legislative day and result, so reading the same log again adds nothing. A missing log (HTTP 404) means the chamber did not meet.
+2. **Announce.** Each measure with no bill row is fetched from Congress.gov and stored through `upsertContent` with a generation budget of zero. A passed measure that cannot be explained yet is stored with its official facts alone (see [Upsert and change detection](#upsert-and-change-detection)). A measure Congress.gov does not have is not stored and not shown. The floor log names a measure, and only Congress.gov confirms what that measure is.
+3. **Locate.** For each measure stored with no text, the run searches that day's Congressional Record on GovInfo for the granule that prints the measure's text. See [Text from the Congressional Record](#text-from-the-congressional-record).
+4. **Explain.** Each due measure is fetched and stored again, this time inside the run's generation budget. A measure whose text was just found gets its description and brief here.
+5. **Settle.** A row is handed off, and never checked again, once Congress.gov carries both the decision and the official text. Any other row is checked again after 15 minutes, then 30, 60 and every 120. A row stops being checked ten days after its legislative day.
+
+The watcher never writes a bill row. `fetchBill` remains the one place a federal bill row is computed, for every job. It reads the ledger and passes the bill's actions through [`withFloorActions`](../apps/scraper/src/floor/merge.ts), which adds each floor decision Congress.gov has not listed yet and marks it `source: "floor-log"`. The reader uses that marker to say where the fact comes from. A floor decision stops being added once Congress.gov lists the same chamber reaching the same result within a day of it. The one-day window exists because the Senate dates a decision by its legislative day and Congress.gov can date the same decision a day later. A decision Congress.gov never lists is dropped after ten days.
+
+One chamber's log failing does not stop the other. The run exits with an error only when every log it asked for failed.
+
+`floor/` is a private module. Code outside it imports [`floor/index.ts`](../apps/scraper/src/floor/index.ts) only, and `floor-guard.test.ts` fails on any other path. [`ledger.ts`](../apps/scraper/src/floor/ledger.ts) is the only reader and writer of `floor_passage`.
 
 ## State bills (Open States)
 
@@ -180,6 +198,20 @@ which holds the complete rendering of those sections. Writing unchanged text is
 a no-op. State bills from Open States take the same path as one flat unit with
 the version code `stored`.
 
+### Text from the Congressional Record
+
+A measure a chamber has just passed can have no text on Congress.gov for days. The Congressional Record usually prints it within a day. [`resolveBillSource`](../apps/scraper/src/bill-text/resolve.ts) picks a federal bill's text by this precedence:
+
+1. The official text Congress.gov lists. It always wins, which is how a bill first read from the Record moves to its official text.
+2. The text already stored for the bill, when it came from Congress.gov or the Record. A Record text is fetched once and then read back as stored. Without this, a GovInfo outage would remove the text from the bill's content hash and the bill would read as changed.
+3. The Record text at the pointer the floor ledger holds.
+
+[`locateRecordTexts`](../apps/scraper/src/bill-text/record.ts) finds that pointer. It lists the day's Record package (`CREC-YYYY-MM-DD`) and reads each granule's summary. A granule is a candidate when GovInfo's structured `references` name the measure and its `subGranuleClass` is not `ALLOTHER`, the class of general floor proceedings. Titles are not used: the proceedings on a measure carry its title too. For S.Res. 1011, granule `PgS6823-2` prints the text and `PgS6832` is the proceedings. A candidate only nominates a granule. `extractMeasureText` then has to find the measure's designation alone on a line, a body that opens like a measure, and the closing rule of underscores. If any of these is missing it returns nothing, and the bill waits. A wrong text would be explained to readers as the measure.
+
+An unpublished day answers with an empty granule list, or 404, and is searched again on the next run. A published day that does not print the measure is searched again after six hours. GovInfo takes the same api.data.gov key as Congress.gov, `CONGRESS_API_KEY`.
+
+A Record text is stored like any other, as a `bill_text_version` row with the code `crec`, a label such as "Congressional Record, December 19, 2026, page S6823", and the GovInfo details link. The brief writer is told what it is reading: its source block opens with "TEXT AS PRINTED IN THE CONGRESSIONAL RECORD (official version not yet published)" in place of "OFFICIAL BILL TEXT". When the official version is published it is stored under its own code and becomes the current text, and the brief is regenerated from it. The `crec` row is kept.
+
 There is no size ceiling. `Bill.searchVector` indexes only the first 250,000
 characters of `full_text`, because Postgres rejects `to_tsvector` input over
 1,048,575 bytes. That window limits search recall for the tail of a very long
@@ -197,7 +229,8 @@ opening of the bill presented as the whole.
 1. Compute a SHA-256 over the type-specific key fields (title, summary, full text, status…).
 2. Look up the existing row by its natural key (`(billNumber, sourceWebsite)`, `url`, or `caseNumber`).
 3. **Unchanged hash** → skip AI entirely; backfill only missing AI assets.
-4. **New bill without a source description** → generate the required description first; skip the bill entirely if there is no summary source at all.
+4. **New bill without a source description** → generate the required description first. A bill with no summary source at all is skipped, unless a chamber has passed it.
+   - **A new bill a chamber has passed** is never held back. When it cannot be stored complete (no text or summary yet, the run budget is spent, or generation fails), it is stored with its official facts alone: no description, no text and no brief. The reader shows it as passed and still waiting for its explanation. Its content hash leaves out the text and the summary, so it matches while neither is published and changes when either arrives. The arriving text then takes the ordinary changed path below. With no text or summary the outcome is `written`; in the budget and failure cases it stays `deferred`, so the retry queue still holds the bill.
 5. **New or changed** → run the remaining AI pipeline, upsert via `onConflictDoUpdate`, append to `versions`.
 
 ### Completion and deferral

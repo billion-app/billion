@@ -65,6 +65,7 @@ supervisor job uses it.
 | `candidate-research-twice-daily`             | manual            | Legacy complete CA-17 collector; automatic research uses ballot demand                                                                     |
 | `candidate-research-lt-governor-twice-daily` | manual            | Legacy Lieutenant Governor collector; automatic research uses ballot demand                                                                |
 | `congress-daily`                             | daily 03:15 local | Refreshes federal bills and applies the 90-day editorial retention policy                                                                  |
+| `congress-floor`                             | every 15 minutes  | Reads the House and Senate floor logs and brings in each measure they pass the same day; three generation slots                            |
 | `open-states-{ca,ma,nc,tx}-daily`            | daily 03:30 local | Refreshes state measures and applies the same retention policy                                                                             |
 | `bill-interest-daily`                        | daily 02:00 local | Scores missing or changed bills for interest, controversy, and outside attention                                                           |
 | `whitehouse-daily`                           | daily 01:00 local | Reads presidential actions directly from the White House RSS feed                                                                          |
