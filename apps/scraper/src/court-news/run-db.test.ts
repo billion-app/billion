@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import test from "node:test";
+import test, { after } from "node:test";
 import { MockLanguageModelV3 } from "ai/test";
 
 import { like } from "@acme/db";
@@ -10,18 +10,57 @@ import type { CourtFeedItem } from "../scrapers/federal-courts-feed.js";
 import type { NewsArticle } from "./news-feed.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = DAY_MS / 24;
+const fixtureUrl = process.env.FEDERAL_COURTS_TEST_POSTGRES_URL;
+
+async function fixtureDatabase() {
+  assert.ok(
+    ["127.0.0.1", "localhost", "[::1]"].includes(new URL(fixtureUrl!).hostname),
+    "This fixture test only writes to a local database",
+  );
+  process.env.POSTGRES_URL = fixtureUrl;
+  return (await import("@acme/db/client")).db;
+}
+
+after(async () => {
+  if (!fixtureUrl) return;
+  const db = await fixtureDatabase();
+  await (db as typeof db & { $client: { end(): Promise<void> } }).$client.end();
+});
+
+function promptText(
+  prompt: readonly {
+    content:
+      | string
+      | readonly ({ type: "text"; text: string } | { type: string })[];
+  }[],
+): string {
+  return prompt
+    .flatMap((message) =>
+      typeof message.content === "string"
+        ? [message.content]
+        : message.content.map((part) => ("text" in part ? part.text : "")),
+    )
+    .join("");
+}
+
+function answer(value: unknown) {
+  return {
+    content: [{ type: "text" as const, text: JSON.stringify(value) }],
+    finishReason: { unified: "stop" as const, raw: "stop" },
+    usage: {
+      inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+      outputTokens: { total: 1, text: 1, reasoning: 0 },
+    },
+    warnings: [],
+  };
+}
 
 void test(
   "a news lead is matched once to the case the feed shows, watches it within the day's allowance, and expires when its case never appears",
-  { skip: !process.env.FEDERAL_COURTS_TEST_POSTGRES_URL },
+  { skip: !fixtureUrl },
   async () => {
-    const url = process.env.FEDERAL_COURTS_TEST_POSTGRES_URL!;
-    assert.ok(
-      ["127.0.0.1", "localhost", "[::1]"].includes(new URL(url).hostname),
-      "This fixture test only writes to a local database",
-    );
-    process.env.POSTGRES_URL = url;
-    const { db } = await import("@acme/db/client");
+    const db = await fixtureDatabase();
     const store = await import("../scrapers/federal-courts-store.js");
     const { collectLeads, matchLeads } = await import("./run.js");
 
@@ -76,25 +115,17 @@ void test(
     let confirmCalls = 0;
     const model = new MockLanguageModelV3({
       doGenerate: async ({ prompt }) => {
-        const text = prompt
-          .flatMap((message) =>
-            typeof message.content === "string"
-              ? [message.content]
-              : message.content.map((part) =>
-                  part.type === "text" ? part.text : "",
-                ),
-          )
-          .join("");
+        const text = promptText(prompt);
         const after = (marker: string) =>
           JSON.parse(text.slice(text.indexOf(marker) + marker.length)) as {
             id: number;
             headline?: string;
             caseName?: string;
           }[];
-        let answer: unknown;
+        let output: unknown;
         if (text.includes("Headlines (JSON):")) {
           extractionCalls++;
-          answer = {
+          output = {
             headlines: after("Headlines (JSON):").map(({ id, headline }) => {
               const challenger = /^(\S+) sues DOJ/.exec(headline ?? "")?.[1];
               const sued = /^(\S+) is sued/.exec(headline ?? "")?.[1];
@@ -150,17 +181,9 @@ void test(
                 ({ caseName }) => !/decoy/i.test(caseName ?? ""),
               )
             : undefined;
-          answer = { secondNameIs: "Fixture.", caseId: fits?.id ?? 0 };
+          output = { secondNameIs: "Fixture.", caseId: fits?.id ?? 0 };
         }
-        return {
-          content: [{ type: "text" as const, text: JSON.stringify(answer) }],
-          finishReason: { unified: "stop" as const, raw: "stop" },
-          usage: {
-            inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
-            outputTokens: { total: 1, text: 1, reasoning: 0 },
-          },
-          warnings: [],
-        };
+        return answer(output);
       },
     });
     const models = [{ model, modelVersion: "fixture:news" }];
@@ -354,21 +377,162 @@ void test(
       assert.equal((await leads()).get("epsilon")?.status, "expired");
       assert.equal((await watches()).get(caseNumber("epsilon")), undefined);
     } finally {
-      try {
+      await db
+        .delete(CourtNewsLead)
+        .where(like(CourtNewsLead.url, `${articleBase}%`));
+      await db
+        .delete(CourtWatch)
+        .where(like(CourtWatch.caseNumber, `9:96-cv-${run}%`));
+      await db
+        .delete(CourtFeedEntry)
+        .where(like(CourtFeedEntry.guid, `${guidBase}%`));
+    }
+  },
+);
+
+void test(
+  "a story that names one side is not matched to a look-alike case that shows up after the model turned the others down",
+  { skip: !fixtureUrl },
+  async () => {
+    const db = await fixtureDatabase();
+    const store = await import("../scrapers/federal-courts-store.js");
+    const { insertLeads } = await import("./store.js");
+    const { matchLeads } = await import("./run.js");
+
+    const run = randomUUID().slice(0, 8);
+    const start = new Date();
+    const leadUrl = `https://news.google.com/rss/articles/lookalike-${run}`;
+    const guidBase = `https://ecf.nysd.uscourts.gov/cgi-bin/DktRpt.pl?lookalike-${run}`;
+    const docket = (n: number) => `1:95-cv-${run}${n}`;
+    const notice = (n: number, defendant: string, at: Date): CourtFeedItem => ({
+      guid: `${guidBase}&${n}`,
+      entryType: "Complaint",
+      courtCode: "nysd",
+      caseNumber: docket(n),
+      caption: `GARCIA${run.toUpperCase()} v. ${defendant}`,
+      documentUrl: null,
+      docketUrl: `${guidBase}&${n}`,
+      defendant: null,
+      publishedAt: at,
+    });
+
+    // Follows the prompt's rule: it picks a case only when no other case in
+    // the list has the same name.
+    let confirmCalls = 0;
+    const model = new MockLanguageModelV3({
+      doGenerate: async ({ prompt }) => {
+        const text = promptText(prompt);
+        if (!text.includes(run))
+          return answer({ secondNameIs: "Fixture.", caseId: 0 });
+        confirmCalls++;
+        const marker = "Cases (JSON):";
+        const cases = JSON.parse(
+          text.slice(text.indexOf(marker) + marker.length),
+        ) as { id: number; caseName: string }[];
+        const unique = cases.filter(
+          ({ caseName }) =>
+            cases.filter((other) => other.caseName === caseName).length === 1,
+        );
+        return answer({
+          secondNameIs: "Fixture.",
+          caseId: unique.length === 1 ? unique[0]!.id : 0,
+        });
+      },
+    });
+    const models = [{ model, modelVersion: "fixture:news" }];
+    const settings = { maxNew: 100 };
+    const match = (at: Date) =>
+      matchLeads({ apply: true, now: at, settings, models });
+    const lead = async () =>
+      (
         await db
-          .delete(CourtNewsLead)
-          .where(like(CourtNewsLead.url, `${articleBase}%`));
+          .select()
+          .from(CourtNewsLead)
+          .where(like(CourtNewsLead.url, leadUrl))
+      )[0];
+    const newsWatches = async () =>
+      (
         await db
-          .delete(CourtWatch)
-          .where(like(CourtWatch.caseNumber, `9:96-cv-${run}%`));
-        await db
-          .delete(CourtFeedEntry)
-          .where(like(CourtFeedEntry.guid, `${guidBase}%`));
-      } finally {
-        await (
-          db as typeof db & { $client: { end(): Promise<void> } }
-        ).$client.end();
-      }
+          .select()
+          .from(CourtWatch)
+          .where(like(CourtWatch.caseNumber, `1:95-cv-${run}%`))
+      ).map((watch) => watch.caseNumber);
+
+    try {
+      await insertLeads([
+        {
+          story: {
+            url: leadUrl,
+            headline: `Garcia${run} sues ICE over detention`,
+            outlet: "Fixture Wire",
+            publishedAt: start,
+            alsoReportedBy: [],
+          },
+          parties: [
+            {
+              side: "challenger",
+              name: `Garcia${run}`,
+              captionNames: [],
+              federal: false,
+            },
+            {
+              side: "defendant",
+              name: "ICE",
+              captionNames: ["Immigration and Customs Enforcement"],
+              federal: true,
+            },
+          ],
+          topic: `Garcia${run} is suing ICE over detention.`,
+          modelVersion: "fixture:news",
+        },
+      ]);
+
+      // Hour one: three cases with the story's name. The model cannot tell
+      // them apart and takes none.
+      const firstNotices = new Date(start.valueOf() - HOUR_MS);
+      await store.storeFeedItems(
+        [1, 2, 3].map((n) => notice(n, "NOEM", firstNotices)),
+      );
+      await match(start);
+      assert.equal(confirmCalls, 1);
+      assert.equal((await lead())?.status, "unmatched");
+
+      // Hour two: a fourth case with the same name files. It is no easier to
+      // tell apart than the first three were.
+      const hourTwo = new Date(start.valueOf() + HOUR_MS);
+      await store.storeFeedItems([notice(4, "NOEM", start)]);
+      await match(hourTwo);
+      assert.equal((await lead())?.status, "unmatched");
+      assert.deepEqual(await newsWatches(), []);
+
+      // Four days on, the first cases have left the feed window and another
+      // case with the same name files alone.
+      const dayFour = new Date(start.valueOf() + 4 * DAY_MS);
+      await store.storeFeedItems([
+        notice(5, "NOEM", new Date(dayFour.valueOf() - HOUR_MS)),
+      ]);
+      await match(dayFour);
+      assert.equal((await lead())?.status, "unmatched");
+      assert.deepEqual(await newsWatches(), []);
+
+      // A case with a name the model has not turned down can still be the one.
+      const dayFive = new Date(start.valueOf() + 5 * DAY_MS);
+      await store.storeFeedItems([
+        notice(6, "LYONS", new Date(dayFive.valueOf() - HOUR_MS)),
+      ]);
+      await match(dayFive);
+      const matched = await lead();
+      assert.equal(matched?.status, "matched");
+      assert.equal(matched?.matchedCaseNumber, docket(6));
+      assert.deepEqual(await newsWatches(), [docket(6)]);
+    } finally {
+      await db.delete(CourtNewsLead).where(like(CourtNewsLead.url, leadUrl));
+      await db
+        .delete(CourtWatch)
+        .where(like(CourtWatch.caseNumber, `1:95-cv-${run}%`));
+      await db
+        .delete(CourtFeedEntry)
+        .where(like(CourtFeedEntry.guid, `${guidBase}%`));
     }
   },
 );
