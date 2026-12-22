@@ -33,15 +33,17 @@ export const debateThumbsStrings = {
     zh: "别人看不到，也不会用它们计数或排名。",
   },
   "debate.how.checkTitle": {
-    en: "Billion uses them to catch a mix-up",
-    es: "Billion las usa para detectar una contradicción",
-    zh: "Billion 用它们帮你发现自相矛盾",
+    en: "Billion may spot when you contradict yourself",
+    es: "Billion puede notar cuando te contradices",
+    zh: "Billion 可能会发现你自相矛盾",
   },
+
   "debate.how.checkBody": {
-    en: "If two things you agree with can’t both be true, Billion can point it out. Only you see that.",
-    es: "Si dos cosas con las que estás de acuerdo no pueden ser ciertas a la vez, Billion puede señalarlo. Solo tú lo ves.",
-    zh: "如果你赞同的两件事不可能同时成立，Billion 可能会指出来。只有你能看到。",
+    en: "When you tap Agree, Billion checks it against what you agreed with or wrote. If two can’t both be true, it may tell you. Only you see that.",
+    es: "Cuando tocas “De acuerdo”, Billion lo compara con lo que apoyaste o escribiste. Si dos cosas no pueden ser ciertas a la vez, puede avisarte. Solo tú lo ves.",
+    zh: "你点“赞同”时，Billion 会把它和你赞同过或写过的内容对照。如果有两条不可能同时成立，它可能会提醒你。只有你能看到。",
   },
+
   "debate.how.checkA": {
     en: "The tax will bring in billions.",
     es: "El impuesto recaudará miles de millones.",
@@ -53,15 +55,17 @@ export const debateThumbsStrings = {
     zh: "富人会搬走，所以几乎收不到钱。",
   },
   "debate.how.replyTitle": {
-    en: "Reply to move the debate",
-    es: "Responde para mover el debate",
-    zh: "想推动辩论，就回复",
+    en: "Reply to argue back",
+    es: "Responde para rebatir",
+    zh: "想反驳，就回复",
   },
+
   "debate.how.replyBody": {
-    en: "You answer the exact words someone wrote. Everyone can read it.",
-    es: "Respondes a las palabras exactas que alguien escribió. Todos pueden leerlo.",
-    zh: "你针对别人写的原话作答，所有人都能看到。",
+    en: "Pick the words you’re answering, then write your reply. Everyone can read it.",
+    es: "Elige las palabras que respondes y escribe tu respuesta. Todos pueden leerla.",
+    zh: "先选出你要回应的原话，再写下你的回复。所有人都能看到。",
   },
+
   "debate.how.replyQuote": {
     en: "bring in billions",
     es: "recaudará miles de millones",
@@ -78,44 +82,48 @@ export const debateThumbsStrings = {
     zh: "我改变了看法",
   },
   "debate.how.mindBody": {
-    en: "When a reply convinces you, tap it. The writer gets credit. Everyone sees the count, and it ranks nothing.",
-    es: "Cuando una respuesta te convenza, tócalo. Quien la escribió recibe el mérito. Todos ven la cifra, y no ordena nada.",
-    zh: "某条回复说服了你，就点它，作者会因此得到认可。大家都能看到这个数字，但它不决定任何排名。",
+    en: "Did a reply convince you? Tap “Changed my mind” on it. The writer gets credit. Everyone can see how many tapped it. That number never changes the order of posts.",
+    es: "¿Una respuesta te convenció? Toca “Cambié de opinión” en ella. Quien la escribió recibe el mérito. Todos ven cuántas personas lo tocaron. Ese número nunca cambia el orden de las publicaciones.",
+    zh: "某条回复说服了你？就在那条回复上点“我改变了看法”。作者会得到认可。大家都能看到有多少人点了。这个数字不会改变帖子的顺序。",
   },
+
   "debate.how.ok": {
     en: "Got it",
     es: "Entendido",
     zh: "知道了",
   },
   "debate.how.open": {
-    en: "How Agree, Reply and Changed my mind work",
-    es: "Cómo funcionan De acuerdo, Responder y Cambié de opinión",
-    zh: "“赞同”“回复”和“我改变了看法”怎么用",
+    en: "New here? How debating works",
+    es: "¿Nuevo aquí? Cómo funciona debatir",
+    zh: "第一次来？看看这里怎么辩论",
   },
 
   "debate.minds.count": {
     en: { one: "{n} mind changed", other: "{n} minds changed" },
     es: { one: "{n} cambio de opinión", other: "{n} cambios de opinión" },
-    zh: "{n} 次改变看法",
+    zh: "说服了 {n} 次",
   },
   "debate.minds.title": {
     en: "Minds changed in this debate",
     es: "Cambios de opinión en este debate",
-    zh: "这场辩论里改变的看法",
+    zh: "这场辩论里有人被说服了",
   },
+
   "debate.minds.what": {
-    en: "Each time a reader taps “Changed my mind” on a post, this goes up by one. They pick the sentences that did it.",
-    es: "Cada vez que un lector toca “Cambié de opinión” en una publicación, sube en uno. Esa persona elige las frases que la convencieron.",
-    zh: "每当有读者在某条帖子上点“我改变了看法”，这个数字就加一。他们会选出是哪几句话说服了自己。",
+    en: "Each tap of “Changed my mind” adds one. The reader who tapped picks the sentences that convinced them.",
+    es: "Cada vez que alguien toca “Cambié de opinión”, suma uno. Esa persona elige las frases que la convencieron.",
+    zh: "每有人点一次“我改变了看法”，就加一。点的人会选出说服自己的那几句话。",
   },
+
   "debate.minds.label": {
-    en: "It’s only a label. It doesn’t rank posts or decide who’s right.",
-    es: "Es solo una etiqueta. No ordena publicaciones ni decide quién tiene razón.",
-    zh: "它只是个标记，不给帖子排名，也不判定谁对。",
+    en: "This number doesn’t rank posts. It doesn’t decide who’s right.",
+    es: "Este número no ordena publicaciones. No decide quién tiene razón.",
+    zh: "这个数字不给帖子排名，也不判定谁对。",
   },
+
   "debate.minds.where": {
-    en: "To see what changed someone’s mind, tap “changed their mind” under a post.",
-    es: "Para ver qué hizo cambiar de opinión a alguien, toca “cambió de opinión” debajo de una publicación.",
-    zh: "想知道是什么改变了别人的看法，就点帖子下面的“改变了看法”。",
+    en: "A post that changed someone’s mind says so under it. Tap that line to see which sentences did it.",
+    es: "Una publicación que hizo cambiar de opinión a alguien lo dice debajo. Toca esa línea para ver qué frases lo lograron.",
+    zh: "说服过别人的帖子，下面会写着“改变了看法”。点那一行，就能看到是哪几句话起了作用。",
   },
 } satisfies Catalog;

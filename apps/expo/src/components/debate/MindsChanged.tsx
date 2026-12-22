@@ -41,5 +41,5 @@ const s = StyleSheet.create({
     height: 36,
     paddingHorizontal: 8,
   },
-  text: { color: D.soft, fontSize: 15, fontWeight: "500" },
+  text: { color: D.text, fontSize: 15, fontWeight: "600" },
 });

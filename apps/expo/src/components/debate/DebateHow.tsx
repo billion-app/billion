@@ -7,6 +7,7 @@
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { sf } from "~/styles";
@@ -116,6 +117,11 @@ export function DebateHow({
         </Part>
       </ScrollView>
       <View style={[s.foot, { paddingBottom: Math.max(insets.bottom, 20) }]}>
+        <LinearGradient
+          colors={["transparent", D.bg]}
+          style={s.fade}
+          pointerEvents="none"
+        />
         <PressScale
           style={s.button}
           onPress={onDone}
@@ -162,7 +168,7 @@ function Part({
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: D.bg },
-  content: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 12 },
+  content: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 40 },
   kicker: { color: D.accent, fontSize: 15, fontWeight: "700" },
   title: {
     ...sf.heavy,
@@ -223,7 +229,9 @@ const s = StyleSheet.create({
   body: { color: D.text, fontSize: 16, lineHeight: 22 },
   mindRow: { gap: 10, alignItems: "flex-start" },
   signal: { color: D.soft, fontSize: 14, fontWeight: "500" },
-  foot: { paddingHorizontal: 24, paddingTop: 12 },
+  foot: { paddingHorizontal: 24, paddingTop: 12, backgroundColor: D.bg },
+  /** Hints that the explanation goes on below the button's edge. */
+  fade: { position: "absolute", left: 0, right: 0, top: -32, height: 32 },
   button: {
     minHeight: 52,
     borderRadius: 26,
