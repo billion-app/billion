@@ -73,7 +73,7 @@ void test(
     assert.match(target.pathname, /_test$/);
     process.env.POSTGRES_URL = target.toString();
 
-    const { and, count, eq, inArray } = await import("@acme/db");
+    const { and, count, eq, inArray, sql } = await import("@acme/db");
     const { db } = await import("@acme/db/client");
     const { CivicApiCache, Debate, DebateAiUsage, DebateProfile, user } =
       await import("@acme/db/schema");
@@ -172,6 +172,11 @@ void test(
       });
 
     t.after(async () => {
+      await db.execute(
+        sql.raw(
+          "DROP TRIGGER IF EXISTS debate_test_store_fails ON debate_draft_check",
+        ),
+      );
       await clearDebates();
       await clearCache();
       await db.delete(user).where(inArray(user.id, userIds));
@@ -467,6 +472,148 @@ void test(
           "FLAGGED",
         );
         assert.equal(checked.length, 0, "the late verdict answered it");
+      },
+    );
+
+    const kim = await person("Kim Park");
+    const storeFailsFor = async (userId: string | null) => {
+      await db.execute(
+        sql.raw(
+          "DROP TRIGGER IF EXISTS debate_test_store_fails ON debate_draft_check",
+        ),
+      );
+      if (!userId) return;
+      await db.execute(
+        sql.raw(`CREATE OR REPLACE FUNCTION debate_test_store_fails() RETURNS trigger AS $$
+          BEGIN RAISE EXCEPTION 'verdict store is down'; END $$ LANGUAGE plpgsql`),
+      );
+      await db.execute(
+        sql.raw(`CREATE TRIGGER debate_test_store_fails BEFORE INSERT ON debate_draft_check
+          FOR EACH ROW WHEN (NEW.user_id = '${userId}') EXECUTE FUNCTION debate_test_store_fails()`),
+      );
+    };
+
+    await t.test(
+      "when the verdict can't be stored, the writer posts with answers to the problems they were shown",
+      async () => {
+        await storeFailsFor(kim);
+        let calls = 0;
+        const varying = failing((draft) => {
+          calls += 1;
+          assert.ok(draft.body.includes(HASTY.words));
+          assert.ok(draft.body.includes(OFF_POINT.words));
+          return Promise.resolve({
+            problems: calls === 1 ? [HASTY] : [OFF_POINT],
+            moveToStep: null,
+          });
+        });
+        const shown = await writes.suggest(
+          {
+            debateId,
+            targetPostId: claim.id,
+            verb: "challenge",
+            body: COUNTY,
+            quote: { start: 0, end: QUOTED.length, text: QUOTED },
+          },
+          await as(kim),
+          varying,
+        );
+        assert.deepEqual(shown.problems, [HASTY]);
+        assert.ok(shown.seal, "the shown verdict comes with a seal");
+
+        const reason = "My county's votes were a statewide sample.";
+        const posted = await writes.respond(
+          {
+            ...challenge(COUNTY),
+            flagAnswers: [answer(HASTY, reason)],
+            verdict: { problems: shown.problems, seal: shown.seal },
+          },
+          await as(kim),
+          { gate: { advisory: varying } },
+        );
+        assert.deepEqual(posted.flags, [{ ...HASTY, reason }]);
+        assert.equal(calls, 1, "the post kept the verdict Kim was shown");
+      },
+    );
+
+    await t.test(
+      "a verdict the server didn't seal for this writer and these words is ignored",
+      async () => {
+        await storeFailsFor(kim);
+        const { advisory, checked } = countyModel();
+        const shown = await writes.suggest(
+          {
+            debateId,
+            targetPostId: claim.id,
+            verb: "challenge",
+            body: COUNTY,
+            quote: { start: 0, end: QUOTED.length, text: QUOTED },
+          },
+          await as(kim),
+          advisory,
+        );
+        assert.deepEqual(shown.problems, [HASTY, OFF_POINT]);
+        assert.ok(shown.seal);
+        const seal = shown.seal;
+        const hastyReason = "My county's votes were a statewide sample.";
+        const lee = await person("Lee Ortiz");
+        const attempts: [string, string, RespondInput][] = [
+          [
+            kim,
+            "an empty verdict with a made-up seal",
+            {
+              ...challenge(COUNTY),
+              verdict: { problems: [], seal: "A".repeat(seal.length) },
+            },
+          ],
+          [
+            kim,
+            "the real seal with a problem dropped",
+            {
+              ...challenge(COUNTY),
+              flagAnswers: [answer(HASTY, hastyReason)],
+              verdict: { problems: [HASTY], seal },
+            },
+          ],
+          [
+            lee,
+            "Kim's verdict posted by another writer",
+            { ...challenge(COUNTY), verdict: { problems: shown.problems, seal } },
+          ],
+          [
+            kim,
+            "Kim's verdict for other words",
+            {
+              ...challenge(`${COUNTY} Every year.`),
+              verdict: { problems: shown.problems, seal },
+            },
+          ],
+        ];
+        for (const [writer, label, input] of attempts) {
+          const before = checked.length;
+          await rejectsWith(
+            writes.respond(input, await as(writer), { gate: { advisory } }),
+            "FLAGGED",
+          );
+          assert.equal(checked.length, before + 1, `${label}: checked anew`);
+        }
+
+        const before = checked.length;
+        const posted = await writes.respond(
+          {
+            ...challenge(COUNTY),
+            flagAnswers: [
+              answer(HASTY, hastyReason),
+              answer(OFF_POINT, "I'm showing they pass. Devon says they'd fail."),
+            ],
+            verdict: { problems: shown.problems, seal },
+          },
+          await as(kim),
+          { gate: { advisory } },
+        );
+        assert.equal(posted.flags.length, 2);
+        assert.equal(checked.length, before, "the sealed verdict was trusted");
+        await storeFailsFor(null);
       },
     );
 
