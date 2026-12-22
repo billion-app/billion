@@ -8,6 +8,7 @@ import {
   canMatchACaption,
   captionSides,
   comparableName,
+  declineKey,
   FeedCaseIndex,
   matchCaption,
 } from "./match.js";
@@ -342,4 +343,59 @@ void test("cases a story's names cannot tell apart share a comparable name", () 
     comparableName(CAPTIONS.californiaKennedy),
   );
   assert.notEqual(comparableName("Doe v. Roe"), comparableName("Roe v. Doe"));
+});
+
+// "Garcia sues Homeland Security over detention": the story names the
+// department, and the cases name its agency or its officers, spelt as each
+// filer chose. These spellings are from the court feeds of Dec 22, 2026.
+const garciaVsDhs = [
+  party("challenger", "Garcia", []),
+  party("defendant", "DHS", ["Department of Homeland Security"], true),
+];
+const GARCIA_V_GOVERNMENT = [
+  "Garcia v. ICE",
+  "GARCIA v. U.S. IMMIGRATION AND CUSTOMS ENFORCEMENT (ICE)",
+  "Garcia v. Immigration Custom Enforcement et al",
+  "Garcia v. Noem et al",
+  "GARCIA v. LYONS",
+  "Garcia v. Todd Lyons, Acting Director",
+  "Garcia v. Pam Bondi",
+];
+
+void test("a decline covers every case the matcher found on the story's one named party, however the government is spelt", () => {
+  const offered = new FeedCaseIndex(
+    GARCIA_V_GOVERNMENT.map((caption, n) =>
+      feedCase(`1:26-cv-0000${n}`, caption),
+    ),
+  ).candidatesFor(garciaVsDhs, GARCIA_V_GOVERNMENT.length);
+  assert.equal(offered.length, GARCIA_V_GOVERNMENT.length);
+  assert.equal(new Set(offered.map(declineKey)).size, 1);
+
+  // The government's side, when it sues, is not compared either.
+  const sued = [
+    party("challenger", "DOJ", ["United States"], true),
+    party("defendant", "Garcia", []),
+  ];
+  const [usVGarcia] = new FeedCaseIndex([
+    feedCase("1:26-cv-00100", "United States v. Garcia"),
+  ]).candidatesFor(sued);
+  assert.ok(usVGarcia);
+  assert.notEqual(declineKey(usVGarcia), declineKey(offered[0]!));
+});
+
+void test("a decline of a case matched on both sides names both, so a suit against another official stays open", () => {
+  const californiaVsKennedy = [
+    party("challenger", "California", ["State of California"]),
+    party("defendant", "Kennedy", ["Robert F. Kennedy Jr."], true),
+    party("defendant", "Oz", ["Mehmet Oz"], true),
+  ];
+  const offered = new FeedCaseIndex([
+    feedCase("3:26-cv-16227", CAPTIONS.californiaOz),
+    feedCase("3:26-cv-07991", CAPTIONS.californiaKennedy),
+  ]).candidatesFor(californiaVsKennedy);
+  assert.deepEqual(
+    offered.map(({ match }) => match.strength),
+    ["both-sides", "both-sides"],
+  );
+  assert.notEqual(declineKey(offered[0]!), declineKey(offered[1]!));
 });

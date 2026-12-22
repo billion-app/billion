@@ -581,3 +581,199 @@ void test(
     }
   },
 );
+
+/**
+ * A story about Garcia suing Homeland Security, a feed of `GARCIA v. ...`
+ * cases, and a model that picks the case the test tells it to.
+ */
+async function garciaVsDhsFixture(label: string) {
+  const db = await fixtureDatabase();
+  const store = await import("../scrapers/federal-courts-store.js");
+  const { insertLeads } = await import("./store.js");
+  const { matchLeads } = await import("./run.js");
+  const { log } = await import("../utils/log.js");
+
+  const run = randomUUID().slice(0, 8);
+  const start = new Date();
+  const headline = `Garcia${run} sues Homeland Security over detention`;
+  const leadUrl = `https://news.google.com/rss/articles/${label}-${run}`;
+  const guidBase = `https://ecf.nysd.uscourts.gov/cgi-bin/DktRpt.pl?${label}-${run}`;
+  const docketPrefix = `1:94-cv-${run}`;
+  const docket = (n: number) => `${docketPrefix}${n}`;
+  let notices = 0;
+  const notice = (n: number, defendant: string, at: Date): CourtFeedItem => ({
+    guid: `${guidBase}&${n}&${notices++}`,
+    entryType: "Complaint",
+    courtCode: "nysd",
+    caseNumber: docket(n),
+    caption: `GARCIA${run.toUpperCase()} v. ${defendant}`,
+    documentUrl: null,
+    docketUrl: `${guidBase}&${n}`,
+    defendant: null,
+    publishedAt: at,
+  });
+
+  const model = {
+    /** The 1-based case the model picks; 0 picks none. */
+    picks: 0,
+    calls: 0,
+  };
+  const mock = new MockLanguageModelV3({
+    doGenerate: async ({ prompt }) => {
+      const own = promptText(prompt).includes(run);
+      if (own) model.calls++;
+      return answer({
+        secondNameIs: "Fixture.",
+        caseId: own ? model.picks : 0,
+      });
+    },
+  });
+  const models = [{ model: mock, modelVersion: "fixture:news" }];
+
+  const warnings: string[] = [];
+  const reporter = {
+    log: ({ type, args }: { type: string; args: unknown[] }) => {
+      if (type === "warn") warnings.push(args.map(String).join(" "));
+    },
+  };
+  log.addReporter(reporter);
+
+  await insertLeads([
+    {
+      story: {
+        url: leadUrl,
+        headline,
+        outlet: "Fixture Wire",
+        publishedAt: start,
+        alsoReportedBy: [],
+      },
+      parties: [
+        {
+          side: "challenger",
+          name: `Garcia${run}`,
+          captionNames: [],
+          federal: false,
+        },
+        {
+          side: "defendant",
+          name: "DHS",
+          captionNames: ["Department of Homeland Security"],
+          federal: true,
+        },
+      ],
+      topic: `Garcia${run} is suing Homeland Security over detention.`,
+      modelVersion: "fixture:news",
+    },
+  ]);
+
+  return {
+    start,
+    headline,
+    docket,
+    notice,
+    model,
+    warnings,
+    file: (items: CourtFeedItem[]) => store.storeFeedItems(items),
+    match: (at: Date) =>
+      matchLeads({ apply: true, now: at, settings: { maxNew: 100 }, models }),
+    lead: async () =>
+      (
+        await db
+          .select()
+          .from(CourtNewsLead)
+          .where(like(CourtNewsLead.url, leadUrl))
+      )[0],
+    newsWatches: async () =>
+      (
+        await db
+          .select()
+          .from(CourtWatch)
+          .where(like(CourtWatch.caseNumber, `${docketPrefix}%`))
+      ).map((watch) => watch.caseNumber),
+    cleanup: async () => {
+      log.removeReporter(reporter);
+      await db.delete(CourtNewsLead).where(like(CourtNewsLead.url, leadUrl));
+      await db
+        .delete(CourtWatch)
+        .where(like(CourtWatch.caseNumber, `${docketPrefix}%`));
+      await db
+        .delete(CourtFeedEntry)
+        .where(like(CourtFeedEntry.guid, `${guidBase}%`));
+    },
+  };
+}
+
+void test(
+  "once the model turns down a case against the government for a story that names one side, the same party's later suits against the government, however spelt, are not matched",
+  { skip: !fixtureUrl },
+  async () => {
+    const fixture = await garciaVsDhsFixture("spelling");
+    const { start, notice, model } = fixture;
+    const at = (days: number) => new Date(start.valueOf() + days * DAY_MS);
+    try {
+      await fixture.file([notice(1, "ICE", at(-1 / 24))]);
+      await fixture.match(start);
+      assert.equal(model.calls, 1);
+      assert.equal((await fixture.lead())?.status, "unmatched");
+
+      // From here on the model takes the first case it is shown.
+      model.picks = 1;
+      await fixture.file([
+        notice(
+          2,
+          "U.S. IMMIGRATION AND CUSTOMS ENFORCEMENT (ICE)",
+          at(4 - 1 / 24),
+        ),
+      ]);
+      await fixture.match(at(4));
+      await fixture.file([
+        notice(3, "IMMIGRATION CUSTOM ENFORCEMENT et al", at(8 - 1 / 24)),
+        notice(4, "LYONS", at(8 - 1 / 24)),
+      ]);
+      await fixture.match(at(8));
+      assert.equal(model.calls, 1);
+      assert.equal((await fixture.lead())?.status, "unmatched");
+      assert.deepEqual(await fixture.newsWatches(), []);
+    } finally {
+      await fixture.cleanup();
+    }
+  },
+);
+
+void test(
+  "a model's pick of a case name it already turned down adds no watch and is logged",
+  { skip: !fixtureUrl },
+  async () => {
+    const fixture = await garciaVsDhsFixture("repick");
+    const { start, notice, model, docket } = fixture;
+    try {
+      await fixture.file([
+        notice(1, "U.S. DEPARTMENT OF HOMELAND SECURITY", start),
+      ]);
+      await fixture.match(start);
+      assert.equal(model.calls, 1);
+
+      // A case with a new name files, and the turned-down case has a newer
+      // filing, so it is first in the list. The model picks it.
+      const hourTwo = new Date(start.valueOf() + HOUR_MS);
+      await fixture.file([
+        notice(2, "DHS", start),
+        notice(1, "U.S. DEPARTMENT OF HOMELAND SECURITY", hourTwo),
+      ]);
+      model.picks = 1;
+      await fixture.match(hourTwo);
+      assert.equal(model.calls, 2);
+      assert.equal((await fixture.lead())?.status, "unmatched");
+      assert.deepEqual(await fixture.newsWatches(), []);
+      assert.ok(
+        fixture.warnings.some(
+          (warning) =>
+            warning.includes(fixture.headline) && warning.includes(docket(1)),
+        ),
+        `no warning names the lead and the case: ${JSON.stringify(fixture.warnings)}`,
+      );
+    } finally {
+      await fixture.cleanup();
+    }
+  },
+);
