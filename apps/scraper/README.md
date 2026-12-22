@@ -79,16 +79,28 @@ court), the docket JSON (`/RSS/Cases/JSON/<docket>.json`) and the
 questions-presented PDF. Its text is the question sheet followed by a short
 docket of milestones: the grant, the argument date, party briefs and the
 argument. Amicus filings, extensions and conference notices are left out because
-each one would change the stored text and pay for a new brief. Cases are ordered
-by soonest argument date, then newest grant, then argued cases awaiting a ruling,
-and `--max-items` bounds both the decisions and the pending cases in one run.
-Its status is `Granted` or `Argued`, read from the docket. The row uses the
+each one would change the stored text and pay for a new brief.
+
+Each run re-reads every case already stored as `Granted` or `Argued`, so a
+stored case moves to `Argued` after its argument and picks up its outcome. An
+unchanged case costs two requests and no generation, because its text hash does
+not change. On top of those, a run adds at most `--max-items` new cases, ordered
+by soonest argument date, then newest grant, then argued cases. A case already
+stored leaves that queue, so later runs reach the argued cases. The stored set is
+bounded by the lists themselves, about 60 cases a term, and shrinks as cases are
+decided.
+
+The status is `Granted` or `Argued`, read from the docket. The row uses the
 same court and docket number as a ruling, so when the opinion is published it
-updates the pending row instead of adding a second one. A case whose docket
-already shows a judgment is skipped. Its brief says what question the Court will
-decide, never a holding (the brief record's `pendingReview` field). A
-consolidated case is stored once per docket, and the ruling may be filed under
-only one of them.
+updates the pending row instead of adding a second one. A stored case whose
+ruling has aged out of the recent window still gets it. Its brief says what
+question the Court will decide, never a holding (the brief record's
+`pendingReview` field). A consolidated case is stored once per docket, but the
+opinion index lists only the lead docket, and a Rule 46 dismissal has no opinion
+at all. When the docket of such a stored case records a judgment or dismissal,
+the row becomes `Decided; see docket`, dated by that entry, and leaves pending
+review. A case that is not stored and whose docket already shows a judgment is
+skipped.
 
 To scan the latest published decision with one generation slot, after checking the selected database:
 
@@ -98,10 +110,17 @@ SCRAPER_MAX_NEW_ITEMS_PER_RUN=1 pnpm --filter @acme/scraper run start scotus --m
 
 This command writes and may pay for one item's enrichment. Each run also selects
 up to `max-items` due retries, sharing the same generation budget. The supervisor's
-`scotus-daily` job scans 20 recent decisions, then up to 20 pending cases, plus up to 20 due retries with five
-generation slots per run. Deferred cases and PDF failures are stored in
-`scraper_retry`, keyed by term and docket, and remain eligible outside the recent
-window. Queued terms are fetched even after they age out of the two-term scan.
+`scotus-daily` job scans 20 recent decisions, then the stored pending cases and up
+to 20 new ones, plus up to 20 due retries with five generation slots per run.
+Deferred cases and PDF failures are stored in `scraper_retry`. A ruling is keyed
+by term and docket (`2026/25-170`) and remains eligible outside the recent
+window; its term's index is fetched even after it ages out of the two-term scan.
+A pending case is keyed `pending/<docket>`, so its retry never asks for an
+opinion index, including one for a term that has not started. Its retry is
+cleared when the case is stored, ruled on, found decided on an unstored docket,
+or no longer on any list. When one term's index page cannot be read, the other
+terms' rulings are still stored, pending cases wait for the next run, and the
+job fails.
 Healthy cases are processed despite failures in other PDFs; outstanding failures
 then fail the job so the supervisor retries with backoff. Budget deferral alone
 is expected and does not fail the job.
