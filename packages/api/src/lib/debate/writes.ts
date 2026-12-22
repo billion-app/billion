@@ -9,7 +9,7 @@ import type {
   RespondInput,
   reviewInputSchema,
 } from "@acme/validators";
-import { and, count, eq, gt, inArray, isNull, lte, ne, sql } from "@acme/db";
+import { and, count, eq, gt, inArray, isNull, ne, sql } from "@acme/db";
 import { db } from "@acme/db/client";
 import {
   Debate,
@@ -463,8 +463,6 @@ export async function review(
         eq(DebatePost.authorId, writer.userId),
         eq(DebatePost.kind, "challenge"),
         isNull(DebatePost.removedAt),
-        // The database's clock, which stamped the challenge, not this server's.
-        lte(DebatePost.createdAt, sql`now()`),
       ),
     );
   const values = {
