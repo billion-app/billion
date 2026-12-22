@@ -153,6 +153,17 @@ void test("a caption the court escaped three times reads as its own characters",
   );
 });
 
+void test("an entity for no character stays as written instead of becoming a broken one", () => {
+  const caption = (title: string) =>
+    parseCourtFeed(
+      `<rss><channel><description>all</description><item><title>1:26-cv-00001 ${title}</title><link>https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?1</link><description>[Order]</description><guid>https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?1</guid><pubDate>Mon, 21 Dec 2026 15:00:00 GMT</pubDate></item></channel></rss>`,
+      dcd,
+    ).items[0]?.caption;
+  assert.equal(caption("A &amp;amp;#0; B"), "A &#0; B");
+  assert.equal(caption("A &amp;amp;#55357; B"), "A &#55357; B");
+  assert.equal(caption("A &amp;amp;#0167 B"), "A \u00a7 B");
+});
+
 void test("a link that leaves the federal courts' own hosts is never stored", () => {
   const { items } = parseCourtFeed(
     `<rss><channel><description>all</description><item><title>1:26-cv-00001 A v. B</title><link>https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?1</link><description>[Order] (&lt;a href="https://example.com/doc"&gt;1&lt;/a&gt;)</description><guid>https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?1&amp;2</guid><pubDate>Tue, 22 Dec 2026 05:33:08 GMT</pubDate></item></channel></rss>`,
@@ -182,6 +193,7 @@ void test("the registry holds each court once and addresses it by its feed forma
   );
   assert.equal(normalizeCaseNumber(dcd, "1:26-cv-2101"), "1:26-cv-02101");
   assert.equal(normalizeCaseNumber(dcd, "1:26-cv-123456"), "1:26-cv-123456");
+  assert.equal(normalizeCaseNumber(dcd, "1:26-cv-1234567"), undefined);
   assert.equal(normalizeCaseNumber(cadc, "26-1121"), "26-1121");
   assert.equal(normalizeCaseNumber(cadc, "1:26-cv-02101"), undefined);
   assert.ok(scrapers.some((scraper) => scraper.id === "federal-courts"));
@@ -293,7 +305,7 @@ void test("a ruling or a decision the court entered is never dropped as paperwor
       majorStep("The judge decided whether to order a person's release."),
     ],
     [
-      "Remand to State Court",
+      "Order of Remand to State Court",
       majorStep("The court sent the case back to a state court."),
     ],
   ] as const)
@@ -302,7 +314,7 @@ void test("a ruling or a decision the court entered is never dropped as paperwor
 
 void test("a request, a draft or a notice is never described as the ruling it asks for", () => {
   const DRAFT = "One side sent the judge a draft to consider.";
-  const FIX = "The court told a lawyer to fix a filing.";
+  const FIX = "The court told the filer to fix a filing.";
   for (const [name, expected] of [
     ["Proposed Jury Verdict", minorStep(DRAFT)],
     ["Proposed Verdict Form", minorStep(DRAFT)],
@@ -355,6 +367,263 @@ void test("a request, a draft or a notice is never described as the ruling it as
       "Objections to non-dispositive Mag. Judge Order",
       minorStep("One side asked the judge to overrule a magistrate judge."),
     ],
+  ] as const)
+    assert.deepEqual(classifyEntryType(name), expected, name);
+});
+
+// Event names from the 86 feeds read on Dec 22, 2026, unless marked.
+void test("a request or a clerk's record is never described as the court acting", () => {
+  const ASKED = "One side asked the judge for an order.";
+  const SEND_BACK = "One side asked the judge to send the case back.";
+  const APPEAL_STEP = "The court recorded a step in an appeal.";
+  const PUNISHMENT = "One side asked the judge to change a punishment.";
+  for (const [name, expected] of [
+    ["Remand to State Court", minorStep(SEND_BACK)],
+    ["Remand to Agency", minorStep(SEND_BACK)],
+    ["Remand Case to State Court", minorStep(SEND_BACK)],
+    ["Remand Case to US Agency", minorStep(SEND_BACK)],
+    ["Remand", minorStep(SEND_BACK)],
+    ["Motion Remand to State Court", minorStep(SEND_BACK)],
+    ["Appeal Number from USCA", minorStep(APPEAL_STEP)],
+    ["Appeal Fee Payment Request", minorStep(APPEAL_STEP)],
+    ["Appeal Processed to USCA", minorStep(APPEAL_STEP)],
+    ["Appeal Record Retrieved by USCA", minorStep(APPEAL_STEP)],
+    ["Appeal Record Sent to USCA", minorStep(APPEAL_STEP)],
+    ["Appeal Case Number Assigned", minorStep(APPEAL_STEP)],
+    ["Appeal Fee Paid via Pay.gov", minorStep(APPEAL_STEP)],
+    ["Appeal Instructions", minorStep(APPEAL_STEP)],
+    // Probe name, not in the feeds.
+    ["Appeal Bond", minorStep(APPEAL_STEP)],
+    [
+      "Appeal Brief (Social Security-Govt)",
+      minorStep("One side filed its written arguments."),
+    ],
+    [
+      "Appeal In Forma Pauperis",
+      minorStep("A person asked to appeal without paying court fees."),
+    ],
+    [
+      "USCA Order (NOT Judgment/Mandate)",
+      minorStep("The appeals court issued an order."),
+    ],
+    [
+      "Motion to Recall Mandate",
+      minorStep(
+        "One side asked the appeals court to take back its final decision.",
+      ),
+    ],
+    [
+      "Mandate Stayed",
+      minorStep("The appeals court held back its final decision for now."),
+    ],
+    [
+      "Judgment of Acquittal",
+      minorStep("One side asked the judge to find the person not guilty."),
+    ],
+    [
+      "Judgment under Rule 54(b)",
+      minorStep("One side asked for a final decision on part of the case."),
+    ],
+    [
+      "Judgment under Rule 54b",
+      minorStep("One side asked for a final decision on part of the case."),
+    ],
+    [
+      "Judgment Debtor Exam",
+      minorStep("The winning side took a step to collect what it is owed."),
+    ],
+    [
+      "Default Judgment - by the Court",
+      minorStep(
+        "The court ruled for one side because the other did not respond.",
+      ),
+    ],
+    [
+      "Default Judgment - by the Clerk",
+      minorStep(
+        "The court ruled for one side because the other did not respond.",
+      ),
+    ],
+    [
+      "Motion for Voluntary Dismissal",
+      minorStep("The side that sued asked the judge to let it drop the case."),
+    ],
+    ["Reopen Case", minorStep("One side asked the judge to reopen the case.")],
+    [
+      "Complaint Amended",
+      minorStep("The side that sued filed a changed version of the lawsuit."),
+    ],
+    [
+      "Complaint, Amended",
+      minorStep("The side that sued filed a changed version of the lawsuit."),
+    ],
+    [
+      "Complaint - Amended",
+      minorStep("The side that sued filed a changed version of the lawsuit."),
+    ],
+    ["Protective Order", minorStep(ASKED)],
+    ["For Order", minorStep(ASKED)],
+    ["Requesting Order", minorStep(ASKED)],
+    ["Motion for Order", minorStep(ASKED)],
+    ["Reduce Sentence", minorStep(PUNISHMENT)],
+    ["Reduce Sentence - Amendment 821", minorStep(PUNISHMENT)],
+    [
+      "Motion to Vacate/Set Aside/Correct Sentence (2255)",
+      minorStep(PUNISHMENT),
+    ],
+    [
+      "Extension of Time to File Responsive Pleading",
+      minorStep("One side asked for more time."),
+    ],
+    [
+      "Interpleader Deposit Received - 28USC1335",
+      minorStep("Interpleader Deposit Received - 28USC1335"),
+    ],
+    [
+      "Response in Opposition to Motion for Preliminary Injunction",
+      minorStep("One side told the judge why a request should be denied."),
+    ],
+    [
+      "Proposed Temporary Restraining Order",
+      minorStep("One side sent the judge a draft to consider."),
+    ],
+    [
+      "Preliminary Injunction Hearing",
+      minorStep("The court set or held a hearing."),
+    ],
+    [
+      "Proposed Order to Show Cause Without Emergency Relief",
+      minorStep("One side sent the judge a draft to consider."),
+    ],
+    // Probe names, not in the feeds.
+    [
+      "Set Aside Verdict and Terminate Motions",
+      minorStep("One side asked the judge to change a decision."),
+    ],
+    ["Judgment NOV", minorStep("One side asked the judge to rule for it now.")],
+  ] as const)
+    assert.deepEqual(classifyEntryType(name), expected, name);
+});
+
+void test("only a whole-case ending uses the sentences that close a case", () => {
+  const ENDED = "The court ended the case.";
+  const SOME_OR_ALL = "The court dismissed some or all of the case.";
+  const PART = "Some claims or parties were dropped from the case.";
+  for (const [name, expected] of [
+    ["Order 60-Day Administrative Termination", majorStep(ENDED)],
+    ["Closed Dismissed", majorStep(ENDED)],
+    ["Dismissal - Case", majorStep(ENDED)],
+    ["Dismissal Order", majorStep(ENDED)],
+    ["Order Dismissing Pro Se Case", majorStep(ENDED)],
+    [
+      "Civil case terminated for plaintiff's failure to pay initial partial filing fee",
+      majorStep(ENDED),
+    ],
+    ["Order Dismissing/Closing Case or Party", majorStep(SOME_OR_ALL)],
+    ["Order Dismissing Case/Party (LR41.3)", majorStep(SOME_OR_ALL)],
+    ["Clerk's Order Dismissing Case/Party", majorStep(SOME_OR_ALL)],
+    ["Dismissal of Party", majorStep("The court dismissed part of the case.")],
+    [
+      "Notice of Voluntary Dismissal - Party Only (Not Entire Case)",
+      majorStep(PART),
+    ],
+    ["Notice of Voluntary Dismissal Party(s)", majorStep(PART)],
+    [
+      "Voluntary Dismissal of Party(ies) (Pursuant to FRCP 41a(1))",
+      majorStep(PART),
+    ],
+    // Probe name, not in the feeds.
+    ["Partial Stipulation of Dismissal", majorStep(PART)],
+    [
+      "Notice of Voluntary Dismissal (Party/Case)",
+      majorStep("The side that sued dropped some or all of the case."),
+    ],
+    [
+      "Order of Dismissal of Appeal by USCA",
+      majorStep("The appeals court ended the appeal."),
+    ],
+    [
+      "Order on Motion to Dismiss Party",
+      majorStep("The judge decided whether to drop part of the case."),
+    ],
+    [
+      "Order on Motion to Dismiss Counts/Claims",
+      majorStep("The judge decided whether to drop part of the case."),
+    ],
+    [
+      "Order on Motion to Dismiss Indictment/Information",
+      majorStep(
+        "The judge decided whether to drop some or all of the charges.",
+      ),
+    ],
+    ["USCA Judgment", majorStep("The appeals court made a decision.")],
+    [
+      "USCA Judgment (Use if Mandate will follow)",
+      majorStep("The appeals court made a decision."),
+    ],
+    [
+      "Appeal Order/Opinion/Judgment",
+      majorStep("The appeals court made a decision."),
+    ],
+    ["Consent Judgment", majorStep("The court gave its final decision.")],
+    [
+      "USCA Mandate",
+      majorStep(
+        "The appeals court sent its final decision to the lower court.",
+      ),
+    ],
+    [
+      "Notice of Appeal",
+      majorStep("One side asked a higher court to review a decision."),
+    ],
+  ] as const)
+    assert.deepEqual(classifyEntryType(name), expected, name);
+});
+
+void test("the court's own remand and reopening are major steps", () => {
+  const REOPENED = majorStep("The court reopened the case.");
+  for (const [name, expected] of [
+    ["Order Reopening Case", REOPENED],
+    ["~Util - Case Reopened", REOPENED],
+    ["Case Reopened", REOPENED],
+    [
+      "Order on Motion to Reopen Case",
+      majorStep("The judge decided whether to reopen the case."),
+    ],
+    [
+      "Order Remanding Case",
+      majorStep("The court sent the case back to another court or agency."),
+    ],
+    [
+      "Case Remanded Out - U.S. Agency",
+      majorStep("The court sent the matter back to the government agency."),
+    ],
+    [
+      "Order on Motion to Remand",
+      majorStep(
+        "The judge decided whether to send the case back to another court or agency.",
+      ),
+    ],
+    [
+      "Order on Motion to Remand to State Court",
+      majorStep(
+        "The judge decided whether to send the case back to a state court.",
+      ),
+    ],
+    // Probe names, not in the feeds.
+    [
+      "Proposed Order to Show Cause With Emergency Relief",
+      majorStep("One side asked the judge for urgent help."),
+    ],
+    [
+      "Order Dismissing Case and Directing Clerk to Prepare Transcript",
+      majorStep("The court ended the case."),
+    ],
+    [
+      "Order Granting Motion to Withdraw as Attorney and Dismissing Case",
+      majorStep("The court ended the case."),
+    ],
+    ["Jury Verdict - Transcript", majorStep("The trial ended with a verdict.")],
   ] as const)
     assert.deepEqual(classifyEntryType(name), expected, name);
 });
