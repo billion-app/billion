@@ -80,4 +80,9 @@ export interface ScraperRunOptions {
    * complete historical coverage. Scrapers without a recent mode ignore this.
    */
   recent?: number;
+  floor?: {
+    chamber?: "House" | "Senate";
+    day?: string;
+    dry?: boolean;
+  };
 }

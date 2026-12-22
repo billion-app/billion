@@ -1,0 +1,2 @@
+ALTER TABLE "floor_passage" ALTER COLUMN "next_check_at" SET DEFAULT now();--> statement-breakpoint
+CREATE INDEX "floor_passage_measure_idx" ON "floor_passage" USING btree ("congress","bill_type","bill_number");

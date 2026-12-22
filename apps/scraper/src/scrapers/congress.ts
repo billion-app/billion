@@ -1,13 +1,17 @@
 import { eq } from "@acme/db";
 import { db } from "@acme/db/client";
 import { ScraperCursor } from "@acme/db/schema";
+import { billTextOrigin } from "@acme/validators";
 
+import type { BillRefresh, MeasureId } from "../floor/index.js";
 import type { UpsertOutcome } from "../utils/db/operations.js";
 import type { NewItemLimiter } from "../utils/new-item-limit.js";
 import type { BillData, Scraper } from "../utils/types.js";
 import { fetchBillSource } from "../bill-text/index.js";
+import { floorRecordFor, withFloorActions } from "../floor/index.js";
 import { getItemLimit } from "../utils/concurrency.js";
 import { advancesCursor, cursorHighWaterMark } from "../utils/cursor.js";
+import { billIdFor } from "../utils/db/helpers.js";
 import { setExpectedTotal } from "../utils/db/metrics.js";
 import { upsertContent } from "../utils/db/operations.js";
 import {
@@ -258,7 +262,10 @@ async function fetchActions(
 
 /**
  * One bill as congress.gov publishes it now: detail, CRS summary, the complete
- * newest text and the action record. Nothing is written.
+ * newest text and the action record. A chamber's floor log can report a final
+ * decision a day before congress.gov lists it, so the decisions the floor
+ * ledger holds and congress.gov does not yet are added to the actions, and the
+ * status follows the newest of them. Nothing is written.
  */
 export async function fetchBill(
   congress: number,
@@ -282,9 +289,6 @@ export async function fetchBill(
       )
     : undefined;
 
-  // No slice: `Bill.status` is text. A 250-char slice into a varchar(100)
-  // column is what made every bill with a long action text fail to insert.
-  const status = detail.latestAction?.text ?? "Unknown";
   const introducedDate = detail.introducedDate
     ? new Date(detail.introducedDate)
     : undefined;
@@ -303,7 +307,22 @@ export async function fetchBill(
     billType: billType.toLowerCase(),
     billNumber,
   });
-  const actions = await fetchActions(congress, billType, billNumber);
+  const floor = await floorRecordFor({
+    congress,
+    billType: billType.toLowerCase() as MeasureId["billType"],
+    billNumber: Number(billNumber),
+  });
+  // No slice of the status: `Bill.status` is text. A 250-char slice into a
+  // varchar(100) column is what made every bill with a long action text fail
+  // to insert.
+  const { actions, status } = withFloorActions(
+    {
+      actions: await fetchActions(congress, billType, billNumber),
+      latestAction: detail.latestAction?.text,
+    },
+    floor.passages,
+    new Date(),
+  );
 
   return {
     billNumber: formattedBillNumber,
@@ -339,7 +358,7 @@ async function processBill(
   billNumber: string,
   fallbackChamber: "House" | "Senate",
   newItemLimiter: NewItemLimiter,
-): Promise<{ outcome: UpsertOutcome; sourceUpdatedAt?: Date }> {
+): Promise<{ outcome: UpsertOutcome; sourceUpdatedAt?: Date; data: BillData }> {
   const data = await fetchBill(congress, billType, billNumber, fallbackChamber);
   const outcome = await upsertContent(
     { type: "bill", data },
@@ -353,7 +372,36 @@ async function processBill(
       `${outcome.status === "skipped" ? "Skipped" : "Deferred"}: ${data.billNumber} — ${outcome.reason}`,
     );
   }
-  return { outcome, sourceUpdatedAt: data.sourceUpdatedAt ?? undefined };
+  return { outcome, sourceUpdatedAt: data.sourceUpdatedAt ?? undefined, data };
+}
+
+/**
+ * Fetch one measure and store it by the same rules as every other run, then
+ * report what that left behind. This is how the floor watcher brings a
+ * measure in: it never writes a bill itself.
+ */
+export async function refreshCongressBill(
+  measure: MeasureId,
+  newItemLimiter: NewItemLimiter,
+): Promise<BillRefresh> {
+  const { outcome, data } = await processBill(
+    measure.congress,
+    measure.billType,
+    String(measure.billNumber),
+    chamberForBillType(measure.billType),
+    newItemLimiter,
+  );
+  return {
+    status: outcome.status,
+    billId:
+      outcome.status === "written"
+        ? outcome.id
+        : await billIdFor(data.billNumber, data.sourceWebsite),
+    textOrigin: data.source ? billTextOrigin(data.source.version.code) : null,
+    awaitingCorroboration: (data.actions ?? []).some(
+      (action) => action.source === "floor-log",
+    ),
+  };
 }
 
 /**

@@ -76,6 +76,23 @@ export async function checkExistingBill(
   }
 }
 
+export async function billIdFor(
+  billNumber: string,
+  sourceWebsite: string,
+): Promise<string | null> {
+  const [stored] = await db
+    .select({ id: Bill.id })
+    .from(Bill)
+    .where(
+      and(
+        eq(Bill.billNumber, billNumber),
+        eq(Bill.sourceWebsite, sourceWebsite),
+      ),
+    )
+    .limit(1);
+  return stored?.id ?? null;
+}
+
 /**
  * Check if government content already exists and retrieve its metadata
  * @param url - Content URL (unique identifier)

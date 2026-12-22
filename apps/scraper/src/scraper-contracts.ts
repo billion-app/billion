@@ -6,6 +6,7 @@ import { caOfficialGuideConfig } from "./scrapers/ca-official-guide.config.js";
 import { caRegionalMeasuresConfig } from "./scrapers/ca-regional-measures.config.js";
 import { caSosStatementsConfig } from "./scrapers/ca-sos-statements.config.js";
 import { candidateResearchConfig } from "./scrapers/candidate-research.config.js";
+import { congressFloorConfig } from "./scrapers/congress-floor.config.js";
 import { congressConfig } from "./scrapers/congress.config.js";
 import { ecourtRecordsConfig } from "./scrapers/ecourt-records.config.js";
 import { federalCourtsConfig } from "./scrapers/federal-courts.config.js";
@@ -25,6 +26,7 @@ export const scraperContracts: readonly ScraperEnvContract[] = [
   legistarConfig,
   santaClaraLegistarConfig,
   congressConfig,
+  congressFloorConfig,
   scotusConfig,
   ecourtRecordsConfig,
   federalCourtsConfig,
