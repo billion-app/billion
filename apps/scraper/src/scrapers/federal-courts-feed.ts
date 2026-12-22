@@ -39,6 +39,11 @@ function courtUrl(value: string | undefined): string | null {
   }
 }
 
+/** A NUL or a lone surrogate half would be stored as a broken character. */
+function isTextCodePoint(code: number): boolean {
+  return code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
+}
+
 /**
  * District courts escape a caption for HTML before escaping it for XML, so the
  * XML parser hands back "PUBLIC&#039;S TRUST". A caption that already held an
@@ -49,7 +54,9 @@ function htmlText(value: string): string {
   return load(value, null, false)
     .text()
     .replace(/&#(\d{1,7});?/g, (entity, code: string) =>
-      Number(code) <= 0x10ffff ? String.fromCodePoint(Number(code)) : entity,
+      isTextCodePoint(Number(code))
+        ? String.fromCodePoint(Number(code))
+        : entity,
     )
     .trim();
 }

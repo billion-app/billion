@@ -25,7 +25,7 @@ export const COURT_FEEDS: Record<
     url: (code) => `https://ecf.${code}.uscourts.gov/cgi-bin/rss_outside.pl`,
     // "1:26-cr-00945-1 USA v. Flake": the docket number ends before the
     // defendant number or judge initials some courts append.
-    title: /^([0-9A-Z]:\d{2}-[a-z]{2,4}-\d{3,6})\S*(?:\s+(.+))?$/,
+    title: /^([0-9A-Z]:\d{2}-[a-z]{2,4}-\d{3,6})(?!\d)\S*(?:\s+(.+))?$/,
   },
   "cmecf-appellate": {
     url: (code) =>
