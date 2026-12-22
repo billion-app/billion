@@ -630,7 +630,10 @@ void test("a request, a draft, an appeal or advice about an ending never reads a
       "Motion to Vacate Order of Dismissal",
       minorStep("One side asked the judge to change a decision."),
     ],
-    ["Order Vacating Order of Dismissal", majorStep("The court reopened the case.")],
+    [
+      "Order Vacating Order of Dismissal",
+      majorStep("The court reopened the case."),
+    ],
     ["Judgment Vacated", majorStep("The court reopened the case.")],
   ] as const)
     assert.deepEqual(classifyEntryType(name), expected, name);
@@ -641,7 +644,10 @@ void test("an ending that covers only part of the case, or only for now, does no
   const FOR_NOW = majorStep("The court closed the case for now.");
   for (const [name, expected] of [
     ["Order of Dismissal of Counts", majorStep(PART)],
-    ["Order Dismissing Case Without Prejudice as to Defendant", majorStep(PART)],
+    [
+      "Order Dismissing Case Without Prejudice as to Defendant",
+      majorStep(PART),
+    ],
     [
       "Partial Dismissal",
       majorStep("Some claims or parties were dropped from the case."),
@@ -674,11 +680,15 @@ void test("a judgment that is not the decision of the case says what it decides"
     ],
     [
       "Judgment - Attorney Fees",
-      minorStep("The court decided what one side pays for the other's lawyers."),
+      minorStep(
+        "The court decided what one side pays for the other's lawyers.",
+      ),
     ],
     [
       "Clerk's Judgment on Attorney Fees",
-      minorStep("The court decided what one side pays for the other's lawyers."),
+      minorStep(
+        "The court decided what one side pays for the other's lawyers.",
+      ),
     ],
     [
       "Judgment under Sentence 4/6",
@@ -705,11 +715,12 @@ void test("a probation officer's petition about supervised release is kept", () 
       ),
       name,
     );
+  // Form G-112C is a visiting lawyer's application, not a petition.
   assert.equal(
     classifyEntryType(
       "Notice of Deficiency in Electronically filed Pro Hac Vice Application (G-112C) - optional html form",
-    ).plain,
-    "The court told the filer to fix a filing.",
+    ).significance,
+    "noise",
   );
 });
 
@@ -781,12 +792,17 @@ void test("a dismissal on a grouped (MDL) docket ends one member case, never the
     afff("2", "Notice of Voluntary Dismissal", "2026-12-21T20:26:36Z"),
     afff("3", "Stipulation of Dismissal", "2026-12-21T21:21:06Z"),
   ]);
-  assert.equal(data?.status, "The judge decided whether to end the case early.");
+  assert.equal(
+    data?.status,
+    "The judge decided whether to end the case early.",
+  );
   assert.doesNotMatch(data?.fullText ?? "", /dropped the case|ended the case/);
 });
 
 void test("a judgment for one of several defendants decides only that person's part", () => {
-  const ONE = majorStep("The court sentenced or decided one person's part of the case.");
+  const ONE = majorStep(
+    "The court sentenced or decided one person's part of the case.",
+  );
   // ord 3:24-cr-00383 entered two of these 20 minutes apart.
   assert.deepEqual(
     classifyEntryType(
@@ -965,6 +981,42 @@ void test("an event name no pattern knows is kept as a minor step under the cour
     significance: "minor",
     plain: "Brady v. Maryland - Tucson",
   });
+});
+
+void test("a case's context never makes a step more significant or turns it into noise, so storage can go by the name", async () => {
+  const RANK = { major: 0, minor: 1, noise: 2 };
+  const names = [
+    ...(
+      await Promise.all(
+        [dcd, nysd, cadc].map(
+          async (court) =>
+            parseCourtFeed(await fixture(court.code), court).items,
+        ),
+      )
+    )
+      .flat()
+      .map((item) => item.entryType),
+    "Judgment",
+    "Order Dismissing Case",
+    "Notice of Voluntary Dismissal",
+    "Stipulation of Dismissal",
+    "Notice of Voluntary Dismissal (Party/Case)",
+    "Order Dismissing/Closing Case or Party",
+    "Dismissal of Party",
+  ];
+  const contexts = [
+    inCase("2:18-mn-02873", "In Re AFFF"),
+    inCase("3:24-cr-00383", "USA v. Dumitru et al"),
+    inCase("1:26-cv-02555", "Shao v. Schedule A"),
+    inCase("25-4166", "Uyte, et al v. Mammoth Hockey"),
+  ];
+  for (const name of names)
+    for (const context of contexts) {
+      const alone = classifyEntryType(name).significance;
+      const inContext = classifyEntryType(name, context).significance;
+      assert.ok(RANK[inContext] >= RANK[alone], name);
+      assert.equal(inContext === "noise", alone === "noise", name);
+    }
 });
 
 void test("every plain label fits a status line and the reader rules' sentence length", () => {

@@ -1,8 +1,10 @@
 import type { CourtCaseData } from "../utils/types.js";
+import type { EntryClass } from "./federal-courts-entry-types.js";
 import type { CourtFeedItem } from "./federal-courts-feed.js";
 import type { FederalCourt } from "./federal-courts-registry.js";
 import {
   bySignificance,
+  caseContext,
   classifyEntryType,
 } from "./federal-courts-entry-types.js";
 
@@ -84,29 +86,39 @@ interface DocketEntry {
   publishedAt: Date;
   /** Shown event names, most significant first. */
   entryTypes: string[];
+  /** The first event name read in the context of its case. */
+  step: EntryClass;
   link: string;
 }
 
 /** One line per docket entry: the feed repeats an entry for each of its event names. */
-function docketEntries(items: CourtFeedItem[]): DocketEntry[] {
+function docketEntries(
+  caseNumber: string,
+  items: CourtFeedItem[],
+): DocketEntry[] {
+  const context = caseContext(caseNumber, items);
   const byGuid = new Map<string, CourtFeedItem[]>();
   for (const item of items) {
     if (classifyEntryType(item.entryType).significance === "noise") continue;
     byGuid.set(item.guid, [...(byGuid.get(item.guid) ?? []), item]);
   }
   return [...byGuid.entries()]
-    .map(([guid, group]) => ({
-      guid,
-      publishedAt: new Date(
-        Math.max(...group.map((item) => item.publishedAt.valueOf())),
-      ),
-      entryTypes: [...new Set(group.map((item) => item.entryType))].sort(
+    .map(([guid, group]) => {
+      const entryTypes = [...new Set(group.map((item) => item.entryType))].sort(
         bySignificance,
-      ),
-      link:
-        group.map((item) => item.documentUrl).find((url) => url !== null) ??
-        group[0]!.docketUrl,
-    }))
+      );
+      return {
+        guid,
+        publishedAt: new Date(
+          Math.max(...group.map((item) => item.publishedAt.valueOf())),
+        ),
+        entryTypes,
+        step: classifyEntryType(entryTypes[0]!, context),
+        link:
+          group.map((item) => item.documentUrl).find((url) => url !== null) ??
+          group[0]!.docketUrl,
+      };
+    })
     .sort(
       (left, right) =>
         right.publishedAt.valueOf() - left.publishedAt.valueOf() ||
@@ -128,17 +140,15 @@ export function buildWatchedCase(
   caseNumber: string,
   items: CourtFeedItem[],
 ): CourtCaseData | undefined {
-  const entries = docketEntries(items);
+  const entries = docketEntries(caseNumber, items);
   const newest = entries[0];
   if (!newest) return undefined;
   const newestItem = items.find((item) => item.guid === newest.guid)!;
   const title = readableCaption(newestItem.caption);
   const latestMajor = entries.find(
-    (entry) => classifyEntryType(entry.entryTypes[0]!).significance === "major",
+    (entry) => entry.step.significance === "major",
   );
-  const status = latestMajor
-    ? classifyEntryType(latestMajor.entryTypes[0]!).plain
-    : undefined;
+  const status = latestMajor?.step.plain;
 
   const fullText = [
     // The marker court briefs and the reader use to cite a source document.
@@ -149,7 +159,7 @@ export function buildWatchedCase(
       : "",
     "Court filings (newest first). Each line is the court's public notice that something was filed. The documents need a paid court account and were not read.",
     ...entries.map((entry) => {
-      const { plain } = classifyEntryType(entry.entryTypes[0]!);
+      const { plain } = entry.step;
       const names = entry.entryTypes.join("; ");
       const what = plain === names ? names : `${plain} [${names}]`;
       return `- ${day(entry.publishedAt)}: ${what} (${entry.link})`;

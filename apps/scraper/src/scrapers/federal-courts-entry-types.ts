@@ -44,7 +44,7 @@ const OUTCOME_WORDS =
  * dropped notice is never seen again; a stored one costs a row.
  */
 const DECISION_WORDS =
-  /\b(orders?|judgments?|verdicts?|rulings?|opinions?|stay(ed)?|pleas?|sentenc\w*|dismiss\w*|recommendations?|terminated|closed|reopen\w*)\b/;
+  /\b(orders?|judgments?|verdicts?|rulings?|opinions?|petitions?|stay(ed)?|pleas?|sentenc\w*|dismiss\w*|recommendations?|terminated|closed|reopen\w*)\b/;
 
 const CLERK_NOISE: readonly RegExp[] = [
   /^util\b|^auto docketing|^common prompts/,
@@ -63,6 +63,66 @@ const CLERK_NOISE: readonly RegExp[] = [
   /^appear|add and terminate|digital audio|docket annotation/,
   /assignment|calendar entry|(return|notice) of service/,
 ];
+
+// Steps that more than one rule names, or that a case's context rewrites.
+const DRAFT = minor("One side sent the judge a draft to consider.");
+const ENDED = major("The court ended the case.");
+const DROPPED = major("The side that sued dropped the case.");
+/** The name says the whole case was dropped, so no context makes it partial. */
+const DROPPED_WHOLE = major("The side that sued dropped the case.");
+const FINAL = major("The court gave its final decision.");
+const REOPENED = major("The court reopened the case.");
+const SOME_DROPPED = major(
+  "Some claims or parties were dropped from the case.",
+);
+const DROPPED_SOME_OR_ALL = major(
+  "The side that sued dropped some or all of the case.",
+);
+const DISMISSED_SOME_OR_ALL = major(
+  "The court dismissed some or all of the case.",
+);
+const DISMISSED_PART = major("The court dismissed part of the case.");
+const ONE_PERSON_CLOSED = major(
+  "The court closed one person's part of the case.",
+);
+const SENT_TO_AGENCY = major(
+  "The court sent the matter back to the government agency.",
+);
+
+/**
+ * How a case's context rewrites a step the name alone reads as ending it. An
+ * MDL docket receives every member case's dismissal, so none ends the group.
+ * With several parties, an unspecified voluntary dismissal may drop only some
+ * of them, and a criminal judgment decides one defendant.
+ */
+const MEMBER_DISMISSED = minor("One of the cases grouped here was dismissed.");
+const IN_GROUPED_DOCKET: ReadonlyMap<EntryClass, EntryClass> = new Map([
+  ...[
+    ENDED,
+    DROPPED,
+    DROPPED_WHOLE,
+    SOME_DROPPED,
+    DROPPED_SOME_OR_ALL,
+    DISMISSED_SOME_OR_ALL,
+    DISMISSED_PART,
+  ].map((step) => [step, MEMBER_DISMISSED] as const),
+  [FINAL, minor("The court decided one of the cases grouped here.")],
+]);
+const WITH_SEVERAL_PARTIES: Record<
+  Exclude<CaseContext["docket"], "grouped">,
+  ReadonlyMap<EntryClass, EntryClass>
+> = {
+  civil: new Map([[DROPPED, SOME_DROPPED]]),
+  criminal: new Map([
+    [
+      FINAL,
+      major("The court sentenced or decided one person's part of the case."),
+    ],
+    [ENDED, ONE_PERSON_CLOSED],
+  ]),
+  // An appeals court ends an appeal as a whole.
+  appeal: new Map(),
+};
 
 /**
  * Court event names in the order they are tested; the first match wins, so a
@@ -182,13 +242,32 @@ const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
   ],
   [/^objection/, minor("One side objected to a filing or a decision.")],
   [/^notice of intent/, minor("One side told the court what it plans to do.")],
+  // Requests, drafts, appeals and advice can name the ending they are about,
+  // so they sit above every rule that reads an ending.
   [
-    /^(motion|request) (for|to)\b.*voluntar\w* dismiss/,
+    /^(?!order).*\bmotion (for|to)\b.*\b(vacate|set aside|reconsider\w*|alter|amend)\b.*\b(dismiss\w*|judgment)/,
+    minor("One side asked the judge to change a decision."),
+  ],
+  [
+    /^(?!order).*\b(motion|request) (for|to)\b.*voluntar\w* dismiss/,
     minor("The side that sued asked the judge to let it drop the case."),
   ],
   [
-    /^motion (for|to)\b.*dismiss/,
+    /^(?!order).*\bmotion (for|to)\b.*dismiss/,
     minor("One side asked the judge to end the case early."),
+  ],
+  [/^(?!order)(?=.*\bproposed\b).*dismiss/, DRAFT],
+  [
+    /^notice of appeal|^appeal (to|of|from)\b/,
+    major("One side asked a higher court to review a decision."),
+  ],
+  [
+    /^(magistrate judge'?s? )?(report|findings) (and|&) recommendation.*dismiss/,
+    minor("A magistrate judge advised the judge how to rule."),
+  ],
+  [
+    /^((clerk'?s )?order )?vacating\b.*\b(dismiss\w*|judgment)\b|\b(judgment|dismissal) (is )?vacated\b/,
+    REOPENED,
   ],
   [
     /dismissal of appeal|dismissing appeal/,
@@ -196,42 +275,42 @@ const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
   ],
   [
     /^(clerk'?s )?order dismissing\b.*(\bcase\b.*\bpart(y|ies)\b|indictment)/,
-    major("The court dismissed some or all of the case."),
+    DISMISSED_SOME_OR_ALL,
   ],
   [
-    /^dismissal of (party|parties|counts?)|^order dismissing (party|parties|counts?|claims?|defendants?)\b/,
-    major("The court dismissed part of the case."),
+    /^dismissal of (party|parties|counts?)|^(clerk'?s )?(order (of )?)?(dismissing|dismissed|dismissal of)\b.*(\bas to\b|\bcounts?\b|\bpart(y|ies)\b|(?<!all )\bdefendants?\b)|^order dismissing claims?\b/,
+    DISMISSED_PART,
+  ],
+  [/voluntary dismissal.*party\/case/, DROPPED_SOME_OR_ALL],
+  [
+    /(voluntary dismissal|stipulation of dismissal).*(\bpart(y|ies)\b|party\(\w+\)|not entire|\bas to\b|\bcertain\b|\bcounts?\b|(?<!all )\b(claims?|defendants?)\b)|^partial (stipulation of )?dismissal/,
+    SOME_DROPPED,
+  ],
+  [/terminat\w* as to\b/, ONE_PERSON_CLOSED],
+  [
+    /administrativ\w* (case )?(clos\w*|terminat\w*)/,
+    major("The court closed the case for now."),
   ],
   [
-    /voluntary dismissal.*party\/case/,
-    major("The side that sued dropped some or all of the case."),
+    /^(?!.*proposed).*((?<!non-)dispositive (clerk )?order|order (of dismissal|dismissing (pro se |the )?case)|^dismissing case|and dismissing (the )?case|dismiss\w* on settlement|case termination|^dismissal (order|- case|\(60-day\))|^closed dismissed|^(civil |criminal )?case (terminated|closed)\b)/,
+    ENDED,
   ],
-  [
-    /(voluntary dismissal|stipulation of dismissal).*\b(party|parties|party\(\w+\)|not entire)\b|partial stipulation of dismissal/,
-    major("Some claims or parties were dropped from the case."),
-  ],
-  [
-    /^(?!.*proposed).*((?<!non-)dispositive (clerk )?order|order (of dismissal|dismissing (pro se |the )?case)|^dismissing case|and dismissing (the )?case|case termination|administrative termination|^dismissal (order|- case|\(60-day\))|^closed dismissed|^(civil |criminal )?case (terminated|closed)\b)/,
-    major("The court ended the case."),
-  ],
-  [/order reopening case|case reopened/, major("The court reopened the case.")],
+  [/order reopening case|case reopened/, REOPENED],
   [
     /^(motion (to |for )?)?reopen(\/reinstate)? case/,
     minor("One side asked the judge to reopen the case."),
   ],
   [
-    /voluntary dismissal|stipulation of dismissal/,
-    major("The side that sued dropped the case."),
+    /(voluntary dismissal|stipulation of dismissal)\b.*((entire|whole) (case|action)|case\/action|of (a |the )?(case|action)\b)/,
+    DROPPED_WHOLE,
   ],
+  [/voluntary dismissal|stipulation of dismissal/, DROPPED],
   [
     /^(?!.*proposed)stipulation and order/,
     minor("The judge approved something both sides agreed on."),
   ],
   [/stipulation/, minor("Both sides told the judge they agree on something.")],
-  [
-    /^(?!order).*\bproposed\b/,
-    minor("One side sent the judge a draft to consider."),
-  ],
+  [/^(?!order).*\bproposed\b/, DRAFT],
   // Courts use these bare names for both the request and the order.
   [
     /^(?!.*hearing).*(\btro\b|temporary restraining|preliminary injunction)/,
@@ -244,10 +323,6 @@ const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
   [
     /^(?!(alter|amend|correct|set aside|vacate)\b).*verdict/,
     major("The trial ended with a verdict."),
-  ],
-  [
-    /^notice of appeal|^appeal to\b/,
-    major("One side asked a higher court to review a decision."),
   ],
   [
     /recall\w* (the )?mandate/,
@@ -275,7 +350,7 @@ const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
   [/opinion/, major("The court explained a decision in writing.")],
   [
     /^(order (of remand|remanding)|case remanded|remand order)\b.*agency/,
-    major("The court sent the matter back to the government agency."),
+    SENT_TO_AGENCY,
   ],
   [
     /^(order (of remand|remanding)|case remanded|remand order)\b.*state/,
@@ -327,9 +402,25 @@ const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
     /^judgment debtor/,
     minor("The winning side took a step to collect what it is owed."),
   ],
+  // A judgment that decides less than the case.
   [
-    /^((amended|clerk'?s|closed|consent|final|revocation) )?(order ?(and|\/) ?|entry of )?judgment\b/,
-    major("The court gave its final decision."),
+    /^partial (final )?judgment|^judgment\W+partial/,
+    major("The court decided part of the case."),
+  ],
+  [
+    /^(clerk'?s )?judgment\b.*\bfees?\b/,
+    minor("The court decided what one side pays for the other's lawyers."),
+  ],
+  [
+    /judgment of forfeiture|forfeiture judgment/,
+    major("The court ruled that the government can keep the property."),
+  ],
+  // Courts file a Social Security remand under this name: sentences four and
+  // six of 42 U.S.C. 405(g) are the two ways to send a claim back.
+  [/judgment\b.*\bsentence (four|4|six|6)\b/, SENT_TO_AGENCY],
+  [
+    /^((amended|clerk'?s|closed|consent|final|revocation) )?(order ?(and|\/) ?|entry of )?judgment\b(?!.*\berror\b)/,
+    FINAL,
   ],
   // Any other name that mentions a judgment falls through to its own words.
 
@@ -340,6 +431,18 @@ const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
     minor("The side that sued filed a changed version of the lawsuit."),
   ],
   [/^complaint/, major("Someone filed the lawsuit.")],
+  [
+    /\b12c\b|petition\b.*\b(warrant|summons)\b/,
+    major(
+      "A probation officer told the judge a person may have broken release rules.",
+    ),
+  ],
+  [
+    /petition\b.*\b(offender|supervis\w*)\b/,
+    major(
+      "A probation officer asked the judge to act on a person's release rules.",
+    ),
+  ],
   [
     /^(?!order).*petition\b.*habeas corpus(?! ad)/,
     major("A person being held asked the court to order their release."),
@@ -498,9 +601,20 @@ export function caseContext(
  */
 export function classifyEntryType(
   entryType: string,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   context?: CaseContext,
 ): EntryClass {
+  const named = classifyEventName(entryType);
+  if (!context) return named;
+  const rewrite =
+    context.docket === "grouped"
+      ? IN_GROUPED_DOCKET
+      : context.severalParties
+        ? WITH_SEVERAL_PARTIES[context.docket]
+        : undefined;
+  return rewrite?.get(named) ?? named;
+}
+
+function classifyEventName(entryType: string): EntryClass {
   const name = eventName(entryType);
   if (
     !OUTCOME_WORDS.test(name) &&
@@ -528,5 +642,11 @@ export function bySignificance(left: string, right: string): number {
 
 export const ENTRY_CLASSES: readonly EntryClass[] = [
   NOISE,
-  ...new Set(ENTRY_TYPES.map(([, entryClass]) => entryClass)),
+  ...new Set([
+    ...ENTRY_TYPES.map(([, entryClass]) => entryClass),
+    ...IN_GROUPED_DOCKET.values(),
+    ...Object.values(WITH_SEVERAL_PARTIES).flatMap((rewrite) => [
+      ...rewrite.values(),
+    ]),
+  ]),
 ];
