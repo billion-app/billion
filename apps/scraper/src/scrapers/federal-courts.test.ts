@@ -214,6 +214,7 @@ void test("court event names are sorted into major steps, minor steps and noise"
     "Order on Motion to Dismiss",
     "Order on Motion for Summary Judgment",
     "Judgment",
+    "Dismissing Case",
     "Notice of Appeal",
     "Unpublished per curiam opinion filed",
     "Notice of Voluntary Dismissal",

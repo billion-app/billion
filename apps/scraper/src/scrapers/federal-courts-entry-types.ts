@@ -150,7 +150,7 @@ const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
   [/^objection/, minor("One side objected to a filing or a decision.")],
   [/^notice of intent/, minor("One side told the court what it plans to do.")],
   [
-    /^(?!.*proposed).*((?<!non-)dispositive (clerk )?order|order (of dismissal|dismissing case)|case termination)/,
+    /^(?!.*proposed).*((?<!non-)dispositive (clerk )?order|order (of dismissal|dismissing case)|^dismissing case|case termination)/,
     major("The court ended the case."),
   ],
   [
