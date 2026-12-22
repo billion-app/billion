@@ -4,7 +4,7 @@
  * reviewed as a diff of two runs.
  *
  *   pnpm --filter @acme/scraper exec tsx src/scrapers/federal-courts-event-table.ts feeds.tsv
- *   pnpm --filter @acme/scraper exec tsx src/scrapers/federal-courts-event-table.ts __fixtures__/federal-courts/*.xml
+ *   pnpm --filter @acme/scraper exec tsx src/scrapers/federal-courts-event-table.ts src/scrapers/__fixtures__/federal-courts/*.xml
  *
  * A `.tsv` file holds one feed item per line with the event name in its fourth
  * column (court, docket number, caption, event name, published at). An `.xml`
