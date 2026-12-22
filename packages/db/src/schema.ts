@@ -622,6 +622,9 @@ export const CourtWatch = pgTable(
     // Why this case matters to readers, in the words of whoever added it.
     reason: t.text().notNull(),
     addedBy: t.varchar({ length: 20 }).$type<"scout" | "manual">().notNull(),
+    // When the scout created the watch. Kept when a person re-adds it and
+    // takes it over, so the scout's daily allowance stays used.
+    scoutAddedAt: t.timestamp({ withTimezone: true }),
     // A closed watch keeps its case and entries; it only stops being refreshed.
     status: t
       .varchar({ length: 20 })

@@ -180,7 +180,9 @@ void test(
       assert.equal(rows.get(cases.readded)?.addedBy, "manual");
       assert.equal(rows.get(cases.readded)?.status, "active");
 
-      // The same day again: the allowance is used, so nothing is scored or added.
+      // The same day again: the allowance is used, so nothing is scored or
+      // added, even after a person takes over the scout's pick.
+      await watch(cases.top, "manual");
       const callsBefore = modelCalls;
       const again = await runScout({ apply: true, now, settings, models });
       assert.deepEqual(again.picked, []);

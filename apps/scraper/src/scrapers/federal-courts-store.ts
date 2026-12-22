@@ -228,7 +228,7 @@ export async function addScoutWatch(
 ): Promise<boolean> {
   const added = await db
     .insert(CourtWatch)
-    .values({ ...watch, addedBy: "scout" })
+    .values({ ...watch, addedBy: "scout", scoutAddedAt: new Date() })
     .onConflictDoNothing()
     .returning({ caseNumber: CourtWatch.caseNumber });
   return added.length > 0;
@@ -238,9 +238,7 @@ export async function scoutWatchesAddedSince(since: Date): Promise<number> {
   const [row] = await db
     .select({ added: count() })
     .from(CourtWatch)
-    .where(
-      and(eq(CourtWatch.addedBy, "scout"), gte(CourtWatch.createdAt, since)),
-    );
+    .where(gte(CourtWatch.scoutAddedAt, since));
   return row?.added ?? 0;
 }
 
