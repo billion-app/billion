@@ -31,6 +31,7 @@ const copy: Record<string, { es: string; zh: string }> = {
       es: "Cada paso es el aviso público del tribunal de que se presentó algo. Billion no ha leído los documentos.",
       zh: "每一步都是法院的公开通知，说明有文件被提交。Billion 没有读过这些文件。",
     },
+  "What Congress did": { es: "Lo que hizo el Congreso", zh: "国会做了什么" },
   "The main steps so far": {
     es: "Los pasos principales hasta ahora",
     zh: "目前为止的主要步骤",

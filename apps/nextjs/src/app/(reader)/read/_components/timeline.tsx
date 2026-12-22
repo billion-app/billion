@@ -1,8 +1,10 @@
+import { floorLogLabel } from "~/lib/bill-text";
 import { Icon } from "../../_components/icon";
 
 export interface TimelineAction {
   date: string;
   text: string;
+  source?: string;
 }
 
 function formatDate(value: string) {
@@ -43,10 +45,17 @@ export function Timeline({
           label: a.text.length > 80 ? `${a.text.slice(0, 77)}…` : a.text,
           full: a.text,
           date: a.date,
+          floorLog: floorLogLabel(a),
           done: true,
         }))
     : ["Introduced", "Committee review", "Latest action", "Becomes law"].map(
-        (label, index) => ({ label, full: "", date: "", done: index < 3 }),
+        (label, index) => ({
+          label,
+          full: "",
+          date: "",
+          floorLog: null,
+          done: index < 3,
+        }),
       );
   const current = real ? steps.length - 1 : 2;
 
@@ -97,6 +106,11 @@ export function Timeline({
                   {step.date ? (
                     <p className="text-quiet font-sans text-[11px] font-semibold">
                       {formatDate(step.date)}
+                    </p>
+                  ) : null}
+                  {step.floorLog ? (
+                    <p className="text-quiet font-sans text-[11px]">
+                      {step.floorLog}
                     </p>
                   ) : null}
                   {expandable ? (

@@ -10,8 +10,10 @@ import {
   useState,
 } from "react";
 
+import type { BillTextProvenance } from "@acme/validators";
 import { cn } from "@acme/ui";
 
+import { briefOriginNote, sourceCaption } from "~/lib/bill-text";
 import { GOTO_SECTION_EVENT } from "~/lib/reader-sections";
 import { findQuote } from "~/lib/source-match";
 import { Icon } from "../../_components/icon";
@@ -55,6 +57,7 @@ export function ReaderBody({
   isFederalRegister,
   isCourtCase,
   plainRecord,
+  text,
 }: {
   accent: string;
   hasBrief: boolean;
@@ -70,6 +73,7 @@ export function ReaderBody({
    * nothing AI-written yet, so it has no AI note either.
    */
   plainRecord?: "timeline" | "pending";
+  text?: BillTextProvenance | null;
 }) {
   const [mode, setMode] = useState<Mode>("explainer");
   const [highlight, setHighlight] = useState<BriefQuote | null>(null);
@@ -194,6 +198,14 @@ export function ReaderBody({
                 ) : null}
               </div>
             )}
+            {hasBrief && briefOriginNote(text) ? (
+              <p
+                data-testid="brief-from-record"
+                className="text-quiet -mt-3 mb-[22px] font-sans text-[13px] leading-[19px]"
+              >
+                {briefOriginNote(text)}
+              </p>
+            ) : null}
             <div data-testid="article-content">{explainer}</div>
           </>
         ) : (
@@ -221,6 +233,7 @@ export function ReaderBody({
               accent={accent}
               onClear={() => setHighlight(null)}
               title={isCourtCase ? "Court record" : "Original text"}
+              caption={sourceCaption(text)}
             />
           </div>
         )}
@@ -342,12 +355,14 @@ function SourcePanel({
   accent,
   onClear,
   title,
+  caption,
 }: {
   text: string;
   quote: BriefQuote | null;
   accent: string;
   onClear: () => void;
   title: string;
+  caption: string | null;
 }) {
   const target = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -377,7 +392,7 @@ function SourcePanel({
               ? quote.locator
                 ? `Highlighted passage · ${quote.locator}`
                 : "Highlighted passage"
-              : "Verbatim, as published by the official source"}
+              : (caption ?? "Verbatim, as published by the official source")}
           </p>
         </div>
         {quote ? (

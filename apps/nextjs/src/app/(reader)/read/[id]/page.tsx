@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import type { BillTextProvenance } from "@acme/validators";
+
 import type { LensData } from "../_components/lens-panel";
 import type { Sponsor } from "../_components/sponsor-card";
 import type { TimelineAction } from "../_components/timeline";
 import type { ReaderContent } from "./reader-content";
 import { ArticleDates } from "~/app/_components/article-dates";
+import { pendingBillLines } from "~/lib/bill-text";
 import {
   displayBillNumber,
   presentType,
@@ -18,6 +21,7 @@ import {
   readerSections,
   sectionId,
 } from "~/lib/reader-sections";
+import { BillPending } from "../_components/bill-pending";
 import { BriefBlocks, Terms } from "../_components/brief-blocks";
 import { CourtBriefBlocks } from "../_components/court-brief";
 import {
@@ -96,9 +100,14 @@ export default async function ReaderPage({ params }: PageProps) {
     structuredBrief?.kind === "court" ? structuredBrief.brief : null;
   const courtTimeline =
     content.type === "court_case" ? content.courtTimeline : undefined;
+  const pendingLines = pendingBillLines(content);
+  const text = field<BillTextProvenance | null>(content, "text") ?? null;
   const plainRecord = courtTimeline
     ? "timeline"
-    : content.type === "court_case" && !courtBrief && !content.isAIGenerated
+    : (content.type === "court_case" &&
+          !courtBrief &&
+          !content.isAIGenerated) ||
+        pendingLines
       ? "pending"
       : undefined;
   const lensData = (content.lensData as LensData | null | undefined) ?? null;
@@ -118,7 +127,13 @@ export default async function ReaderPage({ params }: PageProps) {
   ) : (
     <div className="flex flex-col gap-8">
       <div id={sectionId("explainer")} className="scroll-mt-24">
-        {plainRecord === "pending" ? (
+        {pendingLines ? (
+          <BillPending
+            lines={pendingLines}
+            text={text}
+            congressUrl={content.url}
+          />
+        ) : plainRecord === "pending" ? (
           <CourtSummaryPending />
         ) : (
           <Article content={content} />
@@ -141,7 +156,7 @@ export default async function ReaderPage({ params }: PageProps) {
       : readerSections({ brief, hasLens: !!lensData });
 
   const timeline =
-    content.type === "bill" ? (
+    content.type === "bill" && !(pendingLines && actions.length === 0) ? (
       <Timeline
         actions={actions}
         accent={accent}
@@ -234,6 +249,7 @@ export default async function ReaderPage({ params }: PageProps) {
             isFederalRegister={!!officialUrl}
             isCourtCase={content.type === "court_case"}
             plainRecord={plainRecord}
+            text={text}
           />
         </article>
 
@@ -244,7 +260,7 @@ export default async function ReaderPage({ params }: PageProps) {
             {sections.length > 1 ? (
               <OnThisPage sections={sections} accent={accent} />
             ) : null}
-            {content.type === "bill" ? timeline : null}
+            {timeline}
             {brief ? <Terms terms={brief.terms} accent={accent} /> : null}
           </div>
         </aside>
