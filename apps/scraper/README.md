@@ -97,12 +97,18 @@ explanation of the previous decision. Other historical records are not bulk rewr
 
 ### Watch a federal case
 
-`federal-courts` reads the public RSS feed of each registered federal court, stores the filing notices, and rebuilds the timeline of every watched case. It generates nothing and needs no model keys. [Federal court dockets](../../docs/scraper.md#federal-court-dockets) explains the source and why it runs hourly.
+`federal-courts` reads the public RSS feed of each registered federal court, stores the filing notices, and rebuilds the timeline of every watched case. It uses no model and needs no model keys; a rebuilt case is queued for translation like any other record. [Federal court dockets](../../docs/scraper.md#federal-court-dockets) explains the source and why it runs hourly.
 
 Preview what a court's feed holds without a database:
 
 ```bash
 pnpm --filter @acme/scraper exec tsx src/scrapers/federal-courts-preview.ts dcd cadc
+```
+
+Before changing [the entry-type registry](src/scrapers/federal-courts-entry-types.ts), tabulate how it classifies every event name in saved feeds, then run it again after the change and diff the two tables. It takes saved feed XML named by court code, or a TSV of feed items with the event name in the fourth column:
+
+```bash
+pnpm --filter @acme/scraper exec tsx src/scrapers/federal-courts-event-table.ts "$PWD"/apps/scraper/src/scrapers/__fixtures__/federal-courts/*.xml > before.tsv
 ```
 
 After checking the selected database, read the three highest-priority courts. `--max-items` counts court feeds, in registry order:
@@ -120,7 +126,7 @@ pnpm --filter @acme/scraper run court-watch add --court dcd --case 1:26-cv-03856
 pnpm --filter @acme/scraper run court-watch close --court dcd --case 1:26-cv-03856 --apply
 ```
 
-`--court` takes a code from [the court registry](src/scrapers/federal-courts-registry.ts). `add` takes the case name from the newest stored notice; pass `--caption` for a case the feed has not shown yet. The case appears after the next `federal-courts` run that finds a notice for it. Adding a closed case again reopens it.
+`--court` takes a code from [the court registry](src/scrapers/federal-courts-registry.ts), and `--case` may leave out a district docket number's leading zeros. `add` takes the case name from the newest stored notice; pass `--caption` for a case the feed has not shown yet. The case appears after the next `federal-courts` run that finds a notice for it. Adding a closed case again reopens it.
 
 The database test is opt-in. It needs a migrated local database and removes only the rows it creates:
 
