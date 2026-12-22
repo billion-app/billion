@@ -214,15 +214,16 @@ domain verified in Resend) and `SUPERVISOR_ALERT_TO_EMAIL` in the host's
 alerts are off and keeps running. A Resend error is logged and never stops a
 job. The logic lives in [`src/alerts.ts`](src/alerts.ts).
 
-A raw stack trace still leaves the owner to work out the cause, so a failing
-alert is investigated before it is sent. The supervisor runs in Docker and has
-no agent, so when the failure investigator is installed on the host it writes
-the alert to `incidents/pending/` in the state directory instead of emailing.
-The host's [failure investigator](../../deploy/big-mac/README.md#failure-investigator)
-runs Claude Code over that job's logs and the deployed source, then sends one
-email with the agent's findings above the original alert. The recovery email
-is still sent directly. Without the investigator, failing alerts go straight to
-Resend as before.
+An email about a failure the owner did not need to handle is noise, so when
+the failure investigator is installed on the host, alerts go through it. The
+supervisor runs in Docker and has no agent, so it writes the failing alert to
+`incidents/pending/` in the state directory instead of emailing, and leaves
+recovery emails to the investigator. The host's
+[failure investigator](../../deploy/big-mac/README.md#failure-investigator)
+has Claude Code fix the job and ships the fix. It emails only when the job is
+not running green again by the end, with the agent's findings above the
+original alert, and once more when that job recovers. Without the
+investigator, both alerts go straight to Resend as before.
 
 A job only fails if it exits non-zero, so an alert depends on the job reporting
 its own failure. An importer that defers every item for the same reason should

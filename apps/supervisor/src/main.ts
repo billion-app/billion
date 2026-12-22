@@ -33,7 +33,8 @@ const tickSeconds = Number(process.env.SUPERVISOR_TICK_SECONDS ?? "30");
 
 const alertConfig = alertConfigFrom(process.env);
 // Set by the host wrapper only when the failure investigator is installed, so
-// an incident is never queued where nothing will read it.
+// an incident is never queued where nothing will read it. The investigator
+// tries to fix the job and emails only when it cannot.
 const investigateFailures = process.env.SUPERVISOR_FAILURE_INVESTIGATOR === "1";
 
 const queue = new JobQueue();
@@ -153,7 +154,9 @@ async function execute(
   }
 
   const alert = alertFor(previous?.consecutiveFailures ?? 0, succeeded);
-  if (alert && alertConfig) {
+  // The investigator owns recovery emails: it sends one only for a failure it
+  // could not fix and reported, so a quiet fix stays quiet.
+  if (alert && alertConfig && !(alert === "recovered" && investigateFailures)) {
     const email = composeAlert(
       alert,
       job,
@@ -161,15 +164,14 @@ async function execute(
       previous?.consecutiveFailures ?? 0,
     );
     // A broken mail setup must never stop the jobs it reports on.
-    const delivered =
-      alert === "failing" && investigateFailures
-        ? queueInvestigation(join(stateDir, "incidents"), {
-            jobId: job.id,
-            description: job.description,
-            failedAt: new Date().toISOString(),
-            email,
-          })
-        : sendAlert(alertConfig, email);
+    const delivered = investigateFailures
+      ? queueInvestigation(join(stateDir, "incidents"), {
+          jobId: job.id,
+          description: job.description,
+          failedAt: new Date().toISOString(),
+          email,
+        })
+      : sendAlert(alertConfig, email);
     await delivered.catch((error: unknown) => {
       logger.error(`Could not deliver the "${job.id}" ${alert} alert`, error);
     });
@@ -208,7 +210,7 @@ async function main(): Promise<void> {
   if (alertConfig) {
     logger.info(
       `Failure alerts go to ${alertConfig.to.length} recipient(s)` +
-        (investigateFailures ? " after an agent investigates them" : ""),
+        (investigateFailures ? " only when an agent cannot fix the job" : ""),
     );
   } else {
     logger.warn(
