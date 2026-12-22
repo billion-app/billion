@@ -20,6 +20,7 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useTabBarScroll } from "~/hooks/useTabBarMinimize";
 import { DigestPalette as P, sf, TAB_BAR_CLEARANCE } from "~/styles";
 import { trpc } from "~/utils/api";
+import { showCaughtUp } from "~/utils/debates-caught-up";
 import { Glyph } from "../debate/glyphs";
 import { D, SkeletonBlock } from "../debate/kit";
 import { Mascot } from "../debate/Mascot";
@@ -48,6 +49,7 @@ export function DebatesScreen() {
   const viewer = useQuery(trpc.debate.viewer.queryOptions());
   const me = viewer.data?.signedIn ? viewer.data : null;
   const owed = me?.owedCount ?? 0;
+  const caughtUp = me ? showCaughtUp(owed, me.lastActiveAt) : false;
   const inbox = useQuery({
     ...trpc.debate.inbox.queryOptions(),
     enabled: owed > 0,
@@ -178,6 +180,27 @@ export function DebatesScreen() {
                 </Text>
               </Pressable>
             ) : null}
+          </View>
+        ) : caughtUp ? (
+          <View style={s.section} testID="debates-caught-up">
+            <Text
+              style={s.heading}
+              accessibilityRole="header"
+              maxFontSizeMultiplier={1.35}
+            >
+              {t("debate.inbox.title")}
+            </Text>
+            <View style={s.caughtUp} accessible>
+              <Glyph name="checked" size={28} color={D.accent} />
+              <View style={s.waitingMain}>
+                <Text style={s.caughtUpTitle} maxFontSizeMultiplier={1.6}>
+                  {t("debatesTab.caughtUp")}
+                </Text>
+                <Text style={s.waitingContext} maxFontSizeMultiplier={1.6}>
+                  {t("debatesTab.caughtUpBody")}
+                </Text>
+              </View>
+            </View>
           </View>
         ) : null}
 
@@ -326,6 +349,14 @@ const s = StyleSheet.create({
   waitingName: { color: D.owed, fontSize: 14, fontWeight: "600" },
   waitingContext: { color: D.muted, fontSize: 13, lineHeight: 18 },
   waitingBody: { color: D.text, fontSize: 15, lineHeight: 21 },
+  caughtUp: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingTop: 12,
+    paddingBottom: 4,
+  },
+  caughtUpTitle: { color: D.text, fontSize: 15, fontWeight: "600" },
   all: { alignSelf: "flex-start", justifyContent: "center", minHeight: 44 },
   allText: { color: D.accent, fontSize: 15, fontWeight: "600" },
   skeleton: { gap: 26, paddingTop: 18 },

@@ -9,11 +9,19 @@ void test("no Team ID, no file", async () => {
   assert.equal(await response.text(), "Not Found");
 });
 
-void test("names the app for passkeys as JSON", async () => {
+void test("names the app for passkeys and for shared links as JSON", async () => {
   const response = appleAppSiteAssociation("ABCDE12345");
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("content-type"), "application/json");
   assert.deepEqual(await response.json(), {
+    applinks: {
+      details: [
+        {
+          appIDs: ["ABCDE12345.app.billion-news.billion"],
+          components: [{ "/": "/d/*" }, { "/": "/puzzle" }],
+        },
+      ],
+    },
     webcredentials: { apps: ["ABCDE12345.app.billion-news.billion"] },
   });
 });

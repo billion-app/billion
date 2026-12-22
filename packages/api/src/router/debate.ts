@@ -187,6 +187,8 @@ export const debateRouter = {
       writes.position(input, await writerOf(ctx), advisory),
     ),
 
+  starters: publicProcedure.query(() => reads.starterDebates()),
+
   searchDebates: publicProcedure
     .input(z.object({ q: z.string().max(200) }))
     .query(({ input }) => reads.searchDebates(input.q)),

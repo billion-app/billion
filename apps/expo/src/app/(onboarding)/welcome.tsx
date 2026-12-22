@@ -1,8 +1,8 @@
-/**
- * Five-page photographic onboarding. Pages are state, not routes.
- */
+import { useLocalSearchParams } from "expo-router";
+
 import { OnboardingFlow } from "~/components/onboarding/OnboardingFlow";
 
 export default function OnboardingWelcome() {
-  return <OnboardingFlow />;
+  const { setup } = useLocalSearchParams<{ setup?: string }>();
+  return <OnboardingFlow setup={setup === "news" ? "news" : "full"} />;
 }

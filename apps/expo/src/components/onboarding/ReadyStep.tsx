@@ -23,8 +23,10 @@ import { step } from "./type";
 
 export function ReadyStep({
   picks,
+  debatesNext,
 }: {
   picks: readonly { id: Sector; label: string }[];
+  debatesNext: boolean;
 }) {
   const { t, formatList } = useAppTranslation();
   const { width, height } = useWindowDimensions();
@@ -43,7 +45,9 @@ export function ReadyStep({
           />
         </View>
         <Text style={step.headline} accessibilityRole="header">
-          {t("onboarding.readyTitle")}
+          {t(
+            debatesNext ? "onboarding.readyNewsTitle" : "onboarding.readyTitle",
+          )}
         </Text>
         <Text style={step.dek}>
           {t("onboarding.readyDek", {
@@ -125,7 +129,7 @@ function MailingList() {
   return (
     <View style={s.mail}>
       <Text style={s.mailTitle} accessibilityRole="header">
-        {t("onboarding.soonKicker")}
+        {t("onboarding.mailingTitle")}
       </Text>
       <Text style={s.mailDek}>{t("onboarding.mailingList")}</Text>
       {done ? (

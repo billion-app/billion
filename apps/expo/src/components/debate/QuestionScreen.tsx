@@ -21,6 +21,7 @@ import { FRAMEWORK_DEBATES } from "@acme/validators";
 
 import type { RouterOutputs } from "~/utils/api";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
+import { ArrivalBanner } from "~/components/onboarding/ArrivalBanner";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { expandTabBar, useTabBarScroll } from "~/hooks/useTabBarMinimize";
 import { trpc } from "~/utils/api";
@@ -181,7 +182,10 @@ export function QuestionScreen({
                 />
               }
               ListHeaderComponent={
-                <QuestionHeader debate={debate} framework={fw} />
+                <>
+                  <ArrivalBanner screen="debate" />
+                  <QuestionHeader debate={debate} framework={fw} />
+                </>
               }
               ItemSeparatorComponent={() => <View style={styles.line} />}
               ListFooterComponent={

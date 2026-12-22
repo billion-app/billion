@@ -224,6 +224,10 @@ iOS lets the app use passkeys for `billion-news.app` only when that host serves 
 3. Check `curl -i https://billion-news.app/.well-known/apple-app-site-association` returns 200 JSON, and that Apple's CDN has it: `curl https://app-site-association.cdn-apple.com/a/v1/billion-news.app`.
 4. Turn on Associated Domains for the App ID `app.billion-news.billion` (EAS Build syncs it from `ios.associatedDomains`), and ship a new store build: the native module and entitlement change the fingerprint, so an OTA can't deliver passkeys.
 
+#### Universal links
+
+The same file lists `/d/*` and `/puzzle` under `applinks`, so an installed app opens a shared debate or puzzle straight from the https link. `ios.associatedDomains` names both `billion-news.app` and `www.billion-news.app`, because the app makes its share links from `EXPO_PUBLIC_API_URL`, which is the `www` host. The steps above cover both: the Team ID serves the file on `www`, and the apex needs step 2. The entitlement is native, so it reaches phones only in a new store build.
+
 Android is not offered passkeys yet: Android reports an `android:apk-key-hash:` origin and needs `/.well-known/assetlinks.json`.
 
 #### Sign in with Apple

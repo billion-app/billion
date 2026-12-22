@@ -1,8 +1,3 @@
-/**
- * Six steps: hello, how a law is made, who to hear about, what matters, alerts
- * and the finish. One step is on screen at a time, so a screen reader only
- * meets what a sighted reader sees.
- */
 import { useCallback, useEffect, useState } from "react";
 import {
   AccessibilityInfo,
@@ -15,10 +10,11 @@ import Animated, { FadeInLeft, FadeInRight } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
 import type { SymbolIconName } from "~/components/ui/Icon";
 import type { AppStringKey } from "~/i18n/app-strings";
+import type { Door, NewsChoices, Setup, StepId } from "~/utils/onboarding-flow";
 import type { Sector, TrackingVector } from "~/utils/onboarding-store";
 import { requestGreetingPlay } from "~/components/DigestGreetingBar";
 import { LanguageButton } from "~/components/LanguageButton";
@@ -32,22 +28,16 @@ import { trpc } from "~/utils/api";
 import { authClient } from "~/utils/auth";
 import { LESSON_STEPS } from "~/utils/law-lesson";
 import { notificationChoicesForOnboarding } from "~/utils/notification-prefs";
+import { newsChoices, onboardingSteps } from "~/utils/onboarding-flow";
 import { MIN_SECTORS, SECTOR_SHORT, toggleIn } from "~/utils/onboarding-store";
 import { AlertsStep } from "./AlertsStep";
+import { DebatePickStep } from "./DebatePickStep";
+import { DebateRulesStep } from "./DebateRulesStep";
 import { DecidersStep } from "./DecidersStep";
-import { HelloStep } from "./HelloStep";
+import { DoorsStep } from "./DoorsStep";
 import { LawStep } from "./LawStep";
 import { ReadyStep } from "./ReadyStep";
 import { TopicsStep } from "./TopicsStep";
-
-const STEPS = [
-  "hello",
-  "law",
-  "deciders",
-  "topics",
-  "alerts",
-  "ready",
-] as const;
 
 const DECIDERS: {
   id: TrackingVector;
@@ -117,22 +107,18 @@ const TOPICS: {
   },
 ];
 
-interface Answers {
-  vectors: TrackingVector[];
-  sectors: Sector[];
-  instant: boolean;
-  evening: boolean;
-}
-
-/** What a reader who skips the questions starts with. */
-const SKIPPED: Answers = {
-  vectors: ["congress"],
-  sectors: ["technology", "energy", "healthcare"],
-  instant: true,
-  evening: true,
+const HEADINGS: Record<StepId, AppStringKey> = {
+  doors: "onboarding.doorsTitle",
+  law: "onboarding.lawTitle",
+  deciders: "onboarding.decidersTitle",
+  topics: "onboarding.topicsTitle",
+  alerts: "onboarding.alertsTitle",
+  ready: "onboarding.readyTitle",
+  debateRules: "onboarding.debateTitle",
+  debatePick: "onboarding.pickTitle",
 };
 
-export function OnboardingFlow() {
+export function OnboardingFlow({ setup }: { setup: Setup }) {
   const { t } = useAppTranslation();
   const { update: updateNotificationPrefs } = useNotificationPrefs();
   const insets = useSafeAreaInsets();
@@ -144,33 +130,59 @@ export function OnboardingFlow() {
   const [index, setIndex] = useState(0);
   const [back, setBack] = useState(false);
   const [lesson, setLesson] = useState(0);
+  const [doors, setDoors] = useState<Door[]>(
+    setup === "news" ? ["billion"] : [],
+  );
   const [vectors, setVectors] = useState<TrackingVector[]>([]);
   const [sectors, setSectors] = useState<Sector[]>([]);
   const [instant, setInstant] = useState(false);
   const [evening, setEvening] = useState(false);
+  const [picked, setPicked] = useState<string>();
 
-  const current = STEPS[index] ?? "hello";
+  const steps = onboardingSteps(doors, setup);
+  const current = steps[index] ?? "doors";
+  const isLast = index === steps.length - 1;
+  const progress = steps.filter((name) => name !== "doors");
+  const debatesNext = current === "ready" && !isLast;
+
+  const starters = useQuery({
+    ...trpc.debate.starters.queryOptions(),
+    enabled: doors.includes("trillion"),
+  });
+  const debate = picked ?? starters.data?.[0]?.id;
 
   const go = (next: number) => {
     setBack(next < index);
-    setIndex(Math.max(0, Math.min(STEPS.length - 1, next)));
+    setIndex(Math.max(0, Math.min(steps.length - 1, next)));
   };
 
+  const leaveNewsSetup = useCallback(() => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)");
+  }, [router]);
+
   const finish = useCallback(
-    (answers: Answers) => {
-      const { vectors: v, sectors: sec } = answers;
+    (answers: NewsChoices) => {
+      const choseNews = doors.includes("billion");
+      const {
+        vectors: v,
+        sectors: sec,
+        ...alerts
+      } = newsChoices(doors, answers);
       updateNotificationPrefs(
-        notificationChoicesForOnboarding(v, answers.instant, answers.evening),
+        notificationChoicesForOnboarding(v, alerts.instant, alerts.evening),
       );
       onboarding.update({
         completed: true,
         deferredClaim: true,
+        setupDeferred: false,
+        doors,
         vectors: v,
         sectors: sec,
         topics: sec.map((id) => SECTOR_SHORT[id]),
-        alerts: { instant: answers.instant, digest: answers.evening },
+        alerts: { instant: alerts.instant, digest: alerts.evening },
       });
-      if (session.data?.user) {
+      if (choseNews && session.data?.user) {
         setPrefs.mutate({
           topics: sec.map((id) => SECTOR_SHORT[id]),
           contentTypes: [
@@ -181,16 +193,35 @@ export function OnboardingFlow() {
         });
       }
       posthog.capture("onboarding_complete", {
+        doors,
+        setup,
         vectors: v,
         sectors: sec,
-        instant: answers.instant,
-        evening: answers.evening,
+        instant: alerts.instant,
+        evening: alerts.evening,
       });
       void requestGreetingPlay().then(() => {
-        router.replace("/(tabs)");
+        if (setup === "news") return leaveNewsSetup();
+        // Someone who came only to argue lands on the Debates tab, so going
+        // back from their first debate keeps them in Trillion.
+        router.replace(
+          doors.includes("billion") ? "/(tabs)" : "/(tabs)/debates",
+        );
+        if (doors.includes("trillion") && debate)
+          router.push({ pathname: "/debate/[id]", params: { id: debate } });
       });
     },
-    [updateNotificationPrefs, onboarding, router, session.data?.user, setPrefs],
+    [
+      doors,
+      setup,
+      debate,
+      leaveNewsSetup,
+      updateNotificationPrefs,
+      onboarding,
+      router,
+      session.data?.user,
+      setPrefs,
+    ],
   );
 
   const picks = TOPICS.filter((topic) => sectors.includes(topic.id)).map(
@@ -198,19 +229,27 @@ export function OnboardingFlow() {
   );
 
   const ready =
-    current === "deciders"
-      ? vectors.length > 0
-      : current === "topics"
-        ? sectors.length >= MIN_SECTORS
-        : true;
+    current === "doors"
+      ? doors.length > 0
+      : current === "deciders"
+        ? vectors.length > 0
+        : current === "topics"
+          ? sectors.length >= MIN_SECTORS
+          : current === "debatePick"
+            ? !starters.isLoading
+            : true;
 
   const action =
-    current === "hello"
-      ? t("onboarding.helloStart")
-      : current === "law" && lesson < LESSON_STEPS
-        ? t("onboarding.lawNext")
+    current === "law" && lesson < LESSON_STEPS
+      ? t("onboarding.lawNext")
+      : current === "debatePick"
+        ? t("onboarding.pickStart")
         : current === "ready"
-          ? t("onboarding.readyStart")
+          ? t(
+              debatesNext
+                ? "onboarding.readyNextDebates"
+                : "onboarding.readyStart",
+            )
           : t("common.continue");
 
   const onAction = () => {
@@ -221,21 +260,29 @@ export function OnboardingFlow() {
     }
     if (current === "ready") {
       posthog.capture("onboarding_auth", { path: "explore" });
+    }
+    if (isLast) {
       finish({ vectors, sectors, instant, evening });
       return;
     }
     go(index + 1);
   };
 
-  const heading: Record<(typeof STEPS)[number], AppStringKey> = {
-    hello: "onboarding.helloTitle",
-    law: "onboarding.lawTitle",
-    deciders: "onboarding.decidersTitle",
-    topics: "onboarding.topicsTitle",
-    alerts: "onboarding.alertsTitle",
-    ready: "onboarding.readyTitle",
+  const notNow = () => {
+    onboarding.update({ setupDeferred: true });
+    leaveNewsSetup();
   };
-  const announcement = t(heading[current]);
+  // The first question has no way past it: the reader picks at least one.
+  const quiet =
+    index > 0
+      ? { label: t("common.back"), onPress: () => go(index - 1) }
+      : setup === "news"
+        ? { label: t("onboarding.offerDecline"), onPress: notNow }
+        : null;
+
+  const announcement = t(
+    debatesNext ? "onboarding.readyNewsTitle" : HEADINGS[current],
+  );
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(announcement);
   }, [announcement]);
@@ -249,11 +296,14 @@ export function OnboardingFlow() {
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
-          {index > 0
-            ? STEPS.slice(1).map((name, at) => (
+          {current !== "doors"
+            ? progress.map((name, at) => (
                 <View
                   key={name}
-                  style={[s.segment, at < index && s.segmentOn]}
+                  style={[
+                    s.segment,
+                    at <= progress.indexOf(current) && s.segmentOn,
+                  ]}
                 />
               ))
             : null}
@@ -266,7 +316,12 @@ export function OnboardingFlow() {
         style={s.stage}
         entering={(back ? FadeInLeft : FadeInRight).duration(320)}
       >
-        {current === "hello" ? <HelloStep /> : null}
+        {current === "doors" ? (
+          <DoorsStep
+            selected={doors}
+            onToggle={(door) => setDoors((list) => toggleIn(list, door))}
+          />
+        ) : null}
         {current === "law" ? (
           <LawStep reached={lesson} onReach={setLesson} />
         ) : null}
@@ -307,7 +362,20 @@ export function OnboardingFlow() {
             onEvening={() => setEvening((value) => !value)}
           />
         ) : null}
-        {current === "ready" ? <ReadyStep picks={picks} /> : null}
+        {current === "ready" ? (
+          <ReadyStep picks={picks} debatesNext={debatesNext} />
+        ) : null}
+        {current === "debateRules" ? <DebateRulesStep /> : null}
+        {current === "debatePick" ? (
+          <DebatePickStep
+            debates={
+              starters.data ?? (starters.isLoading ? "loading" : "failed")
+            }
+            selected={debate}
+            onPick={setPicked}
+            onRetry={() => void starters.refetch()}
+          />
+        ) : null}
       </Animated.View>
 
       <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
@@ -321,15 +389,17 @@ export function OnboardingFlow() {
         >
           <Text style={[s.ctaText, !ready && s.ctaTextOff]}>{action}</Text>
         </TouchableOpacity>
-        <TouchableOpacity
-          style={s.quiet}
-          onPress={() => (index === 0 ? finish(SKIPPED) : go(index - 1))}
-          accessibilityRole="button"
-        >
-          <Text style={s.quietText}>
-            {index === 0 ? t("common.skip") : t("common.back")}
-          </Text>
-        </TouchableOpacity>
+        {quiet ? (
+          <TouchableOpacity
+            style={s.quiet}
+            onPress={quiet.onPress}
+            accessibilityRole="button"
+          >
+            <Text style={s.quietText}>{quiet.label}</Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={s.quiet} />
+        )}
       </View>
     </View>
   );

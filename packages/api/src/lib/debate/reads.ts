@@ -18,6 +18,8 @@ import {
   ilike,
   inArray,
   isNull,
+  ne,
+  or,
   sql,
 } from "@acme/db";
 import { db } from "@acme/db/client";
@@ -56,6 +58,7 @@ import {
 import { debateError } from "./rules";
 import {
   argumentCounts,
+  billRef,
   billRefColumns,
   checkPassedAt,
   debateIdOfPost,
@@ -66,6 +69,7 @@ import {
   loadSnapshot,
   loadViewer,
   lock,
+  measureRef,
 } from "./store";
 import { debateViews, hasCross } from "./views";
 
@@ -359,6 +363,35 @@ export async function why(postId: string, viewer: Viewer) {
   return views.why(post);
 }
 
+/**
+ * When the person last did something that could leave them caught up: their
+ * newest post, or the newest request on their posts that got resolved. Null
+ * when they have never posted.
+ */
+async function lastDebateActivity(userId: string): Promise<Date | null> {
+  const parent = alias(DebatePost, "parent");
+  const [[posted], [resolved]] = await Promise.all([
+    db
+      .select({ at: sql<Date | null>`max(${DebatePost.createdAt})` })
+      .from(DebatePost)
+      .where(
+        and(eq(DebatePost.authorId, userId), isNull(DebatePost.removedAt)),
+      ),
+    db
+      .select({ at: sql<Date | null>`max(${DebatePost.resolvedAt})` })
+      .from(DebatePost)
+      .innerJoin(parent, eq(parent.id, DebatePost.parentId))
+      .where(
+        and(eq(parent.authorId, userId), inArray(DebatePost.kind, OBLIGATING)),
+      ),
+  ]);
+  if (!posted?.at) return null;
+  const times = [posted.at, resolved?.at]
+    .filter((at): at is Date => at != null)
+    .map((at) => new Date(at).getTime());
+  return new Date(Math.max(...times));
+}
+
 /** Unresolved requests on the person's posts, oldest first. */
 async function owedRequests(userId: string) {
   const parent = alias(DebatePost, "parent");
@@ -389,11 +422,12 @@ export async function viewerSummary(
       skillsPassed: [] as Skill[],
       askProofLeft: null,
       owedCount: 0,
+      lastActiveAt: null,
       mascot: null,
       moderator: false,
     };
-  const [viewer, passedAt, mascot, skills, owed, moderator] = await Promise.all(
-    [
+  const [viewer, passedAt, mascot, skills, owed, moderator, lastActiveAt] =
+    await Promise.all([
       loadViewer(session.id),
       checkPassedAt(session.id),
       mascotOf(session.id),
@@ -403,8 +437,8 @@ export async function viewerSummary(
         .where(eq(SkillsCheckSkill.userId, session.id)),
       owedRequests(session.id),
       isModerator(session.id),
-    ],
-  );
+      lastDebateActivity(session.id),
+    ]);
   return {
     signedIn: true as const,
     userId: session.id,
@@ -414,6 +448,7 @@ export async function viewerSummary(
     skillsPassed: skills.map((s) => s.skill),
     askProofLeft: viewer.askProofLeft,
     owedCount: owed.length,
+    lastActiveAt,
     moderator,
   };
 }
@@ -777,6 +812,56 @@ export async function profile(userId: string, viewer: Viewer) {
     },
   };
 }
+
+function subjectKey(debate: typeof Debate.$inferSelect) {
+  return (
+    debate.billId ??
+    debate.framework ??
+    `${debate.electionDate}:${debate.measureNumber}`
+  );
+}
+
+export async function starterDebates() {
+  await ensureFrameworkDebates();
+  const argumentCount = count(DebatePost.id);
+  const measureFirst = desc(sql`${Debate.kind} = 'measure'`);
+  const rows = await db
+    .select({ debate: Debate, argumentCount })
+    .from(Debate)
+    .leftJoin(
+      DebatePost,
+      and(
+        eq(DebatePost.debateId, Debate.id),
+        eq(DebatePost.kind, "argument"),
+        isNull(DebatePost.removedAt),
+      ),
+    )
+    .groupBy(Debate.id)
+    // Opening any bill creates its debate, so an empty one is not a choice.
+    .having(or(ne(Debate.kind, "bill"), gt(argumentCount, 0)))
+    .orderBy(desc(argumentCount), measureFirst, asc(Debate.question));
+  const subjects = new Set<string>();
+  const top = rows
+    .filter(({ debate }) => {
+      const subject = subjectKey(debate);
+      if (subjects.has(subject)) return false;
+      subjects.add(subject);
+      return true;
+    })
+    .slice(0, STARTER_DEBATES);
+  return Promise.all(
+    top.map(async ({ debate, argumentCount }) => ({
+      id: debate.id,
+      question: debate.question,
+      framework: debate.framework,
+      measure: await measureRef(debate),
+      bill: await billRef(debate),
+      argumentCount,
+    })),
+  );
+}
+
+const STARTER_DEBATES = 3;
 
 /** Debates a writer can use as a step; framework debates always exist. */
 export async function searchDebates(q: string) {

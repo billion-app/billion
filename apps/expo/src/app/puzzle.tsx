@@ -35,6 +35,7 @@ import {
   Unfold,
   useFlash,
 } from "~/components/debate/kit";
+import { ArrivalBanner } from "~/components/onboarding/ArrivalBanner";
 import { usePop, useShake } from "~/components/puzzle/motion";
 import { StreakLine } from "~/components/puzzle/StreakLine";
 import { TryMarks } from "~/components/puzzle/TryMarks";
@@ -75,6 +76,7 @@ export default function PuzzleRoute() {
           </Text>
         ) : null}
       </View>
+      <ArrivalBanner screen="puzzle" />
       {puzzle.isPending ? (
         offline ? (
           <Notice text={t("shareDebate.offline")} symbol={SYMBOL.offline} />

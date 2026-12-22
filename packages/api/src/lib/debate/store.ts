@@ -103,7 +103,7 @@ export async function loadMeasureGraph(
     : null;
 }
 
-async function measureRef(
+export async function measureRef(
   debate: typeof Debate.$inferSelect,
 ): Promise<MeasureRef | null> {
   if (debate.kind !== "measure" || !debate.measureNumber) return null;
@@ -126,7 +126,7 @@ export const billRefColumns = {
   title: sql<string>`coalesce(${CURRENT_BILL_HEADLINE}, ${Bill.title})`,
 };
 
-async function billRef(
+export async function billRef(
   debate: typeof Debate.$inferSelect,
 ): Promise<BillRef | null> {
   if (!debate.billId) return null;
