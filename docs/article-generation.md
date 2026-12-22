@@ -112,6 +112,13 @@ critics say" section — that stays in the existing cited **dual-lens**
 to sources on both sides. Keeping them separate means the factual layer can't
 drift into argument, and the argument layer keeps its own provenance.
 
+On a bill, the app shows that lens as "Billion's summary" at the start of the
+bill's debate: in the reader's Debate tab and pinned above the debate's
+arguments ([billion-summary.ts](../apps/expo/src/components/ui/billion-summary.ts)).
+A bill with no lens row falls back to the older article's "The Debate"
+section, which the reader then leaves out of the article's sections and which
+is labelled as having no listed sources. Neither is ever generated on demand.
+
 ## The pipeline
 
 A brief is written from the complete official bill. No step cuts a bill to a

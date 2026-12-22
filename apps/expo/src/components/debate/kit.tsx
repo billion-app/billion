@@ -28,6 +28,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
 import { useIsFocused } from "expo-router";
 import { SymbolView } from "expo-symbols";
 
@@ -65,6 +66,43 @@ export const D = {
 } as const;
 
 export const SIDE_COLOR: Record<Side, string> = { yes: D.yes, no: D.no };
+
+/**
+ * Trillion's mark: the Yes blue and the No pink, always half and half. It is
+ * decoration that says "this is an argument", never a score or a tally.
+ * Text near it stays white or grey.
+ */
+export const TRILLION_SPLIT = [D.yes, D.no] as const;
+
+/** An even blue and pink bar. */
+export function SplitMark({ height = 4 }: { height?: number }) {
+  return (
+    <View
+      style={[styles.split, { height, borderRadius: height / 2 }]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <View style={[styles.splitHalf, { backgroundColor: TRILLION_SPLIT[0] }]} />
+      <View style={[styles.splitHalf, { backgroundColor: TRILLION_SPLIT[1] }]} />
+    </View>
+  );
+}
+
+/** A count on Trillion's blue-to-pink pill, as on the bill reader's Debate tab. */
+export function TrillionBadge({ count }: { count: number }) {
+  return (
+    <LinearGradient
+      colors={TRILLION_SPLIT}
+      start={{ x: 0, y: 0.5 }}
+      end={{ x: 1, y: 0.5 }}
+      style={styles.badge}
+    >
+      <Text style={styles.badgeText} allowFontScaling={false}>
+        {count}
+      </Text>
+    </LinearGradient>
+  );
+}
 
 export interface VerbLook {
   color: string;
@@ -487,4 +525,15 @@ const styles = StyleSheet.create({
   unfoldContent: { position: "absolute", left: 0, right: 0, top: 0 },
   rollOut: { position: "absolute", left: 0, top: 0 },
   side: { fontSize: 13, fontWeight: "600" },
+  split: { flexDirection: "row", overflow: "hidden", alignSelf: "stretch" },
+  splitHalf: { flex: 1 },
+  badge: {
+    minWidth: 20,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 6,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  badgeText: { color: "#FFFFFF", fontSize: 11, fontWeight: "700" },
 });

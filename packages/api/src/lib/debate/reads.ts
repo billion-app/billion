@@ -199,7 +199,11 @@ export async function billDebates(input: { cursor?: string; limit: number }) {
     .innerJoin(Bill, eq(Bill.id, Debate.billId))
     .innerJoin(
       DebatePost,
-      and(eq(DebatePost.debateId, Debate.id), isNull(DebatePost.removedAt)),
+      and(
+        eq(DebatePost.debateId, Debate.id),
+        isNull(DebatePost.removedAt),
+        isNull(DebatePost.heldAt),
+      ),
     )
     .where(eq(Debate.kind, "bill"))
     .groupBy(Debate.id, Bill.id)
