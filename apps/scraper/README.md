@@ -42,6 +42,7 @@ Source limits and generation budgets are different. `--max-items` limits source 
 | `ca-sos-statements`     | California candidate-statement pages and PDF fallback       | Candidate statements in `civic_api_cache`      |
 | `scotus`                | Supreme Court opinion and order-opinion indexes/PDFs        | `court_case`                                   |
 | `ecourt-records`        | Publicly indexed Massachusetts criminal docket snapshots    | `court_case`                                   |
+| `federal-courts`        | Filing notices from federal district and appeals courts     | `court_feed_entry`, watched `court_case` rows  |
 
 `ca-election-polling` refreshes the PPIC likely-voter report catalog and supported
 index discoveries. It stores raw statewide polling shares separately from official
@@ -93,6 +94,39 @@ than creating a second card. Changed court text invalidates its old generated
 summary, article, and perspectives, and makes a cached court brief stale, so a budget-limited refresh cannot permanently reuse an
 explanation of the previous decision. Other historical records are not bulk rewritten. Files under
 [scrapers/disabled](src/scrapers/disabled/README.md) remain inactive.
+
+### Watch a federal case
+
+`federal-courts` reads the public RSS feed of each registered federal court, stores the filing notices, and rebuilds the timeline of every watched case. It generates nothing and needs no model keys. [Federal court dockets](../../docs/scraper.md#federal-court-dockets) explains the source and why it runs hourly.
+
+Preview what a court's feed holds without a database:
+
+```bash
+pnpm --filter @acme/scraper exec tsx src/scrapers/federal-courts-preview.ts dcd cadc
+```
+
+After checking the selected database, read the three highest-priority courts. `--max-items` counts court feeds, in registry order:
+
+```bash
+pnpm --filter @acme/scraper run start federal-courts --max-items 3
+```
+
+`court-watch` manages the watchlist. `add` and `close` print what they would do and write only with `--apply`; a production database also needs `--yes`.
+
+```bash
+pnpm --filter @acme/scraper run court-watch list
+pnpm --filter @acme/scraper run court-watch add --court dcd --case 1:26-cv-03856 --reason "Watchdog group sues the Defense Department"
+pnpm --filter @acme/scraper run court-watch add --court dcd --case 1:26-cv-03856 --reason "Watchdog group sues the Defense Department" --apply
+pnpm --filter @acme/scraper run court-watch close --court dcd --case 1:26-cv-03856 --apply
+```
+
+`--court` takes a code from [the court registry](src/scrapers/federal-courts-registry.ts). `add` takes the case name from the newest stored notice; pass `--caption` for a case the feed has not shown yet. The case appears after the next `federal-courts` run that finds a notice for it. Adding a closed case again reopens it.
+
+The database test is opt-in. It needs a migrated local database and removes only the rows it creates:
+
+```bash
+FEDERAL_COURTS_TEST_POSTGRES_URL=postgresql://LOCAL_USER@127.0.0.1:5432/LOCAL_FIXTURE_DB pnpm --filter @acme/scraper exec tsx --test src/scrapers/federal-courts-db.test.ts
+```
 
 Each source declares its environment contract in an adjacent `*.config.ts`. Use those contracts and [the environment guide](../../docs/launch.md#scraper-and-scheduled-data-jobs) for required provider keys and current defaults.
 
