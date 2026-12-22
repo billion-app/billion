@@ -20,6 +20,11 @@ type Point = CourtBriefData["action"];
 const CLAMP = 160;
 
 const KINDS = [
+  {
+    id: "pending_review",
+    icon: "calendar",
+    label: "readerUi.agreedToHearTitle",
+  },
   { id: "emergency_order", icon: "clock", label: "readerUi.emergencyOrder" },
   { id: "order", icon: "doc", label: "readerUi.courtOrder" },
   { id: "merits_opinion", icon: "scale", label: "readerUi.fullDecision" },

@@ -41,6 +41,11 @@ const PROCEEDING = {
     label: "readerUi.fullDecision",
     detail: "readerUi.decisionDetail",
   },
+  pending_review: {
+    badge: "readerUi.agreedToHear",
+    label: "readerUi.agreedToHearTitle",
+    detail: "readerUi.agreedToHearDetail",
+  },
   unknown: {
     badge: "readerUi.scopeUnclear",
     label: "readerUi.filing",
@@ -468,7 +473,9 @@ export function CourtBrief({
               ? ` · ${tr("readerUi.latestDocket", { date: data.latestDocketDate })}`
               : data.decisionDate
                 ? ` · ${data.decisionDate}`
-                : tr("readerUi.dateUnknown")}
+                : data.proceeding === "pending_review"
+                  ? ""
+                  : tr("readerUi.dateUnknown")}
           </Text>
         </View>
       </View>

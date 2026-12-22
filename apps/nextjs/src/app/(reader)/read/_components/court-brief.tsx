@@ -27,6 +27,11 @@ const PROCEEDING = {
     label: "Full decision",
     detail: "The court decided the legal questions before it",
   },
+  pending_review: {
+    badge: "AGREED TO HEAR",
+    label: "The Court agreed to hear this case",
+    detail: "The Court has not decided it yet",
+  },
   unknown: {
     badge: "SCOPE UNCLEAR",
     label: "Court filing",
@@ -110,7 +115,9 @@ export function CourtBriefBlocks({
               ? ` · Latest docket entry ${brief.latestDocketDate}`
               : brief.decisionDate
                 ? ` · ${brief.decisionDate}`
-                : " · Date unknown"}
+                : brief.proceeding === "pending_review"
+                  ? ""
+                  : " · Date unknown"}
           </p>
         </div>
       </section>

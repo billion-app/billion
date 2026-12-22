@@ -1,5 +1,11 @@
+/** The name every SCOTUS adapter writes, so decided and pending cases share one row. */
+export const SCOTUS_COURT = "Supreme Court of the United States";
+
+/** A granted case the Court has not decided yet, in the order it moves. */
+export const SCOTUS_PENDING_STATUSES = ["Granted", "Argued"] as const;
+
 const SCOTUS_NAMES = [
-  "Supreme Court of the United States",
+  SCOTUS_COURT,
   "HTTPS://WWW.COURTLISTENER.COM/API/REST/V4/COURTS/SCOTUS/",
   "https://www.courtlistener.com/api/rest/v4/courts/scotus/",
 ];

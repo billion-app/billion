@@ -95,7 +95,13 @@ export const CourtBriefRecordSchema = CourtBriefSchema.extend({
   court: text,
   docket: text,
   decisionDate: z.iso.date().nullable(),
-  proceeding: z.enum(["emergency_order", "order", "merits_opinion", "unknown"]),
+  proceeding: z.enum([
+    "emergency_order",
+    "order",
+    "merits_opinion",
+    "pending_review",
+    "unknown",
+  ]),
   // Optional for old installed clients: they understand `unknown` but not a
   // new proceeding enum value. New readers use this source-reported status to
   // identify criminal dockets without changing the existing wire enum.
@@ -135,6 +141,20 @@ export const CourtBriefRecordSchema = CourtBriefSchema.extend({
       code: "custom",
       message:
         "An order or unknown posture cannot be labelled a merits holding",
+    });
+  }
+  // The Court has only agreed to hear a pending case, so nothing it has said
+  // can be reported yet. Only the parties' positions and possible effects fit.
+  if (
+    brief.proceeding === "pending_review" &&
+    (brief.opinions.length ||
+      brief.reasoning.some((point) => point.kind !== "party_argument") ||
+      brief.effects.some((point) => point.certainty !== "possible_effect"))
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      message:
+        "A case the court has not decided has no opinions, court reasoning, or ordered effects",
     });
   }
 });
