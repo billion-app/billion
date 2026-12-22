@@ -134,9 +134,10 @@ is expected and does not fail the job.
 Until that configuration is deployed, production does not run the new source.
 When a refreshed docket already exists under the old CourtListener court-URL
 alias, its source fields and court name are updated on the original ID rather
-than creating a second card. Changed court text invalidates its old generated
-summary, article, and perspectives, and makes a cached court brief stale, so a budget-limited refresh cannot permanently reuse an
-explanation of the previous decision. Other historical records are not bulk rewritten. Files under
+than creating a second card. Changed court text is written only together with
+its new brief, which replaces the old generated summary, article, and
+perspectives. A refresh that runs out of budget, or whose brief fails, leaves
+the stored case and its current explanation untouched and retries later. Other historical records are not bulk rewritten. Files under
 [scrapers/disabled](src/scrapers/disabled/README.md) remain inactive.
 
 Each source declares its environment contract in an adjacent `*.config.ts`. Use those contracts and [the environment guide](../../docs/launch.md#scraper-and-scheduled-data-jobs) for required provider keys and current defaults.
@@ -275,9 +276,11 @@ The court identity/source-refresh database regression is opt-in. Set
 pnpm --filter @acme/scraper exec tsx --test src/scrapers/scotus-db.test.ts
 ```
 
-It refuses remote hosts, uses zero generation slots, verifies stored source
-fields and stale-content invalidation through typed Drizzle queries, and removes
-only its own fixture UUID afterward.
+It refuses remote hosts and uses a fixture model, never a provider. It checks
+through typed Drizzle queries that a refresh with no generation slot leaves the
+stored case untouched, and that a refresh with a new brief keeps the original
+ID and replaces the old explanation. It removes only its own fixture UUID
+afterward.
 
 ## Build for production
 
