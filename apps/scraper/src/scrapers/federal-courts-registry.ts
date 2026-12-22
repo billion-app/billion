@@ -29,7 +29,7 @@ export const COURT_FEEDS: Record<
     // "1:26-cr-00945-3 USA v. Flake": the docket number ends before the
     // defendant number or the judge initials some courts append.
     title:
-      /^(?<caseNumber>[0-9A-Z]:\d{2}-[a-z]{2,4}-\d{3,6})(?!\d)(?:-(?<defendant>\d+)(?!\S))?\S*(?:\s+(?<caption>.+))?$/,
+      /^(?<caseNumber>[0-9A-Z]:\d{2}-[a-z]{2,4}-\d{3,6})(?!\d)(?:-(?<defendant>\d{1,4})(?!\S))?\S*(?:\s+(?<caption>.+))?$/,
   },
   "cmecf-appellate": {
     url: (code) =>

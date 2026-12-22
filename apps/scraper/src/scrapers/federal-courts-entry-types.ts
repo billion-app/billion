@@ -312,7 +312,7 @@ const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
     major("The court closed the case for now."),
   ],
   [
-    /^(?!.*proposed).*((?<!non-)dispositive (clerk )?order|order (of dismissal|dismissing (pro se |the )?case)|^dismissing case|and dismissing (the )?case|dismiss\w* on settlement|case termination|^dismissal (order|- case|\(60-day\))|^closed dismissed|^(civil |criminal )?case (terminated|closed)\b|^order terminating (the )?case\b)/,
+    /^(?!.*proposed).*((?<!non-)dispositive (clerk )?order|order (of dismissal|dismissing (pro se |the )?case)|^dismissing case|and dismissing (the )?case|dismiss\w* on settlement|case termination|^dismissal (order|- case|\(60-day\))|^closed dismissed|^(civil |criminal )?case (terminated|closed)\b|^order terminating (the )?case\b(?! management))/,
     ENDED,
   ],
   [/order reopening case|case reopened/, REOPENED],

@@ -1062,6 +1062,10 @@ void test("only undoing the whole case's ending reads as reopening it", () => {
     ["Order Vacating Order Dismissing Case", REOPENED],
     ["Order Terminating Case", majorStep("The court ended the case.")],
     [
+      "Order Terminating Case Management Conference",
+      minorStep("The court issued an order."),
+    ],
+    [
       "Order on Motion to Vacate Order of Dismissal",
       majorStep("The judge decided whether to change an earlier decision."),
     ],
