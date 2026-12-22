@@ -57,6 +57,12 @@ export interface SpeechSource {
   courtBrief?: CourtBriefLike | null;
   /** Markdown or plain body used when there is no brief, or in source mode. */
   body?: string | null;
+  /**
+   * A record that has no brief but already says itself in plain words: a
+   * watched case's timeline, or the note that a document is not explained
+   * yet. It is read instead of the body, which would be raw court text.
+   */
+  plainRecord?: string[];
 }
 
 export function stripMarkdown(text: string): string {
@@ -211,6 +217,10 @@ export function buildSpeechParagraphs(source: SpeechSource): string[] {
     }
   };
   add(source.title);
+  if (source.plainRecord && source.mode !== "source") {
+    for (const line of source.plainRecord) add(line);
+    return paragraphs;
+  }
   if (
     source.mode === "source" ||
     (source.isAIGenerated === false && !source.brief && !source.courtBrief)

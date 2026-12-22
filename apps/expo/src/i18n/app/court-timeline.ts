@@ -1,10 +1,15 @@
 import type { Catalog } from "./types";
 
 export const courtTimelineStrings = {
-  "courtTimeline.intro": {
+  "courtTimeline.introOngoing": {
     en: "This case is still going on. Here's what has happened so far.",
     es: "Este caso sigue en curso. Esto es lo que ha pasado hasta ahora.",
     zh: "这个案件还在审理中。以下是目前发生的事。",
+  },
+  "courtTimeline.introEnded": {
+    en: "This case has ended. Here's what happened.",
+    es: "Este caso terminó. Esto es lo que pasó.",
+    zh: "这个案件已经结束。以下是发生的事。",
   },
   "courtTimeline.note": {
     en: "Each step is the court's public notice that something was filed. Billion has not read the documents.",
@@ -69,6 +74,11 @@ export const courtTimelineStrings = {
     en: "{first} and {second} are on opposite sides of this appeal.",
     es: "{first} y {second} están en lados opuestos de esta apelación.",
     zh: "{first}和{second}在这场上诉中是对立的双方。",
+  },
+  "courtParties.criminal": {
+    en: "The U.S. government charged {defendant} with a crime.",
+    es: "El gobierno de EE. UU. acusó a {defendant} de un delito.",
+    zh: "美国政府指控{defendant}犯罪。",
   },
   "courtParties.inRe": {
     en: "This case is about {subject}.",

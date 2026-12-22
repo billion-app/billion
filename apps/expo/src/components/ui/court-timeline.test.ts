@@ -4,7 +4,14 @@ import test from "node:test";
 import type { CourtTimelineEntry } from "@acme/validators";
 
 import { appTranslator } from "~/i18n/app-strings";
-import { courtTimelineView, partiesLine, showsRawType } from "./court-timeline";
+import {
+  courtPendingSpeech,
+  courtTimelineSpeech,
+  courtTimelineView,
+  partiesLine,
+  showsRawType,
+  timelineHeading,
+} from "./court-timeline";
 
 const step = (
   date: string,
@@ -16,6 +23,7 @@ const step = (
   rawType: "Order",
   significance,
   documentUrl: null,
+  closes: false,
 });
 
 const steps = [
@@ -113,4 +121,97 @@ void test("the parties line reads in each language with the names as the court w
 void test("a caption that did not parse shows no parties line", () => {
   assert.equal(partiesLine(null, false, appTranslator("en")), null);
   assert.equal(partiesLine(undefined, true, appTranslator("en")), null);
+});
+
+void test("a prosecution says who the government charged, in each language", () => {
+  const flake = {
+    kind: "criminal" as const,
+    defendant: "Flake",
+    defendantHasOthers: false,
+  };
+  assert.equal(
+    partiesLine(flake, false, appTranslator("en")),
+    "The U.S. government charged Flake with a crime.",
+  );
+  assert.equal(
+    partiesLine(
+      { ...flake, defendantHasOthers: true },
+      false,
+      appTranslator("en"),
+    ),
+    "The U.S. government charged Flake and others with a crime.",
+  );
+  assert.equal(
+    partiesLine(flake, false, appTranslator("es")),
+    "El gobierno de EE. UU. acusó a Flake de un delito.",
+  );
+  assert.equal(
+    partiesLine(flake, false, appTranslator("zh")),
+    "美国政府指控Flake犯罪。",
+  );
+});
+
+void test("the heading says a case is still going on only until a step ends it", () => {
+  const en = appTranslator("en");
+  assert.match(timelineHeading(false, en), /still going on/);
+  assert.doesNotMatch(timelineHeading(true, en), /going on/);
+  assert.match(timelineHeading(true, en), /has ended/);
+  assert.notEqual(
+    timelineHeading(true, appTranslator("es")),
+    timelineHeading(false, appTranslator("es")),
+  );
+  assert.notEqual(
+    timelineHeading(true, appTranslator("zh")),
+    timelineHeading(false, appTranslator("zh")),
+  );
+});
+
+void test("Listen reads the parties, the heading and each step's date and plain words", () => {
+  const spoken = courtTimelineSpeech(
+    {
+      parties: sierra,
+      isAppeal: false,
+      hasEnded: false,
+      steps: [
+        {
+          ...step("2026-12-10", "major", "The court ended the case."),
+          rawType: "Order of Dismissal",
+          documentUrl: "https://ecf.dcd.uscourts.gov/doc1/9",
+        },
+      ],
+    },
+    appTranslator("en"),
+    (value, options) =>
+      new Date(value).toLocaleDateString("en-US", {
+        ...options,
+        timeZone: "UTC",
+      }),
+  );
+  assert.deepEqual(spoken, [
+    "Sierra Club is taking FERC to court.",
+    "This case is still going on. Here's what has happened so far.",
+    "December 10, 2026: The court ended the case.",
+  ]);
+  assert.doesNotMatch(spoken.join(" "), /Order of Dismissal|https?:/);
+});
+
+void test("Listen says the court has posted nothing when a case has no steps", () => {
+  assert.deepEqual(
+    courtTimelineSpeech(
+      { parties: null, steps: [] },
+      appTranslator("en"),
+      String,
+    ),
+    [
+      "This case is still going on. Here's what has happened so far.",
+      "The court has not posted a step we can show yet.",
+    ],
+  );
+});
+
+void test("Listen says a document is not explained yet instead of reading it", () => {
+  assert.deepEqual(courtPendingSpeech(appTranslator("en")), [
+    "The plain-language summary is not ready yet.",
+    "Billion has not finished explaining this court record in plain words. The court's own text is still there to read.",
+  ]);
 });

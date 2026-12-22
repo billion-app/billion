@@ -49,6 +49,10 @@ import {
 import { ArticleOpening } from "~/components/ui/ArticleOpening";
 import { BillSummary } from "~/components/ui/BillBrief";
 import { BillOverview } from "~/components/ui/BillOverview";
+import {
+  courtPendingSpeech,
+  courtTimelineSpeech,
+} from "~/components/ui/court-timeline";
 import { CourtProceeding } from "~/components/ui/CourtBrief";
 import { CourtGlance } from "~/components/ui/CourtGlance";
 import {
@@ -112,7 +116,11 @@ export default function ArticleDetailScreen() {
 }
 
 function ArticleDetail({ articleId }: { articleId: string | undefined }) {
-  const { t: tx, locale: appLocale } = useAppTranslation();
+  const {
+    t: tx,
+    locale: appLocale,
+    formatDate: formatStepDate,
+  } = useAppTranslation();
   const router = useRouter();
 
   const [mode, setMode] = useState<ArticleMode>("explainer");
@@ -249,6 +257,20 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
     if (loadedArticleId) markRead(loadedArticleId);
   }, [loadedArticleId, markRead]);
 
+  const courtBrief =
+    translation?.courtBrief ??
+    (content?.type === "court_case" ? content.courtBrief : null);
+  const courtTimeline =
+    content?.type === "court_case"
+      ? (translation?.courtTimeline ?? content.courtTimeline)
+      : undefined;
+  // Without this the reader would be handed the raw opinion as if explained.
+  const courtSummaryPending =
+    content?.type === "court_case" &&
+    !courtBrief &&
+    !courtTimeline &&
+    !content.isAIGenerated;
+
   const speechLanguage =
     mode !== "source" &&
     translation &&
@@ -282,14 +304,22 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
       brief:
         translation?.brief ??
         ("brief" in content ? (content.brief as BillBriefData | null) : null),
-      courtBrief:
-        translation?.courtBrief ??
-        (content.type === "court_case" ? content.courtBrief : null),
+      courtBrief,
       body: translation?.articleContent ?? content.articleContent,
+      plainRecord: courtTimeline
+        ? courtTimelineSpeech(courtTimeline, tx, formatStepDate)
+        : courtSummaryPending
+          ? courtPendingSpeech(tx)
+          : undefined,
     });
   }, [
     content,
     translation,
+    courtBrief,
+    courtTimeline,
+    courtSummaryPending,
+    tx,
+    formatStepDate,
     translationLanguage,
     mode,
     speechLanguage,
@@ -555,20 +585,6 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
             "enacted",
         )
       : storedBrief;
-  const courtBrief =
-    translation?.courtBrief ??
-    (content.type === "court_case" ? content.courtBrief : null);
-  // A watched case with no brief shows its steps. A court document nobody has
-  // explained yet says so instead of putting the raw opinion on the page.
-  const courtTimeline =
-    content.type === "court_case"
-      ? (translation?.courtTimeline ?? content.courtTimeline)
-      : undefined;
-  const courtSummaryPending =
-    content.type === "court_case" &&
-    !courtBrief &&
-    !courtTimeline &&
-    !content.isAIGenerated;
   const lensData = translation?.lensData ?? content.lensData;
   const displayTitle = translation?.title ?? content.title;
   const displayDescription = translation?.description ?? content.description;
@@ -1073,6 +1089,7 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                     docketUrl={courtTimeline.docketUrl}
                     parties={courtTimeline.parties}
                     isAppeal={courtTimeline.isAppeal}
+                    hasEnded={courtTimeline.hasEnded}
                     steps={courtTimeline.steps}
                     onOpenLink={(url) => void openSourceLink(url)}
                   />

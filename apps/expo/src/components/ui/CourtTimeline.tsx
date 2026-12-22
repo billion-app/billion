@@ -11,7 +11,12 @@ import {
   sf,
   BillReaderType as T,
 } from "~/styles";
-import { courtTimelineView, partiesLine, showsRawType } from "./court-timeline";
+import {
+  courtTimelineView,
+  partiesLine,
+  showsRawType,
+  timelineHeading,
+} from "./court-timeline";
 import { Icon } from "./Icon";
 import { ReaderDisclosureIcon } from "./ReaderMotion";
 import { ReaderTimelineRow } from "./ReaderTimelineRow";
@@ -27,6 +32,7 @@ export function CourtTimeline({
   docketUrl,
   parties,
   isAppeal,
+  hasEnded,
   steps,
   onOpenLink,
 }: {
@@ -35,6 +41,7 @@ export function CourtTimeline({
   docketUrl: string;
   parties?: CourtParties | null;
   isAppeal?: boolean;
+  hasEnded?: boolean;
   steps: readonly CourtTimelineEntry[];
   onOpenLink: (url: string) => void;
 }) {
@@ -53,7 +60,7 @@ export function CourtTimeline({
         </Text>
       ) : null}
       <Text style={s.intro} accessibilityRole="header">
-        {t("courtTimeline.intro")}
+        {timelineHeading(hasEnded ?? false, t)}
       </Text>
       <Text style={s.meta}>
         {courtName} · {caseNumber}
