@@ -11,6 +11,7 @@ import {
   buildSpeechChunks,
   buildSpeechParagraphs,
   chunkForSpeech,
+  speechLanguageFor,
   stripMarkdown,
 } from "./speech-script";
 
@@ -287,5 +288,42 @@ void test("a record with plain-word lines is read from them, never from its raw 
       body,
       plainRecord,
     }).some((paragraph) => paragraph.includes("Order on Motion")),
+  );
+});
+
+void test("Listen speaks a translated court timeline or not-ready note in the reader's language", () => {
+  const steps = [{ plain: "El juez tomó una decisión." }];
+  assert.equal(
+    speechLanguageFor({
+      mode: "explainer",
+      translation: { language: "es", courtTimeline: { steps } },
+    }),
+    "es",
+  );
+  assert.equal(
+    speechLanguageFor({
+      mode: "explainer",
+      translation: { language: "zh" },
+      readsAppStrings: true,
+    }),
+    "zh",
+  );
+  // The original court text is read as the court wrote it.
+  assert.equal(
+    speechLanguageFor({
+      mode: "source",
+      translation: { language: "es", courtTimeline: { steps } },
+      readsAppStrings: true,
+    }),
+    "en",
+  );
+  // Nothing translated to read: the English text keeps an English voice.
+  assert.equal(
+    speechLanguageFor({ mode: "explainer", translation: { language: "es" } }),
+    "en",
+  );
+  assert.equal(
+    speechLanguageFor({ mode: "explainer", translation: null }),
+    "en",
   );
 });
