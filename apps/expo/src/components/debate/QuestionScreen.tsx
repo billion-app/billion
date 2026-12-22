@@ -188,16 +188,13 @@ export function QuestionScreen({
               }
               ItemSeparatorComponent={() => <View style={styles.line} />}
               ListFooterComponent={
-                <>
-                  {debate.more > 0 && onShowMore ? (
-                    <ShowMore
-                      count={debate.more}
-                      loading={query.isFetching && query.isPlaceholderData}
-                      onPress={onShowMore}
-                    />
-                  ) : null}
-                  <PuzzleLink />
-                </>
+                debate.more > 0 && onShowMore ? (
+                  <ShowMore
+                    count={debate.more}
+                    loading={query.isFetching && query.isPlaceholderData}
+                    onPress={onShowMore}
+                  />
+                ) : null
               }
               ListEmptyComponent={
                 <EmptyState
@@ -666,20 +663,6 @@ function ShowMore({
   );
 }
 
-function PuzzleLink() {
-  const { t } = useAppTranslation();
-  const router = useRouter();
-  return (
-    <View style={styles.puzzle}>
-      <Chip
-        symbol="puzzlepiece"
-        label={t("debate.puzzleLink")}
-        onPress={() => router.push("/puzzle")}
-      />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: D.bg },
   fill: { flex: 1 },
@@ -760,12 +743,6 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     justifyContent: "center",
     minHeight: 64,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: D.line,
-  },
-  puzzle: {
     paddingHorizontal: 16,
     paddingVertical: 16,
     borderTopWidth: StyleSheet.hairlineWidth,
