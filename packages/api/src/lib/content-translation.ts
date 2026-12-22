@@ -177,6 +177,7 @@ export interface TranslationSource {
   articleContent: string | null;
   brief: unknown;
   courtBrief: unknown;
+  courtTimeline?: unknown;
   lensData?: unknown;
   actions?: unknown;
 }
@@ -188,6 +189,7 @@ export function readerTranslationSource(detail: {
   originalContent: string;
   brief?: unknown;
   courtBrief?: unknown;
+  courtTimeline?: unknown;
   lensData?: unknown;
   actions?: unknown;
 }): TranslationSource {
@@ -201,6 +203,7 @@ export function readerTranslationSource(detail: {
         : null,
     brief: detail.brief ?? null,
     courtBrief: detail.courtBrief ?? null,
+    ...(detail.courtTimeline ? { courtTimeline: detail.courtTimeline } : {}),
     ...(detail.lensData ? { lensData: detail.lensData } : {}),
     ...(detail.actions ? { actions: detail.actions } : {}),
   };
@@ -217,6 +220,13 @@ export function sourceSegments(source: TranslationSource): Segment[] {
   segments.push(...collectSegments(source.brief, BILL_BRIEF_FIELDS, "brief"));
   segments.push(
     ...collectSegments(source.courtBrief, COURT_BRIEF_FIELDS, "courtBrief"),
+  );
+  segments.push(
+    ...collectSegments(
+      source.courtTimeline,
+      ["steps.*.plain"],
+      "courtTimeline",
+    ),
   );
   segments.push(...collectSegments(source.lensData, LENS_FIELDS, "lensData"));
   segments.push(...collectSegments(source.actions, ["*.text"], "actions"));

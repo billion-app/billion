@@ -33,6 +33,7 @@ import {
   parseStateBillNumber,
 } from "./content-jurisdiction";
 import { courtSourceDate, governmentSourceDate } from "./content-source-date";
+import { courtTimelineView } from "./court-timeline";
 import { getFederalOfficialByName } from "./elected-officials";
 
 export function billDescription(
@@ -490,7 +491,10 @@ export async function loadContentDetail(input: {
       fullText: CourtCase.fullText,
       thumbnailUrl: CourtCase.thumbnailUrl,
       url: CourtCase.url,
+      court: CourtCase.court,
+      caseNumber: CourtCase.caseNumber,
       sourceKind: CourtCase.sourceKind,
+      timeline: CourtCase.timeline,
       contentHash: CourtCase.contentHash,
     })
     .from(CourtCase)
@@ -536,6 +540,7 @@ export async function loadContentDetail(input: {
         originalContent: c.fullText ?? "Full text not available",
         url: c.url,
         courtBrief,
+        courtTimeline: courtTimelineView(c),
         lensData,
         jurisdiction: courtJurisdiction(c.url),
         jurisdictionCode: jurisdictionCode(courtJurisdiction(c.url)),

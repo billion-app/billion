@@ -1,0 +1,22 @@
+import type { CourtCase } from "@acme/db/schema";
+import { parseCourtTimeline } from "@acme/validators";
+
+/**
+ * The steps of a watched federal case, for a reader with no brief to show.
+ * Only a docket-feed case has one; every other court record gets nothing, so
+ * older app builds see the payload they already know.
+ */
+export function courtTimelineView(
+  row: Pick<
+    typeof CourtCase.$inferSelect,
+    "sourceKind" | "timeline" | "court" | "caseNumber" | "url"
+  >,
+) {
+  if (row.sourceKind !== "docket_feed") return undefined;
+  return {
+    courtName: row.court,
+    caseNumber: row.caseNumber,
+    docketUrl: row.url,
+    steps: parseCourtTimeline(row.timeline) ?? [],
+  };
+}

@@ -23,6 +23,8 @@ export async function translateContentDetail(
   }
   const brief = "brief" in detail ? detail.brief : null;
   const courtBrief = "courtBrief" in detail ? detail.courtBrief : null;
+  const courtTimeline =
+    "courtTimeline" in detail ? detail.courtTimeline : undefined;
   const translations = await getTranslations({
     contentId: detail.id,
     contentType: detail.type,
@@ -45,6 +47,7 @@ export async function translateContentDetail(
     articleContent: translations.articleContent ?? null,
     brief: applySegments(brief, translations, "brief"),
     courtBrief: applySegments(courtBrief, translations, "courtBrief"),
+    courtTimeline: applySegments(courtTimeline, translations, "courtTimeline"),
     lensData: applySegments(detail.lensData, translations, "lensData"),
     actions: applySegments(
       "actions" in detail ? detail.actions : [],
