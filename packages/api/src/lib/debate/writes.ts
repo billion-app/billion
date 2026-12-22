@@ -463,7 +463,8 @@ export async function review(
         eq(DebatePost.authorId, writer.userId),
         eq(DebatePost.kind, "challenge"),
         isNull(DebatePost.removedAt),
-        lte(DebatePost.createdAt, now),
+        // The database's clock, which stamped the challenge, not this server's.
+        lte(DebatePost.createdAt, sql`now()`),
       ),
     );
   const values = {
