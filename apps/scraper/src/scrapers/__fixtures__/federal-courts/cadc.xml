@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='ISO-8859-1'?>
+
+<rss version="2.0" xmlns:blogChannel="http://backend.userland.com/blogChannelModule">
+
+<channel>
+	<title>United States Court of Appeals for District of Columbia Circuit - Recent Entries</title>
+	<link>https://ecf.cadc.uscourts.gov</link>
+	<description>Docket entries of type: orders,opinions,judgments</description>
+	<lastBuildDate>Tue, 22 Dec 2026 01:19:53 EST</lastBuildDate>
+<item>
+	<title>26-1121 In re: Children's Health Defense, et al</title>
+	<link>https://ecf.cadc.uscourts.gov/n/beam/servlet/TransportRoom?servlet=DocketReportFilter.jsp&amp;caseNum=26-1121</link>
+	<description>[Order Filed (CLERK)] (&lt;a href='https://ecf.cadc.uscourts.gov/docs1/01208920401'>Document&lt;/a>)</description>
+	<guid isPermaLink="true">https://ecf.cadc.uscourts.gov/n/beam/servlet/TransportRoom?servlet=DocketReportFilter.jsp&amp;caseNum=26-1121&amp;partId=2209593</guid>
+	<pubDate>Mon, 21 Dec 2026 19:03:38 EST</pubDate>
+
+</item>
+<item>
+	<title>26-1232 Tri-State Generation and Transmission Association, v. FERC</title>
+	<link>https://ecf.cadc.uscourts.gov/n/beam/servlet/TransportRoom?servlet=DocketReportFilter.jsp&amp;caseNum=26-1232</link>
+	<description>[Order Filed (CLERK)] (&lt;a href='https://ecf.cadc.uscourts.gov/docs1/01208920398'>Document&lt;/a>)</description>
+	<guid isPermaLink="true">https://ecf.cadc.uscourts.gov/n/beam/servlet/TransportRoom?servlet=DocketReportFilter.jsp&amp;caseNum=26-1232&amp;partId=2209592</guid>
+	<pubDate>Mon, 21 Dec 2026 18:56:44 EST</pubDate>
+
+</item>
+<item>
+	<title>26-1236 Sierra Club v. FERC</title>
+	<link>https://ecf.cadc.uscourts.gov/n/beam/servlet/TransportRoom?servlet=DocketReportFilter.jsp&amp;caseNum=26-1236</link>
+	<description>[Order Filed (CLERK)] (&lt;a href='https://ecf.cadc.uscourts.gov/docs1/01208920398'>Document&lt;/a>)</description>
+	<guid isPermaLink="true">https://ecf.cadc.uscourts.gov/n/beam/servlet/TransportRoom?servlet=DocketReportFilter.jsp&amp;caseNum=26-1236&amp;partId=2209592</guid>
+	<pubDate>Mon, 21 Dec 2026 18:56:44 EST</pubDate>
+
+</item>
+<item>
+	<title>26-1347 Tri-State Generation and Transmission Association, v. FERC</title>
+	<link>https://ecf.cadc.uscourts.gov/n/beam/servlet/TransportRoom?servlet=DocketReportFilter.jsp&amp;caseNum=26-1347</link>
+	<description>[Order Filed (CLERK)] (&lt;a href='https://ecf.cadc.uscourts.gov/docs1/01208920398'>Document&lt;/a>)</description>
+	<guid isPermaLink="true">https://ecf.cadc.uscourts.gov/n/beam/servlet/TransportRoom?servlet=DocketReportFilter.jsp&amp;caseNum=26-1347&amp;partId=2209592</guid>
+	<pubDate>Mon, 21 Dec 2026 18:56:44 EST</pubDate>
+
+</item>
+</channel>
+</rss>

@@ -1,0 +1,188 @@
+import { and, desc, eq, inArray, lt, sql } from "@acme/db";
+import { db } from "@acme/db/client";
+import { CourtCase, CourtFeedEntry, CourtWatch } from "@acme/db/schema";
+
+import type { EntrySignificance } from "./federal-courts-entry-types.js";
+import type { CourtFeedItem } from "./federal-courts-feed.js";
+import {
+  classifyEntryType,
+  ENTRY_RETENTION_DAYS,
+} from "./federal-courts-entry-types.js";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const INSERT_BATCH = 500;
+
+export type CourtWatchRow = typeof CourtWatch.$inferSelect;
+
+/**
+ * Store the notices worth keeping. A notice already stored is left alone, so
+ * the hourly overlap between feed reads, and a rerun after a crash, add
+ * nothing. Returns how many notices were new.
+ */
+export async function storeFeedItems(items: CourtFeedItem[]): Promise<number> {
+  const kept = new Map<string, CourtFeedItem>();
+  for (const item of items) {
+    const { significance } = classifyEntryType(item.entryType);
+    if (ENTRY_RETENTION_DAYS[significance] === 0) continue;
+    kept.set(`${item.guid}\n${item.entryType}`, item);
+  }
+  const rows = [...kept.values()];
+  let stored = 0;
+  for (let start = 0; start < rows.length; start += INSERT_BATCH) {
+    const inserted = await db
+      .insert(CourtFeedEntry)
+      .values(rows.slice(start, start + INSERT_BATCH))
+      .onConflictDoNothing()
+      .returning({ guid: CourtFeedEntry.guid });
+    stored += inserted.length;
+  }
+  return stored;
+}
+
+/**
+ * Drop notices past their window. A watched case, active or closed, keeps all
+ * of its notices: they are its timeline.
+ */
+export async function pruneFeedEntries(now = new Date()): Promise<number> {
+  const stored = await db
+    .selectDistinct({ entryType: CourtFeedEntry.entryType })
+    .from(CourtFeedEntry);
+  // Written out because the query builder drops table names inside a
+  // one-table subquery, which would compare each column with itself.
+  const unwatched = sql`not exists (
+    select 1 from ${CourtWatch} watch
+    where watch.court_code = ${CourtFeedEntry}.court_code
+      and watch.case_number = ${CourtFeedEntry}.case_number
+  )`;
+  let pruned = 0;
+  for (const significance of Object.keys(
+    ENTRY_RETENTION_DAYS,
+  ) as EntrySignificance[]) {
+    const entryTypes = stored
+      .map((row) => row.entryType)
+      .filter((name) => classifyEntryType(name).significance === significance);
+    if (!entryTypes.length) continue;
+    const cutoff = new Date(
+      now.valueOf() - ENTRY_RETENTION_DAYS[significance] * DAY_MS,
+    );
+    const deleted = await db
+      .delete(CourtFeedEntry)
+      .where(
+        and(
+          inArray(CourtFeedEntry.entryType, entryTypes),
+          lt(CourtFeedEntry.publishedAt, cutoff),
+          unwatched,
+        ),
+      )
+      .returning({ guid: CourtFeedEntry.guid });
+    pruned += deleted.length;
+  }
+  return pruned;
+}
+
+export async function storedFeedItems(
+  courtCode: string,
+  caseNumber: string,
+): Promise<CourtFeedItem[]> {
+  return db
+    .select({
+      guid: CourtFeedEntry.guid,
+      entryType: CourtFeedEntry.entryType,
+      courtCode: CourtFeedEntry.courtCode,
+      caseNumber: CourtFeedEntry.caseNumber,
+      caption: CourtFeedEntry.caption,
+      documentUrl: CourtFeedEntry.documentUrl,
+      docketUrl: CourtFeedEntry.docketUrl,
+      publishedAt: CourtFeedEntry.publishedAt,
+    })
+    .from(CourtFeedEntry)
+    .where(
+      and(
+        eq(CourtFeedEntry.courtCode, courtCode),
+        eq(CourtFeedEntry.caseNumber, caseNumber),
+      ),
+    );
+}
+
+/** The timeline text a watched case currently shows, if it has been stored. */
+export async function storedTimeline(
+  court: string,
+  caseNumber: string,
+): Promise<string | null> {
+  const [row] = await db
+    .select({ fullText: CourtCase.fullText })
+    .from(CourtCase)
+    .where(
+      and(eq(CourtCase.court, court), eq(CourtCase.caseNumber, caseNumber)),
+    )
+    .limit(1);
+  return row?.fullText ?? null;
+}
+
+export async function listWatches(
+  status?: CourtWatchRow["status"],
+): Promise<CourtWatchRow[]> {
+  return db
+    .select()
+    .from(CourtWatch)
+    .where(status ? eq(CourtWatch.status, status) : undefined)
+    .orderBy(desc(CourtWatch.updatedAt), CourtWatch.caseNumber);
+}
+
+/** Watching a case again reopens it and takes the new reason. */
+export async function addWatch(
+  watch: Pick<
+    CourtWatchRow,
+    "courtCode" | "caseNumber" | "caption" | "reason" | "addedBy"
+  >,
+): Promise<void> {
+  await db
+    .insert(CourtWatch)
+    .values(watch)
+    .onConflictDoUpdate({
+      target: [CourtWatch.courtCode, CourtWatch.caseNumber],
+      set: {
+        caption: watch.caption,
+        reason: watch.reason,
+        status: "active",
+        updatedAt: new Date(),
+      },
+    });
+}
+
+/** Returns false when no such case is watched. */
+export async function closeWatch(
+  courtCode: string,
+  caseNumber: string,
+): Promise<boolean> {
+  const closed = await db
+    .update(CourtWatch)
+    .set({ status: "closed", updatedAt: new Date() })
+    .where(
+      and(
+        eq(CourtWatch.courtCode, courtCode),
+        eq(CourtWatch.caseNumber, caseNumber),
+      ),
+    )
+    .returning({ caseNumber: CourtWatch.caseNumber });
+  return closed.length > 0;
+}
+
+/** The newest caption the feed has shown for a case. */
+export async function latestCaption(
+  courtCode: string,
+  caseNumber: string,
+): Promise<string | undefined> {
+  const [row] = await db
+    .select({ caption: CourtFeedEntry.caption })
+    .from(CourtFeedEntry)
+    .where(
+      and(
+        eq(CourtFeedEntry.courtCode, courtCode),
+        eq(CourtFeedEntry.caseNumber, caseNumber),
+      ),
+    )
+    .orderBy(desc(CourtFeedEntry.publishedAt))
+    .limit(1);
+  return row?.caption;
+}

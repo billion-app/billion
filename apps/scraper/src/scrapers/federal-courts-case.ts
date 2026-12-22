@@ -1,0 +1,172 @@
+import type { CourtCaseData } from "../utils/types.js";
+import type { CourtFeedItem } from "./federal-courts-feed.js";
+import type { FederalCourt } from "./federal-courts-registry.js";
+import {
+  bySignificance,
+  classifyEntryType,
+} from "./federal-courts-entry-types.js";
+
+const LOWERCASE_WORDS = new Set([
+  "a",
+  "al",
+  "an",
+  "and",
+  "as",
+  "at",
+  "by",
+  "et",
+  "for",
+  "in",
+  "of",
+  "on",
+  "or",
+  "re",
+  "the",
+  "to",
+  "v",
+  "v.",
+  "vs",
+]);
+const ACRONYMS = new Set([
+  "USA",
+  "US",
+  "LLC",
+  "LLP",
+  "LP",
+  "PLC",
+  "PC",
+  "II",
+  "III",
+  "IV",
+  "DOJ",
+  "FBI",
+  "IRS",
+  "ICE",
+  "DHS",
+  "EPA",
+  "FCC",
+  "FTC",
+  "SEC",
+  "FERC",
+  "NLRB",
+  "HHS",
+  "FDA",
+  "CIA",
+  "NSA",
+  "DOD",
+  "ACLU",
+]);
+
+/**
+ * District courts shout their captions ("WISHNICK et al v. U.S. DEPARTMENT OF
+ * COMMERCE"). Only all-capital words are recased; a caption a court already
+ * wrote in mixed case is left as the court wrote it.
+ */
+export function readableCaption(caption: string): string {
+  return caption
+    .split(/\s+/)
+    .map((word, index) => {
+      const letters = word.replace(/[^A-Za-z]/g, "");
+      if (letters.length < 2 || letters !== letters.toUpperCase()) return word;
+      // "U.S." and "N.A." are abbreviations, as are known acronyms.
+      if (/^([A-Z]\.)+,?$/.test(word) || ACRONYMS.has(letters)) return word;
+      const lower = word.toLowerCase();
+      if (index > 0 && LOWERCASE_WORDS.has(lower)) return lower;
+      return lower.replace(
+        /(^[^a-z]*|[-/(&])([a-z])/g,
+        (_, lead: string, letter: string) => `${lead}${letter.toUpperCase()}`,
+      );
+    })
+    .join(" ");
+}
+
+interface DocketEntry {
+  guid: string;
+  publishedAt: Date;
+  /** Shown event names, most significant first. */
+  entryTypes: string[];
+  link: string;
+}
+
+/** One line per docket entry: the feed repeats an entry for each of its event names. */
+function docketEntries(items: CourtFeedItem[]): DocketEntry[] {
+  const byGuid = new Map<string, CourtFeedItem[]>();
+  for (const item of items) {
+    if (classifyEntryType(item.entryType).significance === "noise") continue;
+    byGuid.set(item.guid, [...(byGuid.get(item.guid) ?? []), item]);
+  }
+  return [...byGuid.entries()]
+    .map(([guid, group]) => ({
+      guid,
+      publishedAt: new Date(
+        Math.max(...group.map((item) => item.publishedAt.valueOf())),
+      ),
+      entryTypes: [...new Set(group.map((item) => item.entryType))].sort(
+        bySignificance,
+      ),
+      link:
+        group.map((item) => item.documentUrl).find((url) => url !== null) ??
+        group[0]!.docketUrl,
+    }))
+    .sort(
+      (left, right) =>
+        right.publishedAt.valueOf() - left.publishedAt.valueOf() ||
+        left.guid.localeCompare(right.guid),
+    );
+}
+
+const day = (date: Date) => date.toISOString().slice(0, 10);
+
+/**
+ * The stored form of a watched case: a timeline of the court's filing notices.
+ * It is a pure function of the stored notices, so the same notices always give
+ * the same text and an unchanged case is not rewritten.
+ *
+ * Returns undefined while the feed has shown nothing worth a line.
+ */
+export function buildWatchedCase(
+  court: FederalCourt,
+  caseNumber: string,
+  items: CourtFeedItem[],
+): CourtCaseData | undefined {
+  const entries = docketEntries(items);
+  const newest = entries[0];
+  if (!newest) return undefined;
+  const newestItem = items.find((item) => item.guid === newest.guid)!;
+  const title = readableCaption(newestItem.caption);
+  const latestMajor = entries.find(
+    (entry) => classifyEntryType(entry.entryTypes[0]!).significance === "major",
+  );
+  const status = latestMajor
+    ? classifyEntryType(latestMajor.entryTypes[0]!).plain
+    : undefined;
+
+  const fullText = [
+    // The marker court briefs and the reader use to cite a source document.
+    `Source: ${newestItem.docketUrl}`,
+    `${title} — ${caseNumber} — ${court.name}`,
+    latestMajor
+      ? `Latest major step (${day(latestMajor.publishedAt)}): ${status}`
+      : "",
+    "Court filings (newest first). Each line is the court's public notice that something was filed. The documents need a paid court account and were not read.",
+    ...entries.map((entry) => {
+      const { plain } = classifyEntryType(entry.entryTypes[0]!);
+      const names = entry.entryTypes.join("; ");
+      const what = plain === names ? names : `${plain} [${names}]`;
+      return `- ${day(entry.publishedAt)}: ${what} (${entry.link})`;
+    }),
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return {
+    caseNumber,
+    title,
+    court: court.name,
+    url: newestItem.docketUrl,
+    status,
+    filedDate: newest.publishedAt,
+    fullText,
+    sourceKind: "docket_feed",
+  };
+}

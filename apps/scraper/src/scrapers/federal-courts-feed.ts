@@ -1,0 +1,125 @@
+import { load } from "cheerio";
+
+import type { FederalCourt } from "./federal-courts-registry.js";
+import { fetchWithRetry } from "../utils/fetch.js";
+import { COURT_FEEDS } from "./federal-courts-registry.js";
+
+/** One feed item: a notice that one kind of event was entered on a docket. */
+export interface CourtFeedItem {
+  /** Identifies the docket entry; several items share it when it has several event types. */
+  guid: string;
+  /** The court's own event name, e.g. "Order on Motion to Dismiss". */
+  entryType: string;
+  courtCode: string;
+  caseNumber: string;
+  caption: string;
+  /** Opens only with a PACER login; kept as the citation. */
+  documentUrl: string | null;
+  docketUrl: string;
+  publishedAt: Date;
+}
+
+export interface ParsedCourtFeed {
+  items: CourtFeedItem[];
+  /** Feed items that did not read as a docket notice. */
+  unreadable: number;
+}
+
+const USER_AGENT = "BillionCivicBot/1.0 (+https://billion.app)";
+
+function courtUrl(value: string | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname.endsWith(".uscourts.gov")
+      ? url.href
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * District courts escape a caption for HTML before escaping it for XML, so the
+ * XML parser hands back "PUBLIC&#039;S TRUST".
+ */
+function htmlText(value: string): string {
+  return load(value, null, false).text().trim();
+}
+
+/**
+ * Reads a CM/ECF "Recent Entries" feed. A feed with no items is a quiet court;
+ * a response with no channel at all is a court that has stopped publishing.
+ */
+export function parseCourtFeed(
+  xml: string,
+  court: FederalCourt,
+): ParsedCourtFeed {
+  const $ = load(xml, { xml: true });
+  if (!$("rss > channel").length)
+    throw new Error(`${court.code}: response is not a court RSS feed`);
+  if ($("rss > channel > description").text().includes("not configured"))
+    throw new Error(`${court.code}: court has turned its feed off`);
+
+  const items: CourtFeedItem[] = [];
+  let unreadable = 0;
+  $("rss > channel > item").each((_, element) => {
+    const field = (name: string) => $(element).children(name).text().trim();
+    const title = COURT_FEEDS[court.feed].title.exec(field("title"));
+    // The description is a scrap of HTML: "[Event name] (<a href=…>12</a>)".
+    const description = load(field("description"), null, false);
+    const entryType = /^\[([^\]]+)\]/.exec(description.text())?.[1]?.trim();
+    const guid = courtUrl(field("guid"));
+    const docketUrl = courtUrl(field("link"));
+    const publishedAt = new Date(field("pubDate"));
+    if (
+      !title?.[1] ||
+      !entryType ||
+      !guid ||
+      !docketUrl ||
+      Number.isNaN(publishedAt.valueOf())
+    ) {
+      unreadable++;
+      return;
+    }
+    items.push({
+      guid,
+      entryType,
+      courtCode: court.code,
+      caseNumber: title[1],
+      // A sealed or miscellaneous matter can have a number and no name.
+      caption: htmlText(title[2] ?? "") || title[1],
+      documentUrl: courtUrl(description("a").attr("href")),
+      docketUrl,
+      publishedAt,
+    });
+  });
+  if (unreadable && !items.length)
+    throw new Error(
+      `${court.code}: none of ${unreadable} feed items could be read`,
+    );
+  return { items, unreadable };
+}
+
+/** The feeds declare ISO-8859-1, which `Response.text()` would misread. */
+function decodeXml(bytes: ArrayBuffer): string {
+  const head = new TextDecoder("latin1").decode(bytes.slice(0, 200));
+  const encoding = /encoding=["']([\w-]+)["']/.exec(head)?.[1] ?? "utf-8";
+  return new TextDecoder(encoding).decode(bytes);
+}
+
+export async function fetchCourtFeed(
+  court: FederalCourt,
+): Promise<ParsedCourtFeed> {
+  const response = await fetchWithRetry(
+    COURT_FEEDS[court.feed].url(court.code),
+    {
+      headers: {
+        "User-Agent": USER_AGENT,
+        Accept: "application/rss+xml, application/xml, text/xml",
+      },
+      timeoutMs: 60_000,
+    },
+  );
+  return parseCourtFeed(decodeXml(await response.arrayBuffer()), court);
+}

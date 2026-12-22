@@ -1,0 +1,417 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+import { courtSourceDocuments } from "@acme/validators";
+
+import type { CourtFeedItem } from "./federal-courts-feed.js";
+import { scrapers } from "../scrapers.js";
+import { buildWatchedCase, readableCaption } from "./federal-courts-case.js";
+import {
+  classifyEntryType,
+  ENTRY_CLASSES,
+} from "./federal-courts-entry-types.js";
+import { parseCourtFeed } from "./federal-courts-feed.js";
+import {
+  COURT_FEEDS,
+  FEDERAL_COURTS,
+  federalCourt,
+  normalizeCaseNumber,
+} from "./federal-courts-registry.js";
+import { ingestCourtFeeds } from "./federal-courts.js";
+
+const dcd = federalCourt("dcd")!;
+const nysd = federalCourt("nysd")!;
+const cadc = federalCourt("cadc")!;
+
+// Trimmed copies of the feeds as the courts served them on Dec 21, 2026.
+const fixture = (code: string) =>
+  readFile(
+    new URL(`./__fixtures__/federal-courts/${code}.xml`, import.meta.url),
+    "latin1",
+  );
+
+void test("a district feed item becomes a filing notice with its docket and document links", async () => {
+  const { items, unreadable } = parseCourtFeed(await fixture("dcd"), dcd);
+  assert.equal(unreadable, 0);
+  assert.equal(items.length, 6);
+  assert.deepEqual(items[0], {
+    guid: "https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?293522&85",
+    entryType: "Extension of Time to",
+    courtCode: "dcd",
+    caseNumber: "1:26-cv-02101",
+    caption: "WISHNICK et al v. U.S. DEPARTMENT OF COMMERCE et al",
+    documentUrl:
+      "https://ecf.dcd.uscourts.gov/doc1/045112558714?caseid=293522&de_seq_num=85",
+    docketUrl: "https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?293522",
+    publishedAt: new Date("2026-12-22T05:33:08Z"),
+  });
+  assert.equal(
+    items[2]?.caption,
+    "BRICKLAYERS & TROWEL TRADES INTERNATIONAL PENSION FUND v. G&H MASONRY LLC",
+  );
+  // The court escapes this caption twice.
+  assert.equal(
+    items[5]?.caption,
+    "PROTECT THE PUBLIC'S TRUST v. U.S. DEPARTMENT OF ENERGY",
+  );
+});
+
+void test("a criminal docket number drops the defendant suffix, and one docket entry can carry several event names", async () => {
+  const { items } = parseCourtFeed(await fixture("nysd"), nysd);
+  const flake = items.filter((item) => item.caption === "USA v. Flake et al");
+  assert.deepEqual(
+    flake.map((item) => item.caseNumber),
+    ["1:12-cr-00945", "1:12-cr-00945"],
+  );
+  assert.equal(flake[0]?.guid, flake[1]?.guid);
+  assert.deepEqual(
+    flake.map((item) => item.entryType),
+    [
+      "~Util - Set/Reset Deadlines/Hearings",
+      "Revocation of Supervised Release - Interim Hearing",
+    ],
+  );
+  // A text-only entry has no document to cite.
+  assert.equal(flake[0]?.documentUrl, null);
+});
+
+void test("an appeals court feed item is read with its own docket number shape and time zone", async () => {
+  const { items, unreadable } = parseCourtFeed(await fixture("cadc"), cadc);
+  assert.equal(unreadable, 0);
+  assert.equal(items.length, 4);
+  assert.deepEqual(items[0], {
+    guid: "https://ecf.cadc.uscourts.gov/n/beam/servlet/TransportRoom?servlet=DocketReportFilter.jsp&caseNum=26-1121&partId=2209593",
+    entryType: "Order Filed (CLERK)",
+    courtCode: "cadc",
+    caseNumber: "26-1121",
+    caption: "In re: Children's Health Defense, et al",
+    documentUrl: "https://ecf.cadc.uscourts.gov/docs1/01208920401",
+    docketUrl:
+      "https://ecf.cadc.uscourts.gov/n/beam/servlet/TransportRoom?servlet=DocketReportFilter.jsp&caseNum=26-1121",
+    publishedAt: new Date("2026-12-22T00:03:38Z"),
+  });
+});
+
+void test("a quiet court reads as no notices, while a court with no feed is an error", () => {
+  const channel = (body: string) =>
+    `<?xml version="1.0"?><rss version="2.0"><channel><title>Recent Entries</title>${body}</channel></rss>`;
+  assert.deepEqual(
+    parseCourtFeed(
+      channel("<description>Docket entries of type: all</description>"),
+      dcd,
+    ),
+    { items: [], unreadable: 0 },
+  );
+  assert.throws(
+    () =>
+      parseCourtFeed(
+        channel("<description>not configured for feed</description>"),
+        cadc,
+      ),
+    /turned its feed off/,
+  );
+  // Courts without a public feed answer with an empty body or an HTML page.
+  assert.throws(() => parseCourtFeed("", dcd), /not a court RSS feed/);
+  assert.throws(
+    () => parseCourtFeed("<html><title>301 Moved</title></html>", dcd),
+    /not a court RSS feed/,
+  );
+});
+
+void test("items the parser cannot read are counted, and a feed of only those is an error", () => {
+  const item = (title: string) =>
+    `<item><title>${title}</title><link>https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?1</link><description>[Order]</description><guid>https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?1&amp;2</guid><pubDate>Tue, 22 Dec 2026 05:33:08 GMT</pubDate></item>`;
+  const feed = (...items: string[]) =>
+    `<rss><channel><description>all</description>${items.join("")}</channel></rss>`;
+  const mixed = parseCourtFeed(
+    feed(item("1:26-cv-00001 A v. B"), item("Scheduled maintenance")),
+    dcd,
+  );
+  assert.equal(mixed.items.length, 1);
+  assert.equal(mixed.unreadable, 1);
+  // A sealed or miscellaneous matter is listed by number alone.
+  assert.equal(
+    parseCourtFeed(feed(item("3:26-mc-80347")), dcd).items[0]?.caption,
+    "3:26-mc-80347",
+  );
+  assert.throws(
+    () => parseCourtFeed(feed(item("Scheduled maintenance")), dcd),
+    /none of 1 feed items/,
+  );
+});
+
+void test("a link that leaves the federal courts' own hosts is never stored", () => {
+  const { items } = parseCourtFeed(
+    `<rss><channel><description>all</description><item><title>1:26-cv-00001 A v. B</title><link>https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?1</link><description>[Order] (&lt;a href="https://example.com/doc"&gt;1&lt;/a&gt;)</description><guid>https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?1&amp;2</guid><pubDate>Tue, 22 Dec 2026 05:33:08 GMT</pubDate></item></channel></rss>`,
+    dcd,
+  );
+  assert.equal(items[0]?.documentUrl, null);
+});
+
+void test("the registry holds each court once and addresses it by its feed format", () => {
+  const codes = FEDERAL_COURTS.map((court) => court.code);
+  assert.equal(new Set(codes).size, codes.length);
+  // The courts where suits against the federal government concentrate lead,
+  // so a bounded run reads them first.
+  assert.deepEqual(codes.slice(0, 2), ["dcd", "cadc"]);
+  assert.equal(dcd.name, "U.S. District Court for the District of Columbia");
+  assert.equal(
+    COURT_FEEDS[dcd.feed].url(dcd.code),
+    "https://ecf.dcd.uscourts.gov/cgi-bin/rss_outside.pl",
+  );
+  assert.equal(
+    COURT_FEEDS[cadc.feed].url(cadc.code),
+    "https://ecf.cadc.uscourts.gov/n/beam/servlet/TransportRoom?servlet=RSSGenerator",
+  );
+  assert.equal(
+    normalizeCaseNumber(dcd, " 1:26-cv-02101-ABC "),
+    "1:26-cv-02101",
+  );
+  assert.equal(normalizeCaseNumber(cadc, "26-1121"), "26-1121");
+  assert.equal(normalizeCaseNumber(cadc, "1:26-cv-02101"), undefined);
+  assert.ok(scrapers.some((scraper) => scraper.id === "federal-courts"));
+});
+
+void test("court event names are sorted into major steps, minor steps and noise", () => {
+  const significance = (name: string) => classifyEntryType(name).significance;
+  assert.deepEqual(classifyEntryType("Complaint"), {
+    significance: "major",
+    plain: "Someone filed the lawsuit.",
+  });
+  assert.deepEqual(
+    classifyEntryType("Order on Motion for Preliminary Injunction"),
+    {
+      significance: "major",
+      plain:
+        "The judge decided whether to pause the challenged action while the case goes on.",
+    },
+  );
+  for (const name of [
+    "Order on Motion for TRO",
+    "Order on Motion to Dismiss",
+    "Order on Motion for Summary Judgment",
+    "Judgment",
+    "Notice of Appeal",
+    "Unpublished per curiam opinion filed",
+    "Notice of Voluntary Dismissal",
+    "Petition for Writ of Habeas Corpus",
+  ])
+    assert.equal(significance(name), "major", name);
+  for (const name of [
+    "Status Report",
+    "Memorandum in opposition to motion",
+    "Order",
+    "Order Filed (CLERK)",
+    "Dismiss",
+    "Summary Judgment",
+    "Answer to Complaint",
+    "Amended Complaint",
+    "Initial Appearance",
+  ])
+    assert.equal(significance(name), "minor", name);
+  for (const name of [
+    "Notice of Appearance",
+    "Set/Reset Deadlines",
+    "Summons Issued",
+    "Order on Motion for Leave to Appear Pro Hac Vice",
+    "Case Assigned/Reassigned",
+    "Judgment Returned Executed",
+  ])
+    assert.equal(significance(name), "noise", name);
+});
+
+void test("a narrow event name wins over the broad one it contains", () => {
+  assert.equal(
+    classifyEntryType("Order on Motion for Extension of Time to File")
+      .significance,
+    "minor",
+  );
+  assert.equal(
+    classifyEntryType("Reply to opposition to motion").plain,
+    "One side answered the other side's arguments.",
+  );
+  assert.equal(
+    classifyEntryType("Waiver of Indictment").plain,
+    "Waiver of Indictment",
+  );
+});
+
+void test("courts' decorations on an event name do not change its class", () => {
+  assert.deepEqual(classifyEntryType(".Order"), classifyEntryType("Order"));
+  assert.equal(
+    classifyEntryType("~Util - Set/Reset Hearings").significance,
+    "noise",
+  );
+  assert.equal(
+    classifyEntryType("1 - Common Prompts (Text Only)").significance,
+    "noise",
+  );
+});
+
+void test("an event name no pattern knows is kept as a minor step under the court's own words", () => {
+  assert.deepEqual(classifyEntryType("Brady v. Maryland - Tucson"), {
+    significance: "minor",
+    plain: "Brady v. Maryland - Tucson",
+  });
+});
+
+void test("every plain label fits a status line and the reader rules' sentence length", () => {
+  for (const { plain } of ENTRY_CLASSES) {
+    // `court_case.status` is varchar(100).
+    assert.ok(plain.length <= 100, plain);
+    for (const sentence of plain.split(/(?<=\.)\s+/))
+      assert.ok(sentence.split(/\s+/).length <= 20, sentence);
+  }
+});
+
+void test("shouted captions are recased and captions already in mixed case are left alone", () => {
+  assert.equal(
+    readableCaption("WISHNICK et al v. U.S. DEPARTMENT OF COMMERCE et al"),
+    "Wishnick et al v. U.S. Department of Commerce et al",
+  );
+  assert.equal(
+    readableCaption(
+      "BRICKLAYERS & TROWEL TRADES INTERNATIONAL PENSION FUND v. G&H MASONRY LLC",
+    ),
+    "Bricklayers & Trowel Trades International Pension Fund v. G&H Masonry LLC",
+  );
+  assert.equal(readableCaption("USA v. LOVE-PETTIS"), "USA v. Love-Pettis");
+  assert.equal(
+    readableCaption("In re: Children's Health Defense, et al"),
+    "In re: Children's Health Defense, et al",
+  );
+  assert.equal(
+    readableCaption("CHILDREN'S HEALTH DEFENSE v. FDA"),
+    "Children's Health Defense v. FDA",
+  );
+});
+
+const notice = (
+  guid: string,
+  entryType: string,
+  publishedAt: string,
+  documentUrl: string | null = `https://ecf.dcd.uscourts.gov/doc1/${guid}`,
+): CourtFeedItem => ({
+  guid: `https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?293522&${guid}`,
+  entryType,
+  courtCode: "dcd",
+  caseNumber: "1:26-cv-02101",
+  caption: "WISHNICK et al v. U.S. DEPARTMENT OF COMMERCE et al",
+  documentUrl,
+  docketUrl: "https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?293522",
+  publishedAt: new Date(publishedAt),
+});
+
+const notices = [
+  notice("1", "Complaint", "2026-12-01T15:00:00Z"),
+  notice("2", "Notice of Appearance", "2026-12-02T15:00:00Z"),
+  notice("3", "Preliminary Injunction", "2026-12-03T15:00:00Z"),
+  notice(
+    "9",
+    "Order on Motion for Preliminary Injunction",
+    "2026-12-10T15:00:00Z",
+  ),
+  notice("9", "Set/Reset Deadlines", "2026-12-10T15:00:00Z"),
+  notice("9", "Scheduling Order", "2026-12-10T15:00:00Z"),
+  notice("12", "Status Report", "2026-12-20T15:00:00Z", null),
+];
+
+void test("a watched case is stored as a newest-first timeline in plain words", () => {
+  const data = buildWatchedCase(dcd, "1:26-cv-02101", notices);
+  assert.ok(data);
+  assert.equal(
+    data.title,
+    "Wishnick et al v. U.S. Department of Commerce et al",
+  );
+  assert.equal(data.court, "U.S. District Court for the District of Columbia");
+  assert.equal(data.caseNumber, "1:26-cv-02101");
+  assert.equal(
+    data.url,
+    "https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?293522",
+  );
+  // The newest notice is a minor one; the status stays on the last major step.
+  assert.equal(
+    data.status,
+    "The judge decided whether to pause the challenged action while the case goes on.",
+  );
+  assert.deepEqual(data.filedDate, new Date("2026-12-20T15:00:00Z"));
+  assert.equal(data.sourceKind, "docket_feed");
+  assert.equal(
+    data.fullText,
+    [
+      "Source: https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?293522",
+      "Wishnick et al v. U.S. Department of Commerce et al — 1:26-cv-02101 — U.S. District Court for the District of Columbia",
+      "Latest major step (2026-12-10): The judge decided whether to pause the challenged action while the case goes on.",
+      "Court filings (newest first). Each line is the court's public notice that something was filed. The documents need a paid court account and were not read.",
+      "- 2026-12-20: The two sides told the judge where the case stands. [Status Report] (https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?293522)",
+      "- 2026-12-10: The judge decided whether to pause the challenged action while the case goes on. [Order on Motion for Preliminary Injunction; Scheduling Order] (https://ecf.dcd.uscourts.gov/doc1/9)",
+      "- 2026-12-03: A request to pause the challenged action right away was filed or decided. [Preliminary Injunction] (https://ecf.dcd.uscourts.gov/doc1/3)",
+      "- 2026-12-01: Someone filed the lawsuit. [Complaint] (https://ecf.dcd.uscourts.gov/doc1/1)",
+    ].join("\n"),
+  );
+});
+
+void test("the timeline cites the docket the way court source text is cited", () => {
+  const data = buildWatchedCase(dcd, "1:26-cv-02101", notices);
+  const [document, ...rest] = courtSourceDocuments(
+    data?.fullText ?? "",
+    "unused",
+  );
+  assert.deepEqual(rest, []);
+  assert.equal(
+    document?.url,
+    "https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?293522",
+  );
+});
+
+void test("the same notices give the same timeline in any order, so an unchanged case is not rewritten", () => {
+  assert.deepEqual(
+    buildWatchedCase(dcd, "1:26-cv-02101", [...notices].reverse()),
+    buildWatchedCase(dcd, "1:26-cv-02101", notices),
+  );
+});
+
+void test("a case with nothing but routine paperwork has no timeline yet, and one with no major step has no status", () => {
+  assert.equal(
+    buildWatchedCase(dcd, "1:26-cv-02101", [
+      notice("2", "Notice of Appearance", "2026-12-02T15:00:00Z"),
+    ]),
+    undefined,
+  );
+  assert.equal(
+    buildWatchedCase(dcd, "1:26-cv-02101", [
+      notice("12", "Status Report", "2026-12-20T15:00:00Z"),
+    ])?.status,
+    undefined,
+  );
+});
+
+void test("an unknown event is shown once, under the court's own name", () => {
+  const data = buildWatchedCase(dcd, "1:26-cv-02101", [
+    notice("4", "Letter", "2026-12-04T15:00:00Z"),
+  ]);
+  assert.match(
+    data?.fullText ?? "",
+    /\n- 2026-12-04: Letter \(https:\/\/ecf\.dcd\.uscourts\.gov\/doc1\/4\)$/,
+  );
+});
+
+void test("one court's failed feed does not stop the other courts from being stored", async () => {
+  const stored: string[] = [];
+  const failed = await ingestCourtFeeds([dcd, nysd, cadc], {
+    fetch: (court) => {
+      if (court.code === "nysd") throw new Error("HTTP 503");
+      return Promise.resolve({
+        items: [{ ...notices[0]!, courtCode: court.code }],
+        unreadable: 0,
+      });
+    },
+    store: (items) => {
+      stored.push(...items.map((item) => item.courtCode));
+      return Promise.resolve(items.length);
+    },
+  });
+  assert.deepEqual(failed, ["nysd"]);
+  assert.deepEqual(stored.sort(), ["cadc", "dcd"]);
+});

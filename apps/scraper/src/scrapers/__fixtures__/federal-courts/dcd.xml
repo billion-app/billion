@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+
+<rss version="2.0"
+ xmlns:blogChannel="http://backend.userland.com/blogChannelModule"
+>
+
+<channel>
+<title>District of Columbia - Recent Entries</title>
+<link>https://ecf.dcd.uscourts.gov</link>
+<description>Docket entries of type: all</description>
+<lastBuildDate>Tue, 22 Dec 2026 05:59:40 GMT</lastBuildDate>
+
+<item>
+<title>1:26-cv-02101 WISHNICK et al v. U.S. DEPARTMENT OF COMMERCE et al</title>
+<link>https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?293522</link>
+<description>[Extension of Time to] (&#x3C;a href=&#x22;https://ecf.dcd.uscourts.gov/doc1/045112558714?caseid=293522&#x26;de_seq_num=85&#x22; &#x3E;21&#x3C;/a&#x3E;)</description>
+<guid isPermaLink="true">https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?293522&#x26;85</guid>
+<pubDate>Tue, 22 Dec 2026 05:33:08 GMT</pubDate>
+</item>
+<item>
+<title>1:26-cv-03856 CITIZENS FOR RESPONSIBILITY AND ETHICS IN WASHINGTON et al v. U.S. DEPARTMENT OF DEFENSE et al</title>
+<link>https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?298324</link>
+<description>[Reply to opposition to motion] (&#x3C;a href=&#x22;https://ecf.dcd.uscourts.gov/doc1/045112558711?caseid=298324&#x26;de_seq_num=115&#x22; &#x3E;29&#x3C;/a&#x3E;)</description>
+<guid isPermaLink="true">https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?298324&#x26;115</guid>
+<pubDate>Tue, 22 Dec 2026 04:54:19 GMT</pubDate>
+</item>
+<item>
+<title>1:26-cv-04490 BRICKLAYERS &#x26; TROWEL TRADES INTERNATIONAL PENSION FUND v. G&#x26;H MASONRY LLC</title>
+<link>https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?300052</link>
+<description>[Complaint] (&#x3C;a href=&#x22;https://ecf.dcd.uscourts.gov/doc1/045012558706?caseid=300052&#x26;de_seq_num=3&#x22; &#x3E;1&#x3C;/a&#x3E;)</description>
+<guid isPermaLink="true">https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?300052&#x26;3</guid>
+<pubDate>Tue, 22 Dec 2026 04:48:52 GMT</pubDate>
+</item>
+<item>
+<title>1:26-cv-03302 LOVE-PETTIS v. DISTRICT OF COLUMBIA</title>
+<link>https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?296816</link>
+<description>[Dismiss] (&#x3C;a href=&#x22;https://ecf.dcd.uscourts.gov/doc1/045112558703?caseid=296816&#x26;de_seq_num=89&#x22; &#x3E;15&#x3C;/a&#x3E;)</description>
+<guid isPermaLink="true">https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?296816&#x26;89</guid>
+<pubDate>Tue, 22 Dec 2026 04:48:05 GMT</pubDate>
+</item>
+<item>
+<title>1:26-cv-03356 BENDECK GONZALEZ v. MULLIN et al</title>
+<link>https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?296995</link>
+<description>[Extension of Time to File Response/Reply] (&#x3C;a href=&#x22;https://ecf.dcd.uscourts.gov/doc1/045112558700?caseid=296995&#x26;de_seq_num=35&#x22; &#x3E;10&#x3C;/a&#x3E;)</description>
+<guid isPermaLink="true">https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?296995&#x26;35</guid>
+<pubDate>Tue, 22 Dec 2026 04:44:37 GMT</pubDate>
+</item>
+<item>
+<title>1:25-cv-04084 PROTECT THE PUBLIC&#x26;#039;S TRUST v. U.S. DEPARTMENT OF ENERGY</title>
+<link>https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?287037</link>
+<description>[Status Report] (&#x3C;a href=&#x22;https://ecf.dcd.uscourts.gov/doc1/045112558216?caseid=287037&#x26;de_seq_num=56&#x22; &#x3E;20&#x3C;/a&#x3E;)</description>
+<guid isPermaLink="true">https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?287037&#x26;56</guid>
+<pubDate>Tue, 22 Dec 2026 00:33:03 GMT</pubDate>
+</item>
+</channel>
+</rss>
