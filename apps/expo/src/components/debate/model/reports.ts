@@ -33,15 +33,6 @@ export function keptCopy(wasHidden: boolean): AppStringKey {
   return wasHidden ? "debate.reports.kept" : "debate.reports.keptVisible";
 }
 
-/**
- * After a sign-in, iOS can raise its own prompt over the app and the report
- * sheet closes behind it, so the thanks goes in a toast that is still there
- * afterwards.
- */
-export function reportThanks(waitedForSignIn: boolean) {
-  return waitedForSignIn ? ("toast" as const) : ("sheet" as const);
-}
-
 /** The writer as the debate rows draw them: same name, so the same mascot. */
 export function authorOf(
   author: Pick<Item["author"], "id" | "publicName" | "mascot">,

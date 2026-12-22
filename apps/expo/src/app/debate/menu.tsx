@@ -22,7 +22,6 @@ import {
   SYMBOL,
 } from "~/components/debate/kit";
 import { useOpenMissing } from "~/components/debate/MissingOptionRow";
-import { reportThanks } from "~/components/debate/model/reports";
 import { useFitSheetStyle } from "~/components/debate/sheet-fit";
 import { toast } from "~/components/debate/store";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
@@ -56,7 +55,9 @@ export default function PostMenuRoute() {
   const canReview = !!viewer?.signedIn && !!viewer.checkPassedAt;
 
   const report = (reason: (typeof REASONS)[number]) => {
-    const thanks = reportThanks(!viewer?.signedIn);
+    // After a sign-in, iOS can raise its own prompt over the app and this
+    // sheet closes behind it, so the thanks goes in a toast that outlasts it.
+    const waitedForSignIn = !viewer?.signedIn;
     requireSignIn(t("debate.signIn.report"), () => {
       setBusy(reason);
       trpcClient.debate.report
@@ -65,7 +66,7 @@ export default function PostMenuRoute() {
           haptic.commit();
           // A third report hides the post from the list under this sheet.
           void refreshDebates();
-          if (thanks === "toast") {
+          if (waitedForSignIn) {
             router.back();
             toast.show({
               message: t("debate.toast.reported"),

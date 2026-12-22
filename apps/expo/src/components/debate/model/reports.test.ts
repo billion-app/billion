@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { translateApp } from "../../../i18n/app-strings";
-import { authorOf, keptCopy, reportSummary, reportThanks } from "./reports";
+import { authorOf, keptCopy, reportSummary } from "./reports";
 
 const t = translateApp.bind(null, "en");
 
@@ -20,14 +20,6 @@ void test("mixed reasons are broken down, the most reported first", () => {
 void test("Keep only says a post is back when it had been hidden", () => {
   assert.equal(t(keptCopy(true)), "Kept. It’s back in the debate.");
   assert.equal(t(keptCopy(false)), "Kept. It stays in the debate.");
-});
-
-void test("a report sent straight from the sheet is thanked there", () => {
-  assert.equal(reportThanks(false), "sheet");
-});
-
-void test("a report that waited for sign-in is thanked in a toast", () => {
-  assert.equal(reportThanks(true), "toast");
 });
 
 void test("a reported writer wears the face the debate draws for them", () => {
