@@ -5,6 +5,9 @@ import test from "node:test";
 
 import type { TrillionGraph } from "@acme/validators";
 
+import type { AdvisoryModel, ContradictionInput } from "../src/lib/debate/ai";
+import type { Clash } from "../src/lib/debate/positions";
+
 const evidence = (name: string) =>
   JSON.parse(
     readFileSync(
@@ -25,7 +28,7 @@ function valuesOf(json: unknown, key: string): unknown[] {
 }
 
 void test(
-  "private positions, clashes and mascots against a real database",
+  "private positions, contradictions and mascots against a real database",
   { skip: !process.env.DEBATE_TEST_DATABASE_URL },
   async (t) => {
     const databaseUrl = process.env.DEBATE_TEST_DATABASE_URL;
@@ -179,7 +182,7 @@ void test(
       },
       await as(sam),
     );
-    const condition = await writes.respond(
+    await writes.respond(
       {
         targetPostId: claim.id,
         verb: "condition",
@@ -241,67 +244,165 @@ void test(
       },
     );
 
+    const contradictions = (pairs: [string, string][]) => {
+      const read: ContradictionInput[] = [];
+      const advisory: AdvisoryModel = {
+        check: () => Promise.resolve({ problems: [], moveToStep: null }),
+        sourceFit: () => Promise.resolve(null),
+        contradiction: (input) => {
+          read.push(input);
+          const index = input.others.findIndex((o) =>
+            pairs.some(
+              ([a, b]) =>
+                (a === input.item.body && b === o.body) ||
+                (b === input.item.body && a === o.body),
+            ),
+          );
+          return Promise.resolve(
+            index >= 0 ? { index, line: "both can't be true." } : null,
+          );
+        },
+      };
+      return { advisory, read };
+    };
+    const officialBody =
+      opened.arguments.find((a) => a.id === official)?.body ?? "";
+    const held = (id: string, how: "agreed" | "posted", body: string) => ({
+      postId: id,
+      body,
+      how,
+    });
+    const shape = (clash: Clash | null) =>
+      clash && {
+        line: clash.line,
+        item: held(clash.item.postId, clash.item.how, clash.item.body),
+        other: held(clash.other.postId, clash.other.how, clash.other.body),
+      };
+
     await t.test(
-      "holding a claim and its challenge returns the clash",
+      "an agree that can't be true alongside another held post returns a private clash, linked or not",
       async () => {
-        const unrelated = await caller(devon).debate.position({
-          postId: official,
-          holds: true,
-        });
-        assert.equal(unrelated.clash, null);
-        const notDirect = await caller(devon).debate.position({
-          postId: condition.id,
-          holds: true,
-        });
-        assert.equal(notDirect.clash, null);
-        await caller(devon).debate.position({
-          postId: condition.id,
-          holds: null,
-        });
+        const { advisory, read } = contradictions([
+          [officialBody.slice(0, 600), claim.body],
+        ]);
+        const first = await writes.position(
+          { postId: claim.id, holds: true },
+          await as(devon),
+          advisory,
+        );
+        assert.equal(first.clash, null);
+        assert.equal(read.length, 0, "nothing else held, no model call");
 
-        const clash = await caller(devon).debate.position({
-          postId: challenge.id,
-          holds: true,
+        const found = await writes.position(
+          { postId: official, holds: true },
+          await as(devon),
+          advisory,
+        );
+        assert.equal(read.length, 1);
+        assert.deepEqual(
+          read[0]?.others.map((o) => o.body),
+          [claim.body],
+        );
+        assert.equal(found.clash?.item.postId, official);
+        assert.deepEqual(shape(found.clash)?.other, {
+          postId: claim.id,
+          how: "agreed",
+          body: claim.body,
         });
-        assert.deepEqual(clash.clash, {
-          key: `${claim.id}:${challenge.id}`,
-          claim: { postId: claim.id, name: "Priya S.", body: claim.body },
-          challenge: {
-            postId: challenge.id,
-            name: "Sam L.",
-            body: challenge.body,
-          },
-        });
+        assert.equal(found.clash.line, "both can't be true.");
+        assert.equal(found.clash.other.name, "Priya S.");
 
-        await caller(devon).debate.position({
-          postId: challenge.id,
-          holds: null,
-        });
-        const again = await caller(devon).debate.position({
-          postId: challenge.id,
-          holds: true,
-        });
-        assert.equal(again.clash?.challenge.postId, challenge.id);
-
-        const disagree = await caller(devon).debate.position({
-          postId: challenge.id,
-          holds: false,
-        });
+        const disagree = await writes.position(
+          { postId: official, holds: false },
+          await as(devon),
+          advisory,
+        );
         assert.equal(disagree.clash, null);
+        assert.equal(read.length, 1, "a disagree asks nothing");
+
+        const unchecked = await writes.position(
+          { postId: official, holds: true },
+          await as(devon),
+          null,
+        );
+        assert.equal(unchecked.clash, null, "no model, no prompt");
+        const broken: AdvisoryModel = {
+          ...advisory,
+          contradiction: () => Promise.reject(new Error("model down")),
+        };
+        const failed = await writes.position(
+          { postId: official, holds: true },
+          await as(devon),
+          broken,
+        );
+        assert.equal(failed.clash, null, "a failed check is no prompt");
+        await writes.position(
+          { postId: official, holds: null },
+          await as(devon),
+          null,
+        );
       },
     );
 
-    await t.test("a clash on a conceded claim is not returned", async () => {
-      await caller(devon).debate.position({
-        postId: challenge.id,
-        holds: true,
-      });
+    await t.test(
+      "a new post is checked against what its writer agreed with",
+      async () => {
+        const mine = await writes.postArgument(
+          {
+            debateId,
+            side: "yes",
+            body: "Nobody can move their wealth away fast enough to dodge it.",
+            steps: [],
+          },
+          await as(devon),
+        );
+        const { advisory, read } = contradictions([[mine.body, claim.body]]);
+        const after = await writes.clashAfterPost(
+          mine.id,
+          await as(devon),
+          advisory,
+        );
+        assert.deepEqual(shape(after.clash), {
+          line: "both can't be true.",
+          item: { postId: mine.id, how: "posted", body: mine.body },
+          other: { postId: claim.id, how: "agreed", body: claim.body },
+        });
+        await rejectsWith(
+          writes.clashAfterPost(claim.id, await as(devon), advisory),
+          "NOT_YOURS",
+        );
+
+        await writes.position(
+          { postId: official, holds: true },
+          await as(sam),
+          advisory,
+        );
+        const samsRead = read.at(-1);
+        assert.ok(
+          samsRead &&
+            [samsRead.item, ...samsRead.others].every(
+              (o) => o.body !== mine.body && o.body !== claim.body,
+            ),
+          "another reader's check never reads Devon's posts or thumbs",
+        );
+        await writes.position(
+          { postId: official, holds: null },
+          await as(sam),
+          null,
+        );
+        await writes.remove(mine.id, await as(devon));
+      },
+    );
+
+    await t.test("a conceded claim is no longer held", async () => {
+      const { advisory, read } = contradictions([]);
       await writes.concede({ requestId: challenge.id }, await as(priya));
-      const closed = await caller(devon).debate.position({
-        postId: claim.id,
-        holds: true,
-      });
-      assert.equal(closed.clash, null);
+      await writes.position(
+        { postId: official, holds: true },
+        await as(devon),
+        advisory,
+      );
+      assert.equal(read.length, 0, "only one post is still held");
     });
 
     await t.test(

@@ -18,6 +18,7 @@ import { auditStrings } from "./app/audit";
 import { ballotStrings } from "./app/ballot";
 import { commonStrings } from "./app/common";
 import { debateStrings } from "./app/debate";
+import { debateFlagStrings } from "./app/debate-flags";
 import { debateKarmaStrings } from "./app/debate-karma";
 import { debateLookStrings } from "./app/debate-look";
 import { debateModerationStrings } from "./app/debate-moderation";
@@ -61,6 +62,7 @@ export const CATALOG = {
   ...shareDebateStrings,
   ...debateStrings,
   ...debateLookStrings,
+  ...debateFlagStrings,
   ...debateModerationStrings,
   ...missingOptionStrings,
   ...evidenceStrings,

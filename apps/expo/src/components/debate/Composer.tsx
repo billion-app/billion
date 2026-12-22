@@ -1,4 +1,11 @@
-import { useEffect, useReducer, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -33,8 +40,10 @@ import {
   RESPONSE_VERBS,
 } from "@acme/validators";
 
-import type { ComposerTarget } from "./model/composer";
+import type { ComposerTarget, Verdict } from "./model/composer";
+import type { QuoteRange } from "./model/quote-words";
 import type { useSideLabel } from "./Post";
+import type { Squiggle, SquiggleTone } from "./Squiggle";
 import type { SegmentOption } from "./ui";
 import {
   isLockedVerb,
@@ -42,12 +51,13 @@ import {
 } from "~/components/skills-check/navigation";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc, trpcClient } from "~/utils/api";
-import { refreshDebates } from "./actions";
+import { openClash, refreshDebates } from "./actions";
 import {
   clearEvidenceDraft,
   QUOTE_SOURCE_ROUTE,
   useEvidenceDraft,
 } from "./evidence";
+import { AnswerCard, ProblemNotes } from "./Flag";
 import { Face } from "./karma/parts";
 import {
   D,
@@ -64,14 +74,21 @@ import {
   argumentInput,
   canPost,
   composerReducer,
+  draftOf,
   hasDraft,
   initialComposer,
+  openCard,
   respondInput,
+  shownFailure,
+  shownProblems,
+  stepTexts,
+  wantsCheck,
 } from "./model/composer";
 import { debateProblem, problemCopy } from "./model/problems";
 import { defaultQuote } from "./model/quote-words";
 import { VERB_NAME, VERB_PAST } from "./Post";
 import { QuoteSelector } from "./QuoteSelector";
+import { useSquiggles } from "./Squiggle";
 import { StepEditor } from "./StepEditor";
 import { StepNumber } from "./Steps";
 import { markStepActivity, toast } from "./store";
@@ -97,6 +114,7 @@ const settle = LinearTransition.duration(DURATION.enter)
   .reduceMotion(ReduceMotion.System);
 
 const SUGGEST_AFTER_MS = 900;
+const INPUT_PAD_TOP = 5;
 
 const PLACEHOLDER = {
   challenge: "debate.compose.placeholder.challenge",
@@ -106,6 +124,54 @@ const PLACEHOLDER = {
   proof: "debate.compose.placeholder.proof",
   argument: "debate.compose.placeholder.argument",
 } as const;
+
+interface CheckedDraft {
+  body: string;
+  argumentSteps: string[];
+  debateId: string | undefined;
+  postId: string | null;
+  stepId: string | null;
+  verb: ResponseVerb | "proof" | "argument";
+  quote: QuoteRange | null;
+  targetText: string | null;
+}
+
+/** A check that can't run lifts any old flag; the server re-checks on Post. */
+function askCheck(draft: CheckedDraft, forDraft: string): Promise<Verdict> {
+  const {
+    body,
+    argumentSteps,
+    debateId,
+    postId,
+    stepId,
+    verb,
+    quote,
+    targetText,
+  } = draft;
+  const unchecked = { forDraft, problems: [], moveToStepId: null, seal: null };
+  if (!debateId) return Promise.resolve(unchecked);
+  return trpcClient.debate.suggest
+    .mutate({
+      debateId,
+      ...(postId ? { targetPostId: postId } : {}),
+      ...(stepId ? { targetStepId: stepId } : {}),
+      verb,
+      body: body.trim(),
+      ...(argumentSteps.length ? { argumentSteps } : {}),
+      ...(quote && targetText
+        ? {
+            quote: { ...quote, text: targetText.slice(quote.start, quote.end) },
+          }
+        : {}),
+    })
+    .then((result) => ({
+      forDraft,
+      problems: result.problems,
+      moveToStepId: result.moveToStepId,
+      seal: result.seal,
+    }))
+    .catch(() => unchecked);
+}
 
 export function Composer({
   target: opened,
@@ -134,6 +200,14 @@ export function Composer({
   const [pickingVerb, setPickingVerb] = useState(false);
   const afterSent = useRef<{ movedTo: number; stepId: string } | null>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const scrollLayout = useRef({
+    view: 0,
+    draft: 0,
+    main: 0,
+    notes: 0,
+    notesHeight: 0,
+  });
+  const bodyRef = useRef<TextInput>(null);
   const source = useEvidenceDraft(draftKey);
   const viewer = useQuery(trpc.debate.viewer.queryOptions()).data;
   const { target } = state;
@@ -180,43 +254,41 @@ export function Composer({
     });
   }, [targetText, state.quote, target.mode]);
 
-  // Billion's suggestion: asked once the writer pauses, never waited on.
   const { body, verb, quote } = state;
+  const checkable = wantsCheck(state);
+  const forDraft = draftOf(state);
+  const { steps: drafts } = state;
+  const argumentSteps = useMemo(() => stepTexts(drafts), [drafts]);
   useEffect(() => {
-    if (body.trim().length < 12 || verb === "proof" || !debateId) return;
+    if (!checkable || !debateId) return;
     const timer = setTimeout(() => {
-      trpcClient.debate.suggest
-        .mutate({
-          debateId,
-          ...(postId ? { targetPostId: postId } : {}),
-          ...(stepId ? { targetStepId: stepId } : {}),
-          verb,
-          body: body.trim(),
-          ...(quote && targetText
-            ? {
-                quote: {
-                  ...quote,
-                  text: targetText.slice(quote.start, quote.end),
-                },
-              }
-            : {}),
-        })
-        .then((result) =>
-          dispatch({
-            type: "suggested",
-            forBody: body,
-            suggestion: result.suggestion
-              ? {
-                  message: result.suggestion.message,
-                  moveToStepId: result.suggestion.moveToStepId ?? null,
-                }
-              : null,
-          }),
-        )
-        .catch(() => undefined);
+      const draft = {
+        body,
+        argumentSteps,
+        debateId,
+        postId,
+        stepId,
+        verb,
+        quote,
+        targetText: targetText ?? null,
+      };
+      void askCheck(draft, forDraft).then((verdict) =>
+        dispatch({ type: "checked", verdict }),
+      );
     }, SUGGEST_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [body, verb, quote, debateId, postId, stepId, targetText]);
+  }, [
+    checkable,
+    forDraft,
+    body,
+    argumentSteps,
+    verb,
+    quote,
+    debateId,
+    postId,
+    stepId,
+    targetText,
+  ]);
 
   useEffect(() => {
     if (state.send.status !== "sent") return;
@@ -255,20 +327,27 @@ export function Composer({
     dispatch({ type: "sendStarted" });
     const sourceInput = source?.input ?? null;
     try {
+      let postedId: string;
       if (target.mode === "argument") {
         const input = argumentInput(state, sourceInput);
         if (!input) return;
-        await trpcClient.debate.postArgument.mutate(input);
+        postedId = (await trpcClient.debate.postArgument.mutate(input)).id;
       } else {
         const input =
           targetText != null
             ? respondInput(state, targetText, sourceInput)
             : null;
         if (!input) return;
-        await trpcClient.debate.respond.mutate(input);
+        postedId = (await trpcClient.debate.respond.mutate(input)).id;
         if (input.targetStepId)
           markStepActivity(input.targetStepId, input.verb);
       }
+      trpcClient.debate.clashAfterPost
+        .mutate({ postId: postedId })
+        .then(({ clash }) => {
+          if (clash) openClash(router, clash);
+        })
+        .catch(() => undefined);
       haptic.commit();
       clearEvidenceDraft(draftKey);
       void refreshDebates();
@@ -298,6 +377,25 @@ export function Composer({
       AccessibilityInfo.announceForAccessibility(
         t(problemCopy(problem, offline)),
       );
+      if (problem.kind === "rule" && problem.code === "FLAGGED") {
+        // Asking again shows the server's verdict, sealed so the next Post is
+        // judged by the problems shown here.
+        const verdict = await askCheck(
+          {
+            body: state.body,
+            argumentSteps: stepTexts(state.steps),
+            debateId,
+            postId,
+            stepId,
+            verb: state.verb,
+            quote: state.quote,
+            targetText: targetText ?? null,
+          },
+          draftOf(state),
+        );
+        dispatch({ type: "checked", verdict });
+        return;
+      }
       if (problem.kind === "rule" && problem.code === "QUOTE_MISMATCH") {
         await thread.refetch();
         if (stepId) await steps.refetch();
@@ -334,12 +432,50 @@ export function Composer({
         ? t("debate.verb.proof")
         : "";
   const sending = state.send.status === "sending";
-  const failed = state.send.status === "failed" ? state.send.problem : null;
+  const failed = shownFailure(state);
   const ready = canPost(state);
   const targetPost = thread.data?.post;
-  const suggestionStep = state.suggestion?.moveToStepId
+  const suggestionStep = state.suggestion
     ? steps.data?.steps.find((s) => s.id === state.suggestion?.moveToStepId)
     : undefined;
+  const problems = shownProblems(state);
+  const open = problems.filter((p) => !p.answered);
+  const card = openCard(state);
+  const squiggles = problems.flatMap((p) => {
+    if (!p.bodyRange) return [];
+    const tone: SquiggleTone =
+      p.key === card?.problem.key ? "lit" : p.answered ? "answered" : "open";
+    return [{ ...p.bodyRange, tone }];
+  });
+  const blocked = open.length > 0 && !sending;
+  const flagged = problems.length > 0;
+  const cardKey = card?.problem.key;
+  const revealing = flagged || !!cardKey;
+  const reveal = useCallback(() => {
+    const { view, draft, main, notes, notesHeight } = scrollLayout.current;
+    const top = draft + main + notes;
+    const fit = top + notesHeight + 12 - view;
+    const y = Math.min(top - 8, Math.max(draft - 8, fit));
+    scrollRef.current?.scrollTo({ y: Math.max(0, y) });
+  }, []);
+  useEffect(() => {
+    if (!revealing) return;
+    // After the new card lays out and takes focus, which scrolls on its own.
+    const timer = setTimeout(reveal, 120);
+    return () => clearTimeout(timer);
+  }, [revealing, cardKey, reveal]);
+  const openFirst = () => {
+    const [first] = open;
+    if (!first) return;
+    haptic.warning();
+    dispatch({ type: "answerOpened", key: first.key });
+  };
+  const editWords = () => {
+    const range = card?.problem.bodyRange;
+    dispatch({ type: "answerKeptForEdit" });
+    bodyRef.current?.focus();
+    if (range) bodyRef.current?.setSelection(range.start, range.end);
+  };
 
   return (
     // The sheet reaches the bottom of the screen, so the keyboard covers
@@ -368,24 +504,49 @@ export function Composer({
           {title}
         </Text>
         <View style={[styles.topSide, { alignItems: "flex-end" }]}>
-          <PressScale
-            onPress={() => void post()}
-            disabled={!ready}
-            style={[styles.post, !ready && !sending && styles.postOff]}
-            accessibilityRole="button"
-            accessibilityLabel={
-              sending ? t("debate.compose.posting") : t("debate.compose.post")
-            }
-            accessibilityState={{ disabled: !ready, busy: sending }}
-          >
-            {sending ? (
-              <ActivityIndicator color="#000" size="small" />
-            ) : (
-              <Text style={styles.postText} maxFontSizeMultiplier={1.3}>
-                {t("debate.compose.post")}
+          {blocked ? (
+            <PressScale
+              onPress={openFirst}
+              style={[styles.post, styles.postBlocked]}
+              accessibilityRole="button"
+              accessibilityLabel={t("debate.flag.postLeftA11y", {
+                count: open.length,
+              })}
+              accessibilityHint={t("debate.flag.postLeftHint")}
+              accessibilityState={{ disabled: true }}
+              testID="debate-post-blocked"
+            >
+              <Text
+                style={styles.postBlockedText}
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.3}
+              >
+                {t("debate.compose.post")} ·{" "}
+                <Text style={styles.postLeft}>
+                  {t("debate.flag.left", { count: open.length })}
+                </Text>
               </Text>
-            )}
-          </PressScale>
+            </PressScale>
+          ) : (
+            <PressScale
+              onPress={() => void post()}
+              disabled={!ready}
+              style={[styles.post, !ready && !sending && styles.postOff]}
+              accessibilityRole="button"
+              accessibilityLabel={
+                sending ? t("debate.compose.posting") : t("debate.compose.post")
+              }
+              accessibilityState={{ disabled: !ready, busy: sending }}
+            >
+              {sending ? (
+                <ActivityIndicator color="#000" size="small" />
+              ) : (
+                <Text style={styles.postText} maxFontSizeMultiplier={1.3}>
+                  {t("debate.compose.post")}
+                </Text>
+              )}
+            </PressScale>
+          )}
         </View>
       </View>
       <View style={styles.hair} />
@@ -393,6 +554,12 @@ export function Composer({
       <View style={styles.body}>
         <ScrollView
           ref={scrollRef}
+          onLayout={(event) => {
+            const { height } = event.nativeEvent.layout;
+            if (height === scrollLayout.current.view) return;
+            scrollLayout.current.view = height;
+            if (revealing) reveal();
+          }}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: 32 }}
         >
@@ -476,26 +643,47 @@ export function Composer({
             />
           )}
 
-          <View style={styles.threadRow}>
+          <View
+            style={styles.threadRow}
+            onLayout={(event) => {
+              scrollLayout.current.draft = event.nativeEvent.layout.y;
+            }}
+          >
             <View style={styles.rail}>
               {viewer?.signedIn ? (
                 <Face name={viewer.name} mascot={viewer.mascot} size={36} />
               ) : null}
             </View>
-            <View style={styles.threadMain}>
-              <TextInput
-                value={state.body}
-                onChangeText={(text) => dispatch({ type: "typed", body: text })}
-                placeholder={t(PLACEHOLDER[state.verb])}
-                placeholderTextColor={D.faint}
-                multiline
-                autoFocus
-                maxLength={MAX_POST_CHARS}
-                editable={!sending}
-                selectionColor={D.accent}
-                style={styles.input}
-                accessibilityLabel={t(PLACEHOLDER[state.verb])}
-              />
+            <View
+              style={styles.threadMain}
+              onLayout={(event) => {
+                scrollLayout.current.main = event.nativeEvent.layout.y;
+              }}
+            >
+              <View>
+                {squiggles.length ? (
+                  <DraftMirror text={state.body} squiggles={squiggles} />
+                ) : null}
+                <TextInput
+                  ref={bodyRef}
+                  value={state.body}
+                  onChangeText={(text) =>
+                    dispatch({ type: "typed", body: text })
+                  }
+                  placeholder={t(PLACEHOLDER[state.verb])}
+                  placeholderTextColor={D.faint}
+                  multiline
+                  autoFocus
+                  maxLength={MAX_POST_CHARS}
+                  editable={!sending}
+                  selectionColor={D.accent}
+                  style={[
+                    styles.input,
+                    problems.length > 0 && styles.inputShort,
+                  ]}
+                  accessibilityLabel={t(PLACEHOLDER[state.verb])}
+                />
+              </View>
               {state.body.length > MAX_POST_CHARS - 200 ? (
                 <Text style={styles.counter}>
                   {t("debate.compose.left", {
@@ -503,6 +691,37 @@ export function Composer({
                   })}
                 </Text>
               ) : null}
+              <View
+                onLayout={({ nativeEvent: { layout } }) => {
+                  scrollLayout.current.notes = layout.y;
+                  scrollLayout.current.notesHeight = layout.height;
+                }}
+              >
+                {card ? (
+                  <AnswerCard
+                    problem={card.problem}
+                    index={card.index}
+                    total={card.total}
+                    answer={card.answer}
+                    hasNext={!!card.next}
+                    editable={!sending}
+                    onType={(answer) =>
+                      dispatch({ type: "answerTyped", answer })
+                    }
+                    onEdit={editWords}
+                    onNext={() => dispatch({ type: "answerNext" })}
+                    onCancel={() => dispatch({ type: "answerCancelled" })}
+                  />
+                ) : problems.length ? (
+                  <ProblemNotes
+                    open={open}
+                    answered={problems.filter((p) => p.answered)}
+                    onAnswer={(p) =>
+                      dispatch({ type: "answerOpened", key: p.key })
+                    }
+                  />
+                ) : null}
+              </View>
             </View>
           </View>
 
@@ -565,7 +784,7 @@ export function Composer({
         />
       </View>
 
-      {state.suggestion ? (
+      {suggestionStep && suggestionStep.id !== stepId ? (
         <Animated.View
           entering={appear}
           exiting={leave}
@@ -577,16 +796,16 @@ export function Composer({
               <Text style={styles.suggestLead}>
                 {t("debate.compose.suggests")}{" "}
               </Text>
-              {state.suggestion.message}
+              {t("debate.compose.betterStep", {
+                n: String(suggestionStep.position + 1),
+              })}
             </Text>
-            {suggestionStep && suggestionStep.id !== stepId ? (
-              <Pill
-                label={t("debate.compose.moveToStep", {
-                  n: String(suggestionStep.position + 1),
-                })}
-                onPress={() => moveToStep(suggestionStep.id)}
-              />
-            ) : null}
+            <Pill
+              label={t("debate.compose.moveToStep", {
+                n: String(suggestionStep.position + 1),
+              })}
+              onPress={() => moveToStep(suggestionStep.id)}
+            />
           </View>
           <Pressable
             onPress={() => dispatch({ type: "suggestionClosed" })}
@@ -676,6 +895,32 @@ export function Composer({
         )}
       </View>
     </Animated.View>
+  );
+}
+
+function DraftMirror({
+  text,
+  squiggles,
+}: {
+  text: string;
+  squiggles: Squiggle[];
+}) {
+  const { onTextLayout, overlay } = useSquiggles(
+    text,
+    squiggles,
+    styles.inputText,
+  );
+  return (
+    <View style={styles.mirror} pointerEvents="none">
+      <Text
+        style={[styles.inputText, styles.mirrorText]}
+        onTextLayout={onTextLayout}
+        accessible={false}
+      >
+        {text}
+      </Text>
+      {overlay}
+    </View>
   );
 }
 
@@ -846,7 +1091,7 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingBottom: 12,
   },
-  topSide: { width: 90 },
+  topSide: { minWidth: 90 },
   cancel: { color: D.text, fontSize: 16 },
   title: {
     flex: 1,
@@ -865,6 +1110,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   postOff: { opacity: 0.35 },
+  postBlocked: {
+    backgroundColor: "#262628",
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: "#48484C",
+  },
+  postBlockedText: { color: "#7C7C82", fontSize: 15, fontWeight: "600" },
+  postLeft: { color: "#C0904A" },
   postText: { color: "#000", fontSize: 15, fontWeight: "700" },
   hair: { height: StyleSheet.hairlineWidth, backgroundColor: D.hair },
   threadRow: {
@@ -910,14 +1163,26 @@ const styles = StyleSheet.create({
   saidText: { color: D.muted, fontSize: 14, lineHeight: 20 },
   theirWords: { color: D.text, fontSize: 15, lineHeight: 21 },
   problem: { color: D.muted, fontSize: 14 },
+  inputText: { color: D.text, fontSize: 16, lineHeight: 22 },
   input: {
     minHeight: 120,
     marginTop: 6,
+    // iOS gives a multiline input this top padding unless it is set; set, the
+    // squiggle layer behind it can match.
+    paddingTop: INPUT_PAD_TOP,
     color: D.text,
     fontSize: 16,
     lineHeight: 22,
     textAlignVertical: "top",
   },
+  inputShort: { minHeight: 44 },
+  mirror: {
+    position: "absolute",
+    top: 6 + INPUT_PAD_TOP,
+    left: 0,
+    right: 0,
+  },
+  mirrorText: { color: "transparent" },
   counter: {
     color: D.muted,
     fontSize: 12,

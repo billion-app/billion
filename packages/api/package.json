@@ -166,6 +166,7 @@
     "test": "tsx --test --test-concurrency=1 \"src/**/*.test.ts\" \"test/*.test.ts\"",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false && tsc -p test/tsconfig.json",
     "candidate-research": "tsx src/cli/candidate-research.ts",
+    "debate-check-eval": "tsx src/cli/debate-check-eval.ts",
     "debate-moderator": "tsx src/cli/debate-moderator.ts"
   },
   "dependencies": {

@@ -1,50 +1,70 @@
-/**
- * Billion's private question when two of a reader's agrees pull against each
- * other: a post, and a challenge to it. Picking one clears the other; "I agree
- * with both" keeps both. Nobody else ever sees this, and nothing is counted.
- */
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { usePosition } from "~/components/debate/actions";
+import type { ClashSide } from "~/components/debate/actions";
+import {
+  failWith,
+  refreshDebates,
+  usePosition,
+} from "~/components/debate/actions";
 import { D, fadeIn, haptic, PressScale } from "~/components/debate/kit";
 import { useFitSheetStyle } from "~/components/debate/sheet-fit";
+import { toast } from "~/components/debate/store";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { trpcClient } from "~/utils/api";
+
+const parseSide = (raw: string | undefined): ClashSide | null => {
+  try {
+    return raw ? (JSON.parse(raw) as ClashSide) : null;
+  } catch {
+    return null;
+  }
+};
 
 export default function ClashSheet() {
   const p = useLocalSearchParams<{
-    claimId: string;
-    claimName: string;
-    claimBody: string;
-    challengeId: string;
-    challengeName: string;
-    challengeBody: string;
+    line: string;
+    item: string;
+    other: string;
   }>();
   const { t } = useAppTranslation();
   const router = useRouter();
   const fit = useFitSheetStyle();
   const hold = usePosition();
-  const keep = (drop: string) => {
+  const item = parseSide(p.item);
+  const other = parseSide(p.other);
+  if (!item || !other) return null;
+
+  const drop = (side: ClashSide) => {
     haptic.tap();
-    hold(drop, null);
-    router.back();
+    if (side.how === "agreed") {
+      hold(side.postId, null);
+      router.back();
+      return;
+    }
+    Alert.alert(t("debate.clash.removeTitle"), t("debate.clash.removeBody"), [
+      { text: t("debate.compose.cancel"), style: "cancel" },
+      {
+        text: t("debate.clash.remove"),
+        style: "destructive",
+        onPress: () => {
+          trpcClient.debate.remove
+            .mutate({ postId: side.postId })
+            .then(() => {
+              haptic.commit();
+              void refreshDebates();
+              router.back();
+              toast.show({ message: t("debate.toast.removed") });
+            })
+            .catch((error: unknown) => failWith(error, t));
+        },
+      },
+    ]);
   };
   const sides = [
-    {
-      key: "post",
-      label: t("debate.clash.post"),
-      name: p.claimName,
-      body: p.claimBody,
-      drop: p.challengeId,
-    },
-    {
-      key: "challenge",
-      label: t("debate.clash.challenge"),
-      name: p.challengeName,
-      body: p.challengeBody,
-      drop: p.claimId,
-    },
+    { key: "item", side: item, drop: other },
+    { key: "other", side: other, drop: item },
   ];
   return (
     <View style={[styles.sheet, fit]}>
@@ -52,25 +72,39 @@ export default function ClashSheet() {
         <Text style={styles.title} accessibilityRole="header">
           {t("debate.clash.title")}
         </Text>
+        {p.line ? (
+          <Text style={styles.line}>
+            {p.line.charAt(0).toLocaleUpperCase() + p.line.slice(1)}
+          </Text>
+        ) : null}
         <Text style={styles.body}>{t("debate.clash.body")}</Text>
-        {sides.map((side) => (
-          <View key={side.key} style={styles.card}>
-            <Text style={styles.label}>{side.label}</Text>
-            <Text style={styles.name}>{side.name}</Text>
-            <Text style={styles.words} numberOfLines={4}>
-              {side.body}
-            </Text>
-            <PressScale
-              onPress={() => keep(side.drop)}
-              accessibilityRole="button"
-              accessibilityLabel={`${t("debate.clash.keep")}: ${side.label}`}
-              style={styles.keep}
-              testID={`debate-clash-keep-${side.key}`}
-            >
-              <Text style={styles.keepText}>{t("debate.clash.keep")}</Text>
-            </PressScale>
-          </View>
-        ))}
+        {sides.map(({ key, side, drop: dropped }) => {
+          const label = t(
+            side.how === "posted"
+              ? "debate.clash.posted"
+              : "debate.clash.agreed",
+          );
+          return (
+            <View key={key} style={styles.card}>
+              <Text style={styles.label}>{label}</Text>
+              {side.how === "agreed" ? (
+                <Text style={styles.name}>{side.name}</Text>
+              ) : null}
+              <Text style={styles.words} numberOfLines={4}>
+                {side.body}
+              </Text>
+              <PressScale
+                onPress={() => drop(dropped)}
+                accessibilityRole="button"
+                accessibilityLabel={`${t("debate.clash.keep")}: ${label}`}
+                style={styles.keep}
+                testID={`debate-clash-keep-${key}`}
+              >
+                <Text style={styles.keepText}>{t("debate.clash.keep")}</Text>
+              </PressScale>
+            </View>
+          );
+        })}
         <Pressable
           onPress={() => router.back()}
           style={({ pressed }) => [styles.both, pressed && { opacity: 0.5 }]}
@@ -97,6 +131,12 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "700",
     letterSpacing: -0.2,
+  },
+  line: {
+    color: D.text,
+    fontSize: 15,
+    lineHeight: 21,
+    marginTop: 8,
   },
   body: {
     color: D.soft,

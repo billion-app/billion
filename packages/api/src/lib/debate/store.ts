@@ -3,6 +3,7 @@ import { and, asc, count, eq, gt, inArray, isNull, sql } from "@acme/db";
 import { db } from "@acme/db/client";
 import {
   Debate,
+  DebateAiUsage,
   DebateMindChange,
   DebatePosition,
   DebatePost,
@@ -31,6 +32,30 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 /** Serializes writers on one key until the transaction ends. */
 export async function lock(tx: Tx, key: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${key}))`);
+}
+
+/** Counts one model call against the writer's hourly cap for `purpose`; false once it is spent. */
+export async function trySpendAiCall(
+  userId: string,
+  purpose: "suggest" | "clash" | "post_check",
+  cap: number,
+) {
+  return db.transaction(async (tx) => {
+    await lock(tx, `debate-${purpose}:${userId}`);
+    const [used] = await tx
+      .select({ n: count() })
+      .from(DebateAiUsage)
+      .where(
+        and(
+          eq(DebateAiUsage.userId, userId),
+          eq(DebateAiUsage.purpose, purpose),
+          gt(DebateAiUsage.createdAt, sql`now() - interval '1 hour'`),
+        ),
+      );
+    if ((used?.n ?? 0) >= cap) return false;
+    await tx.insert(DebateAiUsage).values({ userId, purpose });
+    return true;
+  });
 }
 
 /** The guide's sentence-case title, only when it keeps the official words. */

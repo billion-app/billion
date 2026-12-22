@@ -769,11 +769,8 @@ void test(
         assert.equal(stepReply.owedByYou, false);
 
         const advisory = {
-          suggest: () =>
-            Promise.resolve({
-              message: "this answers step 1. Move it?",
-              moveToStep: 1,
-            }),
+          check: () => Promise.resolve({ problems: [], moveToStep: 1 }),
+          contradiction: () => Promise.resolve(null),
           sourceFit: ({ source }: { source: string }) =>
             source.includes("may")
               ? Promise.resolve({ message: "the quote says may, not will." })
@@ -791,13 +788,13 @@ void test(
           await as(devon),
           advisory,
         );
-        assert.deepEqual(suggestion, {
-          suggestion: {
-            message: "this answers step 1. Move it?",
-            moveToStepId: a.steps[0]?.id,
-          },
+        const { seal, ...advice } = suggestion;
+        assert.deepEqual(advice, {
+          problems: [],
+          moveToStepId: a.steps[0]?.id,
           sourceFit: { message: "the quote says may, not will." },
         });
+        assert.ok(seal, "a checked draft comes back sealed");
         const failedFit = await writes.suggest(
           {
             debateId,
@@ -815,7 +812,8 @@ void test(
             await as(devon),
             null,
           ),
-          { suggestion: null, sourceFit: null },
+          { problems: [], moveToStepId: null, sourceFit: null, seal: null },
+          "an unchecked draft is never sealed",
         );
       },
     );

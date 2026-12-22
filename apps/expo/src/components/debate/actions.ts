@@ -165,9 +165,24 @@ function patchPosition(id: string, position: boolean | null) {
   );
 }
 
+type Clash = NonNullable<RouterOutputs["debate"]["position"]["clash"]>;
+export type ClashSide = Clash["item"];
+
+export function openClash(router: ReturnType<typeof useRouter>, clash: Clash) {
+  haptic.warning();
+  router.push({
+    pathname: "/debate/clash",
+    params: {
+      line: clash.line,
+      item: JSON.stringify(clash.item),
+      other: JSON.stringify(clash.other),
+    },
+  });
+}
+
 /**
- * Agree or disagree, privately. When the new position pulls against another
- * the reader holds, Billion asks which they mean.
+ * Agree or disagree, privately. When the new agree can't be true alongside
+ * something else the reader holds, Billion asks which they mean.
  */
 export function usePosition() {
   const router = useRouter();
@@ -189,19 +204,7 @@ export function usePosition() {
         trpcClient.debate.position
           .mutate({ postId, holds })
           .then(({ clash }) => {
-            if (!clash) return;
-            haptic.warning();
-            router.push({
-              pathname: "/debate/clash",
-              params: {
-                claimId: clash.claim.postId,
-                claimName: clash.claim.name,
-                claimBody: clash.claim.body,
-                challengeId: clash.challenge.postId,
-                challengeName: clash.challenge.name,
-                challengeBody: clash.challenge.body,
-              },
-            });
+            if (clash) openClash(router, clash);
           })
           .catch((error: unknown) => {
             void refreshDebates();

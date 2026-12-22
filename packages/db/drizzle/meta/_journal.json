@@ -337,6 +337,20 @@
       "when": 1797476911003,
       "tag": "0047_debate_moderation",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797923740795,
+      "tag": "0048_debate_fallacy_flags",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797955517218,
+      "tag": "0049_debate_flag_problems",
+      "breakpoints": true
     }
   ]
 }

@@ -9,6 +9,7 @@ import type {
   DebateMascot,
   Framework,
   MindPart,
+  PostFlag,
   PostKind,
   QuotedWords,
   Resolution,
@@ -23,8 +24,7 @@ import {
   splitSentences,
 } from "@acme/validators";
 
-import type { Clash } from "./positions";
-import { clashInvolving } from "./positions";
+import type { Held } from "./positions";
 import { isOwed } from "./rules";
 
 /**
@@ -104,6 +104,7 @@ export interface ArgumentCard {
   body: string;
   source: SourceQuote | null;
   framework: Framework | null;
+  flags: PostFlag[];
   /** Every reply under it, at any depth. */
   responseCount: number;
   /** Requests under it the viewer still owes an answer to. */
@@ -185,6 +186,7 @@ export interface ReplyView {
   quote: QuotedWords | null;
   source: SourceQuote | null;
   framework: Framework | null;
+  flags: PostFlag[];
   target: {
     postId: string;
     /** What the answered post is, so "Concede my argument" names it. */
@@ -244,6 +246,8 @@ const oldestFirst = (a: PostRow, b: PostRow) =>
 
 const REPLIERS_SHOWN = 3;
 const MAP_BODY_MAX = 140;
+/** Long official arguments are cut so one contradiction check stays small. */
+const HELD_BODY_MAX = 600;
 
 /** Cuts at the last whole word that fits, marking the cut. */
 export function trimAtWord(text: string, max = MAP_BODY_MAX): string {
@@ -437,6 +441,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       body: gone ? "" : post.body,
       source: gone ? null : datedSource(post.source, post.createdAt),
       framework: post.framework,
+      flags: gone ? [] : post.flags,
       responseCount: under.filter((p) => !removed(p)).length,
       waitingOnYou: waiting(under),
       stepCount: snapshot.steps.filter((s) => s.postId === post.id).length,
@@ -464,6 +469,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       quote: quoteOf(post),
       source: gone ? null : datedSource(post.source, post.createdAt),
       framework: post.framework,
+      flags: gone ? [] : post.flags,
       target: {
         postId: target?.id ?? "",
         kind: target?.kind ?? null,
@@ -538,6 +544,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
     summary,
     debateRow: snapshot.debate,
     post: (id: string) => posts.get(id),
+    nameOf: (post: PostRow) => authorName(author(post)),
     /** The argument a reply ultimately answers. */
     rootOf(id: string): string {
       let at = posts.get(id);
@@ -551,23 +558,27 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
     closed,
     concession,
 
-    /** The clash `postId` makes with the viewer's other agreements, if any. */
-    clashFor(postId: string): Clash | null {
-      const agreed = new Set(
-        [...snapshot.positions].flatMap(([id, holds]) => (holds ? [id] : [])),
-      );
-      return clashInvolving(
-        postId,
-        snapshot.posts.map((p) => ({
-          id: p.id,
-          parentId: p.parentId,
+    /** What the viewer stands behind here, newest first. */
+    held(): Held[] {
+      const mine = (p: PostRow) =>
+        !!viewer.userId && p.authorId === viewer.userId;
+      return snapshot.posts
+        .filter(
+          (p) =>
+            !removed(p) &&
+            !closed(p) &&
+            p.kind !== "ask_proof" &&
+            (mine(p) || snapshot.positions.get(p.id) === true),
+        )
+        .sort((a, b) => oldestFirst(b, a))
+        .map((p) => ({
+          postId: p.id,
           kind: p.kind,
-          inactive: removed(p) || closed(p),
           name: authorName(author(p)),
-          body: p.body,
-        })),
-        agreed,
-      );
+          body: trimAtWord(p.body, HELD_BODY_MAX),
+          quote: quoteOf(p)?.text ?? null,
+          how: mine(p) ? ("posted" as const) : ("agreed" as const),
+        }));
     },
 
     map(): MapNode[] {

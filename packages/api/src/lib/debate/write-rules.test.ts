@@ -8,6 +8,7 @@ void test("phone numbers, email addresses and street addresses are blocked", () 
   for (const text of [
     "Call me at (415) 555-0134 to talk.",
     "Text 415.555.0134",
+    "Call 415-555-0134, any time after six.",
     "Write to priya@example.com",
     "Come to 1234 Elm Street tonight",
     "They live at 22 N Mission Blvd",
@@ -23,6 +24,7 @@ void test("numbers and names that only look like private details pass", () => {
     "Only 200 California billionaires pay it.",
     "About 19,000,000 taxpayers are not billionaires.",
     "The 2026 Medi-Cal cuts hit 1,000,000 people.",
+    "It moved 4155550134,000 dollars.",
   ])
     assert.equal(hasPrivateInfo(text), false, text);
 });

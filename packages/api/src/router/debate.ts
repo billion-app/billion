@@ -6,6 +6,8 @@ import {
   changeMindInputSchema,
   DebateMascotSchema,
   FRAMEWORKS,
+  MAX_POST_CHARS,
+  MAX_STEPS,
   POST_KINDS,
   profileSettingsInputSchema,
   quotedWordsSchema,
@@ -31,6 +33,7 @@ import { protectedProcedure, publicProcedure } from "../trpc";
 const splitter = llm ? llmStepSplitter(llm) : null;
 // Advice runs only on the owner's local model, so a post costs no model fees.
 const advisory = localModel ? llmAdvisoryModel(localModel) : null;
+const gate = { advisory };
 
 interface SessionCtx {
   session: { user: { id: string; name: string } } | null;
@@ -158,7 +161,7 @@ export const debateRouter = {
   position: protectedProcedure
     .input(z.object({ postId: z.uuid(), holds: z.boolean().nullable() }))
     .mutation(async ({ ctx, input }) =>
-      writes.position(input, await writerOf(ctx)),
+      writes.position(input, await writerOf(ctx), advisory),
     ),
 
   searchDebates: publicProcedure
@@ -172,13 +175,20 @@ export const debateRouter = {
   postArgument: protectedProcedure
     .input(argumentInputSchema)
     .mutation(async ({ ctx, input }) =>
-      writes.postArgument(input, await writerOf(ctx)),
+      writes.postArgument(input, await writerOf(ctx), { gate }),
     ),
 
   respond: protectedProcedure
     .input(respondInputSchema)
     .mutation(async ({ ctx, input }) =>
-      writes.respond(input, await writerOf(ctx)),
+      writes.respond(input, await writerOf(ctx), { gate }),
+    ),
+
+  /** After posting: a private prompt if the new post contradicts what the writer holds. */
+  clashAfterPost: protectedProcedure
+    .input(postId)
+    .mutation(async ({ ctx, input }) =>
+      writes.clashAfterPost(input.postId, await writerOf(ctx), advisory),
     ),
 
   concede: protectedProcedure
@@ -227,6 +237,10 @@ export const debateRouter = {
         body: z.string().trim().min(2).max(1200),
         quote: quotedWordsSchema.optional(),
         sourceText: z.string().trim().min(8).max(600).optional(),
+        argumentSteps: z
+          .array(z.string().trim().max(MAX_POST_CHARS))
+          .max(MAX_STEPS)
+          .optional(),
       }),
     )
     .mutation(async ({ ctx, input }) =>

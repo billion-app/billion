@@ -177,6 +177,73 @@ export interface SourceQuote {
   screenshotId: string | null;
 }
 
+/** The reasoning faults Billion names in a draft. */
+export const FALLACIES = [
+  "missing_the_point",
+  "hasty_generalization",
+  "ad_hominem",
+  "appeal_to_motive",
+  "strawman",
+  "whataboutism",
+  "appeal_to_popularity",
+  "leap_in_logic",
+  "loaded_language",
+  "appeal_to_ridicule",
+] as const;
+export type Fallacy = (typeof FALLACIES)[number];
+
+export interface FlagProblem {
+  fallacy: Fallacy;
+  words: string;
+  line: string;
+}
+
+export interface PostFlag extends FlagProblem {
+  reason: string;
+}
+
+export const MAX_FLAGS = 3;
+export const MIN_FLAG_REASON_CHARS = 10;
+
+export const sameProblem = (
+  a: Pick<FlagProblem, "fallacy" | "words">,
+  b: Pick<FlagProblem, "fallacy" | "words">,
+) => a.fallacy === b.fallacy && a.words === b.words;
+
+/**
+ * A proof answers an ask about its author's own words, which the draft check
+ * has no frame for, so proofs post unchecked.
+ */
+export const isCheckedKind = (kind: PostKind) => kind !== "proof";
+
+export const flagAnswerSchema = z.object({
+  fallacy: z.enum(FALLACIES),
+  words: z.string().min(1).max(MAX_POST_CHARS),
+  reason: z.string().trim().min(MIN_FLAG_REASON_CHARS).max(MAX_NOTE_CHARS),
+});
+export type FlagAnswer = z.infer<typeof flagAnswerSchema>;
+
+const flagAnswers = z.array(flagAnswerSchema).max(MAX_FLAGS);
+
+/**
+ * The verdict Billion's check showed the writer, with the server's seal. A
+ * post is judged by it when the server lost its own copy, so a writer is never
+ * refused over a problem they weren't shown.
+ */
+export const shownVerdictSchema = z.object({
+  problems: z
+    .array(
+      z.object({
+        fallacy: z.enum(FALLACIES),
+        words: z.string().min(1).max(MAX_POST_CHARS),
+        line: z.string().max(MAX_NOTE_CHARS),
+      }),
+    )
+    .max(MAX_FLAGS),
+  seal: z.string().min(1).max(100),
+});
+export type ShownVerdict = z.infer<typeof shownVerdictSchema>;
+
 const body = z.string().trim().min(2).max(MAX_POST_CHARS);
 
 export const respondInputSchema = z.object({
@@ -188,6 +255,8 @@ export const respondInputSchema = z.object({
   body,
   source: sourceQuoteInputSchema.optional(),
   framework: z.enum(FRAMEWORKS).optional(),
+  flagAnswers: flagAnswers.optional(),
+  verdict: shownVerdictSchema.optional(),
 });
 export type RespondInput = z.infer<typeof respondInputSchema>;
 
@@ -208,6 +277,8 @@ export const argumentInputSchema = z.object({
   steps: z.array(stepInputSchema).max(MAX_STEPS).default([]),
   source: sourceQuoteInputSchema.optional(),
   framework: z.enum(FRAMEWORKS).optional(),
+  flagAnswers: flagAnswers.optional(),
+  verdict: shownVerdictSchema.optional(),
 });
 export type ArgumentInput = z.infer<typeof argumentInputSchema>;
 
