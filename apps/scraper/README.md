@@ -33,6 +33,7 @@ Source limits and generation budgets are different. `--max-items` limits source 
 | `legistar`              | City of San José meetings, matters, documents, and votes    | Normalized `local_*` tables                    |
 | `legistar-santaclara`   | City of Santa Clara meetings, matters, documents, and votes | Normalized `local_*` tables                    |
 | `congress`              | Congress.gov bills, text, summaries, and actions            | `bill`                                         |
+| `congress-floor`        | House and Senate floor logs, matched to Congress.gov        | `floor_passage`; `bill` through `congress`     |
 | `open-states`           | State legislation through Open States                       | `bill`                                         |
 | `scc-cvig`              | Santa Clara County voter-guide PDFs                         | Candidate statements in `civic_api_cache`      |
 | `santa-cruz-locations`  | Election-specific Santa Cruz vote-center lists              | County locations in `civic_api_cache`          |
@@ -43,6 +44,22 @@ Source limits and generation budgets are different. `--max-items` limits source 
 | `scotus`                | Supreme Court opinion indexes/PDFs and granted-case lists   | `court_case`                                   |
 | `ecourt-records`        | Publicly indexed Massachusetts criminal docket snapshots    | `court_case`                                   |
 | `federal-courts`        | Filing notices from federal district and appeals courts     | `court_feed_entry`, watched `court_case` rows  |
+
+`congress-floor` brings in a measure the day a chamber passes it, before
+Congress.gov has its text. See
+[Measures passed on the floor](../../docs/scraper.md#measures-passed-on-the-floor-congress-floor)
+for what each run does. To see what the floor logs report, without storing
+anything or calling Congress.gov:
+
+```bash
+pnpm --filter @acme/scraper run start congress-floor --day 2026-12-19 --chamber senate --dry
+```
+
+`--day` reads one legislative day in place of the last three, `--chamber` reads
+one chamber, and `--bill "S.Res. 1011"` limits the run to the named measures.
+Without `--dry` the run writes: check the database target first, and bound
+generation with `SCRAPER_MAX_NEW_ITEMS_PER_RUN`. `CONGRESS_FLOOR_MAX_ITEMS`
+caps how many measures one run checks against Congress.gov.
 
 `ca-election-polling` refreshes the PPIC likely-voter report catalog and supported
 index discoveries. It stores raw statewide polling shares separately from official

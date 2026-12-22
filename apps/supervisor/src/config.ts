@@ -109,6 +109,18 @@ export const jobs: readonly JobDefinition[] = [
     idleTimeoutMinutes: 60,
     maxRuntimeHours: 24,
   },
+  {
+    id: "congress-floor",
+    description:
+      "Watch the House and Senate floor logs and bring in each measure they pass the same day",
+    script: "main.js",
+    args: ["congress-floor"],
+    schedule: { kind: "interval", everyMinutes: 15 },
+    env: { SCRAPER_MAX_NEW_ITEMS_PER_RUN: "3" },
+    priority: 0,
+    idleTimeoutMinutes: 30,
+    maxRuntimeHours: 12,
+  },
   ...(["ca", "ma", "nc", "tx"] as const).map(
     (stateCode, index): JobDefinition => ({
       id: `open-states-${stateCode}-daily`,
