@@ -230,7 +230,9 @@ export function CourtGlance({
           </Text>
           <View style={s.kindRow}>
             {KINDS.map((kind) => {
-              const on = data.proceeding === kind.id;
+              const on =
+                (data.pendingReview ? "pending_review" : data.proceeding) ===
+                kind.id;
               return (
                 <View
                   key={kind.id}

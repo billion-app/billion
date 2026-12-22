@@ -223,7 +223,7 @@ void test("a granted case is stored as the row its later ruling will update", as
     suncor.url,
     `${base}/docket/docketfiles/html/public/25-170.html`,
   );
-  assert.equal(courtProceeding(suncor), "pending_review");
+  assert.equal(courtProceeding(suncor), "unknown");
 
   const documents = courtSourceDocuments(suncor.fullText ?? "", suncor.url!);
   assert.deepEqual(

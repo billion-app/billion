@@ -41,16 +41,17 @@ const PROCEEDING = {
     label: "readerUi.fullDecision",
     detail: "readerUi.decisionDetail",
   },
-  pending_review: {
-    badge: "readerUi.agreedToHear",
-    label: "readerUi.agreedToHearTitle",
-    detail: "readerUi.agreedToHearDetail",
-  },
   unknown: {
     badge: "readerUi.scopeUnclear",
     label: "readerUi.filing",
     detail: "readerUi.scopeDetail",
   },
+} as const;
+
+const PENDING_REVIEW = {
+  badge: "readerUi.agreedToHear",
+  label: "readerUi.agreedToHearTitle",
+  detail: "readerUi.agreedToHearDetail",
 } as const;
 
 const REASON = {
@@ -362,7 +363,9 @@ function OfficialDocuments({ data }: { data: CourtBriefData }) {
 export function useProceeding(data: CourtBriefData) {
   const { t: tr } = useLanguage();
   const { t: tx } = useAppTranslation();
-  const template = PROCEEDING[data.proceeding];
+  const template = data.pendingReview
+    ? PENDING_REVIEW
+    : PROCEEDING[data.proceeding];
   const proceeding = data.criminalCaseStatus
     ? {
         badge: /^pending$/i.test(data.criminalCaseStatus)
@@ -473,7 +476,7 @@ export function CourtBrief({
               ? ` · ${tr("readerUi.latestDocket", { date: data.latestDocketDate })}`
               : data.decisionDate
                 ? ` · ${data.decisionDate}`
-                : data.proceeding === "pending_review"
+                : data.pendingReview
                   ? ""
                   : tr("readerUi.dateUnknown")}
           </Text>

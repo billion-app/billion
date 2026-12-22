@@ -27,16 +27,17 @@ const PROCEEDING = {
     label: "Full decision",
     detail: "The court decided the legal questions before it",
   },
-  pending_review: {
-    badge: "AGREED TO HEAR",
-    label: "The Court agreed to hear this case",
-    detail: "The Court has not decided it yet",
-  },
   unknown: {
     badge: "SCOPE UNCLEAR",
     label: "Court filing",
     detail: "The procedural scope is not established",
   },
+} as const;
+
+const PENDING_REVIEW = {
+  badge: "AGREED TO HEAR",
+  label: "The Court agreed to hear this case",
+  detail: "The Court has not decided it yet",
 } as const;
 
 const REASON: Record<CourtBriefRecord["reasoning"][number]["kind"], string> = {
@@ -71,7 +72,9 @@ export function CourtBriefBlocks({
         label: "Criminal docket",
         detail: `Archive status: ${brief.criminalCaseStatus}. Read the docket for recorded court activity.`,
       }
-    : PROCEEDING[brief.proceeding];
+    : brief.pendingReview
+      ? PENDING_REVIEW
+      : PROCEEDING[brief.proceeding];
   return (
     <div className="flex flex-col gap-6" data-testid="court-brief">
       <section
@@ -115,7 +118,7 @@ export function CourtBriefBlocks({
               ? ` · Latest docket entry ${brief.latestDocketDate}`
               : brief.decisionDate
                 ? ` · ${brief.decisionDate}`
-                : brief.proceeding === "pending_review"
+                : brief.pendingReview
                   ? ""
                   : " · Date unknown"}
           </p>

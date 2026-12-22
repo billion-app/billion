@@ -86,7 +86,7 @@ Its status is `Granted` or `Argued`, read from the docket. The row uses the
 same court and docket number as a ruling, so when the opinion is published it
 updates the pending row instead of adding a second one. A case whose docket
 already shows a judgment is skipped. Its brief says what question the Court will
-decide, never a holding (`pending_review` in the court brief schema). A
+decide, never a holding (the brief record's `pendingReview` field). A
 consolidated case is stored once per docket, and the ruling may be filed under
 only one of them.
 

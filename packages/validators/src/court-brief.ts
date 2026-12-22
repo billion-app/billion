@@ -95,17 +95,15 @@ export const CourtBriefRecordSchema = CourtBriefSchema.extend({
   court: text,
   docket: text,
   decisionDate: z.iso.date().nullable(),
-  proceeding: z.enum([
-    "emergency_order",
-    "order",
-    "merits_opinion",
-    "pending_review",
-    "unknown",
-  ]),
+  proceeding: z.enum(["emergency_order", "order", "merits_opinion", "unknown"]),
   // Optional for old installed clients: they understand `unknown` but not a
   // new proceeding enum value. New readers use this source-reported status to
   // identify criminal dockets without changing the existing wire enum.
   criminalCaseStatus: text.optional(),
+  // Same reason as criminalCaseStatus: a case the Supreme Court agreed to hear
+  // goes out as proceeding `unknown`, so installed builds that predate this
+  // field still render it.
+  pendingReview: z.enum(["granted", "argued"]).optional(),
   latestDocketDate: z.iso.date().optional(),
   generatedAt: z.iso.datetime(),
   modelVersion: text,
@@ -146,7 +144,7 @@ export const CourtBriefRecordSchema = CourtBriefSchema.extend({
   // The Court has only agreed to hear a pending case, so nothing it has said
   // can be reported yet. Only the parties' positions and possible effects fit.
   if (
-    brief.proceeding === "pending_review" &&
+    brief.pendingReview &&
     (brief.opinions.length ||
       brief.reasoning.some((point) => point.kind !== "party_argument") ||
       brief.effects.some((point) => point.certainty !== "possible_effect"))

@@ -305,7 +305,8 @@ void test("rate-limited court provider falls through and records fallback proven
 
 void test("a granted case is framed as the question the Court will decide, never a ruling", async () => {
   const brief = validateCourtBrief(pendingOutput, pending, "fixture");
-  assert.equal(brief.proceeding, "pending_review");
+  assert.equal(brief.proceeding, "unknown");
+  assert.equal(brief.pendingReview, "granted");
   assert.equal(brief.decisionDate, null);
   assert.equal(brief.verifiedQuotes, 1);
   const claims = {
@@ -358,8 +359,8 @@ void test("a granted case is framed as the question the Court will decide, never
   } as const;
   assert.equal(
     validateCourtBrief({ ...pendingOutput, ...partyClaims }, pending, "fixture")
-      .proceeding,
-    "pending_review",
+      .pendingReview,
+    "granted",
   );
   const model = fixtureModel([pendingOutput]);
   await generateCourtBrief(pending, model);
