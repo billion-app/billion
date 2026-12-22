@@ -333,6 +333,8 @@ void test("a state, city, group, university, union or newsroom suing the immigra
 void test("a city, university or union in a private dispute needs a court ruling", () => {
   for (const caption of [
     "City of Providence v. AIP CF IV, LLC et al",
+    // A cabinet officer's surname counts only as the whole defendant.
+    "County of Kern v. Wright National Flood Insurance Company",
     "Cornell University et al v. AT&T Inc. et al",
     "Teamsters Local Union 332 v. Henry Ford Health Genesys Hospital",
     "WASHINGTON v. DAVE et al",
@@ -369,7 +371,7 @@ void test("the model sees the likeliest cases first and never more than the limi
   const { kept, dropped, cut } = prefilterCandidates(
     [
       candidate("1:26-cv-00001", "A v. B", true),
-      candidate("1:26-cv-00002", "STATE OF OHIO v. ACME", false),
+      candidate("1:26-cv-00002", "STATE OF OHIO v. ACME CORP", false),
       candidate("1:26-cv-00003", "C v. U.S. DEPARTMENT OF ENERGY", true),
       candidate("1:26-cv-00004", "D v. E", false),
       candidate("1:26-cv-00005", "F v. U.S. DEPARTMENT OF ENERGY", false),

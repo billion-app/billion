@@ -59,20 +59,42 @@ const STATE_OR_LOCAL = new RegExp(
   "i",
 );
 
+// Cabinet-level officers sued in their own names. Each appears in the feeds
+// as the whole defendant, as in "State of Oregon v. Bessent et al". Captions
+// keep the officer named when the suit was filed, hence Becerra.
+const OFFICERS =
+  "noem|mullin|bondi|blanche|rubio|bessent|hegseth|burgum|rollins|lutnick|kennedy|turner|duffy|wright|mcmahon|zeldin|vought|oz|becerra";
+// The officer is the whole party, so "Wright National Flood Insurance" and
+// "Kennedy Mart" are not the government.
+const OFFICER_PARTY = `(?:secretary\\s+)?(?:[a-z.]+\\s+){0,2}(?:${OFFICERS})(?:,?\\s+jr\\.?)?(?:,?\\s+et\\s+al\\.?)?`;
+
 // Cities, universities, unions and the press sue each other and private
 // companies every day; such a suit is news when the other side is federal.
-const FEDERAL_OPPONENT =
-  /\bv\.?\s.*\b(united states|u\.s|usa|federal|department|dept|agency|administration|bureau|commission|secretary|attorney general|trump|president|noem|mullin|bondi|dhs|ice|uscis|homeland|immigration|customs)\b/i;
+const FEDERAL_OPPONENT = new RegExp(
+  `\\bv\\.?\\s.*\\b(?:united states|u\\.s|usa|federal|department|dept|agency|administration|bureau|commission|secretary|attorney general|trump|president|noem|mullin|bondi|dhs|ice|uscis|homeland|immigration|customs)\\b|\\bv\\.?\\s+${OFFICER_PARTY}\\s*$`,
+  "i",
+);
 
 // Immigration agencies are sued by people one at a time, by the thousand, so
 // naming one counts only when an organization or government brings the suit.
 const IMMIGRATION_AGENCY =
   /\bhomeland\s+security\b|\bdhs\b|\bv\.?\s+(the\s+)?(u\.?s\.?\s+)?ice(?=\s*(,|\(|$|et al))|\bnoem\b|\bmullin\b|\bexecutive office for immigration review\b|\beoir\b|\bimmigration court\b|\bimmigration\s+(and|&)\s+customs?\s+enforcement\b|\bcustoms\s+(and|&)\s+border\s+protection\b|\bcbp\b|\bcitizenship\s+(and|&)\s+immigration\b|\buscis\b|\b(u\.?s\.?|united states)\s+customs\b/i;
+const ORGANIZATION_WORDS =
+  "inc|llc|l\\.l\\.c|corp|corporation|company|ltd|l\\.?p|foundation|project|coalition|alliance|institute|initiative|association|council|network|society|league|union|church|committee|club|federation|organization|fund|trust|partners|group|university|college|school|board|tribe|nation|watch|oversight|center|legal (?:services|aid)|co|party|authority|advocacy|[a-z]+s (?:united )?for";
 const ORGANIZATION_PARTY = new RegExp(
-  `${firstParty("inc|llc|l\\.l\\.c|corp|corporation|company|ltd|l\\.?p|foundation|project|coalition|alliance|institute|association|council|network|society|league|union|church|committee|club|federation|organization|fund|trust|partners|group|university|college|school|board|tribe|nation|watch|oversight|center (?:for|to|on)|legal (?:services|aid)|state|commonwealth").source}|${STATE_OR_LOCAL.source}`,
+  `${firstParty(`${ORGANIZATION_WORDS}|state|commonwealth`).source}|${STATE_OR_LOCAL.source}`,
   "i",
 );
 const NOT_IMMIGRATION = "(?!\\s+of\\s+homeland)";
+
+const ADVOCACY_GROUPS =
+  "aclu|american civil liberties|sierra club|planned parenthood|public citizen|earthjustice|natural resources defense council|nrdc|naacp|citizens for responsibility|crew|raices|make the road|league of women voters|southern poverty law center|lawyers'? committee|democracy forward|american oversight|judicial watch|protect democracy|center for biological diversity|environmental defense fund|electronic frontier foundation|brennan center|knight first amendment|national immigration (?:law center|project)|american immigration council|tps alliance|haitian bridge alliance|immigrant defenders|al otro lado|project on government oversight|human rights (?:watch|first)|amnesty international";
+const UNIVERSITIES =
+  "university|college|harvard|aaup|american association of university professors";
+const UNIONS =
+  "afl-cio|united farm workers|seiu|afscme|afge|nteu|teamsters|united auto workers|service employees|federation of (?:teachers|government employees|labor)|(?:labor|workers'?|employees'?|teachers'?|nurses'?) union|national education association|aaup";
+const PRESS =
+  "(?:press|headline) club|reporters committee|journalists|new york times|associated press|washington post|news media|press (?:association|freedom)|national public radio|npr|dow jones|news(?:paper)? guild";
 
 export const INTEREST_SIGNALS: readonly InterestSignal[] = [
   {
@@ -109,7 +131,7 @@ export const INTEREST_SIGNALS: readonly InterestSignal[] = [
     id: "named-agency",
     kind: "official",
     pattern:
-      /\b(ferc|fcc|ftc|epa|fda|nlrb|cfpb|fema|fbi|doj)\b|\bfederal (energy|communications|trade|election|reserve|aviation|emergency|deposit|bureau)\b|\b(environmental protection agency|securities and exchange commission|national labor relations board|consumer financial protection bureau|nuclear regulatory commission|food and drug administration|internal revenue service|bureau of (prisons|land management))\b/i,
+      /\b(ferc|fcc|ftc|epa|fda|nlrb|cfpb|fema|fbi|doj)\b|\bfederal (energy|communications|trade|election|reserve|aviation|emergency|deposit|bureau)\b|\b(environmental protection agency|national security agency|central intelligence agency|securities and exchange commission|national labor relations board|consumer financial protection bureau|nuclear regulatory commission|food and drug administration|internal revenue service|bureau of (prisons|land management))\b/i,
   },
   {
     id: "immigration-agency",
@@ -146,31 +168,24 @@ export const INTEREST_SIGNALS: readonly InterestSignal[] = [
   {
     id: "advocacy-group",
     kind: "public",
-    pattern:
-      /\b(aclu|american civil liberties|sierra club|planned parenthood|public citizen|earthjustice|natural resources defense council|nrdc|naacp|citizens for responsibility|crew|raices|make the road|league of women voters|southern poverty law center|lawyers'? committee|democracy forward|american oversight|judicial watch|protect democracy|center for biological diversity|environmental defense fund|electronic frontier foundation|brennan center|knight first amendment|national immigration (law center|project)|american immigration council|tps alliance|haitian bridge alliance|immigrant defenders|al otro lado|project on government oversight|human rights (watch|first)|amnesty international)\b|^casa\b/i,
+    pattern: new RegExp(`\\b(?:${ADVOCACY_GROUPS})\\b|^casa\\b`, "i"),
   },
   {
     id: "university",
     kind: "public",
-    pattern: firstParty(
-      "university|college|harvard|aaup|american association of university professors",
-    ),
+    pattern: firstParty(UNIVERSITIES),
     onlyWith: FEDERAL_OPPONENT,
   },
   {
     id: "union",
     kind: "public",
-    pattern: firstParty(
-      "afl-cio|seiu|afscme|afge|nteu|teamsters|united auto workers|service employees|federation of (?:teachers|government employees|labor)|(?:labor|workers'?|employees'?|teachers'?|nurses'?) union|national education association|aaup",
-    ),
+    pattern: firstParty(UNIONS),
     onlyWith: FEDERAL_OPPONENT,
   },
   {
     id: "press",
     kind: "public",
-    pattern: firstParty(
-      "(?:press|headline) club|reporters committee|journalists|new york times|associated press|washington post|news media|press (?:association|freedom)|national public radio|npr|dow jones|news(?:paper)? guild",
-    ),
+    pattern: firstParty(PRESS),
     onlyWith: FEDERAL_OPPONENT,
   },
   {
@@ -179,6 +194,50 @@ export const INTEREST_SIGNALS: readonly InterestSignal[] = [
     pattern: /\battorney general\b/i,
   },
 ];
+
+/** Who one side of a case is, as far as its name in the caption tells. */
+export type PartyKind = "federal" | "public" | "organization" | "person";
+
+const FEDERAL_NAME = new RegExp(
+  [
+    ...INTEREST_SIGNALS.filter(({ kind }) => kind === "official").map(
+      ({ pattern }) => pattern.source,
+    ),
+    // "U.S. Bank" and "United States Fire Insurance Company" are companies.
+    "^(?:the\\s+)?(?:united\\s+states|u\\.?s\\.?a?\\.?)(?=[\\s,]|$)(?!.*\\b(?:inc|llc|corp|corporation|co|company|ltd|bank|insurance|association|l\\.?p)\\b)",
+    `^${OFFICER_PARTY}$`,
+  ].join("|"),
+  "i",
+);
+const PUBLIC_NAME = new RegExp(
+  [
+    "^(?:the\\s+)?(?:state|commonwealth|people)\\s+of\\b",
+    `^(?:the\\s+)?(?:${STATE_NAMES}|${CITY_NAMES})(?:,?\\s+et\\s+al\\.?)?$`,
+    "\\b(?:city|county|town|village|borough|township|parish)(?:\\s+and\\s+county)?\\s+of\\b",
+    "^(?:the\\s+)?[a-z. ]+\\s(?:county|city)\\b(?:,[a-z ]+)?(?:,?\\s+et\\s+al\\.?)?$",
+    `\\b(?:${ADVOCACY_GROUPS}|${UNIVERSITIES}|${UNIONS}|${PRESS})\\b`,
+    // Tribal governments.
+    "\\b(?:tribes?|band of [a-z ]+ indians|indian community|pueblo of)\\b",
+    "^casa\\b",
+  ].join("|"),
+  "i",
+);
+const ORGANIZATION_NAME = new RegExp(`\\b(?:${ORGANIZATION_WORDS})\\b`, "i");
+
+function partyKind(name: string): PartyKind {
+  if (FEDERAL_NAME.test(name)) return "federal";
+  if (PUBLIC_NAME.test(name)) return "public";
+  if (ORGANIZATION_NAME.test(name)) return "organization";
+  return "person";
+}
+
+/** The two sides of "A v. B", or nothing for "In re: A". */
+export function caseParties(
+  caption: string,
+): readonly [PartyKind, PartyKind] | undefined {
+  const [first, second] = caption.trim().split(/\s+vs?\.?\s+/i, 2);
+  return first && second ? [partyKind(first), partyKind(second)] : undefined;
+}
 
 type ExclusionField = "caption" | "caseNumber" | "entryTypes";
 
@@ -310,13 +369,29 @@ export function prefilterVerdict(candidate: PrefilterInput): PrefilterVerdict {
     : { keep: false, because: "no-signal" };
 }
 
-/** Higher is more likely to matter; the model sees the top of this order first. */
-function rank(candidate: CaseCandidate): number {
-  const kinds = new Set(
-    matchedSignals(candidate.caption).map(({ kind }) => kind),
+/**
+ * Who is suing whom, most newsworthy first, in either order. A state, city,
+ * group, university, union or newsroom against the federal government is the
+ * fight readers follow; a person against an agency is the most common
+ * federal case and the least often news.
+ */
+const MATCHUPS: readonly (readonly [PartyKind, PartyKind])[] = [
+  ["public", "federal"],
+  ["organization", "federal"],
+  ["public", "public"],
+  ["public", "organization"],
+  ["person", "federal"],
+];
+
+/** Higher is more likely to matter; every other matchup ranks 0. */
+function matchupRank(caption: string): number {
+  const parties = caseParties(caption);
+  if (!parties) return 0;
+  const [first, second] = parties;
+  const index = MATCHUPS.findIndex(
+    ([a, b]) => (first === a && second === b) || (first === b && second === a),
   );
-  const signal = kinds.has("official") ? 2 : kinds.size ? 1 : 0;
-  return signal * 2 + (candidate.hasMajorStep ? 1 : 0);
+  return index === -1 ? 0 : MATCHUPS.length - index;
 }
 
 export const MAX_MODEL_CANDIDATES = 300;
@@ -335,7 +410,8 @@ export function prefilterCandidates(
   }
   passing.sort(
     (a, b) =>
-      rank(b) - rank(a) ||
+      matchupRank(b.caption) - matchupRank(a.caption) ||
+      Number(b.hasMajorStep) - Number(a.hasMajorStep) ||
       b.latestAt.valueOf() - a.latestAt.valueOf() ||
       a.caseNumber.localeCompare(b.caseNumber),
   );
