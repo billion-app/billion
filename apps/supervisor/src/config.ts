@@ -76,8 +76,10 @@ export const jobs: readonly JobDefinition[] = [
       SCRAPER_FALLBACK_REASONING_EFFORT: "low",
       CANDIDATE_RESEARCH_REVIEW_MODEL: "gpt-6-astra",
     },
-    schedule: { kind: "interval", everyMinutes: 30 },
-    priority: 11,
+    // Manual while text generation stays off the Codex proxy: this job
+    // requires it, so on a schedule it failed every 30 minutes doing nothing.
+    schedule: { kind: "manual" },
+    priority: 20,
     idleTimeoutMinutes: 30,
     maxRuntimeHours: 12,
   },
@@ -240,8 +242,11 @@ export const jobs: readonly JobDefinition[] = [
     script: "main.js",
     args: ["ecourt-records", "--max-items", "5", "--concurrency", "1"],
     env: { SCRAPER_MAX_NEW_ITEMS_PER_RUN: "2" },
-    schedule: { kind: "daily", hour: 2, minute: 15 },
-    priority: 6,
+    // Manual since ecourtrecords.org started answering every client with
+    // "Site temporarily unavailable" (HTTP 503) on 2026-10-02. Put it back on
+    // its 02:15 schedule once the site serves pages again.
+    schedule: { kind: "manual" },
+    priority: 20,
     idleTimeoutMinutes: 30,
     maxRuntimeHours: 12,
   },

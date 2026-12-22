@@ -1,8 +1,18 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import type { RunResult } from "./run.js";
-import { alertConfigFrom, alertFor, composeAlert } from "./alerts.js";
+import {
+  alertConfigFrom,
+  alertFor,
+  composeAlert,
+  queueInvestigation,
+} from "./alerts.js";
 
 const job = { id: "open-states-ca-daily", description: "Refresh CA measures" };
 const failed: RunResult = {
@@ -56,4 +66,39 @@ void test("a failure email names the job and carries the output that explains it
 void test("a timed-out run is described as stopped, not as an exit code", () => {
   const email = composeAlert("failing", job, { ...failed, timedOut: true }, 0);
   assert.match(email.text, /was stopped/);
+});
+
+void test("the host investigator emails a queued incident with its findings above the alert", async () => {
+  const stateDir = mkdtempSync(join(tmpdir(), "incident-test-"));
+  const email = composeAlert("failing", job, failed, 0);
+  await queueInvestigation(join(stateDir, "incidents"), {
+    jobId: job.id,
+    description: job.description,
+    failedAt: "2026-12-22T15:00:00.000Z",
+    email,
+  });
+
+  const investigator = fileURLToPath(
+    new URL(
+      "../../../deploy/big-mac/billion-investigate-failures.mjs",
+      import.meta.url,
+    ),
+  );
+  const printed = execFileSync("node", [investigator, "--dry-run"], {
+    encoding: "utf8",
+    env: {
+      PATH: process.env.PATH,
+      BILLION_STATE_DIR: stateDir,
+      BILLION_LOG_DIR: stateDir,
+      BILLION_CONFIG_DIR: stateDir,
+    },
+  });
+
+  assert.match(
+    printed,
+    /^Subject: \[Billion\] open-states-ca-daily is failing$/m,
+  );
+  assert.match(printed, /No investigation ran: the host has no Claude token/);
+  assert.ok(printed.indexOf("Original alert") < printed.indexOf("25 deferred"));
+  assert.equal(readdirSync(join(stateDir, "incidents/pending")).length, 1);
 });

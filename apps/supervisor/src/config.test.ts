@@ -31,7 +31,7 @@ void test("California reconciliation uses local discovery with bounded reviewed 
     "--concurrency",
     "1",
   ]);
-  assert.deepEqual(job.schedule, { kind: "interval", everyMinutes: 30 });
+  assert.deepEqual(job.schedule, { kind: "manual" });
   assert.equal(job.env?.SCRAPER_FALLBACK_PRIORITY, "primary");
   assert.equal(job.env?.SCRAPER_FALLBACK_MODEL, "gpt-6-luna");
   assert.equal(job.env?.SCRAPER_FALLBACK_REASONING_EFFORT, "low");
