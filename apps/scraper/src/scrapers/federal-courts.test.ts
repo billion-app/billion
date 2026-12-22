@@ -1404,7 +1404,7 @@ void test("a watched case carries its steps as data, with a plain card descripti
     {
       date: "2026-12-03",
       plain:
-        "A request to pause the challenged action right away was filed or decided.",
+        "The court recorded a step on a request to pause the challenged action.",
       rawType: "Preliminary Injunction",
       significance: "major",
       documentUrl: "https://ecf.dcd.uscourts.gov/doc1/3",
