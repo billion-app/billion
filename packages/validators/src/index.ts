@@ -1,6 +1,7 @@
 import { z } from "zod/v4";
 
 export * from "./bill-brief";
+export * from "./bill-floor";
 export * from "./bill-status";
 export * from "./court-brief";
 export * from "./court-source";
