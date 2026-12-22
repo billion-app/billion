@@ -23,12 +23,12 @@ export default function DebateHowScreen() {
     postId && holds && holds in HOLDS ? { postId, holds: HOLDS[holds] } : null;
 
   const settle = useEffectEvent(() => {
+    markDebateHowSeen();
     if (tap) record(tap.postId, tap.holds);
   });
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
-    markDebateHowSeen();
     return () => {
       mounted.current = false;
       // Strict Mode unmounts and remounts at once; only a real close records.

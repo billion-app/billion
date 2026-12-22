@@ -29,7 +29,7 @@ export function DebateHow({
   const { t } = useAppTranslation();
   const insets = useSafeAreaInsets();
   return (
-    <View style={s.screen} testID="debate-how">
+    <View style={[s.screen, { paddingTop: insets.top }]} testID="debate-how">
       <ScrollView contentContainerStyle={s.content}>
         <Text style={s.kicker} maxFontSizeMultiplier={1.6}>
           {t(firstTap ? "debate.how.kicker" : "debate.how.kickerAgain")}

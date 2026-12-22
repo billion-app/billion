@@ -215,6 +215,8 @@ export function useRecordPosition() {
   );
 }
 
+const SIGN_IN_SHEET_LEAVE_MS = 600;
+
 /**
  * Agree or disagree, once signed in. The first one on this install first
  * shows how a debate's signals work; that screen records the tap as it goes.
@@ -225,18 +227,25 @@ export function usePosition() {
   const record = useRecordPosition();
   const { t } = useAppTranslation();
   return useCallback(
-    (postId: string, holds: boolean | null) =>
+    (postId: string, holds: boolean | null) => {
+      let askedFirst = false;
       requireSignIn(t("debate.signIn.position"), () => {
         if (holds === null) return record(postId, holds);
         void debateHowSeen().then((seen) => {
           if (seen) return record(postId, holds);
           haptic.tap();
-          router.push({
-            pathname: "/debate/how",
-            params: { postId, holds: holds ? "agree" : "disagree" },
-          });
+          const open = () =>
+            router.push({
+              pathname: "/debate/how",
+              params: { postId, holds: holds ? "agree" : "disagree" },
+            });
+          // iOS drops a screen presented while the sign-in sheet is leaving.
+          if (askedFirst) setTimeout(open, SIGN_IN_SHEET_LEAVE_MS);
+          else open();
         });
-      }),
+      });
+      askedFirst = true;
+    },
     [requireSignIn, record, router, t],
   );
 }
