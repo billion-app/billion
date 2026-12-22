@@ -589,6 +589,12 @@ void test("consolidated and starred entries each keep their own details", () => 
       "2024-11-04",
       docket,
     );
+    // Restored to the calendar: the reargument replaces the first argument.
+    assert.equal(
+      callais?.argumentDate?.toISOString().slice(0, 10),
+      "2025-10-15",
+      docket,
+    );
     assert.equal(callais?.closed, true, docket);
   }
   const career = lastTerm.get("24-413");
