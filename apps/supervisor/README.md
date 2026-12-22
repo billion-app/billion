@@ -71,8 +71,9 @@ supervisor job uses it.
 | `federalregister-daily`                      | daily 01:30 local | Refreshes executive orders and presidential documents                                                                                      |
 | `scotus-daily`                               | daily 01:45 local | Reads 20 recent Court rulings, every stored case still waiting for a ruling, and up to 20 new granted cases; five generation slots per run |
 | `ecourt-records-daily`                       | daily 02:15 local | Refreshes up to five indexed Massachusetts criminal dockets; two generation slots                                                          |
-| `federal-courts-hourly`                      | every 60 minutes  | Reads federal court filing feeds and refreshes watched cases' timelines; no generation                                                     |
-| `court-watch-scout-daily`                    | daily 06:30 local | Watches up to five newly active federal cases a day; closes quiet scout-picked ones                                                        |
+| `federal-courts-hourly`                      | every 60 minutes  | Reads federal court filing feeds, matches news leads and refreshes watched timelines                                                       |
+| `court-watch-scout-daily`                    | daily 06:30 local | Watches up to five newly active federal cases a day; closes quiet scout and news watches                                                   |
+| `court-news-leads`                           | every 720 minutes | Finds federal lawsuits in the news; up to ten matched cases a day are watched                                                              |
 | `content-images-daily`                       | daily 04:15 local | Generates illustrated Storage-backed header art for recent retained content                                                                |
 | `notify-followers-hourly`                    | every 60 minutes  | Sends saved-bill updates and opted-in new-bill and executive-order alerts                                                                  |
 | `court-image-smoke`                          | manual            | Generates and reviews at most one real court-case image for production verification                                                        |

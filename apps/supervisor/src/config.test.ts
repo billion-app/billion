@@ -208,6 +208,14 @@ void test("the court watch scout runs once a day, after the overnight feed reads
   assert.deepEqual(job.schedule, { kind: "daily", hour: 6, minute: 30 });
 });
 
+void test("news leads are collected twice a day and may write", () => {
+  const job = findJob("court-news-leads");
+  assert.ok(job, "court news leads job is missing");
+  assert.equal(job.script, "court-news-leads.js");
+  assert.deepEqual(job.args, ["--apply", "--yes"]);
+  assert.deepEqual(job.schedule, { kind: "interval", everyMinutes: 720 });
+});
+
 void test("San Jose decisions refresh daily through the Legistar scraper", () => {
   const job = findJob("legistar-daily");
   assert.ok(job, "daily Legistar job is missing");
