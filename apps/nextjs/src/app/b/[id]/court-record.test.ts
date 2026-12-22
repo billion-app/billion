@@ -130,3 +130,21 @@ void test("a document nobody has explained says so and shows no court text", asy
   );
   assert.match(html, /plain-language summary is not ready yet/);
 });
+
+void test("an ended case's share page stops saying its steps are only so far", async () => {
+  Object.assign(globalThis, { React });
+  const { CourtRecord } = await import("./court-record");
+  const render = (language: "en" | "es" | "zh") =>
+    renderToStaticMarkup(
+      React.createElement(CourtRecord, {
+        kind: "timeline",
+        timeline: { ...timeline, hasEnded: true },
+        language,
+        accent: "#0891B2",
+      }),
+    );
+  assert.match(render("en"), /This case has ended\. The main steps/);
+  assert.doesNotMatch(render("en"), /so far/);
+  assert.match(render("es"), /Este caso terminó\. Los pasos principales/);
+  assert.match(render("zh"), /此案已结束。主要步骤/);
+});
