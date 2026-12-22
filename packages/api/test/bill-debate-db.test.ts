@@ -176,6 +176,19 @@ void test(
       );
       assert.ok(row.lastPostAt instanceof Date);
 
+      const topics = await signedOut.debate.topics();
+      const topic = topics.find(
+        (d) => d.open.kind === "debate" && d.open.id === debateId,
+      );
+      assert.deepEqual(topic && [topic.question, topic.source], [
+        "Pays states to fix bridges",
+        { kind: "bill", number: bill.number },
+      ]);
+      assert.ok(
+        !topics.some((d) => d.source.number === plain.number),
+        "the Debates tab leaves out a debate nobody has argued in",
+      );
+
       const paged: string[] = [];
       let cursor: string | undefined;
       do {

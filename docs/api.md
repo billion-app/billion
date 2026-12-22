@@ -121,7 +121,7 @@ Billion checks a draft's reasoning before it posts, the way a linter checks code
 
 The prompts live in `ai.ts`. Change `CHECK_VERSION` in `draft-check.ts` when a prompt or model change alters what a verdict means, so stored verdicts are not reused. To see how a prompt behaves on the local model, run the labelled cases in [debate-check-eval.ts](../packages/api/src/cli/debate-check-eval.ts) with `DEBATE_LOCAL_LLM_BASE_URL` set (see the [launch guide](launch.md#local-model-for-debate-advice-and-grading)).
 
-`debate.topics` lists debates to join, for the Debates tab and the Feed ([topics.ts](../packages/api/src/lib/debate/topics.ts)). It merges debates that have visible posts with the lead question of each published measure graph, newest post first, at most 40. A posted debate replaces the published question it came from. It is public, and it never creates a debate row.
+`debate.topics` lists debates to join, for the Debates tab and the Feed ([topics.ts](../packages/api/src/lib/debate/topics.ts)). It merges the bill and measure debates that have a visible argument with the lead question of each published measure graph, newest post first, at most 40. A posted debate replaces the published question it came from. It is public, and it never creates a debate row.
 
 A reader's chosen picture is `debate_profile.mascot`; null means the one their name draws. `debate.map` returns every post in a debate for the map screen.
 

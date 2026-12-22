@@ -1,18 +1,19 @@
 // A debate row is only written the first time someone opens its question, so
 // the rows alone would leave out every question nobody has opened yet.
 import type { DebateMascot, TrillionGraph } from "@acme/validators";
-import { and, inArray, isNull, ne } from "@acme/db";
+import { and, eq, inArray, isNull, ne } from "@acme/db";
 import { db } from "@acme/db/client";
-import { Debate, DebatePost } from "@acme/db/schema";
+import { Bill, Debate, DebatePost } from "@acme/db/schema";
 import { publicName } from "@acme/validators";
 
 import { getCachedTrillionGraph, getCaliforniaGuide } from "../civic";
 import { gatedTrillionGraph } from "../trillion";
 import { cruxQuestion, officialArgumentsUnder } from "./official";
-import { loadPeople } from "./store";
+import { billRefColumns, loadPeople } from "./store";
 
 export interface DebateTopicSource {
-  kind: "measure";
+  kind: "measure" | "bill";
+  /** "43" for a measure, "H.R. 1234" for a bill. */
   number: string;
 }
 
@@ -78,12 +79,12 @@ export function orderTopics<
   T extends Pick<DebateTopic, "key" | "source" | "lastActivityAt">,
 >(stored: readonly T[], published: readonly T[]): T[] {
   const taken = new Set(stored.map((t) => t.key));
-  const number = (t: T) => Number.parseInt(t.source.number, 10);
   return [...stored, ...published.filter((t) => !taken.has(t.key))]
     .sort(
       (a, b) =>
         (b.lastActivityAt?.getTime() ?? 0) -
-          (a.lastActivityAt?.getTime() ?? 0) || number(a) - number(b),
+          (a.lastActivityAt?.getTime() ?? 0) ||
+        a.source.number.localeCompare(b.source.number, "en", { numeric: true }),
     )
     .slice(0, MAX_TOPICS);
 }
@@ -125,13 +126,39 @@ async function publishedTopics(): Promise<UnnamedTopic[]> {
   return topics.flatMap((t) => (t ? [t] : []));
 }
 
-// Framework debates are left out: they are reached from inside the others.
+/** What a stored debate is about. Framework debates are reached from inside the others. */
+function anchorOf(
+  debate: typeof Debate.$inferSelect,
+  bills: ReadonlyMap<string, { id: string; number: string; title: string }>,
+): Pick<UnnamedTopic, "key" | "question" | "source"> | null {
+  switch (debate.kind) {
+    case "measure": {
+      const { measureNumber: number, electionDate, cruxId } = debate;
+      if (!number || !electionDate || !cruxId) return null;
+      return {
+        key: measureKey(electionDate, number, cruxId),
+        question: debate.question,
+        source: { kind: "measure", number },
+      };
+    }
+    case "bill": {
+      const bill = debate.billId ? bills.get(debate.billId) : undefined;
+      if (!bill) return null;
+      // The stored question is only "Is H.R. 1 a good idea?", so the list
+      // names the bill by its plain headline.
+      return {
+        key: `bill:${bill.id}`,
+        question: bill.title,
+        source: { kind: "bill", number: bill.number },
+      };
+    }
+    case "framework":
+      return null;
+  }
+}
+
+/** Debates with an argument a reader can see. */
 async function storedTopics(): Promise<UnnamedTopic[]> {
-  const debates = await db
-    .select()
-    .from(Debate)
-    .where(ne(Debate.kind, "framework"));
-  if (!debates.length) return [];
   const posts = await db
     .select({
       debateId: DebatePost.debateId,
@@ -140,28 +167,38 @@ async function storedTopics(): Promise<UnnamedTopic[]> {
       createdAt: DebatePost.createdAt,
     })
     .from(DebatePost)
+    .innerJoin(Debate, eq(Debate.id, DebatePost.debateId))
     .where(
       and(
-        inArray(
-          DebatePost.debateId,
-          debates.map((d) => d.id),
-        ),
+        ne(Debate.kind, "framework"),
         isNull(DebatePost.removedAt),
         isNull(DebatePost.heldAt),
       ),
     );
+  if (!posts.length) return [];
+  const debates = await db
+    .select()
+    .from(Debate)
+    .where(inArray(Debate.id, [...new Set(posts.map((p) => p.debateId))]));
+  const billIds = debates.flatMap((d) => (d.billId ? [d.billId] : []));
+  const bills = new Map(
+    billIds.length
+      ? (
+          await db
+            .select(billRefColumns)
+            .from(Bill)
+            .where(inArray(Bill.id, billIds))
+        ).map((bill) => [bill.id, bill])
+      : [],
+  );
   return debates.flatMap((debate): UnnamedTopic[] => {
-    const own = posts.filter((p) => p.debateId === debate.id);
-    const { measureNumber: number, electionDate, cruxId } = debate;
-    if (!own.length || !number || !electionDate || !cruxId) return [];
+    const anchor = anchorOf(debate, bills);
+    const activity = postActivity(
+      posts.filter((p) => p.debateId === debate.id),
+    );
+    if (!anchor || !activity.argumentCount) return [];
     return [
-      {
-        key: measureKey(electionDate, number, cruxId),
-        question: debate.question,
-        source: { kind: "measure", number },
-        open: { kind: "debate", id: debate.id },
-        ...postActivity(own),
-      },
+      { ...anchor, open: { kind: "debate", id: debate.id }, ...activity },
     ];
   });
 }

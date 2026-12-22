@@ -14,6 +14,7 @@ const SOURCE_LABEL: Record<
   (source: DebateTopic["source"], t: AppTranslate) => string
 > = {
   measure: (source, t) => t("debatesTab.measure", { number: source.number }),
+  bill: (source, t) => `${source.number} · ${t("debate.bill.question")}`,
 };
 
 const FACE = 24;
