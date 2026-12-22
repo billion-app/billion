@@ -26,7 +26,7 @@ export interface ScoutSettings {
   maxNew: number;
 }
 
-function integer(
+export function wholeNumberSetting(
   environment: NodeJS.ProcessEnv,
   key: string,
   fallback: number,
@@ -45,8 +45,20 @@ export function scoutSettings(
   environment: NodeJS.ProcessEnv = process.env,
 ): ScoutSettings {
   return {
-    minScore: integer(environment, "COURT_WATCH_SCOUT_MIN_SCORE", 60, 0, 100),
-    maxNew: integer(environment, "COURT_WATCH_SCOUT_MAX_NEW", 5, 1, 100),
+    minScore: wholeNumberSetting(
+      environment,
+      "COURT_WATCH_SCOUT_MIN_SCORE",
+      60,
+      0,
+      100,
+    ),
+    maxNew: wholeNumberSetting(
+      environment,
+      "COURT_WATCH_SCOUT_MAX_NEW",
+      5,
+      1,
+      100,
+    ),
   };
 }
 

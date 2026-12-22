@@ -1,0 +1,352 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import test from "node:test";
+import { MockLanguageModelV3 } from "ai/test";
+
+import { like } from "@acme/db";
+import { CourtFeedEntry, CourtNewsLead, CourtWatch } from "@acme/db/schema";
+
+import type { CourtFeedItem } from "../scrapers/federal-courts-feed.js";
+import type { NewsArticle } from "./news-feed.js";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+void test(
+  "a news lead is matched once to the case the feed shows, watches it within the day's allowance, and expires when its case never appears",
+  { skip: !process.env.FEDERAL_COURTS_TEST_POSTGRES_URL },
+  async () => {
+    const url = process.env.FEDERAL_COURTS_TEST_POSTGRES_URL!;
+    assert.ok(
+      ["127.0.0.1", "localhost", "[::1]"].includes(new URL(url).hostname),
+      "This fixture test only writes to a local database",
+    );
+    process.env.POSTGRES_URL = url;
+    const { db } = await import("@acme/db/client");
+    const store = await import("../scrapers/federal-courts-store.js");
+    const { collectLeads, matchLeads } = await import("./run.js");
+
+    // Party names and docket numbers nothing else in the database shares.
+    const run = randomUUID().slice(0, 8);
+    const now = new Date();
+    const articleBase = `https://news.google.com/rss/articles/fixture-${run}`;
+    const guidBase = `https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?news-${run}`;
+    const names = ["alpha", "beta", "gamma", "delta", "epsilon"] as const;
+    type Name = (typeof names)[number];
+    const state = (name: Name) => `${name}${run}`;
+    const caseNumber = (name: Name) => `9:96-cv-${run}${names.indexOf(name)}`;
+    const articleUrl = (name: string) => `${articleBase}-${name}`;
+
+    const article = (
+      name: string,
+      headline: string,
+      ageDays: number,
+    ): NewsArticle => ({
+      url: articleUrl(name),
+      headline,
+      outlet: "Fixture Wire",
+      publishedAt: new Date(now.valueOf() - ageDays * DAY_MS),
+    });
+    // Newest first is the order leads are matched in.
+    const articles = [
+      article("alpha", `${state("alpha")} sues DOJ over records`, 0.1),
+      article("beta", `${state("beta")} sues DOJ over records`, 0.2),
+      article("gamma", `${state("gamma")} sues DOJ over records`, 0.3),
+      article("delta", `${state("delta")} sues DOJ over records`, 0.4),
+      // Its three weeks are already over.
+      article("epsilon", `${state("epsilon")} sues DOJ over records`, 22),
+      article("sports", `Quarterback ${run} sues league over eligibility`, 0.1),
+      // A federal case, but only the company being sued is named.
+      article("onesided", `Company${run} is sued over a product`, 0.1),
+    ];
+    const notice = (name: Name, caption: string): CourtFeedItem => ({
+      guid: `${guidBase}&${name}`,
+      entryType: "Complaint",
+      courtCode: "dcd",
+      caseNumber: caseNumber(name),
+      caption,
+      documentUrl: null,
+      docketUrl: `${guidBase}&${name}`,
+      defendant: null,
+      publishedAt: new Date(now.valueOf() - DAY_MS / 2),
+    });
+    const federalCaption = (name: Name) =>
+      `STATE OF ${state(name).toUpperCase()} v. U.S. DEPARTMENT OF JUSTICE`;
+
+    let extractionCalls = 0;
+    let confirmCalls = 0;
+    const model = new MockLanguageModelV3({
+      doGenerate: async ({ prompt }) => {
+        const text = prompt
+          .flatMap((message) =>
+            typeof message.content === "string"
+              ? [message.content]
+              : message.content.map((part) =>
+                  part.type === "text" ? part.text : "",
+                ),
+          )
+          .join("");
+        const after = (marker: string) =>
+          JSON.parse(text.slice(text.indexOf(marker) + marker.length)) as {
+            id: number;
+            headline?: string;
+            caseName?: string;
+          }[];
+        let answer: unknown;
+        if (text.includes("Headlines (JSON):")) {
+          extractionCalls++;
+          answer = {
+            headlines: after("Headlines (JSON):").map(({ id, headline }) => {
+              const challenger = /^(\S+) sues DOJ/.exec(headline ?? "")?.[1];
+              const sued = /^(\S+) is sued/.exec(headline ?? "")?.[1];
+              if (sued)
+                return {
+                  id,
+                  isUsFederalCivilOrAppeal: true,
+                  parties: [
+                    {
+                      side: "defendant",
+                      name: sued,
+                      captionNames: [],
+                      federal: false,
+                    },
+                  ],
+                  topic: `${sued} is being sued over a product.`,
+                };
+              return challenger
+                ? {
+                    id,
+                    isUsFederalCivilOrAppeal: true,
+                    parties: [
+                      {
+                        side: "challenger",
+                        name: challenger,
+                        captionNames: [`State of ${challenger}`],
+                        federal: false,
+                      },
+                      {
+                        side: "defendant",
+                        name: "DOJ",
+                        captionNames: ["Department of Justice"],
+                        federal: true,
+                      },
+                    ],
+                    topic: `${challenger} is suing the Justice Department for records.`,
+                  }
+                : {
+                    id,
+                    isUsFederalCivilOrAppeal: false,
+                    parties: [],
+                    topic: "",
+                  };
+            }),
+          };
+        } else {
+          confirmCalls++;
+          // The fixture model takes any case but the one against a company.
+          const fits = after("Cases (JSON):").find(
+            ({ caseName }) => !/decoy/i.test(caseName ?? ""),
+          );
+          answer = { secondNameIs: "Fixture.", caseId: fits?.id ?? 0 };
+        }
+        return {
+          content: [{ type: "text" as const, text: JSON.stringify(answer) }],
+          finishReason: { unified: "stop" as const, raw: "stop" },
+          usage: {
+            inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+            outputTokens: { total: 1, text: 1, reasoning: 0 },
+          },
+          warnings: [],
+        };
+      },
+    });
+    const models = [{ model, modelVersion: "fixture:news" }];
+    const settings = { maxNew: 1 };
+    const fetchArticles = async () => articles;
+
+    const leads = async () =>
+      new Map(
+        (
+          await db
+            .select()
+            .from(CourtNewsLead)
+            .where(like(CourtNewsLead.url, `${articleBase}%`))
+        ).map((row) => [row.url.slice(articleBase.length + 1), row]),
+      );
+    const watches = async () =>
+      new Map(
+        (
+          await db
+            .select()
+            .from(CourtWatch)
+            .where(like(CourtWatch.caseNumber, `9:96-cv-${run}%`))
+        ).map((row) => [row.caseNumber, row]),
+      );
+    const matchedHere = (result: Awaited<ReturnType<typeof matchLeads>>) =>
+      result.matched
+        .filter(({ lead }) => lead.url.startsWith(articleBase))
+        .map(({ lead, newWatch }) => [
+          lead.url.slice(articleBase.length + 1),
+          newWatch,
+        ]);
+
+    try {
+      await store.storeFeedItems([
+        notice("alpha", federalCaption("alpha")),
+        notice("beta", federalCaption("beta")),
+        notice("gamma", federalCaption("gamma")),
+        notice(
+          "delta",
+          `STATE OF ${state("delta").toUpperCase()} v. ACME DECOY LLC`,
+        ),
+      ]);
+      // Somebody stopped following the beta case.
+      await store.addWatch({
+        courtCode: "dcd",
+        caseNumber: caseNumber("beta"),
+        caption: "x",
+        reason: "Fixture",
+        addedBy: "manual",
+      });
+      await store.closeWatch("dcd", caseNumber("beta"));
+
+      // A dry run reads the news and stores nothing.
+      const dry = await collectLeads({
+        apply: false,
+        now,
+        models,
+        fetchArticles,
+      });
+      assert.equal(dry.leads.length, 5);
+      assert.equal((await leads()).size, 0);
+
+      // Only the federal lawsuits are stored, each unmatched for 21 days.
+      const collected = await collectLeads({
+        apply: true,
+        now,
+        models,
+        fetchArticles,
+      });
+      assert.equal(collected.stored, 5);
+      let rows = await leads();
+      assert.deepEqual([...rows.keys()].sort(), [...names].sort());
+      assert.equal(rows.get("alpha")?.status, "unmatched");
+      assert.equal(
+        rows.get("alpha")?.expiresAt.valueOf(),
+        articles[0]!.publishedAt.valueOf() + 21 * DAY_MS,
+      );
+
+      // The same search again reads nothing and stores nothing.
+      const callsBefore = extractionCalls;
+      const again = await collectLeads({
+        apply: true,
+        now,
+        models,
+        fetchArticles,
+      });
+      assert.deepEqual([again.fresh, again.stored], [2, 0]);
+      assert.equal(extractionCalls, callsBefore + 1);
+      assert.equal((await leads()).size, 5);
+
+      // A dry match reports the match and writes nothing.
+      const dryMatch = await matchLeads({
+        apply: false,
+        now,
+        settings,
+        models,
+      });
+      assert.deepEqual(matchedHere(dryMatch)[0], ["alpha", true]);
+      assert.equal((await watches()).get(caseNumber("alpha")), undefined);
+      assert.equal((await leads()).get("alpha")?.status, "unmatched");
+
+      // Day one: the allowance is one new watch. Alpha takes it. Beta's case
+      // is already watched, so its lead is matched without a slot and the
+      // closed watch stays closed. Gamma waits. Epsilon is past its date.
+      const dayOne = await matchLeads({ apply: true, now, settings, models });
+      assert.deepEqual(matchedHere(dayOne), [
+        ["alpha", true],
+        ["beta", false],
+      ]);
+      rows = await leads();
+      let watched = await watches();
+      assert.equal(rows.get("alpha")?.status, "matched");
+      assert.equal(rows.get("alpha")?.matchedCaseNumber, caseNumber("alpha"));
+      assert.equal(rows.get("alpha")?.matchedCourtCode, "dcd");
+      assert.equal(watched.get(caseNumber("alpha"))?.addedBy, "news");
+      assert.equal(
+        watched.get(caseNumber("alpha"))?.reason,
+        `${state("alpha")} is suing the Justice Department for records.`,
+      );
+      assert.equal(rows.get("beta")?.status, "matched");
+      assert.equal(watched.get(caseNumber("beta"))?.status, "closed");
+      assert.equal(watched.get(caseNumber("beta"))?.addedBy, "manual");
+      assert.equal(rows.get("gamma")?.status, "unmatched");
+      assert.equal(watched.get(caseNumber("gamma")), undefined);
+      assert.equal(rows.get("epsilon")?.status, "expired");
+
+      // The same hour again: nothing is asked and nothing changes.
+      let confirmsBefore = confirmCalls;
+      const rerun = await matchLeads({ apply: true, now, settings, models });
+      assert.deepEqual(matchedHere(rerun), []);
+      assert.equal(confirmCalls, confirmsBefore);
+      assert.equal((await watches()).size, 2);
+
+      // Day two: gamma gets the new day's slot.
+      const dayTwo = new Date(now.valueOf() + DAY_MS);
+      assert.deepEqual(
+        matchedHere(
+          await matchLeads({ apply: true, now: dayTwo, settings, models }),
+        ),
+        [["gamma", true]],
+      );
+      assert.equal((await watches()).get(caseNumber("gamma"))?.addedBy, "news");
+
+      // Day three: delta's only candidate is turned down, remembered, and
+      // not asked about again.
+      const dayThree = new Date(now.valueOf() + 2 * DAY_MS);
+      const declined = await matchLeads({
+        apply: true,
+        now: dayThree,
+        settings,
+        models,
+      });
+      assert.deepEqual(matchedHere(declined), []);
+      assert.deepEqual((await leads()).get("delta")?.declinedCases, [
+        `dcd ${caseNumber("delta")}`,
+      ]);
+      confirmsBefore = confirmCalls;
+      await matchLeads({ apply: true, now: dayThree, settings, models });
+      assert.equal(confirmCalls, confirmsBefore);
+      assert.equal((await leads()).get("delta")?.status, "unmatched");
+
+      // An expired lead stays expired when its case finally files.
+      await store.storeFeedItems([
+        notice("epsilon", federalCaption("epsilon")),
+      ]);
+      const late = new Date(now.valueOf() + 3 * DAY_MS);
+      assert.deepEqual(
+        matchedHere(
+          await matchLeads({ apply: true, now: late, settings, models }),
+        ),
+        [],
+      );
+      assert.equal((await leads()).get("epsilon")?.status, "expired");
+      assert.equal((await watches()).get(caseNumber("epsilon")), undefined);
+    } finally {
+      try {
+        await db
+          .delete(CourtNewsLead)
+          .where(like(CourtNewsLead.url, `${articleBase}%`));
+        await db
+          .delete(CourtWatch)
+          .where(like(CourtWatch.caseNumber, `9:96-cv-${run}%`));
+        await db
+          .delete(CourtFeedEntry)
+          .where(like(CourtFeedEntry.guid, `${guidBase}%`));
+      } finally {
+        await (
+          db as typeof db & { $client: { end(): Promise<void> } }
+        ).$client.end();
+      }
+    }
+  },
+);

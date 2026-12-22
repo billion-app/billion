@@ -1,0 +1,243 @@
+import type { CaseCandidate } from "../court-scout/candidates.js";
+import type { StructuredLlmCandidate } from "../utils/ai/provider.js";
+import type { ExtractedLead } from "./extract.js";
+import type { UnmatchedLead } from "./lead.js";
+import type { NewsArticle } from "./news-feed.js";
+import { aggregateCandidates } from "../court-scout/candidates.js";
+import { wholeNumberSetting } from "../court-scout/run.js";
+import {
+  addAutomaticWatch,
+  listWatches,
+  newsWatchesAddedSince,
+  noticeGroupsSince,
+} from "../scrapers/federal-courts-store.js";
+import { getStructuredLlmCandidates } from "../utils/ai/provider.js";
+import { createLogger } from "../utils/log.js";
+import { confirmMatch } from "./confirm.js";
+import { extractLeads } from "./extract.js";
+import { declinedKey } from "./lead.js";
+import { canMatchACaption, FeedCaseIndex } from "./match.js";
+import {
+  fetchNewsArticles,
+  groupStories,
+  headlineOverlap,
+  SAME_HEADLINE_OVERLAP,
+} from "./news-feed.js";
+import {
+  declineCases,
+  expireLeads,
+  insertLeads,
+  knownArticles,
+  markLeadMatched,
+  unmatchedLeads,
+} from "./store.js";
+
+const logger = createLogger("court-news-leads");
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * A lead is compared with cases that had a notice this recently. Three days is
+ * how long the feed table keeps a minor notice, so nothing older is complete.
+ */
+export const FEED_WINDOW_DAYS = 3;
+/**
+ * A new story is compared with the headlines of leads this recent, to catch
+ * the same headline under another masthead. A search reaches back two days.
+ */
+const KNOWN_ARTICLE_DAYS = 4;
+
+export interface NewsLeadSettings {
+  /** New news watches per UTC day. */
+  maxNew: number;
+}
+
+export function newsLeadSettings(
+  environment: NodeJS.ProcessEnv = process.env,
+): NewsLeadSettings {
+  return {
+    maxNew: wholeNumberSetting(
+      environment,
+      "COURT_NEWS_LEADS_MAX_NEW",
+      10,
+      1,
+      100,
+    ),
+  };
+}
+
+export interface CollectResult {
+  articles: number;
+  stories: number;
+  /** Stories no stored lead already covers; these went to the model. */
+  fresh: number;
+  leads: ExtractedLead[];
+  stored: number;
+}
+
+/**
+ * Search the news and keep the stories about a federal civil case. Without
+ * `apply` it searches and reads but stores nothing. A story already stored is
+ * not read again, so a rerun adds nothing.
+ */
+export async function collectLeads(options: {
+  apply: boolean;
+  now?: Date;
+  models?: readonly StructuredLlmCandidate[];
+  fetchArticles?: () => Promise<NewsArticle[]>;
+}): Promise<CollectResult> {
+  const now = options.now ?? new Date();
+  const articles = await (options.fetchArticles ?? fetchNewsArticles)();
+  const stories = groupStories(articles);
+  const known = await knownArticles(
+    stories.map((story) => story.url),
+    new Date(now.valueOf() - KNOWN_ARTICLE_DAYS * DAY_MS),
+  );
+  const knownUrls = new Set(known.map((article) => article.url));
+  const fresh = stories.filter(
+    (story) =>
+      ![story, ...story.alsoReportedBy].some(({ url }) => knownUrls.has(url)) &&
+      !known.some(
+        ({ headline }) =>
+          headlineOverlap(headline, story.headline) >= SAME_HEADLINE_OVERLAP,
+      ),
+  );
+  logger.info(
+    `${articles.length} headlines, ${stories.length} stories, ${fresh.length} not seen before`,
+  );
+  const read = fresh.length
+    ? await extractLeads(fresh, { models: options.models })
+    : [];
+  const leads = read.filter((lead) => canMatchACaption(lead.parties));
+  if (read.length > leads.length)
+    logger.info(
+      `${read.length - leads.length} federal case stories name too little to find their case`,
+    );
+  const stored = options.apply ? await insertLeads(leads) : 0;
+  return {
+    articles: articles.length,
+    stories: stories.length,
+    fresh: fresh.length,
+    leads,
+    stored,
+  };
+}
+
+export interface LeadMatch {
+  lead: UnmatchedLead;
+  feedCase: CaseCandidate;
+  /** False when the case already had a watch, active or closed. */
+  newWatch: boolean;
+}
+
+export interface MatchResult {
+  expired: number;
+  unmatched: number;
+  matched: LeadMatch[];
+  /** Leads whose candidates a model turned down, with those candidates. */
+  declined: { lead: UnmatchedLead; cases: CaseCandidate[] }[];
+  slots: number;
+}
+
+/**
+ * Match waiting leads to cases in the stored feed, and watch each matched
+ * case. Without `apply` it reads and asks the model but writes nothing.
+ *
+ * Every step reads stored state, so a rerun or a run after a crash converges:
+ * a matched lead is never matched again, a declined case is never asked about
+ * again, and a case that already has a watch, closed ones included, keeps it.
+ */
+export async function matchLeads(options: {
+  apply: boolean;
+  now?: Date;
+  settings?: NewsLeadSettings;
+  models?: readonly StructuredLlmCandidate[];
+}): Promise<MatchResult> {
+  const now = options.now ?? new Date();
+  const settings = options.settings ?? newsLeadSettings();
+  const result: MatchResult = {
+    expired: options.apply ? await expireLeads(now) : 0,
+    unmatched: 0,
+    matched: [],
+    declined: [],
+    slots: 0,
+  };
+  const leads = await unmatchedLeads(now);
+  result.unmatched = leads.length;
+  if (!leads.length) return result;
+
+  const today = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+  );
+  let slots = Math.max(
+    0,
+    settings.maxNew - (await newsWatchesAddedSince(today)),
+  );
+  result.slots = slots;
+  const watched = new Set(
+    (await listWatches()).map((watch) =>
+      declinedKey(watch.courtCode, watch.caseNumber),
+    ),
+  );
+  const index = new FeedCaseIndex(
+    aggregateCandidates(
+      await noticeGroupsSince(
+        new Date(now.valueOf() - FEED_WINDOW_DAYS * DAY_MS),
+        { includeWatched: true },
+      ),
+    ),
+  );
+  const keyOf = (feedCase: CaseCandidate) =>
+    declinedKey(feedCase.courtCode, feedCase.caseNumber);
+
+  let models = options.models;
+  for (const lead of leads) {
+    const candidates = index.candidatesFor(
+      lead.parties,
+      new Set(lead.state.declinedCases),
+    );
+    if (!candidates.length) continue;
+    // With today's allowance used, only a case that is already watched can
+    // still be matched; asking about the others would decline nothing useful.
+    if (
+      slots === 0 &&
+      !candidates.some(({ feedCase }) => watched.has(keyOf(feedCase)))
+    )
+      continue;
+
+    models ??= getStructuredLlmCandidates();
+    let chosen: CaseCandidate | null;
+    try {
+      chosen = await confirmMatch(lead, candidates, models);
+    } catch (error) {
+      // The models are down for every lead, not this one. The leads wait.
+      logger.warn(error instanceof Error ? error.message : String(error));
+      break;
+    }
+    if (!chosen) {
+      const cases = candidates.map(({ feedCase }) => feedCase);
+      if (options.apply) await declineCases(lead, cases.map(keyOf));
+      result.declined.push({ lead, cases });
+      continue;
+    }
+    const newWatch = !watched.has(keyOf(chosen));
+    if (newWatch && slots === 0) continue;
+    if (options.apply) {
+      // The watch first: if the run dies here, the next one finds the case
+      // watched and finishes the lead without spending another slot.
+      await addAutomaticWatch({
+        addedBy: "news",
+        courtCode: chosen.courtCode,
+        caseNumber: chosen.caseNumber,
+        caption: chosen.caption,
+        reason: lead.topic,
+      });
+      await markLeadMatched(lead.url, chosen, now);
+    }
+    if (newWatch) {
+      slots--;
+      watched.add(keyOf(chosen));
+    }
+    result.matched.push({ lead, feedCase: chosen, newWatch });
+  }
+  return result;
+}
