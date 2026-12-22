@@ -21,11 +21,14 @@ const args = await yargs(hideBin(process.argv))
   .options(writeOptions)
   .option("dry-run", {
     type: "boolean",
-    default: false,
     description:
       "Say so explicitly: score and print, write nothing (the default)",
   })
-  .conflicts("dry-run", "apply")
+  .check((args) =>
+    args.apply && args.dryRun
+      ? "--dry-run and --apply cannot be combined"
+      : true,
+  )
   .strict()
   .help()
   .parseAsync();
