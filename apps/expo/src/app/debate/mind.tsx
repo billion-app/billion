@@ -12,7 +12,11 @@ import { useQuery } from "@tanstack/react-query";
 
 import { MAX_NOTE_CHARS } from "@acme/validators";
 
+import type { EvidenceView } from "~/components/debate/evidence/evidence-view";
+import type { PartNote } from "~/components/debate/PartToggle";
+import type { AppTranslation } from "~/hooks/useAppTranslation";
 import { recordMindChange } from "~/components/debate/actions";
+import { evidenceView } from "~/components/debate/evidence/evidence-view";
 import { D, haptic, PressScale } from "~/components/debate/kit";
 import { MissingOptionRow } from "~/components/debate/MissingOptionRow";
 import {
@@ -24,6 +28,11 @@ import { PartToggle } from "~/components/debate/PartToggle";
 import { ErrorState, M, Skeleton, useAuthorName } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
+
+/** The quote's own check, said where it is offered for credit. */
+function sourceNote(view: EvidenceView, t: AppTranslation["t"]): PartNote {
+  return { text: t(view.state), symbol: view.symbol, verified: view.verified };
+}
 
 /** Changed my mind: which parts of the post did it, and an optional note. */
 export default function MindRoute() {
@@ -112,6 +121,11 @@ export default function MindRoute() {
                 key={choice.key}
                 text={choice.text}
                 label={choice.label}
+                note={
+                  choice.check && post.source
+                    ? sourceNote(evidenceView(post.source), t)
+                    : null
+                }
                 on={chosen.has(choice.key)}
                 onPress={() => {
                   haptic.tap();

@@ -177,10 +177,7 @@ export default function InboxRoute() {
                 </Animated.View>
               ))
             ) : (
-              <EmptyState
-                title={t("debate.inbox.empty")}
-                body={t("debate.inbox.emptyBody")}
-              />
+              <InboxEmpty />
             )}
             {data.crosses.length ? (
               <View style={styles.notes}>
@@ -220,6 +217,46 @@ export default function InboxRoute() {
         <Skeleton shape="inbox" />
       )}
     </View>
+  );
+}
+
+/**
+ * Nothing waits on you: say so, then offer the two useful next steps, going
+ * back to the arguments to answer one, or opening your own record.
+ */
+function InboxEmpty() {
+  const { t } = useAppTranslation();
+  const router = useRouter();
+  const viewer = useQuery(trpc.debate.viewer.queryOptions());
+  const userId = viewer.data?.signedIn ? viewer.data.userId : null;
+  return (
+    <EmptyState
+      title={t("debate.inbox.empty")}
+      body={t("debate.inbox.emptyBody")}
+    >
+      <View style={styles.emptyActions}>
+        {router.canGoBack() ? (
+          <Pill
+            label={t("debate.inbox.emptyBrowse")}
+            tone="primary"
+            onPress={() => router.back()}
+            style={styles.emptyAction}
+          />
+        ) : null}
+        {userId ? (
+          <Pill
+            label={t("debate.inbox.emptyProfile")}
+            onPress={() =>
+              router.push({
+                pathname: "/debate/profile/[userId]",
+                params: { userId },
+              })
+            }
+            style={styles.emptyAction}
+          />
+        ) : null}
+      </View>
+    </EmptyState>
   );
 }
 
@@ -353,6 +390,8 @@ const styles = StyleSheet.create({
   their: { color: D.text, fontSize: 15, lineHeight: 21, marginTop: 6 },
   foot: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
   notes: { paddingHorizontal: M, paddingTop: 28, gap: 8 },
+  emptyActions: { alignItems: "center", gap: 10, marginTop: 20 },
+  emptyAction: { alignSelf: "center" },
   notesTitle: { color: D.text, fontSize: 17, fontWeight: "600" },
   cross: { padding: 12, borderRadius: 12, backgroundColor: D.card, gap: 6 },
   crossPost: { color: D.text, fontSize: 14, lineHeight: 20 },
