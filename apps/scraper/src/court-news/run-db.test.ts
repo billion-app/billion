@@ -293,19 +293,16 @@ void test(
       assert.equal((await watches()).get(caseNumber("alpha")), undefined);
       assert.equal((await leads()).get("alpha")?.status, "unmatched");
 
-      // Day one: the allowance is one new watch. Alpha takes it. Beta's case
-      // is already watched, so its lead is matched without a slot and the
-      // closed watch stays closed. Gamma waits. Epsilon is past its date.
+      // Day one: the allowance is one new watch, and alpha takes it. The
+      // other leads are not asked about until a slot is free, even beta,
+      // whose case is already watched. Epsilon is past its date.
       const dayOne = await matchLeads({
         apply: true,
         now,
         settings: settingsToday,
         models,
       });
-      assert.deepEqual(matchedHere(dayOne), [
-        ["alpha", true],
-        ["beta", false],
-      ]);
+      assert.deepEqual(matchedHere(dayOne), [["alpha", true]]);
       rows = await leads();
       let watched = await watches();
       assert.equal(rows.get("alpha")?.status, "matched");
@@ -316,9 +313,7 @@ void test(
         watched.get(caseNumber("alpha"))?.reason,
         `${state("alpha")} is suing the Justice Department for records.`,
       );
-      assert.equal(rows.get("beta")?.status, "matched");
-      assert.equal(watched.get(caseNumber("beta"))?.status, "closed");
-      assert.equal(watched.get(caseNumber("beta"))?.addedBy, "manual");
+      assert.equal(rows.get("beta")?.status, "unmatched");
       assert.equal(rows.get("gamma")?.status, "unmatched");
       assert.equal(watched.get(caseNumber("gamma")), undefined);
       assert.equal(rows.get("epsilon")?.status, "expired");
@@ -335,15 +330,25 @@ void test(
       assert.equal(confirmCalls, confirmsBefore);
       assert.equal((await watches()).size, 2);
 
-      // Day two: gamma gets the new day's slot.
+      // Day two: beta's case is already watched, so its lead is matched
+      // without a slot and the closed watch stays closed. Gamma gets the new
+      // day's slot.
       const dayTwo = new Date(now.valueOf() + DAY_MS);
       assert.deepEqual(
         matchedHere(
           await matchLeads({ apply: true, now: dayTwo, settings, models }),
         ),
-        [["gamma", true]],
+        [
+          ["beta", false],
+          ["gamma", true],
+        ],
       );
-      assert.equal((await watches()).get(caseNumber("gamma"))?.addedBy, "news");
+      rows = await leads();
+      watched = await watches();
+      assert.equal(rows.get("beta")?.status, "matched");
+      assert.equal(watched.get(caseNumber("beta"))?.status, "closed");
+      assert.equal(watched.get(caseNumber("beta"))?.addedBy, "manual");
+      assert.equal(watched.get(caseNumber("gamma"))?.addedBy, "news");
 
       // Day three: delta's only candidate is turned down, remembered, and
       // not asked about again.
@@ -396,7 +401,8 @@ void test(
   async () => {
     const db = await fixtureDatabase();
     const store = await import("../scrapers/federal-courts-store.js");
-    const { insertLeads } = await import("./store.js");
+    const { insertLeads, matchLeadToCase, unmatchedLeads } =
+      await import("./store.js");
     const { matchLeads } = await import("./run.js");
 
     const run = randomUUID().slice(0, 8);
@@ -536,10 +542,25 @@ void test(
           new Date(dayNine.valueOf() - HOUR_MS),
         ),
       ]);
+      const [waiting] = (await unmatchedLeads(dayNine)).filter(
+        ({ url }) => url === leadUrl,
+      );
       await match(dayNine);
       const matched = await lead();
       assert.equal(matched?.status, "matched");
       assert.equal(matched?.matchedCaseNumber, docket(7));
+      assert.deepEqual(await newsWatches(), [docket(7)]);
+
+      // A second run that read the lead before it was matched adds nothing.
+      assert.equal(
+        await matchLeadToCase(
+          waiting!,
+          { courtCode: "nysd", caseNumber: docket(6), caption: "x" },
+          dayNine,
+        ),
+        false,
+      );
+      assert.equal((await lead())?.matchedCaseNumber, docket(7));
       assert.deepEqual(await newsWatches(), [docket(7)]);
     } finally {
       await db.delete(CourtNewsLead).where(like(CourtNewsLead.url, leadUrl));

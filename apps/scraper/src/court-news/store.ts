@@ -2,8 +2,10 @@ import { and, desc, eq, gt, gte, inArray, lte, or } from "@acme/db";
 import { db } from "@acme/db/client";
 import { CourtNewsLead } from "@acme/db/schema";
 
+import type { CaseCandidate } from "../court-scout/candidates.js";
 import type { ExtractedLead } from "./extract.js";
 import type { UnmatchedLead } from "./lead.js";
+import { addAutomaticWatch } from "../scrapers/federal-courts-store.js";
 import { LEAD_LIFETIME_DAYS, leadFromRow } from "./lead.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -105,21 +107,39 @@ export async function declineCases(
     .where(and(eq(CourtNewsLead.url, lead.url), unmatched));
 }
 
-/** unmatched → matched. A lead that already left unmatched is not touched. */
-export async function markLeadMatched(
-  url: string,
-  matched: { courtCode: string; caseNumber: string },
+/**
+ * unmatched → matched, and watch the case, in one transaction: a run that
+ * dies between the two leaves neither, so the next run starts the lead over.
+ * A lead that already left unmatched is not touched and adds no watch.
+ * Returns whether this call matched it.
+ */
+export async function matchLeadToCase(
+  lead: UnmatchedLead,
+  feedCase: Pick<CaseCandidate, "courtCode" | "caseNumber" | "caption">,
   now: Date,
 ): Promise<boolean> {
-  const updated = await db
-    .update(CourtNewsLead)
-    .set({
-      status: "matched",
-      matchedCourtCode: matched.courtCode,
-      matchedCaseNumber: matched.caseNumber,
-      matchedAt: now,
-    })
-    .where(and(eq(CourtNewsLead.url, url), unmatched))
-    .returning({ url: CourtNewsLead.url });
-  return updated.length > 0;
+  return db.transaction(async (tx) => {
+    const updated = await tx
+      .update(CourtNewsLead)
+      .set({
+        status: "matched",
+        matchedCourtCode: feedCase.courtCode,
+        matchedCaseNumber: feedCase.caseNumber,
+        matchedAt: now,
+      })
+      .where(and(eq(CourtNewsLead.url, lead.url), unmatched))
+      .returning({ url: CourtNewsLead.url });
+    if (!updated.length) return false;
+    await addAutomaticWatch(
+      {
+        addedBy: "news",
+        courtCode: feedCase.courtCode,
+        caseNumber: feedCase.caseNumber,
+        caption: feedCase.caption,
+        reason: lead.topic,
+      },
+      tx,
+    );
+    return true;
+  });
 }

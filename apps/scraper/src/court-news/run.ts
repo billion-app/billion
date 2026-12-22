@@ -6,7 +6,6 @@ import type { NewsArticle } from "./news-feed.js";
 import { aggregateCandidates } from "../court-scout/candidates.js";
 import { wholeNumberSetting } from "../court-scout/run.js";
 import {
-  addAutomaticWatch,
   listWatches,
   newsWatchesAddedSince,
   noticeGroupsSince,
@@ -27,7 +26,7 @@ import {
   expireLeads,
   insertLeads,
   knownArticles,
-  markLeadMatched,
+  matchLeadToCase,
   unmatchedLeads,
 } from "./store.js";
 
@@ -205,6 +204,9 @@ export async function matchLeads(options: {
 
   let models = options.models;
   for (const lead of leads) {
+    // With today's allowance used, a pick of an unwatched case could not be
+    // kept, so the rest of the leads wait for tomorrow's.
+    if (slots === 0) break;
     // The cases already turned down stay in the list, so the model sees a
     // new case beside the look-alikes it could not tell apart. It is asked
     // only when the list holds a name it has not turned down.
@@ -213,14 +215,6 @@ export async function matchLeads(options: {
     const undeclined = ({ caption }: CaseCandidate) =>
       !declined.has(comparableName(caption));
     if (!candidates.some(({ feedCase }) => undeclined(feedCase))) continue;
-    // With today's allowance used, only a case that is already watched can
-    // still be matched; asking about the others would decline nothing useful.
-    if (
-      slots === 0 &&
-      !candidates.some(({ feedCase }) => watched.has(caseKey(feedCase)))
-    )
-      continue;
-
     models ??= localModels();
     if (!models.length) break;
     let chosen: CaseCandidate | null;
@@ -243,19 +237,7 @@ export async function matchLeads(options: {
       continue;
     }
     const newWatch = !watched.has(caseKey(chosen));
-    if (newWatch && slots === 0) continue;
-    if (options.apply) {
-      // The watch first: if the run dies here, the next one finds the case
-      // watched and finishes the lead without spending another slot.
-      await addAutomaticWatch({
-        addedBy: "news",
-        courtCode: chosen.courtCode,
-        caseNumber: chosen.caseNumber,
-        caption: chosen.caption,
-        reason: lead.topic,
-      });
-      await markLeadMatched(lead.url, chosen, now);
-    }
+    if (options.apply && !(await matchLeadToCase(lead, chosen, now))) continue;
     if (newWatch) {
       slots--;
       watched.add(caseKey(chosen));

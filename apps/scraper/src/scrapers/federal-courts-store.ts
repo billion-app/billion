@@ -241,8 +241,9 @@ export async function addAutomaticWatch(
     CourtWatchRow,
     "courtCode" | "caseNumber" | "caption" | "reason"
   > & { addedBy: AutomaticWatchSource },
+  executor: Pick<typeof db, "insert"> = db,
 ): Promise<boolean> {
-  const added = await db
+  const added = await executor
     .insert(CourtWatch)
     .values({
       ...watch,
