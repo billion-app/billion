@@ -55,6 +55,7 @@ void test(
       staleScout: number(7),
       quietScout: number(8),
       quietManual: number(9),
+      readded: number(10),
     };
     const caption = {
       top: "STATE OF OHIO et al v. U.S. DEPARTMENT OF ENERGY",
@@ -137,6 +138,9 @@ void test(
       await watch(cases.staleScout, "scout");
       await watch(cases.quietScout, "scout");
       await watch(cases.quietManual, "manual");
+      await watch(cases.readded, "scout");
+      await olderThan(cases.readded, 70);
+      await watch(cases.readded, "manual");
       await olderThan(cases.staleScout, 200);
       await olderThan(cases.quietScout, 70);
       await olderThan(cases.quietManual, 70);
@@ -172,6 +176,9 @@ void test(
       // A person's watch is never closed by the scout, however quiet.
       assert.equal(rows.get(cases.quietManual)?.status, "active");
       assert.equal(rows.get(cases.manual)?.addedBy, "manual");
+      // A scout watch a person re-adds becomes theirs and is not closed.
+      assert.equal(rows.get(cases.readded)?.addedBy, "manual");
+      assert.equal(rows.get(cases.readded)?.status, "active");
 
       // The same day again: the allowance is used, so nothing is scored or added.
       const callsBefore = modelCalls;

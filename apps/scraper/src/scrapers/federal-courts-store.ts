@@ -132,7 +132,7 @@ export async function listWatches(
     .orderBy(desc(CourtWatch.updatedAt), CourtWatch.caseNumber);
 }
 
-/** Watching a case again reopens it and takes the new reason. */
+/** Watching a case again reopens it and takes the new reason and owner. */
 export async function addWatch(
   watch: Pick<
     CourtWatchRow,
@@ -147,6 +147,7 @@ export async function addWatch(
       set: {
         caption: watch.caption,
         reason: watch.reason,
+        addedBy: watch.addedBy,
         status: "active",
         updatedAt: new Date(),
       },
