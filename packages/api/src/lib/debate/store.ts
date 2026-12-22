@@ -184,6 +184,7 @@ export async function argumentCounts(debateIds: string[]) {
         inArray(DebatePost.debateId, debateIds),
         eq(DebatePost.kind, "argument"),
         isNull(DebatePost.removedAt),
+        isNull(DebatePost.heldAt),
       ),
     )
     .groupBy(DebatePost.debateId);
