@@ -315,19 +315,25 @@ function passageSentences(
   return sentences;
 }
 
+export interface PendingPlainLines {
+  /** What the floor did, then the facts that explain how. */
+  facts: string[];
+  /** What Billion is still doing about it. */
+  waiting: string[];
+}
+
 /**
  * The only words a pending bill shows: floor facts, then what Billion is
  * still doing. It states nothing the floor record does not.
  */
-export function pendingPlainText(
+export function pendingPlainLines(
   explanation: Extract<BillExplanation, { state: "pending" }>,
-  officialUrl: string | null | undefined,
   billNumber: string,
-): string {
-  const sentences = explanation.passage
+): PendingPlainLines {
+  const facts = explanation.passage
     ? passageSentences(explanation.passage, billNumber)
     : [`${billNumber} is new, and we have no details yet.`];
-  sentences.push(
+  const waiting = [
     explanation.awaiting === "text"
       ? "The text is not published yet."
       : "The text is out.",
@@ -335,8 +341,18 @@ export function pendingPlainText(
     explanation.awaiting === "text"
       ? "It will appear here once the text is printed."
       : "It will appear here soon.",
-  );
-  const paragraph = sentences.join(" ");
+  ];
+  return { facts, waiting };
+}
+
+/** The same words as one paragraph, for builds that predate `explanation`. */
+export function pendingPlainText(
+  explanation: Extract<BillExplanation, { state: "pending" }>,
+  officialUrl: string | null | undefined,
+  billNumber: string,
+): string {
+  const { facts, waiting } = pendingPlainLines(explanation, billNumber);
+  const paragraph = [...facts, ...waiting].join(" ");
   return officialUrl
     ? `${paragraph}\n\nOfficial record: ${officialUrl}`
     : paragraph;

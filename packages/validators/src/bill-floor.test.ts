@@ -8,6 +8,7 @@ import {
   billTextOrigin,
   billTextProvenance,
   classifyChamberDecision,
+  pendingPlainLines,
   pendingPlainText,
 } from "./bill-floor";
 
@@ -653,6 +654,16 @@ void describe("pendingPlainText", () => {
         "Official record: https://www.congress.gov/bill/119th-congress/senate-resolution/1011",
       ].join("\n\n"),
     );
+  });
+
+  void test("splits floor facts from what Billion is still doing", () => {
+    const { facts, waiting } = pendingPlainLines(pending([]), "H.R. 5");
+    assert.deepEqual(facts, ["H.R. 5 is new, and we have no details yet."]);
+    assert.deepEqual(waiting, [
+      "The text is not published yet.",
+      "Billion is writing a plain-language explanation.",
+      "It will appear here once the text is printed.",
+    ]);
   });
 
   void test("states a recorded vote and a suspension in plain words", () => {
