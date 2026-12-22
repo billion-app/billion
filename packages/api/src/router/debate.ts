@@ -25,6 +25,7 @@ import * as moderation from "../lib/debate/moderation";
 import * as reads from "../lib/debate/reads";
 import { debateError } from "../lib/debate/rules";
 import { loadViewer } from "../lib/debate/store";
+import { debateTopics } from "../lib/debate/topics";
 import { DEBATE_PAGE, DEBATE_PAGE_MAX } from "../lib/debate/views";
 import * as writes from "../lib/debate/writes";
 import { localModel } from "../lib/local-model";
@@ -130,6 +131,8 @@ export const debateRouter = {
     .query(async ({ ctx, input }) =>
       reads.why(input.postId, await viewerOf(ctx)),
     ),
+
+  topics: publicProcedure.query(() => debateTopics()),
 
   viewer: publicProcedure.query(({ ctx }) =>
     reads.viewerSummary(ctx.session?.user ?? null),
