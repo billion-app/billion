@@ -2,11 +2,11 @@ import type { CourtWatchRow } from "../scrapers/federal-courts-store.js";
 import type { StructuredLlmCandidate } from "../utils/ai/provider.js";
 import type { ScoredCase } from "./score.js";
 import {
-  activeScoutWatches,
-  addScoutWatch,
+  activeAutomaticWatches,
+  addAutomaticWatch,
   closeWatch,
+  noticeGroupsSince,
   scoutWatchesAddedSince,
-  unwatchedNoticeGroups,
 } from "../scrapers/federal-courts-store.js";
 import { createLogger } from "../utils/log.js";
 import { aggregateCandidates } from "./candidates.js";
@@ -17,7 +17,7 @@ const logger = createLogger("court-watch-scout");
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const ACTIVITY_DAYS = 7;
-/** A scout watch with no stored notice for this long is closed. */
+/** A scout or news watch with no stored notice for this long is closed. */
 export const QUIET_DAYS = 60;
 
 export interface ScoutSettings {
@@ -26,7 +26,7 @@ export interface ScoutSettings {
   maxNew: number;
 }
 
-function integer(
+export function wholeNumberSetting(
   environment: NodeJS.ProcessEnv,
   key: string,
   fallback: number,
@@ -45,8 +45,20 @@ export function scoutSettings(
   environment: NodeJS.ProcessEnv = process.env,
 ): ScoutSettings {
   return {
-    minScore: integer(environment, "COURT_WATCH_SCOUT_MIN_SCORE", 60, 0, 100),
-    maxNew: integer(environment, "COURT_WATCH_SCOUT_MAX_NEW", 5, 1, 100),
+    minScore: wholeNumberSetting(
+      environment,
+      "COURT_WATCH_SCOUT_MIN_SCORE",
+      60,
+      0,
+      100,
+    ),
+    maxNew: wholeNumberSetting(
+      environment,
+      "COURT_WATCH_SCOUT_MAX_NEW",
+      5,
+      1,
+      100,
+    ),
   };
 }
 
@@ -69,8 +81,11 @@ export function selectWatches(
     .slice(0, Math.max(0, slots));
 }
 
-/** Scout watches whose case has been quiet, or never stored a notice, for too long. */
-export function quietScoutWatches<
+/**
+ * Watches no person added whose case has been quiet, or never stored a notice,
+ * for too long.
+ */
+export function quietAutomaticWatches<
   T extends Pick<CourtWatchRow, "createdAt"> & { lastNoticeAt: Date | null },
 >(watches: readonly T[], now: Date): T[] {
   const cutoff = now.valueOf() - QUIET_DAYS * DAY_MS;
@@ -114,7 +129,7 @@ export async function runScout(options: {
   const now = options.now ?? new Date();
   const settings = options.settings ?? scoutSettings();
 
-  const quiet = quietScoutWatches(await activeScoutWatches(), now);
+  const quiet = quietAutomaticWatches(await activeAutomaticWatches(), now);
   for (const watch of quiet) {
     if (options.apply) await closeWatch(watch.courtCode, watch.caseNumber);
   }
@@ -147,9 +162,9 @@ export async function runScout(options: {
   }
 
   const candidates = aggregateCandidates(
-    await unwatchedNoticeGroups(
-      new Date(now.valueOf() - ACTIVITY_DAYS * DAY_MS),
-    ),
+    await noticeGroupsSince(new Date(now.valueOf() - ACTIVITY_DAYS * DAY_MS), {
+      includeWatched: false,
+    }),
   );
   const { kept, dropped, cut } = prefilterCandidates(candidates);
   logger.info(
@@ -170,7 +185,8 @@ export async function runScout(options: {
     : selectWatches(ranked, { minScore: settings.minScore, slots });
   if (options.apply) {
     for (const { candidate, reason } of picked) {
-      await addScoutWatch({
+      await addAutomaticWatch({
+        addedBy: "scout",
         courtCode: candidate.courtCode,
         caseNumber: candidate.caseNumber,
         caption: candidate.caption,

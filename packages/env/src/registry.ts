@@ -809,6 +809,16 @@ export const envRegistry = [
     schema: wholeNumber(1, 100),
   }),
   define({
+    key: "COURT_NEWS_LEADS_MAX_NEW",
+    description:
+      "Most federal cases found through news stories that start being followed per UTC day.",
+    group: "Scraper operations",
+    secret: false,
+    defaultValue: "10",
+    requirements: { scraper: "optional" },
+    schema: wholeNumber(1, 100),
+  }),
+  define({
     key: "LEGISTAR_PAST_DAYS",
     description: "Days of past Legistar meetings refreshed on every run.",
     group: "Scraper operations",

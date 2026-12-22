@@ -189,10 +189,20 @@ pnpm --filter @acme/scraper run court-watch-scout --apply
 
 `COURT_WATCH_SCOUT_MIN_SCORE` (default 60) and `COURT_WATCH_SCOUT_MAX_NEW` (default 5 a day) set the bar and the pace. The supervisor runs it every morning as `court-watch-scout-daily`.
 
+`court-news-leads` finds federal lawsuits in the news and watches each one the stored feed shows; [how it works](../../docs/scraper.md#news-leads) is in the scraper guide. Without flags it searches, reads the headlines with the local model, prints the leads and the matches it would make, and writes nothing. `--apply` stores the leads and the watches, and a production database also needs `--yes`. `--match-only` skips the search and matches the leads already stored.
+
+```bash
+pnpm --filter @acme/scraper run court-news-leads
+pnpm --filter @acme/scraper run court-news-leads --apply
+pnpm --filter @acme/scraper run court-news-leads --match-only --apply
+```
+
+`COURT_NEWS_LEADS_MAX_NEW` (default 10 a day) caps the new watches. The supervisor runs the search twice a day as `court-news-leads`, and every `federal-courts` run matches the stored leads again.
+
 The database tests are opt-in. They need a migrated local database and remove only the rows they create. Run them one at a time, because the timeline test turns every active watch into a case, including the scout test's:
 
 ```bash
-FEDERAL_COURTS_TEST_POSTGRES_URL=postgresql://LOCAL_USER@127.0.0.1:5432/LOCAL_FIXTURE_DB pnpm --filter @acme/scraper exec tsx --test --test-concurrency=1 src/scrapers/federal-courts-db.test.ts src/court-scout/run-db.test.ts
+FEDERAL_COURTS_TEST_POSTGRES_URL=postgresql://LOCAL_USER@127.0.0.1:5432/LOCAL_FIXTURE_DB pnpm --filter @acme/scraper exec tsx --test --test-concurrency=1 src/scrapers/federal-courts-db.test.ts src/court-scout/run-db.test.ts src/court-news/run-db.test.ts
 ```
 
 Each source declares its environment contract in an adjacent `*.config.ts`. Use those contracts and [the environment guide](../../docs/launch.md#scraper-and-scheduled-data-jobs) for required provider keys and current defaults.

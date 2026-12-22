@@ -250,7 +250,7 @@ export const jobs: readonly JobDefinition[] = [
     // missed day is a hole in every watched case's timeline.
     id: "federal-courts-hourly",
     description:
-      "Read federal court filing feeds and refresh the watched cases' timelines",
+      "Read federal court filing feeds, watch the cases in the news they show, and refresh the watched cases' timelines",
     script: "main.js",
     args: ["federal-courts"],
     schedule: { kind: "interval", everyMinutes: 60 },
@@ -267,6 +267,20 @@ export const jobs: readonly JobDefinition[] = [
     script: "court-watch-scout.js",
     args: ["--apply", "--yes"],
     schedule: { kind: "daily", hour: 6, minute: 30 },
+    priority: 5,
+    idleTimeoutMinutes: 30,
+    maxRuntimeHours: 12,
+  },
+  {
+    // Twice a day keeps every story inside the search's two-day reach even
+    // when a run is missed. Matching also runs in federal-courts-hourly, so a
+    // lead stored here is matched within the hour of its case's next filing.
+    id: "court-news-leads",
+    description:
+      "Find federal lawsuits in the news and watch each one the court feeds show",
+    script: "court-news-leads.js",
+    args: ["--apply", "--yes"],
+    schedule: { kind: "interval", everyMinutes: 720 },
     priority: 5,
     idleTimeoutMinutes: 30,
     maxRuntimeHours: 12,

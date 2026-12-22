@@ -63,6 +63,7 @@
     "notify-followers": "tsx src/notify-followers-entry.ts",
     "prune-bills": "tsx src/prune-bills-entry.ts",
     "court-watch": "tsx src/court-watch-entry.ts",
+    "court-news-leads": "tsx src/court-news-leads-entry.ts",
     "court-watch-scout": "tsx src/court-watch-scout-entry.ts",
     "measure-relationships": "tsx src/measure-relationships-entry.ts",
     "trillion": "tsx src/trillion-entry.ts",

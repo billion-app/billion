@@ -56,6 +56,7 @@ void test(
       quietScout: number(8),
       quietManual: number(9),
       readded: number(10),
+      quietNews: number(11),
     };
     const caption = {
       top: "STATE OF OHIO et al v. U.S. DEPARTMENT OF ENERGY",
@@ -136,7 +137,10 @@ void test(
           ),
         ),
       ]);
-      const watch = (caseNumber: string, addedBy: "scout" | "manual") =>
+      const watch = (
+        caseNumber: string,
+        addedBy: "scout" | "manual" | "news",
+      ) =>
         store.addWatch({
           courtCode: "dcd",
           caseNumber,
@@ -153,9 +157,11 @@ void test(
       await watch(cases.readded, "scout");
       await olderThan(cases.readded, 70);
       await watch(cases.readded, "manual");
+      await watch(cases.quietNews, "news");
       await olderThan(cases.staleScout, 200);
       await olderThan(cases.quietScout, 70);
       await olderThan(cases.quietManual, 70);
+      await olderThan(cases.quietNews, 70);
 
       // A dry run reports the pick and the closings and writes nothing.
       const dry = await runScout({ apply: false, now, settings, models });
@@ -194,6 +200,7 @@ void test(
       assert.equal(rows.get(cases.pension), undefined);
       assert.equal(rows.get(cases.staleScout)?.status, "closed");
       assert.equal(rows.get(cases.quietScout)?.status, "closed");
+      assert.equal(rows.get(cases.quietNews)?.status, "closed");
       // A person's watch is never closed by the scout, however quiet.
       assert.equal(rows.get(cases.quietManual)?.status, "active");
       assert.equal(rows.get(cases.manual)?.addedBy, "manual");
@@ -219,7 +226,8 @@ void test(
       assert.equal(rows.get(cases.closed)?.addedBy, "manual");
       assert.equal(rows.get(cases.lowScore), undefined);
       assert.equal(
-        await store.addScoutWatch({
+        await store.addAutomaticWatch({
+          addedBy: "scout",
           courtCode: "dcd",
           caseNumber: cases.closed,
           caption: "x",

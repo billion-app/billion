@@ -191,12 +191,20 @@ export async function latestCaption(
   return row?.caption;
 }
 
+/** Where a watch nobody typed in comes from. */
+type AutomaticWatchSource = Exclude<CourtWatchRow["addedBy"], "manual">;
+const AUTOMATIC_SOURCES = [
+  "scout",
+  "news",
+] as const satisfies readonly AutomaticWatchSource[];
+
 /**
- * Notices stored since `since` for cases nobody watches, active or closed:
- * one row per case and event name.
+ * Notices stored since `since`, one row per case and event name. Without
+ * `includeWatched`, only for cases nobody watches, active or closed.
  */
-export async function unwatchedNoticeGroups(
+export async function noticeGroupsSince(
   since: Date,
+  options: { includeWatched: boolean },
 ): Promise<FeedNoticeGroup[]> {
   const rows = await db
     .select({
@@ -208,7 +216,12 @@ export async function unwatchedNoticeGroups(
       latestAt: max(CourtFeedEntry.publishedAt),
     })
     .from(CourtFeedEntry)
-    .where(and(gte(CourtFeedEntry.publishedAt, since), unwatched))
+    .where(
+      and(
+        gte(CourtFeedEntry.publishedAt, since),
+        options.includeWatched ? undefined : unwatched,
+      ),
+    )
     .groupBy(
       CourtFeedEntry.courtCode,
       CourtFeedEntry.caseNumber,
@@ -223,12 +236,19 @@ export async function unwatchedNoticeGroups(
  * Watch a case unless it already has a watch, active or closed. A closed watch
  * is somebody's decision, so unlike `addWatch` this never reopens one.
  */
-export async function addScoutWatch(
-  watch: Pick<CourtWatchRow, "courtCode" | "caseNumber" | "caption" | "reason">,
+export async function addAutomaticWatch(
+  watch: Pick<
+    CourtWatchRow,
+    "courtCode" | "caseNumber" | "caption" | "reason"
+  > & { addedBy: AutomaticWatchSource },
+  executor: Pick<typeof db, "insert"> = db,
 ): Promise<boolean> {
-  const added = await db
+  const added = await executor
     .insert(CourtWatch)
-    .values({ ...watch, addedBy: "scout", scoutAddedAt: new Date() })
+    .values({
+      ...watch,
+      scoutAddedAt: watch.addedBy === "scout" ? new Date() : null,
+    })
     .onConflictDoNothing()
     .returning({ caseNumber: CourtWatch.caseNumber });
   return added.length > 0;
@@ -242,16 +262,28 @@ export async function scoutWatchesAddedSince(since: Date): Promise<number> {
   return row?.added ?? 0;
 }
 
-/** Active scout watches with the date of their newest stored notice, if any. */
-export async function activeScoutWatches(): Promise<
-  (CourtWatchRow & { lastNoticeAt: Date | null })[]
-> {
-  const watches = await db
-    .select()
+export async function newsWatchesAddedSince(since: Date): Promise<number> {
+  const [row] = await db
+    .select({ added: count() })
     .from(CourtWatch)
     .where(
-      and(eq(CourtWatch.addedBy, "scout"), eq(CourtWatch.status, "active")),
+      and(eq(CourtWatch.addedBy, "news"), gte(CourtWatch.createdAt, since)),
     );
+  return row?.added ?? 0;
+}
+
+/**
+ * Active watches no person added, with the date of their newest stored notice,
+ * if any.
+ */
+export async function activeAutomaticWatches(): Promise<
+  (CourtWatchRow & { lastNoticeAt: Date | null })[]
+> {
+  const automatic = and(
+    inArray(CourtWatch.addedBy, AUTOMATIC_SOURCES),
+    eq(CourtWatch.status, "active"),
+  );
+  const watches = await db.select().from(CourtWatch).where(automatic);
   const newest = await db
     .select({
       courtCode: CourtFeedEntry.courtCode,
@@ -264,8 +296,7 @@ export async function activeScoutWatches(): Promise<
       and(
         eq(CourtWatch.courtCode, CourtFeedEntry.courtCode),
         eq(CourtWatch.caseNumber, CourtFeedEntry.caseNumber),
-        eq(CourtWatch.addedBy, "scout"),
-        eq(CourtWatch.status, "active"),
+        automatic,
       ),
     )
     .groupBy(CourtFeedEntry.courtCode, CourtFeedEntry.caseNumber);
