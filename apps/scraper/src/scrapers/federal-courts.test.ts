@@ -144,6 +144,15 @@ void test("items the parser cannot read are counted, and a feed of only those is
   );
 });
 
+void test("a caption the court escaped three times reads as its own characters", () => {
+  // As ncmd served it on Dec 22, 2026.
+  const xml = `<rss><channel><description>all</description><item><title>1:26-mc-00012 IN RE: APPLICATION PURSUANT TO 28 U.S.C. &#x26;&#x26;#035;0167 1782 &#x26;amp; PUBLIC&#x26;#039;S</title><link>https://ecf.ncmd.uscourts.gov/cgi-bin/DktRpt.pl?1</link><description>[Reply to Response to Motion]</description><guid>https://ecf.ncmd.uscourts.gov/cgi-bin/DktRpt.pl?1&amp;2</guid><pubDate>Tue, 22 Dec 2026 00:09:21 GMT</pubDate></item></channel></rss>`;
+  assert.equal(
+    parseCourtFeed(xml, federalCourt("ncmd")!).items[0]?.caption,
+    "IN RE: APPLICATION PURSUANT TO 28 U.S.C. \u00a7 1782 & PUBLIC'S",
+  );
+});
+
 void test("a link that leaves the federal courts' own hosts is never stored", () => {
   const { items } = parseCourtFeed(
     `<rss><channel><description>all</description><item><title>1:26-cv-00001 A v. B</title><link>https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?1</link><description>[Order] (&lt;a href="https://example.com/doc"&gt;1&lt;/a&gt;)</description><guid>https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?1&amp;2</guid><pubDate>Tue, 22 Dec 2026 05:33:08 GMT</pubDate></item></channel></rss>`,

@@ -41,10 +41,17 @@ function courtUrl(value: string | undefined): string | null {
 
 /**
  * District courts escape a caption for HTML before escaping it for XML, so the
- * XML parser hands back "PUBLIC&#039;S TRUST".
+ * XML parser hands back "PUBLIC&#039;S TRUST". A caption that already held an
+ * entity is escaped once more: ncmd's "&#0167" (a section sign) survives both
+ * decodes.
  */
 function htmlText(value: string): string {
-  return load(value, null, false).text().trim();
+  return load(value, null, false)
+    .text()
+    .replace(/&#(\d{1,7});?/g, (entity, code: string) =>
+      Number(code) <= 0x10ffff ? String.fromCodePoint(Number(code)) : entity,
+    )
+    .trim();
 }
 
 /**
