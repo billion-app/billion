@@ -367,6 +367,7 @@ function QuestionHeader({
             </Text>
           ) : null}
           {framework ? <FrameworkNote framework={framework} /> : null}
+          <MindsChanged count={debate.totals.mindChanges} />
           <View style={styles.tools}>
             <View
               style={styles.tool}
@@ -378,7 +379,6 @@ function QuestionHeader({
                 {responses}
               </Text>
             </View>
-            <MindsChanged count={debate.totals.mindChanges} />
             <Pressable
               onPress={() =>
                 router.push({

@@ -5,8 +5,9 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { D, DebateSymbol, haptic, SYMBOL } from "./kit";
 
 /**
- * "↻ 3 minds changed" in a debate's header, opening what it means. Hidden at
- * zero. A label only: nothing is ordered by it.
+ * "↻ 3 minds changed ›" under a debate's question, opening what it means.
+ * Its own line, because the tools row has no room for it on a small phone.
+ * Hidden at zero. A label only: nothing is ordered by it.
  */
 export function MindsChanged({ count }: { count: number }) {
   const { t } = useAppTranslation();
@@ -19,27 +20,29 @@ export function MindsChanged({ count }: { count: number }) {
         haptic.tap();
         router.push("/debate/minds");
       }}
-      style={({ pressed }) => [s.tool, pressed && { opacity: 0.5 }]}
-      hitSlop={8}
+      style={({ pressed }) => [s.line, pressed && { opacity: 0.5 }]}
+      hitSlop={{ top: 8, bottom: 8 }}
       accessibilityRole="button"
       accessibilityLabel={label}
       testID="debate-minds"
     >
-      <DebateSymbol name={SYMBOL.mindChanged} size={17} color={D.text} />
-      <Text style={s.text} maxFontSizeMultiplier={1.4}>
+      <DebateSymbol name={SYMBOL.mindChanged} size={15} color={D.text} />
+      <Text style={s.text} maxFontSizeMultiplier={1.6}>
         {label}
       </Text>
+      <DebateSymbol name={SYMBOL.chevron} size={11} color={D.soft} />
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  tool: {
+  line: {
     flexDirection: "row",
     alignItems: "center",
+    alignSelf: "flex-start",
     gap: 6,
-    height: 36,
-    paddingHorizontal: 8,
+    marginTop: 8,
+    minHeight: 28,
   },
-  text: { color: D.text, fontSize: 15, fontWeight: "600" },
+  text: { color: D.text, fontSize: 15, fontWeight: "600", flexShrink: 1 },
 });
