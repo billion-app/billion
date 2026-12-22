@@ -63,6 +63,17 @@ export default function DebateLayout() {
             contentStyle: { backgroundColor: D.sheet },
           }}
         />
+        <Stack.Screen name="how" options={COMPOSER} />
+        <Stack.Screen
+          name="minds"
+          options={{
+            presentation: "formSheet",
+            sheetAllowedDetents: "fitToContents",
+            sheetGrabberVisible: true,
+            sheetCornerRadius: 28,
+            contentStyle: { backgroundColor: D.sheet },
+          }}
+        />
         <Stack.Screen
           name="map"
           options={{

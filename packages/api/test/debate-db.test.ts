@@ -1123,6 +1123,53 @@ void test(
     );
 
     await t.test(
+      "the debate counts every mind change, minus those on moderated posts",
+      async () => {
+        const count = async () =>
+          (await reads.getDebate(debateId, await loadViewer(null))).totals
+            .mindChanges;
+        const before = await count();
+        const post = (
+          await writes.postArgument(
+            {
+              debateId,
+              side: "yes",
+              body: "The state already taxes income it can see, so this is new money.",
+              steps: [],
+            },
+            await as(await person("Lena Ortiz", true)),
+          )
+        ).id;
+        for (const changer of [devon, sam])
+          await writes.changeMind(
+            { postId: post, parts: [{ type: "sentence", index: 0 }] },
+            await as(changer),
+          );
+        // Saying it again replaces the first; it is still one mind change.
+        await writes.changeMind(
+          {
+            postId: post,
+            parts: [{ type: "sentence", index: 0 }],
+            note: "Still true.",
+          },
+          await as(devon),
+        );
+        assert.equal(await count(), before + 2);
+
+        await db
+          .update(DebatePost)
+          .set({ heldAt: new Date() })
+          .where(eq(DebatePost.id, post));
+        assert.equal(await count(), before, "held for review");
+        await db
+          .update(DebatePost)
+          .set({ heldAt: null, removedAt: new Date() })
+          .where(eq(DebatePost.id, post));
+        assert.equal(await count(), before, "removed");
+      },
+    );
+
+    await t.test(
       "the write cap refuses a flood and the same words twice",
       async () => {
         const flooder = await person("Flo Rider", true);

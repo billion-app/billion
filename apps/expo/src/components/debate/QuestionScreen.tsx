@@ -35,6 +35,7 @@ import {
 } from "./DebateBar";
 import { Glyph } from "./glyphs";
 import { D, DebateSymbol, enterRow, haptic, Unfold } from "./kit";
+import { MindsChanged } from "./MindsChanged";
 import { firstScreenRows } from "./model/first-screen";
 import { standing } from "./model/standing";
 import { listQuoteLines } from "./model/text-size";
@@ -370,6 +371,7 @@ function QuestionHeader({
             </Text>
           ) : null}
           {framework ? <FrameworkNote framework={framework} /> : null}
+          <MindsChanged count={debate.totals.mindChanges} />
           <View style={styles.tools}>
             <View
               style={styles.tool}

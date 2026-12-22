@@ -18,6 +18,7 @@ import {
 } from "~/components/skills-check/navigation";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { queryClient, trpc, trpcClient } from "~/utils/api";
+import { debateHowSeen } from "~/utils/debate-how-seen";
 import { haptic } from "./kit";
 import { withMindChanged } from "./model/mind-count";
 import { debateProblem, problemCopy } from "./model/problems";
@@ -181,36 +182,70 @@ export function openClash(router: ReturnType<typeof useRouter>, clash: Clash) {
 }
 
 /**
- * Agree or disagree, privately. When the new agree can't be true alongside
- * something else the reader holds, Billion asks which they mean.
+ * Records an agree or disagree, privately, and says so in a toast. When the
+ * new agree can't be true alongside something else the reader holds,
+ * Billion asks which they mean.
+ */
+export function useRecordPosition() {
+  const router = useRouter();
+  const { t } = useAppTranslation();
+  return useCallback(
+    (postId: string, holds: boolean | null) => {
+      haptic.tap();
+      patchPosition(postId, holds);
+      if (holds !== null)
+        toast.show({
+          message: t(
+            holds
+              ? "debate.position.heldAgree"
+              : "debate.position.heldDisagree",
+          ),
+        });
+      trpcClient.debate.position
+        .mutate({ postId, holds })
+        .then(({ clash }) => {
+          if (clash) openClash(router, clash);
+        })
+        .catch((error: unknown) => {
+          void refreshDebates();
+          failWith(error, t);
+        });
+    },
+    [router, t],
+  );
+}
+
+const SIGN_IN_SHEET_LEAVE_MS = 600;
+
+/**
+ * Agree or disagree, once signed in. The first one on this install first
+ * shows how a debate's signals work; that screen records the tap as it goes.
  */
 export function usePosition() {
   const router = useRouter();
   const requireSignIn = useRequireSignIn();
+  const record = useRecordPosition();
   const { t } = useAppTranslation();
   return useCallback(
-    (postId: string, holds: boolean | null) =>
+    (postId: string, holds: boolean | null) => {
+      let askedFirst = false;
       requireSignIn(t("debate.signIn.position"), () => {
-        haptic.tap();
-        patchPosition(postId, holds);
-        if (holds !== null)
-          toast.show({
-            message: t(
-              holds
-                ? "debate.position.heldAgree"
-                : "debate.position.heldDisagree",
-            ),
-          });
-        trpcClient.debate.position
-          .mutate({ postId, holds })
-          .then(({ clash }) => {
-            if (clash) openClash(router, clash);
-          })
-          .catch((error: unknown) => {
-            void refreshDebates();
-            failWith(error, t);
-          });
-      }),
-    [requireSignIn, router, t],
+        if (holds === null) return record(postId, holds);
+        void debateHowSeen().then((seen) => {
+          if (seen) return record(postId, holds);
+          haptic.tap();
+          const open = () =>
+            router.push({
+              pathname: "/debate/how",
+              params: { postId, holds: holds ? "agree" : "disagree" },
+            });
+          // iOS drops a screen presented while the sign-in sheet is leaving.
+          if (askedFirst) setTimeout(open, SIGN_IN_SHEET_LEAVE_MS);
+          else open();
+        });
+      });
+      askedFirst = true;
+    },
+    [requireSignIn, record, router, t],
   );
 }
