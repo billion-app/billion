@@ -2,7 +2,7 @@
 export const SIGN_IN_ORDER = [
   "passkey",
   "apple",
-  "discord",
+  "email",
   "devPassword",
 ] as const;
 
@@ -27,4 +27,11 @@ export function offeredMethods(
 /** A passkey-only account's placeholder address (`…@passkey.invalid`) isn't one to show. */
 export function shownEmail(email: string | null | undefined) {
   return email && !email.endsWith(".invalid") ? email : null;
+}
+
+/** The email that can get someone back in: verified, and not a placeholder. */
+export function recoveryEmail(
+  user: { email: string; emailVerified: boolean } | null | undefined,
+) {
+  return user?.emailVerified ? shownEmail(user.email) : null;
 }

@@ -167,11 +167,6 @@ export const accountStrings = {
     es: "Las llaves de acceso no están disponibles en este dispositivo.",
     zh: "此设备不支持通行密钥。",
   },
-  "account.signIn.discord": {
-    en: "Continue with Discord",
-    es: "Continuar con Discord",
-    zh: "使用 Discord 继续",
-  },
   "account.signIn.apple": {
     en: "Sign in with Apple",
     es: "Iniciar sesión con Apple",
@@ -326,5 +321,190 @@ export const accountStrings = {
     en: "Couldn't sign out. Check your connection and try again.",
     es: "No se pudo cerrar sesión. Revisa tu conexión e inténtalo de nuevo.",
     zh: "无法退出登录。请检查网络连接后重试。",
+  },
+  "account.signIn.useEmail": {
+    en: "Lost your passkey? Use your email",
+    es: "¿Perdiste tu llave de acceso? Usa tu correo",
+    zh: "通行密钥丢了？用邮箱登录",
+  },
+  "account.signIn.withEmail": {
+    en: "Sign in with your email",
+    es: "Inicia sesión con tu correo",
+    zh: "用邮箱登录",
+  },
+  "account.email.recommended": {
+    en: "Recommended for recovery",
+    es: "Recomendado para recuperar tu cuenta",
+    zh: "建议添加，用于找回账户",
+  },
+  "account.email.addTitle": {
+    en: "Add an email",
+    es: "Añade un correo",
+    zh: "添加邮箱",
+  },
+  "account.email.addWhy": {
+    en: "If you lose this phone, your passkey goes with it. An email lets you get back in.",
+    es: "Si pierdes este teléfono, pierdes también tu llave de acceso. Con un correo puedes volver a entrar.",
+    zh: "如果手机丢了，通行密钥也会跟着丢失。有了邮箱，你还能重新登录。",
+  },
+  "account.email.private": {
+    en: "We only use it to help you get back in. No one else ever sees it.",
+    es: "Solo lo usamos para ayudarte a volver a entrar. Nadie más lo ve.",
+    zh: "我们只用它帮你重新登录，其他人永远看不到。",
+  },
+  "account.email.label": {
+    en: "Email",
+    es: "Correo electrónico",
+    zh: "电子邮箱",
+  },
+  "account.email.send": {
+    en: "Send a code",
+    es: "Enviar un código",
+    zh: "发送验证码",
+  },
+  "account.email.skip": {
+    en: "Skip for now",
+    es: "Omitir por ahora",
+    zh: "暂时跳过",
+  },
+  "account.email.codeLabel": {
+    en: "6-digit code",
+    es: "Código de 6 dígitos",
+    zh: "6 位验证码",
+  },
+  "account.email.codeSent": {
+    en: "We sent a code to {email}. It works for 10 minutes.",
+    es: "Enviamos un código a {email}. Sirve durante 10 minutos.",
+    zh: "我们已向 {email} 发送验证码，10 分钟内有效。",
+  },
+  "account.email.codeSentRecover": {
+    en: "If {email} is on a Billion account, a code is on its way. It works for 10 minutes.",
+    es: "Si {email} está en una cuenta de Billion, te llegará un código. Sirve durante 10 minutos.",
+    zh: "如果 {email} 绑定了 Billion 账户，验证码很快就会送达，10 分钟内有效。",
+  },
+  "account.email.noCode": {
+    en: "No code? Check your spam folder. An email that's already on another account gets no code.",
+    es: "¿No llega? Revisa tu carpeta de spam. Un correo que ya está en otra cuenta no recibe código.",
+    zh: "没收到？请查看垃圾邮件。已绑定其他账户的邮箱不会收到验证码。",
+  },
+  "account.email.confirm": {
+    en: "Add this email",
+    es: "Añadir este correo",
+    zh: "添加这个邮箱",
+  },
+  "account.email.signIn": {
+    en: "Sign in",
+    es: "Iniciar sesión",
+    zh: "登录",
+  },
+  "account.email.otherEmail": {
+    en: "Use a different email",
+    es: "Usar otro correo",
+    zh: "换一个邮箱",
+  },
+  "account.email.resend": {
+    en: "Send a new code",
+    es: "Enviar un código nuevo",
+    zh: "重新发送验证码",
+  },
+  "account.email.resent": {
+    en: "New code sent.",
+    es: "Código nuevo enviado.",
+    zh: "新验证码已发送。",
+  },
+  "account.email.added": {
+    en: "Email added. You can use it to get back in.",
+    es: "Correo añadido. Puedes usarlo para volver a entrar.",
+    zh: "邮箱已添加，可用于重新登录。",
+  },
+  "account.email.invalid": {
+    en: "That doesn't look like an email address.",
+    es: "Eso no parece un correo electrónico.",
+    zh: "这看起来不是有效的邮箱地址。",
+  },
+  "account.email.wrongCode": {
+    en: "That code didn't work. Check it, or send a new one.",
+    es: "Ese código no funcionó. Revísalo o pide uno nuevo.",
+    zh: "验证码无效。请检查，或重新发送。",
+  },
+  "account.email.tooMany": {
+    en: "Too many codes for now. Try again in an hour.",
+    es: "Demasiados códigos por ahora. Inténtalo de nuevo en una hora.",
+    zh: "验证码请求过多，请一小时后再试。",
+  },
+  "account.email.reauth": {
+    en: "Sign in again to add an email.",
+    es: "Vuelve a iniciar sesión para añadir un correo.",
+    zh: "请重新登录后再添加邮箱。",
+  },
+  "account.email.recoverTitle": {
+    en: "Use your email",
+    es: "Usa tu correo",
+    zh: "使用邮箱登录",
+  },
+  "account.email.recoverWhy": {
+    en: "Enter the email you added to your account. We'll send a code to sign you in.",
+    es: "Escribe el correo que añadiste a tu cuenta. Te enviaremos un código para entrar.",
+    zh: "输入你添加到账户的邮箱，我们会发送验证码帮你登录。",
+  },
+  "account.newPasskey.title": {
+    en: "You're signed in",
+    es: "Ya iniciaste sesión",
+    zh: "你已登录",
+  },
+  "account.newPasskey.why": {
+    en: "Add a passkey on this phone so next time Face ID or Touch ID is all you need.",
+    es: "Añade una llave de acceso en este teléfono para que la próxima vez solo necesites Face ID o Touch ID.",
+    zh: "在这部手机上添加通行密钥，下次用面容 ID 或触控 ID 就能登录。",
+  },
+  "account.newPasskey.add": {
+    en: "Add a passkey",
+    es: "Añadir una llave de acceso",
+    zh: "添加通行密钥",
+  },
+  "account.newPasskey.later": {
+    en: "Not now",
+    es: "Ahora no",
+    zh: "以后再说",
+  },
+  "account.newPasskey.failed": {
+    en: "Couldn't add a passkey. You're still signed in, and you can add one later in Settings › Passkeys.",
+    es: "No se pudo añadir una llave de acceso. Sigues con la sesión iniciada y puedes añadirla luego en Ajustes › Llaves de acceso.",
+    zh: "无法添加通行密钥。你仍处于登录状态，之后可以在“设置 › 通行密钥”中添加。",
+  },
+  "account.recoveryEmail.title": {
+    en: "Recovery email",
+    es: "Correo de recuperación",
+    zh: "找回邮箱",
+  },
+  "account.recoveryEmail.current": {
+    en: "Your recovery email",
+    es: "Tu correo de recuperación",
+    zh: "你的找回邮箱",
+  },
+  "account.recoveryEmail.change": {
+    en: "Change recovery email",
+    es: "Cambiar correo de recuperación",
+    zh: "更换找回邮箱",
+  },
+  "account.recoveryEmail.none": {
+    en: "No email yet. Without one, losing your passkey means losing your account.",
+    es: "Aún no hay correo. Sin uno, si pierdes tu llave de acceso pierdes tu cuenta.",
+    zh: "还没有邮箱。没有邮箱的话，通行密钥丢了，账户也就找不回了。",
+  },
+  "account.recoveryEmail.notAdded": {
+    en: "Not added yet. Recommended for recovery.",
+    es: "Aún no lo añadiste. Recomendado para recuperar tu cuenta.",
+    zh: "尚未添加。建议添加，用于找回账户。",
+  },
+  "account.email.later": {
+    en: "You can add one later in Settings › Account.",
+    es: "Puedes añadirlo luego en Ajustes › Cuenta.",
+    zh: "之后可以在“设置 › 账户”中添加。",
+  },
+  "account.email.noCodeRecover": {
+    en: "No code? Check your spam folder. A code only comes if you added this email to your account before.",
+    es: "¿No llega? Revisa tu carpeta de spam. Solo llega un código si antes añadiste este correo a tu cuenta.",
+    zh: "没收到？请查看垃圾邮件。只有之前添加到账户的邮箱才会收到验证码。",
   },
 } satisfies Catalog;

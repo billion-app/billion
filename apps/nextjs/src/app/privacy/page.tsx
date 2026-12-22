@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: "Privacy Policy — Billion",
 };
 
-const LAST_UPDATED = "December 17, 2026";
+const LAST_UPDATED = "December 22, 2026";
 
 const SECTIONS = [
   {
@@ -51,7 +51,7 @@ const SECTIONS = [
   },
   {
     title: "11. Accounts",
-    body: "You can read everything in Billion without an account. You need one only to take part in debates: to post arguments and replies, review or report posts, or take the skills check. You create an account with a passkey or Sign in with Apple; on the website you can also use Discord. For an account we store the name and email address your sign-in method gives us (Sign in with Apple lets you hide your email and send us a relay address instead), your passkey's public key (never your device's private key, fingerprint or face data), and, for each signed-in session, when it started, its IP address and your device's browser or app description. We use the session details to keep your account secure and to limit abuse. We also store what you do in debates: your posts, your skills-check answers and results, the reviews and reports you send, when you say a post changed your mind, which of your debate stats you choose to show publicly, the picture you choose, and your private agree or disagree marks, which only you can see. We keep account data while your account exists. You can delete your account in the app at any time. Deleting it removes your sign-ins, sessions, profile, skills-check results, private marks, reviews, reports and mind changes, and deletes the posts you wrote. If someone replied to a post of yours, that post stays in the debate as an empty placeholder with no name or words, so their replies keep their place.",
+    body: "You can read everything in Billion without an account. You need one only to take part in debates: to post arguments and replies, review or report posts, or take the skills check. You create an account with a passkey or Sign in with Apple. For an account we store the name and email address your sign-in method gives us (Sign in with Apple lets you hide your email and send us a relay address instead), the email you add for recovery if you choose to (we use it only to send you sign-in codes, and no one else sees it), your passkey's public key (never your device's private key, fingerprint or face data), and, for each signed-in session, when it started, its IP address and your device's browser or app description. We use the session details to keep your account secure and to limit abuse. We also store what you do in debates: your posts, your skills-check answers and results, the reviews and reports you send, when you say a post changed your mind, which of your debate stats you choose to show publicly, the picture you choose, and your private agree or disagree marks, which only you can see. We keep account data while your account exists. You can delete your account in the app at any time. Deleting it removes your sign-ins, sessions, profile, skills-check results, private marks, reviews, reports and mind changes, and deletes the posts you wrote. If someone replied to a post of yours, that post stays in the debate as an empty placeholder with no name or words, so their replies keep their place.",
   },
   {
     title: "12. Public Debates and Moderation",

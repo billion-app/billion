@@ -10,7 +10,7 @@ import { DigestSpace } from "~/styles";
 import { queryClient, trpc } from "~/utils/api";
 import { authClient } from "~/utils/auth";
 import { passkeysAvailable } from "~/utils/passkey";
-import { shownEmail } from "~/utils/sign-in-methods";
+import { recoveryEmail, shownEmail } from "~/utils/sign-in-methods";
 import { useRequireSignIn, useSignInAgain } from "./SignInRequest";
 
 export function AccountSection() {
@@ -26,6 +26,9 @@ export function AccountSection() {
   });
   const passkeysOffered =
     passkeysAvailable() && (methods.data ?? []).includes("passkey");
+  const emailOffered = (methods.data ?? []).includes("email");
+  const email = shownEmail(session?.user.email);
+  const recovery = recoveryEmail(session?.user);
 
   const signOut = async () => {
     if (busy) return;
@@ -85,10 +88,18 @@ export function AccountSection() {
               onPress={() => router.push("/settings/passkeys")}
             />
           ) : null}
+          {emailOffered ? (
+            <SettingsRow
+              icon="mail"
+              label={t("account.recoveryEmail.title")}
+              sub={recovery ?? t("account.recoveryEmail.notAdded")}
+              onPress={() => router.push("/settings/recovery-email")}
+            />
+          ) : null}
           <SettingsRow
             icon="lock"
             label={t("account.settings.signOut")}
-            sub={shownEmail(session.user.email) ?? session.user.name}
+            sub={email ?? session.user.name}
             onPress={() => void signOut()}
           />
           <SettingsRow

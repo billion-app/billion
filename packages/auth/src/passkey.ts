@@ -32,22 +32,17 @@ import { generateRandomString } from "better-auth/crypto";
 import { z } from "zod/v4";
 
 import type { db } from "@acme/db/client";
-import { and, count, eq, sql } from "@acme/db";
-import { account, passkey as passkeyTable } from "@acme/db/schema";
+import { and, eq, sql } from "@acme/db";
+import { passkey as passkeyTable } from "@acme/db/schema";
 import { signUpName } from "@acme/validators";
 
 import type { PasskeyRelyingParty } from "./providers";
+import { refuseStaleSession } from "./fresh-session";
+import { countWaysIn, NO_EMAIL_DOMAIN } from "./ways-in";
 
 type Database = typeof db;
 
 const SIGN_UP_ID_PREFIX = "signup_";
-
-/**
- * A passkey-only account has no email, but Better Auth requires a unique
- * one. `.invalid` can never receive mail (RFC 2606), and the app hides
- * addresses on it.
- */
-const NO_EMAIL_DOMAIN = "passkey.invalid";
 
 export const LAST_SIGN_IN_METHOD = "LAST_SIGN_IN_METHOD";
 
@@ -105,22 +100,10 @@ function passkeyRules(database: Database) {
         {
           matcher: (context) =>
             context.path === "/passkey/generate-register-options",
-          // Signing up needs no session. Adding a passkey to an account
-          // does, and a fresh one, as deleting the account does, so a
-          // stolen old session can't plant a lasting way in.
-          handler: createAuthMiddleware(async (ctx) => {
-            const session = await getSessionFromCtx(ctx);
-            if (!session) return;
-            const freshAge = ctx.context.sessionConfig.freshAge * 1000;
-            const age =
-              Date.now() - new Date(session.session.createdAt).getTime();
-            if (freshAge !== 0 && age >= freshAge) {
-              throw new APIError("FORBIDDEN", {
-                code: "SESSION_EXPIRED",
-                message: "Sign in again to add a passkey.",
-              });
-            }
-          }),
+          // Signing up needs no session. Adding a passkey to an account does.
+          handler: createAuthMiddleware((ctx) =>
+            refuseStaleSession(ctx, "Sign in again to add a passkey."),
+          ),
         },
         {
           matcher: (context) => context.path === "/passkey/verify-registration",
@@ -197,7 +180,8 @@ function passkeyRules(database: Database) {
 }
 
 /**
- * Deletes one of the person's passkeys unless it is their last way in. The
+ * Deletes one of the person's passkeys unless it is their last way in
+ * (`countWaysIn`: a verified email counts). The
  * user row is locked so two removals at once can't each see the other's
  * passkey and leave none.
  */
@@ -215,15 +199,7 @@ export async function removePasskey(
         and(eq(passkeyTable.id, passkeyId), eq(passkeyTable.userId, userId)),
       );
     if (!owned) return "notFound";
-    const [passkeys] = await tx
-      .select({ n: count() })
-      .from(passkeyTable)
-      .where(eq(passkeyTable.userId, userId));
-    const [accounts] = await tx
-      .select({ n: count() })
-      .from(account)
-      .where(eq(account.userId, userId));
-    if ((passkeys?.n ?? 0) + (accounts?.n ?? 0) <= 1) return "last";
+    if ((await countWaysIn(tx, userId)) <= 1) return "last";
     await tx.delete(passkeyTable).where(eq(passkeyTable.id, passkeyId));
     return "removed";
   });

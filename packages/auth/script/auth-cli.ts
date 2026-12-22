@@ -25,7 +25,7 @@ export const auth = initAuth({
   providers: {
     passkey: { rpID: "localhost", origins: ["http://localhost:3000"] },
     apple: { appBundleIdentifier: "app.example" },
-    discord: { clientId: "1234567890", clientSecret: "1234567890" },
+    emailCode: () => Promise.resolve(),
     devPasswordLogin: true,
   },
 });

@@ -68,17 +68,6 @@ export async function signInWithApple(): Promise<SignInOutcome> {
   return error ? failed : signedIn;
 }
 
-export async function signInWithDiscord(): Promise<SignInOutcome> {
-  const { error } = await authClient.signIn.social({
-    provider: "discord",
-    callbackURL: "/",
-  });
-  if (error) return failed;
-  // Closing the browser is not an error to the client, so ask whether a session exists.
-  const session = await authClient.getSession();
-  return session.data ? signedIn : cancelled;
-}
-
 /** Signs in, or makes the test account when this email is new. Dev servers only. */
 export async function signInWithDevPassword(
   email: string,

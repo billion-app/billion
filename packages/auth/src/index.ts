@@ -8,6 +8,7 @@ import { db } from "@acme/db/client";
 
 import type { AuthProviders } from "./providers";
 import { deleteAccount } from "./delete-account";
+import { emailCodePlugins, UNUSED_EMAIL_CODE_PATHS } from "./email-code";
 import { passkeyPlugins } from "./passkey";
 
 function expoPlugin(options?: { disableOriginOverride?: boolean }) {
@@ -94,8 +95,13 @@ export function initAuth(options: {
   providers: AuthProviders;
   /** Defaults to on in production only, as Better Auth's own default does. */
   rateLimit?: boolean;
+  /**
+   * Keeps work such as sending an email running after the response. A code
+   * request then answers as fast for an unknown address as for a real one.
+   */
+  runInBackground?: (task: Promise<unknown>) => void;
 }) {
-  const { passkey, apple, discord, devPasswordLogin } = options.providers;
+  const { passkey, apple, emailCode, devPasswordLogin } = options.providers;
   const config = {
     database: drizzleAdapter(db, {
       provider: "pg",
@@ -110,21 +116,16 @@ export function initAuth(options: {
       }),
       expoPlugin(),
       ...(passkey ? passkeyPlugins(passkey, db) : []),
+      ...(emailCode ? emailCodePlugins(emailCode, db) : []),
     ],
-    // `/passkey/remove` replaces it and refuses to remove the last way in.
-    disabledPaths: ["/passkey/delete-passkey"],
+    disabledPaths: [
+      // `/passkey/remove` replaces it and refuses to remove the last way in.
+      "/passkey/delete-passkey",
+      ...UNUSED_EMAIL_CODE_PATHS,
+    ],
     // Counted in Postgres: serverless instances share no memory.
     rateLimit: { enabled: options.rateLimit, storage: "database" },
     socialProviders: {
-      ...(discord
-        ? {
-            discord: {
-              clientId: discord.clientId,
-              clientSecret: discord.clientSecret,
-              redirectURI: `${options.productionUrl}/api/auth/callback/discord`,
-            },
-          }
-        : {}),
       // The app signs in natively and sends Apple's ID token, so only the
       // bundle id is needed: it is the token's audience. No web redirect flow.
       ...(apple
@@ -146,6 +147,13 @@ export function initAuth(options: {
       },
     },
     trustedOrigins: ["billion://", "exp+billion://", "expo://"],
+    ...(options.runInBackground
+      ? {
+          advanced: {
+            backgroundTasks: { handler: options.runInBackground },
+          },
+        }
+      : {}),
     onAPIError: {
       onError(error, ctx) {
         console.error("BETTER AUTH API ERROR", error, ctx);
