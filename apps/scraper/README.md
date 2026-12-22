@@ -99,8 +99,11 @@ question the Court will decide, never a holding (the brief record's
 opinion index lists only the lead docket, and a Rule 46 dismissal has no opinion
 at all. When the docket of such a stored case records a judgment or dismissal,
 the row becomes `Decided; see docket`, dated by that entry, and leaves pending
-review. A case that is not stored and whose docket already shows a judgment is
-skipped.
+review. A dismissal "only as to" one party leaves the case open. While the list
+still shows the case open, the docket outcome counts only once the docket shows
+an issued judgment or a whole-case dismissal, because the list is the Court's
+own summary and a docket entry alone can be partial. A case that is neither
+stored nor queued and whose docket already shows a judgment is skipped.
 
 To scan the latest published decision with one generation slot, after checking the selected database:
 
@@ -112,13 +115,17 @@ This command writes and may pay for one item's enrichment. Each run also selects
 up to `max-items` due retries, sharing the same generation budget. The supervisor's
 `scotus-daily` job scans 20 recent decisions, then the stored pending cases and up
 to 20 new ones, plus up to 20 due retries with five generation slots per run.
-Deferred cases and PDF failures are stored in `scraper_retry`. A ruling is keyed
+Failures and budget-deferred rulings are stored in `scraper_retry`. An open
+pending case deferred only by the budget is not queued, because the list or its
+stored row brings it back next run. A case decided on its docket is queued when
+its brief is deferred, because its row no longer reads `Granted` or `Argued`
+and the retry is the only thing that brings it back. A ruling is keyed
 by term and docket (`2026/25-170`) and remains eligible outside the recent
 window; its term's index is fetched even after it ages out of the two-term scan.
 A pending case is keyed `pending/<docket>`, so its retry never asks for an
-opinion index, including one for a term that has not started. Its retry is
-cleared when the case is stored, ruled on, found decided on an unstored docket,
-or no longer on any list. When one term's index page cannot be read, the other
+opinion index, including one for a term that has not started. A queued case is
+read even when its docket shows it decided, so its row gets a brief. Its retry
+is cleared when the case is stored, ruled on, or no longer on any list. When one term's index page cannot be read, the other
 terms' rulings are still stored, pending cases wait for the next run, and the
 job fails.
 Healthy cases are processed despite failures in other PDFs; outstanding failures
