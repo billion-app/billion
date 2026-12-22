@@ -40,15 +40,40 @@ export const courtTimelineStrings = {
     es: "El tribunal lo llama: {name}",
     zh: "法院的叫法：{name}",
   },
-  "courtTimeline.openFiling": {
-    en: "Open this filing",
-    es: "Abrir este documento",
-    zh: "打开这份文件",
-  },
   "courtTimeline.openDocket": {
-    en: "Open the court's docket",
-    es: "Abrir el expediente del tribunal",
-    zh: "打开法院的案卷",
+    en: "See the court's own record",
+    es: "Ver el registro del propio tribunal",
+    zh: "查看法院自己的记录",
+  },
+  "courtTimeline.openDocketNote": {
+    en: "The court's site asks for a PACER account and may charge a small fee.",
+    es: "El sitio del tribunal pide una cuenta de PACER y puede cobrar una tarifa pequeña.",
+    zh: "法院的网站需要 PACER 账户，可能会收取少量费用。",
+  },
+  "courtParties.withOthers": {
+    en: "{name} and others",
+    es: "{name} y otros",
+    zh: "{name}等",
+  },
+  "courtParties.suesOne": {
+    en: "{first} is taking {second} to court.",
+    es: "{first} lleva a {second} a los tribunales.",
+    zh: "{first}把{second}告上了法院。",
+  },
+  "courtParties.suesMany": {
+    en: "{first} are taking {second} to court.",
+    es: "{first} llevan a {second} a los tribunales.",
+    zh: "{first}把{second}告上了法院。",
+  },
+  "courtParties.appeal": {
+    en: "{first} and {second} are on opposite sides of this appeal.",
+    es: "{first} y {second} están en lados opuestos de esta apelación.",
+    zh: "{first}和{second}在这场上诉中是对立的双方。",
+  },
+  "courtParties.inRe": {
+    en: "This case is about {subject}.",
+    es: "Este caso trata de {subject}.",
+    zh: "这个案件涉及{subject}。",
   },
   "courtPending.title": {
     en: "The plain-language summary is not ready yet.",

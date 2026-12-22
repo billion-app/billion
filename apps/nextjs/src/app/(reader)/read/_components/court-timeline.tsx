@@ -2,9 +2,13 @@
 
 import { useState } from "react";
 
-import type { CourtTimelineEntry } from "@acme/validators";
+import type { CourtParties, CourtTimelineEntry } from "@acme/validators";
 
-import { courtTimelineView, showsRawType } from "~/lib/court-timeline";
+import {
+  courtTimelineView,
+  partiesLine,
+  showsRawType,
+} from "~/lib/court-timeline";
 import { Icon } from "../../_components/icon";
 import { useReadOriginal } from "./reader-body";
 
@@ -26,12 +30,16 @@ export function CourtTimelineCard({
   courtName,
   caseNumber,
   docketUrl,
+  parties,
+  isAppeal,
   steps,
   accent,
 }: {
   courtName: string;
   caseNumber: string;
   docketUrl: string;
+  parties?: CourtParties | null;
+  isAppeal?: boolean;
   steps: readonly CourtTimelineEntry[];
   accent: string;
 }) {
@@ -40,8 +48,17 @@ export function CourtTimelineCard({
     steps,
     minorShown,
   );
+  const whoLine = partiesLine(parties, isAppeal ?? false);
   return (
     <section data-testid="court-timeline" aria-label="Case timeline">
+      {whoLine ? (
+        <p
+          data-testid="court-timeline-parties"
+          className="mb-3 font-sans text-[17px] leading-[26px] font-semibold text-white"
+        >
+          {whoLine}
+        </p>
+      ) : null}
       <h2 className="font-display text-[26px] leading-[32px] font-bold tracking-[-0.02em]">
         This case is still going on. Here&apos;s what has happened so far.
       </h2>
@@ -101,17 +118,6 @@ export function CourtTimelineCard({
                       The court calls it: {step.rawType}
                     </p>
                   ) : null}
-                  {step.documentUrl ? (
-                    <a
-                      href={step.documentUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-1 inline-flex items-center gap-[6px] font-sans text-[13px] font-semibold no-underline hover:underline"
-                      style={{ color: accent }}
-                    >
-                      Open this filing <Icon name="external" size={13} />
-                    </a>
-                  ) : null}
                 </div>
               </li>
             );
@@ -144,8 +150,12 @@ export function CourtTimelineCard({
         data-testid="court-timeline-docket"
         className="bg-primary-blue mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-[14px] font-sans text-[15px] font-semibold text-white no-underline hover:brightness-110 sm:w-auto sm:px-6"
       >
-        Open the court&apos;s docket <Icon name="external" size={16} />
+        See the court&apos;s own record <Icon name="external" size={16} />
       </a>
+      <p className="text-quiet mt-2 font-sans text-[13px] leading-[19px]">
+        The court&apos;s site asks for a PACER account and may charge a small
+        fee.
+      </p>
     </section>
   );
 }

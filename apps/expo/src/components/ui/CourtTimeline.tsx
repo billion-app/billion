@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
-import type { CourtTimelineEntry } from "@acme/validators";
+import type { CourtParties, CourtTimelineEntry } from "@acme/validators";
 
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import {
@@ -11,7 +11,7 @@ import {
   sf,
   BillReaderType as T,
 } from "~/styles";
-import { courtTimelineView, showsRawType } from "./court-timeline";
+import { courtTimelineView, partiesLine, showsRawType } from "./court-timeline";
 import { Icon } from "./Icon";
 import { ReaderDisclosureIcon } from "./ReaderMotion";
 import { ReaderTimelineRow } from "./ReaderTimelineRow";
@@ -25,12 +25,16 @@ export function CourtTimeline({
   courtName,
   caseNumber,
   docketUrl,
+  parties,
+  isAppeal,
   steps,
   onOpenLink,
 }: {
   courtName: string;
   caseNumber: string;
   docketUrl: string;
+  parties?: CourtParties | null;
+  isAppeal?: boolean;
   steps: readonly CourtTimelineEntry[];
   onOpenLink: (url: string) => void;
 }) {
@@ -40,8 +44,14 @@ export function CourtTimeline({
     steps,
     minorShown,
   );
+  const whoLine = partiesLine(parties, isAppeal ?? false, t);
   return (
     <View testID="court-timeline" style={s.root}>
+      {whoLine ? (
+        <Text style={s.parties} testID="court-timeline-parties">
+          {whoLine}
+        </Text>
+      ) : null}
       <Text style={s.intro} accessibilityRole="header">
         {t("courtTimeline.intro")}
       </Text>
@@ -55,7 +65,6 @@ export function CourtTimeline({
         <View style={s.steps}>
           {visible.map((step, index) => {
             const major = step.significance === "major";
-            const documentUrl = step.documentUrl;
             return (
               <StepRow
                 key={`${step.date}-${step.rawType}-${index}`}
@@ -76,18 +85,6 @@ export function CourtTimeline({
                   <Text style={s.raw}>
                     {t("courtTimeline.courtsName", { name: step.rawType })}
                   </Text>
-                ) : null}
-                {documentUrl ? (
-                  <TouchableOpacity
-                    style={s.link}
-                    onPress={() => onOpenLink(documentUrl)}
-                    accessibilityRole="link"
-                  >
-                    <Text style={s.linkText}>
-                      {t("courtTimeline.openFiling")}
-                    </Text>
-                    <Icon name="external" size={15} color={R.secondary} />
-                  </TouchableOpacity>
                 ) : null}
               </StepRow>
             );
@@ -122,6 +119,7 @@ export function CourtTimeline({
         <Text style={s.linkText}>{t("courtTimeline.openDocket")}</Text>
         <Icon name="external" size={16} color={R.secondary} />
       </TouchableOpacity>
+      <Text style={s.note}>{t("courtTimeline.openDocketNote")}</Text>
     </View>
   );
 }
@@ -178,6 +176,7 @@ const s = StyleSheet.create({
     letterSpacing: -0.5,
     color: R.text,
   },
+  parties: { ...T.body, ...sf.medium, color: R.text },
   meta: { ...T.label, color: R.muted },
   steps: { marginTop: S.inline },
   date: { ...sf.bold, fontSize: 14, letterSpacing: 0.6, color: R.secondary },

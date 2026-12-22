@@ -3,7 +3,8 @@ import test from "node:test";
 
 import type { CourtTimelineEntry } from "@acme/validators";
 
-import { courtTimelineView, showsRawType } from "./court-timeline";
+import { appTranslator } from "~/i18n/app-strings";
+import { courtTimelineView, partiesLine, showsRawType } from "./court-timeline";
 
 const step = (
   date: string,
@@ -60,4 +61,56 @@ void test("the court's own event name shows only when it adds something", () => 
     }),
     false,
   );
+});
+
+const wishnick = {
+  kind: "versus" as const,
+  first: "Wishnick",
+  firstHasOthers: true,
+  second: "U.S. Department of Commerce",
+  secondHasOthers: true,
+};
+const sierra = {
+  kind: "versus" as const,
+  first: "Sierra Club",
+  firstHasOthers: false,
+  second: "FERC",
+  secondHasOthers: false,
+};
+
+void test("the parties line reads in each language with the names as the court wrote them", () => {
+  const en = appTranslator("en");
+  assert.equal(
+    partiesLine(wishnick, false, en),
+    "Wishnick and others are taking U.S. Department of Commerce and others to court.",
+  );
+  assert.equal(
+    partiesLine({ ...sierra, first: "Doe" }, false, en),
+    "Doe is taking FERC to court.",
+  );
+  assert.equal(
+    partiesLine(sierra, true, en),
+    "Sierra Club and FERC are on opposite sides of this appeal.",
+  );
+  assert.equal(
+    partiesLine(
+      { kind: "in_re", subject: "Children's Health Defense" },
+      true,
+      en,
+    ),
+    "This case is about Children's Health Defense.",
+  );
+  assert.equal(
+    partiesLine(wishnick, false, appTranslator("es")),
+    "Wishnick y otros llevan a U.S. Department of Commerce y otros a los tribunales.",
+  );
+  assert.equal(
+    partiesLine(sierra, true, appTranslator("zh")),
+    "Sierra Club和FERC在这场上诉中是对立的双方。",
+  );
+});
+
+void test("a caption that did not parse shows no parties line", () => {
+  assert.equal(partiesLine(null, false, appTranslator("en")), null);
+  assert.equal(partiesLine(undefined, true, appTranslator("en")), null);
 });

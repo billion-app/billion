@@ -1071,6 +1071,8 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                     courtName={courtTimeline.courtName}
                     caseNumber={courtTimeline.caseNumber}
                     docketUrl={courtTimeline.docketUrl}
+                    parties={courtTimeline.parties}
+                    isAppeal={courtTimeline.isAppeal}
                     steps={courtTimeline.steps}
                     onOpenLink={(url) => void openSourceLink(url)}
                   />

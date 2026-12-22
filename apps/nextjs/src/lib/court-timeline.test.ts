@@ -3,7 +3,7 @@ import test from "node:test";
 
 import type { CourtTimelineEntry } from "@acme/validators";
 
-import { courtTimelineView, showsRawType } from "./court-timeline";
+import { courtTimelineView, partiesLine, showsRawType } from "./court-timeline";
 
 const step = (
   date: string,
@@ -60,4 +60,40 @@ void test("the court's own event name shows only when it adds something", () => 
     }),
     false,
   );
+});
+
+void test("the parties line names who is on each side, and nothing when the caption did not parse", () => {
+  const versus = (
+    first: string,
+    second: string,
+    firstHasOthers = false,
+    secondHasOthers = false,
+  ) => ({
+    kind: "versus" as const,
+    first,
+    firstHasOthers,
+    second,
+    secondHasOthers,
+  });
+  assert.equal(
+    partiesLine(
+      versus("Wishnick", "U.S. Department of Commerce", true, true),
+      false,
+    ),
+    "Wishnick and others are taking U.S. Department of Commerce and others to court.",
+  );
+  assert.equal(
+    partiesLine(versus("Securities and Exchange Commission", "Asudani"), false),
+    "Securities and Exchange Commission is taking Asudani to court.",
+  );
+  assert.equal(
+    partiesLine(versus("Sierra Club", "FERC"), true),
+    "Sierra Club and FERC are on opposite sides of this appeal.",
+  );
+  assert.equal(
+    partiesLine({ kind: "in_re", subject: "Children's Health Defense" }, true),
+    "This case is about Children's Health Defense.",
+  );
+  assert.equal(partiesLine(null, false), null);
+  assert.equal(partiesLine(undefined, true), null);
 });

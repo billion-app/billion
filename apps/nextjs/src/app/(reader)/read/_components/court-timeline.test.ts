@@ -44,6 +44,14 @@ void test("a case with no brief opens on its major steps, with smaller steps beh
       courtName: "U.S. District Court for the District of Columbia",
       caseNumber: "1:26-cv-02101",
       docketUrl: "https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?1",
+      parties: {
+        kind: "versus",
+        first: "Wishnick",
+        firstHasOthers: true,
+        second: "U.S. Department of Commerce",
+        secondHasOthers: true,
+      },
+      isAppeal: false,
       steps,
       accent: "#0891B2",
     }),
@@ -57,8 +65,18 @@ void test("a case with no brief opens on its major steps, with smaller steps beh
   assert.match(html, /The judge decided whether to pause/);
   assert.match(html, /Show 2 smaller steps/);
   assert.doesNotMatch(html, /told the judge where the case stands/);
-  assert.match(html, /href="https:\/\/ecf\.dcd\.uscourts\.gov\/doc1\/9"/);
-  assert.match(html, /Open the court&#x27;s docket/);
+  assert.match(
+    html,
+    /Wishnick and others are taking U\.S\. Department of Commerce and others to court\./,
+  );
+  assert.doesNotMatch(html, /doc1\/9|Open this filing/);
+  assert.equal(html.match(/<a /g)?.length, 1);
+  assert.match(
+    html,
+    /href="https:\/\/ecf\.dcd\.uscourts\.gov\/cgi-bin\/DktRpt\.pl\?1"/,
+  );
+  assert.match(html, /See the court&#x27;s own record/);
+  assert.match(html, /asks for a PACER account and may charge a small fee/);
   assert.doesNotMatch(html, /Committee review|Becomes law/);
 });
 
