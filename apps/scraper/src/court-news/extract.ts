@@ -136,16 +136,23 @@ export function validateExtraction(
  * one; a batch every model fails is skipped, and its stories come back in the
  * next search. Throws only when no batch succeeded.
  */
-export async function extractLeads(
+export async function readInBatches<Output, Result>(
   stories: readonly NewsStory[],
   options: {
     models: readonly StructuredLlmCandidate[];
+    schema: z.ZodType<Output>;
+    prompt: (batch: readonly NewsStory[]) => string;
+    validate: (
+      batch: readonly NewsStory[],
+      output: Output,
+      modelVersion: string,
+    ) => Result[];
     batchSize?: number;
   },
-): Promise<ExtractedLead[]> {
+): Promise<Result[]> {
   const { models } = options;
   const batchSize = options.batchSize ?? EXTRACT_BATCH_SIZE;
-  const leads: ExtractedLead[] = [];
+  const results: Result[] = [];
   let failed = 0;
   let batches = 0;
   for (let start = 0; start < stories.length; start += batchSize) {
@@ -157,11 +164,11 @@ export async function extractLeads(
         const { output, usage } = await generateText({
           model,
           maxRetries: 0,
-          output: Output.object({ schema: ExtractionOutputSchema }),
-          prompt: buildExtractionPrompt(batch),
+          output: Output.object({ schema: options.schema }),
+          prompt: options.prompt(batch),
         });
         trackLLMUsage(usage.inputTokens, usage.outputTokens);
-        leads.push(...validateExtraction(batch, output, modelVersion));
+        results.push(...options.validate(batch, output, modelVersion));
         done = true;
         break;
       } catch (error) {
@@ -174,5 +181,20 @@ export async function extractLeads(
   }
   if (batches > 0 && failed === batches)
     throw new Error("No model could read any batch of headlines");
-  return leads;
+  return results;
+}
+
+export function extractLeads(
+  stories: readonly NewsStory[],
+  options: {
+    models: readonly StructuredLlmCandidate[];
+    batchSize?: number;
+  },
+): Promise<ExtractedLead[]> {
+  return readInBatches(stories, {
+    ...options,
+    schema: ExtractionOutputSchema,
+    prompt: buildExtractionPrompt,
+    validate: validateExtraction,
+  });
 }

@@ -303,6 +303,21 @@ export const jobs: readonly JobDefinition[] = [
     maxRuntimeHours: 12,
   },
   {
+    // Reading a week of headlines takes the local model about 20 minutes and
+    // each ingested bill 5 to 10, so a full run of ten is about two hours. The
+    // idle limit covers one slow bill; the weekly cadence matches the week
+    // the search reaches back.
+    id: "bill-news-scout",
+    description:
+      "Find bills the news is talking about that Billion does not hold, and add up to ten",
+    script: "bill-news-scout.js",
+    args: ["--apply", "--yes"],
+    schedule: { kind: "weekly", weekday: 2, hour: 9, minute: 0 },
+    priority: 13,
+    idleTimeoutMinutes: 60,
+    maxRuntimeHours: 12,
+  },
+  {
     id: "scc-cvig-weekly",
     description: "Santa Clara County voter information guide",
     script: "main.js",

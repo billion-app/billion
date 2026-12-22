@@ -226,6 +226,19 @@ void test("news leads are collected twice a day and may write", () => {
   assert.deepEqual(job.schedule, { kind: "interval", everyMinutes: 720 });
 });
 
+void test("the bill news scout runs on Tuesday mornings and may write", () => {
+  const job = findJob("bill-news-scout");
+  assert.ok(job, "bill news scout job is missing");
+  assert.equal(job.script, "bill-news-scout.js");
+  assert.deepEqual(job.args, ["--apply", "--yes"]);
+  assert.deepEqual(job.schedule, {
+    kind: "weekly",
+    weekday: 2,
+    hour: 9,
+    minute: 0,
+  });
+});
+
 void test("San Jose decisions refresh daily through the Legistar scraper", () => {
   const job = findJob("legistar-daily");
   assert.ok(job, "daily Legistar job is missing");

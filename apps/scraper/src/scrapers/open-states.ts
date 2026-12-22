@@ -106,7 +106,7 @@ function getApiKey(): string {
   return key;
 }
 
-function jurisdictionFor(stateCode: string): string {
+export function jurisdictionFor(stateCode: string): string {
   const code = stateCode.toLowerCase();
   if (code === "dc")
     return "ocd-jurisdiction/country:us/district:dc/government";
@@ -141,7 +141,7 @@ export function buildOpenStatesUrl(
   return url;
 }
 
-async function openStatesFetch<T>(
+export async function openStatesFetch<T>(
   path: string,
   params: OpenStatesQueryParams,
 ): Promise<T> {
@@ -510,7 +510,7 @@ async function importBulk(
  * the federal scraper's `--bill`: a bill that overflowed a busy window becomes
  * unreachable once the cursor moves past it, and this is how it gets back.
  */
-async function scrapeTargeted(
+export async function scrapeTargeted(
   identifiers: string[],
   stateCode: string,
   session: string | undefined,

@@ -80,6 +80,9 @@ export default defineConfig({
         "court-news-leads": fileURLToPath(
           new URL("./src/court-news-leads.ts", import.meta.url),
         ),
+        "bill-news-scout": fileURLToPath(
+          new URL("./src/bill-news-scout.ts", import.meta.url),
+        ),
         "trillion-propositions": fileURLToPath(
           new URL("./src/trillion-propositions.ts", import.meta.url),
         ),

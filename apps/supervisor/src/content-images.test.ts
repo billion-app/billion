@@ -135,6 +135,7 @@ void test("covers all feed import and repair jobs but excludes civic caches and 
     "federalregister-daily",
     "reprocess-bare",
     "backfill-descriptions",
+    "bill-news-scout",
     targeted.id,
   ]) {
     assert.equal(
