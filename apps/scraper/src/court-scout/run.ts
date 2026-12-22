@@ -87,6 +87,16 @@ export interface ScoutResult {
   candidates: number;
   passedPrefilter: number;
   slots: number;
+  batches: number;
+  failedBatches: number;
+}
+
+/** Most batches failing means the models were down, not that the day was quiet. */
+export function scoringMostlyFailed({
+  batches,
+  failedBatches,
+}: Pick<ScoutResult, "batches" | "failedBatches">): boolean {
+  return failedBatches * 2 > batches;
 }
 
 /**
@@ -127,6 +137,8 @@ export async function runScout(options: {
     candidates: 0,
     passedPrefilter: 0,
     slots,
+    batches: 0,
+    failedBatches: 0,
   };
   if (slots === 0) {
     logger.info("Today's allowance of new watches is already used");
@@ -146,9 +158,10 @@ export async function runScout(options: {
   );
   if (!kept.length) return { ...empty, candidates: candidates.length };
 
-  const ranked = rankScored(
-    await scoreCandidates(kept, { models: options.models }),
-  );
+  const { scored, batches, failedBatches } = await scoreCandidates(kept, {
+    models: options.models,
+  });
+  const ranked = rankScored(scored);
   const picked = selectWatches(ranked, {
     minScore: settings.minScore,
     slots,
@@ -170,5 +183,7 @@ export async function runScout(options: {
     candidates: candidates.length,
     passedPrefilter: kept.length,
     slots,
+    batches,
+    failedBatches,
   };
 }

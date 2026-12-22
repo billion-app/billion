@@ -1,7 +1,11 @@
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
-import { runScout, scoutSettings } from "./court-scout/run.js";
+import {
+  runScout,
+  scoringMostlyFailed,
+  scoutSettings,
+} from "./court-scout/run.js";
 import { confirmDatabaseWrite, writeOptions } from "./env.js";
 import {
   createLogger,
@@ -43,6 +47,10 @@ printKeyValue("Minimum score", settings.minScore);
 printKeyValue("New watches left today", result.slots);
 printKeyValue("Cases with recent notices", result.candidates);
 printKeyValue("Sent to the model", result.passedPrefilter);
+printKeyValue(
+  "Batches the models failed",
+  `${result.failedBatches} of ${result.batches}`,
+);
 for (const watch of result.closed) {
   printKeyValue(
     `Closed (quiet) ${watch.courtCode} ${watch.caseNumber}`,
@@ -62,6 +70,11 @@ printKeyValue(`Watches ${verb}closed`, result.closed.length);
 printFooter();
 
 if (!write) logger.info("Nothing was written.");
+const failed = scoringMostlyFailed(result);
+if (failed)
+  logger.error(
+    `The models failed ${result.failedBatches} of ${result.batches} batches; most cases were not scored.`,
+  );
 
 // The database pool would otherwise keep the process alive.
-process.exit(0);
+process.exit(failed ? 1 : 0);

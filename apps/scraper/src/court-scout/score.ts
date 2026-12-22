@@ -37,6 +37,13 @@ export interface ScoredCase {
   modelVersion: string;
 }
 
+export interface ScoringRun {
+  scored: ScoredCase[];
+  batches: number;
+  /** Batches every model failed; their cases are tried tomorrow. */
+  failedBatches: number;
+}
+
 const day = (date: Date) => date.toISOString().slice(0, 10);
 
 export function buildScoutPrompt(batch: readonly CaseCandidate[]): string {
@@ -120,7 +127,7 @@ export async function scoreCandidates(
     models?: readonly StructuredLlmCandidate[];
     batchSize?: number;
   } = {},
-): Promise<ScoredCase[]> {
+): Promise<ScoringRun> {
   const models = options.models ?? getStructuredLlmCandidates();
   const batchSize = options.batchSize ?? SCOUT_BATCH_SIZE;
   const scored: ScoredCase[] = [];
@@ -164,5 +171,5 @@ export async function scoreCandidates(
   }
   if (batches > 0 && failed === batches)
     throw new Error("No model could score any batch of court cases");
-  return scored;
+  return { scored, batches, failedBatches: failed };
 }

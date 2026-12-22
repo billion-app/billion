@@ -4,6 +4,7 @@ import { MockLanguageModelV3 } from "ai/test";
 
 import type { CaseCandidate } from "./candidates.js";
 import { fixtureModel } from "../utils/ai/fixtures/court-brief-fixtures.js";
+import { scoringMostlyFailed } from "./run.js";
 import { buildScoutPrompt, scoreCandidates } from "./score.js";
 
 const candidate = (
@@ -67,7 +68,7 @@ void test("a model's answer is limited to the cases it was given, within range, 
       ],
     },
   ]);
-  const scored = await scoreCandidates(batch, {
+  const { scored } = await scoreCandidates(batch, {
     models: [{ model, modelVersion: "fixture:scout" }],
   });
   assert.deepEqual(
@@ -127,13 +128,17 @@ void test("cases are sent in batches and a failing model hands its batch to the 
       };
     },
   });
-  const scored = await scoreCandidates(batch, {
+  const { scored, batches, failedBatches } = await scoreCandidates(batch, {
     batchSize: 2,
     models: [
       { model: broken, modelVersion: "fixture:broken" },
       { model: working, modelVersion: "fixture:working" },
     ],
   });
+  assert.deepEqual(
+    { batches, failedBatches },
+    { batches: 2, failedBatches: 0 },
+  );
   assert.equal(prompts.length, 2);
   assert.equal(scored.length, 3);
   assert.deepEqual(
@@ -166,7 +171,7 @@ void test("a model whose answers mostly name unknown cases hands the batch to th
       ),
     },
   ]);
-  const scored = await scoreCandidates(batch, {
+  const { scored } = await scoreCandidates(batch, {
     models: [
       { model: wrongIds, modelVersion: "fixture:wrong-ids" },
       { model: right, modelVersion: "fixture:right" },
@@ -177,6 +182,52 @@ void test("a model whose answers mostly name unknown cases hands the batch to th
     [...new Set(scored.map((s) => s.modelVersion))],
     ["fixture:right"],
   );
+});
+
+void test("a batch every model fails is counted, and the run fails when most batches did", async () => {
+  const lastCase = batch.at(-1)!.caseNumber;
+  const failsOnLastCase = new MockLanguageModelV3({
+    doGenerate: async ({ prompt }) => {
+      const sent = batch.filter((c) =>
+        JSON.stringify(prompt).includes(c.caseNumber),
+      );
+      if (sent.some((c) => c.caseNumber === lastCase))
+        throw new Error("model is down");
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify({
+              cases: sent.map((c) =>
+                answer(c.courtCode, c.caseNumber, 50, "Someone is suing."),
+              ),
+            }),
+          },
+        ],
+        finishReason: { unified: "stop" as const, raw: "stop" },
+        usage: {
+          inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+          outputTokens: { total: 1, text: 1, reasoning: 0 },
+        },
+        warnings: [],
+      };
+    },
+  });
+  const run = await scoreCandidates(batch, {
+    batchSize: 1,
+    models: [{ model: failsOnLastCase, modelVersion: "fixture:flaky" }],
+  });
+  assert.deepEqual(
+    {
+      scored: run.scored.length,
+      batches: run.batches,
+      failed: run.failedBatches,
+    },
+    { scored: batch.length - 1, batches: batch.length, failed: 1 },
+  );
+  assert.equal(scoringMostlyFailed(run), false);
+  assert.equal(scoringMostlyFailed({ batches: 3, failedBatches: 2 }), true);
+  assert.equal(scoringMostlyFailed({ batches: 4, failedBatches: 2 }), false);
 });
 
 void test("the prompt shows only the caption, court and filings, and forbids invented facts", () => {
