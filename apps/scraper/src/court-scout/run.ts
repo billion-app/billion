@@ -16,13 +16,11 @@ import { scoreCandidates } from "./score.js";
 const logger = createLogger("court-watch-scout");
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Notices from this many days back make a case a candidate. */
 export const ACTIVITY_DAYS = 7;
 /** A scout watch with no stored notice for this long is closed. */
 export const QUIET_DAYS = 60;
 
 export interface ScoutSettings {
-  /** A case scoring below this is never watched. */
   minScore: number;
   /** New scout watches per UTC day. */
   maxNew: number;
@@ -52,7 +50,6 @@ export function scoutSettings(
   };
 }
 
-/** Highest score first; a major step and a fresher notice break ties. */
 export function rankScored(scored: readonly ScoredCase[]): ScoredCase[] {
   return [...scored].sort(
     (a, b) =>
@@ -84,7 +81,6 @@ export function quietScoutWatches<
 
 export interface ScoutResult {
   closed: { courtCode: string; caseNumber: string; caption: string }[];
-  /** Everything the model scored, best first. */
   ranked: ScoredCase[];
   /** The ones past the threshold and inside the day's allowance. */
   picked: ScoredCase[];

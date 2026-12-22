@@ -187,7 +187,7 @@ pnpm --filter @acme/scraper run court-watch-scout
 pnpm --filter @acme/scraper run court-watch-scout --apply
 ```
 
-`COURT_WATCH_SCOUT_MIN_SCORE` (default 75) and `COURT_WATCH_SCOUT_MAX_NEW` (default 5 a day) set the bar and the pace. The supervisor runs it every morning as `court-watch-scout-daily`.
+`COURT_WATCH_SCOUT_MIN_SCORE` (default 60) and `COURT_WATCH_SCOUT_MAX_NEW` (default 5 a day) set the bar and the pace. The supervisor runs it every morning as `court-watch-scout-daily`.
 
 The database tests are opt-in. They need a migrated local database and remove only the rows they create:
 

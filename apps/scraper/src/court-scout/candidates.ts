@@ -14,7 +14,7 @@ export interface FeedNoticeGroup {
 export interface CaseCandidate {
   courtCode: string;
   caseNumber: string;
-  /** As the newest notice shows it, usually in capitals. */
+  /** From the group with the newest notice; usually in capitals. */
   caption: string;
   /** Most frequent first. */
   entryTypes: readonly { name: string; count: number }[];
