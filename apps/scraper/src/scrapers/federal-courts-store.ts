@@ -105,19 +105,19 @@ export async function storedFeedItems(
     );
 }
 
-/** The timeline text a watched case currently shows, if it has been stored. */
-export async function storedTimeline(
+/** What a watched case's `court_case` row currently holds, if it exists. */
+export async function storedWatchedCase(
   court: string,
   caseNumber: string,
-): Promise<string | null> {
+): Promise<{ fullText: string | null; timeline: unknown } | null> {
   const [row] = await db
-    .select({ fullText: CourtCase.fullText })
+    .select({ fullText: CourtCase.fullText, timeline: CourtCase.timeline })
     .from(CourtCase)
     .where(
       and(eq(CourtCase.court, court), eq(CourtCase.caseNumber, caseNumber)),
     )
     .limit(1);
-  return row?.fullText ?? null;
+  return row ?? null;
 }
 
 export async function listWatches(

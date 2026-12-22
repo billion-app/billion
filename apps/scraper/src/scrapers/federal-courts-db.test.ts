@@ -119,7 +119,11 @@ void test(
         "U.S. District Court for the District of Columbia",
       );
       assert.equal(first.status, "Someone filed the lawsuit.");
-      assert.equal(first.description, null);
+      assert.equal(first.description, "Latest: Someone filed the lawsuit.");
+      assert.deepEqual(
+        first.timeline?.map((step) => step.rawType),
+        ["Status Report", "Complaint"],
+      );
       assert.equal(first.aiGeneratedArticle, null);
       assert.match(first.fullText ?? "", /^Source: https:\/\/ecf\.dcd\./);
       for (const table of [ContentBrief, ContentLens])
@@ -136,19 +140,48 @@ void test(
           [],
         );
       assert.equal(writes, 1);
+      assert.ok(first.timeline?.every((step) => step.caseEffect === null));
 
       // Nothing new in the feed: the row is not rewritten.
       await materializeWatchedCases(write);
       assert.equal(writes, 1);
 
+      // A row the base branch wrote has the same text and no timeline; it is
+      // filled in, not skipped.
+      await db
+        .update(CourtCase)
+        .set({ timeline: null })
+        .where(eq(CourtCase.id, first.id));
+      await materializeWatchedCases(write);
+      assert.equal(writes, 2);
+      assert.equal((await caseRows())[0]?.timeline?.length, 2);
+      await materializeWatchedCases(write);
+      assert.equal(writes, 2);
+
+      // A row stored with the old closes flag is rewritten with caseEffect.
+      const current = (await caseRows())[0]?.timeline ?? [];
+      await db
+        .update(CourtCase)
+        .set({
+          timeline: current.map(({ caseEffect: _effect, ...step }) => ({
+            ...step,
+            closes: false,
+          })) as never,
+        })
+        .where(eq(CourtCase.id, first.id));
+      await materializeWatchedCases(write);
+      assert.equal(writes, 3);
+      assert.deepEqual((await caseRows())[0]?.timeline, current);
+
       // The case moves: same row, new timeline and status.
       await store.storeFeedItems([notice(watched, 4, "Judgment", 0)]);
       await materializeWatchedCases(write);
-      assert.equal(writes, 2);
+      assert.equal(writes, 4);
       const [second, ...duplicates] = await caseRows();
       assert.deepEqual(duplicates, []);
       assert.equal(second?.id, first.id);
       assert.equal(second?.status, "The court gave its final decision.");
+      assert.equal(second?.timeline?.[0]?.caseEffect, "closes");
       assert.equal(second?.fullText?.match(/^- /gm)?.length, 3);
 
       // A closed watch keeps its case but is no longer refreshed.
@@ -156,7 +189,7 @@ void test(
       assert.equal(await store.closeWatch("dcd", unwatched), false);
       await store.storeFeedItems([notice(watched, 5, "Notice of Appeal", 0)]);
       await materializeWatchedCases(write);
-      assert.equal(writes, 2);
+      assert.equal(writes, 4);
       // Watching it again picks the case back up.
       await store.addWatch({
         courtCode: "dcd",
@@ -172,7 +205,29 @@ void test(
         ["Fixture, reopened"],
       );
       await materializeWatchedCases(write);
-      assert.equal(writes, 3);
+      assert.equal(writes, 5);
+
+      // A second defendant's docket under the same number turns a dismissal that
+      // read as the whole case into a partial one, and the row is rewritten.
+      const dismissal = async () =>
+        (await caseRows())[0]?.timeline?.find(
+          (step) => step.rawType === "Notice of Voluntary Dismissal",
+        );
+      await store.storeFeedItems([
+        notice(watched, 6, "Notice of Voluntary Dismissal", 0),
+      ]);
+      await materializeWatchedCases(write);
+      assert.equal(writes, 6);
+      assert.equal((await dismissal())?.caseEffect, "closes");
+      await store.storeFeedItems([notice(watched, 7, "Status Report", 0, 2)]);
+      await materializeWatchedCases(write);
+      assert.equal(writes, 7);
+      const lowered = await dismissal();
+      assert.equal(
+        lowered?.plain,
+        "Some claims or parties were dropped from the case.",
+      );
+      assert.equal(lowered?.caseEffect, null);
 
       // Only the second defendant's judgment is stored, and it decides only
       // that person's part.

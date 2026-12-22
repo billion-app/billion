@@ -18,7 +18,7 @@ The database separates records fetched from government sources from the explanat
 | `bill_interest`, `featured_bill`  | Editorial assessments and featured-bill selection                                                          |
 | `scraper_cursor`, `scraper_retry` | Source discovery progress and work that needs another attempt                                              |
 
-`court_case.source_kind` says what a case's text is. A `document` case holds text the court published and can be explained. A `docket_feed` case is a watched federal case whose text is a timeline of filing notices; nothing is generated from it. See [Federal court dockets](scraper.md#federal-court-dockets).
+`court_case.source_kind` says what a case's text is. A `document` case holds text the court published and can be explained. A `docket_feed` case is a watched federal case whose text is a timeline of filing notices; nothing is generated from it. See [Federal court dockets](scraper.md#federal-court-dockets). Its steps are stored in `court_case.timeline`, because the registry that words them lives in the scraper.
 
 Content hashes let generation code compare its inputs with stored results. Each derived asset has its own reuse rules; for example, a lens uses its generation inputs so a routine status change need not regenerate the arguments. See [Scraper pipeline](scraper.md).
 

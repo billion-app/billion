@@ -20,8 +20,9 @@ import type {
   CandidateResearchCollectionDocument,
   CourtBriefRecord,
   CourtSourceKind,
+  CourtTimelineEntry,
 } from "@acme/validators";
-import { COURT_SOURCE_KIND_NAMES } from "@acme/validators";
+import { COURT_SOURCE_KIND_NAMES, CourtTimelineSchema } from "@acme/validators";
 
 // Custom bytea type for binary data storage
 const bytea = customType<{ data: Buffer; notNull: false; default: false }>({
@@ -527,6 +528,9 @@ export const CourtCase = pgTable(
       .$type<CourtSourceKind>()
       .notNull()
       .default("document"),
+    // A docket-feed case's steps, newest first. Stored beside `fullText`
+    // because the registry that words them lives in the scraper.
+    timeline: t.jsonb().$type<CourtTimelineEntry[]>(),
     contentHash: t.varchar({ length: 64 }).notNull().default(""), // SHA-256 hash for version tracking
     versions: t
       .jsonb()
@@ -563,6 +567,7 @@ export const CourtCase = pgTable(
 
 export const CreateCourtCaseSchema = createInsertSchema(CourtCase, {
   sourceKind: z.enum(COURT_SOURCE_KIND_NAMES).optional(),
+  timeline: CourtTimelineSchema.nullish(),
 }).omit({
   id: true,
   createdAt: true,

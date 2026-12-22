@@ -49,8 +49,16 @@ import {
 import { ArticleOpening } from "~/components/ui/ArticleOpening";
 import { BillSummary } from "~/components/ui/BillBrief";
 import { BillOverview } from "~/components/ui/BillOverview";
+import {
+  courtPendingSpeech,
+  courtTimelineSpeech,
+} from "~/components/ui/court-timeline";
 import { CourtProceeding } from "~/components/ui/CourtBrief";
 import { CourtGlance } from "~/components/ui/CourtGlance";
+import {
+  CourtSummaryPending,
+  CourtTimeline,
+} from "~/components/ui/CourtTimeline";
 import { splitLegacyBillArticle } from "~/components/ui/legacy-bill-sections";
 import { LegacyBillSections } from "~/components/ui/LegacyBillSections";
 import { navHeaderHeight } from "~/components/ui/NavHeader";
@@ -88,7 +96,7 @@ import { governmentContentLabel } from "~/utils/government-content";
 import { isStateJurisdiction, jurisdictionText } from "~/utils/jurisdiction";
 import { lawJourney } from "~/utils/law-journey";
 import { findSourcePassage } from "~/utils/source-passage";
-import { buildSpeechChunks } from "~/utils/speech-script";
+import { buildSpeechChunks, speechLanguageFor } from "~/utils/speech-script";
 import {
   articleTranslationState,
   readyReaderTranslation,
@@ -108,7 +116,11 @@ export default function ArticleDetailScreen() {
 }
 
 function ArticleDetail({ articleId }: { articleId: string | undefined }) {
-  const { t: tx, locale: appLocale } = useAppTranslation();
+  const {
+    t: tx,
+    locale: appLocale,
+    formatDate: formatStepDate,
+  } = useAppTranslation();
   const router = useRouter();
 
   const [mode, setMode] = useState<ArticleMode>("explainer");
@@ -245,12 +257,25 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
     if (loadedArticleId) markRead(loadedArticleId);
   }, [loadedArticleId, markRead]);
 
-  const speechLanguage =
-    mode !== "source" &&
-    translation &&
-    (translation.brief ?? translation.courtBrief ?? translation.articleContent)
-      ? translation.language
-      : "en";
+  const courtBrief =
+    translation?.courtBrief ??
+    (content?.type === "court_case" ? content.courtBrief : null);
+  const courtTimeline =
+    content?.type === "court_case"
+      ? (translation?.courtTimeline ?? content.courtTimeline)
+      : undefined;
+  // Without this the reader would be handed the raw opinion as if explained.
+  const courtSummaryPending =
+    content?.type === "court_case" &&
+    !courtBrief &&
+    !courtTimeline &&
+    !content.isAIGenerated;
+
+  const speechLanguage = speechLanguageFor({
+    mode,
+    translation,
+    readsAppStrings: !!courtTimeline || courtSummaryPending,
+  });
   // Narration follows the selected section, with context for listening.
   const speechChunks = useMemo(() => {
     if (
@@ -278,14 +303,22 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
       brief:
         translation?.brief ??
         ("brief" in content ? (content.brief as BillBriefData | null) : null),
-      courtBrief:
-        translation?.courtBrief ??
-        (content.type === "court_case" ? content.courtBrief : null),
+      courtBrief,
       body: translation?.articleContent ?? content.articleContent,
+      plainRecord: courtTimeline
+        ? courtTimelineSpeech(courtTimeline, tx, formatStepDate)
+        : courtSummaryPending
+          ? courtPendingSpeech(tx)
+          : undefined,
     });
   }, [
     content,
     translation,
+    courtBrief,
+    courtTimeline,
+    courtSummaryPending,
+    tx,
+    formatStepDate,
     translationLanguage,
     mode,
     speechLanguage,
@@ -494,22 +527,24 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
   const independentCourtSource =
     content.type === "court_case" &&
     sourceUrl.startsWith("https://ecourtrecords.org/");
-  const handleOpenOriginal = async () => {
-    if (!sourceUrl) return;
+  const openSourceLink = async (url: string) => {
     posthog.capture("original_source_opened", {
       content_id: content.id,
       content_type: content.type,
       content_title: content.title,
-      source_url: sourceUrl,
+      source_url: url,
     });
     try {
-      if (await Linking.canOpenURL(sourceUrl)) {
-        await Linking.openURL(sourceUrl);
+      if (await Linking.canOpenURL(url)) {
+        await Linking.openURL(url);
       }
     } catch (e) {
       posthog.captureException(e as Error, { content_id: content.id });
       console.error("Error opening URL:", e);
     }
+  };
+  const handleOpenOriginal = async () => {
+    if (sourceUrl) await openSourceLink(sourceUrl);
   };
 
   const handleViewSource = (quote: BriefQuote) => {
@@ -549,9 +584,6 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
             "enacted",
         )
       : storedBrief;
-  const courtBrief =
-    translation?.courtBrief ??
-    (content.type === "court_case" ? content.courtBrief : null);
   const lensData = translation?.lensData ?? content.lensData;
   const displayTitle = translation?.title ?? content.title;
   const displayDescription = translation?.description ?? content.description;
@@ -918,7 +950,11 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                   onViewSource={handleViewSource}
                 />
               ) : null}
-              {displayDescription && !(isBill && brief) && !courtBrief ? (
+              {displayDescription &&
+              !(isBill && brief) &&
+              !courtBrief &&
+              !courtTimeline &&
+              !courtSummaryPending ? (
                 <Text style={s.desc} testID="article-description">
                   {displayDescription}
                 </Text>
@@ -926,51 +962,53 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
 
               {byline}
 
-              {/* explainer / source toggle */}
-              <View
-                style={{
-                  marginTop: 6,
-                  marginBottom: 10,
-                }}
-              >
-                <Segmented
-                  appearance="underline"
-                  value={mode}
-                  onChange={handleModeChange}
-                  options={[
-                    {
-                      id: "explainer",
-                      label:
-                        content.type === "court_case"
-                          ? tr("article.caseBrief")
-                          : hasBrief
-                            ? tr("article.theBrief")
-                            : tr("article.plainExplainer"),
-                      icon: "sparkle",
-                    },
-                    ...(content.type === "court_case" &&
-                    courtBrief?.opinions.length
-                      ? ([
-                          {
-                            id: "opinions",
-                            label: tr("article.opinions"),
-                            icon: "message",
-                          },
-                        ] as const)
-                      : []),
-                    {
-                      id: "source",
-                      label:
-                        content.type === "court_case"
-                          ? tr("article.courtRecord")
-                          : tr("article.originalText"),
-                      icon: "doc",
-                    },
-                  ]}
-                />
-              </View>
+              {/* explainer / source toggle. A timeline is the record itself. */}
+              {courtTimeline ? null : (
+                <View
+                  style={{
+                    marginTop: 6,
+                    marginBottom: 10,
+                  }}
+                >
+                  <Segmented
+                    appearance="underline"
+                    value={mode}
+                    onChange={handleModeChange}
+                    options={[
+                      {
+                        id: "explainer",
+                        label:
+                          content.type === "court_case"
+                            ? tr("article.caseBrief")
+                            : hasBrief
+                              ? tr("article.theBrief")
+                              : tr("article.plainExplainer"),
+                        icon: "sparkle",
+                      },
+                      ...(content.type === "court_case" &&
+                      courtBrief?.opinions.length
+                        ? ([
+                            {
+                              id: "opinions",
+                              label: tr("article.opinions"),
+                              icon: "message",
+                            },
+                          ] as const)
+                        : []),
+                      {
+                        id: "source",
+                        label:
+                          content.type === "court_case"
+                            ? tr("article.courtRecord")
+                            : tr("article.originalText"),
+                        icon: "doc",
+                      },
+                    ]}
+                  />
+                </View>
+              )}
 
-              {mode !== "source" && (
+              {mode !== "source" && !courtTimeline && !courtSummaryPending && (
                 <TouchableOpacity
                   style={[s.disclaimer, s.billDisclaimer]}
                   activeOpacity={0.72}
@@ -1044,7 +1082,25 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                   sourcePanelY.current = event.nativeEvent.layout.y;
                 }}
               >
-                {mode === "explainer" && courtBrief ? (
+                {mode === "explainer" && courtTimeline ? (
+                  <CourtTimeline
+                    courtName={courtTimeline.courtName}
+                    caseNumber={courtTimeline.caseNumber}
+                    docketUrl={courtTimeline.docketUrl}
+                    parties={courtTimeline.parties}
+                    isAppeal={courtTimeline.isAppeal}
+                    hasEnded={courtTimeline.hasEnded}
+                    steps={courtTimeline.steps}
+                    onOpenLink={(url) => void openSourceLink(url)}
+                  />
+                ) : mode === "explainer" && courtSummaryPending ? (
+                  <CourtSummaryPending
+                    onRead={() => {
+                      handleModeChange("source");
+                      scrollRef.current?.scrollTo({ y: 0, animated: false });
+                    }}
+                  />
+                ) : mode === "explainer" && courtBrief ? (
                   <>
                     <TouchableOpacity
                       style={s.courtFull}

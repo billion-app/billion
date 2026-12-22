@@ -11,6 +11,7 @@ import {
   buildSpeechChunks,
   buildSpeechParagraphs,
   chunkForSpeech,
+  speechLanguageFor,
   stripMarkdown,
 } from "./speech-script";
 
@@ -260,4 +261,69 @@ void test("long narration does not split decimal amounts into different numbers"
   const chunks = chunkForSpeech([paragraph], 100);
   assert.ok(chunks.every((chunk) => chunk.length <= 100));
   assert.equal(chunks.join(" ").trim(), paragraph.trim());
+});
+
+void test("a record with plain-word lines is read from them, never from its raw body", () => {
+  const body =
+    "Source: https://ecf.dcd.uscourts.gov/doc1/9\n- 2026-12-10: Order on Motion (https://ecf.dcd.uscourts.gov/doc1/9)";
+  const plainRecord = [
+    "Doe is taking FERC to court.",
+    "This case is still going on. Here's what has happened so far.",
+    "December 10, 2026: The judge ruled on a request from one side.",
+  ];
+  for (const mode of ["explainer", undefined] as const) {
+    const paragraphs = buildSpeechParagraphs({
+      title: "Doe v. FERC",
+      isAIGenerated: false,
+      mode,
+      body,
+      plainRecord,
+    });
+    assert.deepEqual(paragraphs, ["Doe v. FERC.", ...plainRecord]);
+  }
+  assert.ok(
+    buildSpeechParagraphs({
+      title: "Doe v. FERC",
+      mode: "source",
+      body,
+      plainRecord,
+    }).some((paragraph) => paragraph.includes("Order on Motion")),
+  );
+});
+
+void test("Listen speaks a translated court timeline or not-ready note in the reader's language", () => {
+  const steps = [{ plain: "El juez tomó una decisión." }];
+  assert.equal(
+    speechLanguageFor({
+      mode: "explainer",
+      translation: { language: "es", courtTimeline: { steps } },
+    }),
+    "es",
+  );
+  assert.equal(
+    speechLanguageFor({
+      mode: "explainer",
+      translation: { language: "zh" },
+      readsAppStrings: true,
+    }),
+    "zh",
+  );
+  // The original court text is read as the court wrote it.
+  assert.equal(
+    speechLanguageFor({
+      mode: "source",
+      translation: { language: "es", courtTimeline: { steps } },
+      readsAppStrings: true,
+    }),
+    "en",
+  );
+  // Nothing translated to read: the English text keeps an English voice.
+  assert.equal(
+    speechLanguageFor({ mode: "explainer", translation: { language: "es" } }),
+    "en",
+  );
+  assert.equal(
+    speechLanguageFor({ mode: "explainer", translation: null }),
+    "en",
+  );
 });

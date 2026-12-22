@@ -1,3 +1,6 @@
+import type { CourtTimelineEntry } from "@acme/validators";
+import { withoutCaseTypeCodes } from "@acme/validators";
+
 import type { CourtCaseData } from "../utils/types.js";
 import type { EntryClass } from "./federal-courts-entry-types.js";
 import type { CourtFeedItem } from "./federal-courts-feed.js";
@@ -65,7 +68,7 @@ const ACRONYMS = new Set([
  * wrote in mixed case is left as the court wrote it.
  */
 export function readableCaption(caption: string): string {
-  return caption
+  return withoutCaseTypeCodes(caption)
     .split(/\s+/)
     .map((word, index) => {
       const letters = word.replace(/[^A-Za-z]/g, "");
@@ -88,7 +91,9 @@ interface DocketEntry {
   entryTypes: string[];
   /** The highest-ranking event name, read in the context of its case. */
   step: EntryClass;
-  link: string;
+  /** Null when the notice names no document; the docket is linked instead. */
+  documentUrl: string | null;
+  docketUrl: string;
 }
 
 /** One line per docket entry: the feed repeats an entry for each of its event names. */
@@ -121,9 +126,10 @@ export function docketEntries(
         ),
         entryTypes: steps.map(({ entryType }) => entryType),
         step: steps[0]!.step,
-        link:
+        documentUrl:
           group.map((item) => item.documentUrl).find((url) => url !== null) ??
-          group[0]!.docketUrl,
+          null,
+        docketUrl: group[0]!.docketUrl,
       };
     })
     .sort(
@@ -157,6 +163,20 @@ export function buildWatchedCase(
   );
   const status = latestMajor?.step.plain;
 
+  const timeline: CourtTimelineEntry[] = entries.map((entry) => {
+    const { plain, significance, caseEffect } = entry.step;
+    return {
+      date: day(entry.publishedAt),
+      plain,
+      rawType: entry.entryTypes.join("; "),
+      // Noise never reaches a docket entry.
+      significance: significance === "major" ? "major" : "minor",
+      documentUrl: entry.documentUrl,
+      caseEffect: caseEffect ?? null,
+    };
+  });
+  const description = `Latest: ${status ?? timeline[0]!.plain}`;
+
   const fullText = [
     // The marker court briefs and the reader use to cite a source document.
     `Source: ${newestItem.docketUrl}`,
@@ -169,7 +189,7 @@ export function buildWatchedCase(
       const { plain } = entry.step;
       const names = entry.entryTypes.join("; ");
       const what = plain === names ? names : `${plain} [${names}]`;
-      return `- ${day(entry.publishedAt)}: ${what} (${entry.link})`;
+      return `- ${day(entry.publishedAt)}: ${what} (${entry.documentUrl ?? entry.docketUrl})`;
     }),
   ]
     .filter(Boolean)
@@ -181,8 +201,12 @@ export function buildWatchedCase(
     court: court.name,
     url: newestItem.docketUrl,
     status,
+    // Plain words from the registry, so a list card is never empty and
+    // nothing is generated.
+    description,
     filedDate: newest.publishedAt,
     fullText,
+    timeline,
     sourceKind: "docket_feed",
   };
 }

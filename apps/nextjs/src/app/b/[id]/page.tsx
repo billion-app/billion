@@ -12,6 +12,7 @@ import { ArticleDates } from "~/app/_components/article-dates";
 import { readerLanguage, readerText } from "~/app/_lib/reader-language";
 import { WaitlistForm } from "../../_components/waitlist-form";
 import { isAndroidUserAgent } from "../../_lib/platform";
+import { CourtRecord, courtRecordKind } from "./court-record";
 import {
   headerImage,
   markdownToPlainText,
@@ -163,6 +164,9 @@ export default async function SharedContentPage({
   const art = headerImage(content);
   const isAndroid = isAndroidUserAgent((await headers()).get("user-agent"));
   const summary = brief?.summary ? plainText(brief.summary) : "";
+  const courtRecord = courtRecordKind(content);
+  const courtTimeline =
+    content.type === "court_case" ? content.courtTimeline : undefined;
 
   return (
     <main className="bg-background text-foreground min-h-screen">
@@ -233,26 +237,26 @@ export default async function SharedContentPage({
           updatedAt={content.updatedAt}
         />
 
-        {content.description ? (
+        {content.description && !courtRecord ? (
           <p className="text-muted-foreground mb-[22px] font-sans text-[15px] leading-[22px]">
             {markdownToPlainText(content.description)}
           </p>
         ) : null}
 
-        {/* The app's provenance note, verbatim in intent: this is AI writing
-            over an official record, and the reader is told before they read. */}
-        {/* Quiet on purpose. The reader has to be told this before they read,
-            but it is not the thing they came for — a filled card here competes
-            with the summary directly beneath it for the same attention. */}
-        <p
-          className="text-muted-foreground mb-[22px] flex items-center gap-[7px] border-t pt-[13px] font-sans text-[12px] leading-[16px]"
-          style={{ borderColor: HAIR_1 }}
-        >
-          <span aria-hidden style={{ color: type.color }}>
-            ✦
-          </span>
-          {t("Written by Billion AI · Always check the source")}
-        </p>
+        {courtRecord ? null : (
+          // Quiet on purpose. The reader has to be told this before they
+          // read, but it is not the thing they came for. Billion wrote none
+          // of a court timeline or a not-ready note.
+          <p
+            className="text-muted-foreground mb-[22px] flex items-center gap-[7px] border-t pt-[13px] font-sans text-[12px] leading-[16px]"
+            style={{ borderColor: HAIR_1 }}
+          >
+            <span aria-hidden style={{ color: type.color }}>
+              ✦
+            </span>
+            {t("Written by Billion AI · Always check the source")}
+          </p>
+        )}
 
         {language !== "en" && (
           <p className="text-muted-foreground mb-4 text-sm">
@@ -266,11 +270,22 @@ export default async function SharedContentPage({
             summary={summary}
             accent={type.color}
           />
+        ) : courtRecord ? (
+          <CourtRecord
+            kind={courtRecord}
+            timeline={courtTimeline}
+            language={language}
+            accent={type.color}
+          />
         ) : (
           <Excerpt content={content} />
         )}
 
-        <ExitToSource language={language} url={content.url} />
+        <ExitToSource
+          language={language}
+          url={content.url}
+          paywalled={courtRecord === "timeline"}
+        />
         <InstallCta language={language} isAndroid={isAndroid} />
       </article>
     </main>
@@ -501,9 +516,11 @@ function Excerpt({ content }: { content: SharedContent }) {
 function ExitToSource({
   url,
   language,
+  paywalled,
 }: {
   url?: string;
   language: ReaderLanguage;
+  paywalled: boolean;
 }) {
   const t = (text: string) => readerText(language, text);
   if (!url) return null;
@@ -526,6 +543,13 @@ function ExitToSource({
       >
         {t("Open the source →")}
       </a>
+      {paywalled ? (
+        <p className="text-muted-foreground mt-2 font-sans text-[13px] leading-[19px]">
+          {t(
+            "The court's site asks for a PACER account and may charge a small fee.",
+          )}
+        </p>
+      ) : null}
     </section>
   );
 }

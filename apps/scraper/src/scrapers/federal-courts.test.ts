@@ -27,6 +27,16 @@ const cadc = federalCourt("cadc")!;
 
 const majorStep = (plain: string) => ({ significance: "major", plain });
 const minorStep = (plain: string) => ({ significance: "minor", plain });
+const closingStep = (plain: string) => ({
+  significance: "major",
+  plain,
+  caseEffect: "closes",
+});
+const reopeningStep = (plain: string) => ({
+  significance: "major",
+  plain,
+  caseEffect: "reopens",
+});
 
 // Trimmed copies of the feeds as the courts served them on Dec 21, 2026.
 const fixture = (code: string) =>
@@ -311,7 +321,7 @@ void test("a ruling or a decision the court entered is never dropped as paperwor
     ],
     [
       "Judgment - Terminate Case",
-      majorStep("The court gave its final decision."),
+      closingStep("The court gave its final decision."),
     ],
     ["~Util - Case Stayed", minorStep("The court marked the case as on hold.")],
     [
@@ -535,13 +545,13 @@ void test("only a whole-case ending uses the sentences that close a case", () =>
   const SOME_OR_ALL = "The court dismissed some or all of the case.";
   const PART = "Some claims or parties were dropped from the case.";
   for (const [name, expected] of [
-    ["Closed Dismissed", majorStep(ENDED)],
-    ["Dismissal - Case", majorStep(ENDED)],
-    ["Dismissal Order", majorStep(ENDED)],
-    ["Order Dismissing Pro Se Case", majorStep(ENDED)],
+    ["Closed Dismissed", closingStep(ENDED)],
+    ["Dismissal - Case", closingStep(ENDED)],
+    ["Dismissal Order", closingStep(ENDED)],
+    ["Order Dismissing Pro Se Case", closingStep(ENDED)],
     [
       "Civil case terminated for plaintiff's failure to pay initial partial filing fee",
-      majorStep(ENDED),
+      closingStep(ENDED),
     ],
     ["Order Dismissing/Closing Case or Party", majorStep(SOME_OR_ALL)],
     ["Order Dismissing Case/Party (LR41.3)", majorStep(SOME_OR_ALL)],
@@ -589,7 +599,7 @@ void test("only a whole-case ending uses the sentences that close a case", () =>
       "Appeal Order/Opinion/Judgment",
       majorStep("The appeals court made a decision."),
     ],
-    ["Consent Judgment", majorStep("The court gave its final decision.")],
+    ["Consent Judgment", closingStep("The court gave its final decision.")],
     [
       "USCA Mandate",
       majorStep(
@@ -638,9 +648,9 @@ void test("a request, a draft, an appeal or advice about an ending never reads a
     ],
     [
       "Order Vacating Order of Dismissal",
-      majorStep("The court reopened the case."),
+      reopeningStep("The court reopened the case."),
     ],
-    ["Judgment Vacated", majorStep("The court reopened the case.")],
+    ["Judgment Vacated", reopeningStep("The court reopened the case.")],
   ] as const)
     assert.deepEqual(classifyEntryType(name), expected, name);
 });
@@ -672,8 +682,11 @@ void test("an ending that covers only part of the case, or only for now, does no
     ["Administratively Closing Case", FOR_NOW],
     ["Order of Dismissal or Administrative Closure", FOR_NOW],
     ["Order 60-Day Administrative Termination", FOR_NOW],
-    ["Order to Dismiss on Settlement", majorStep("The court ended the case.")],
-    ["Settlement Order of Dismissal", majorStep("The court ended the case.")],
+    [
+      "Order to Dismiss on Settlement",
+      closingStep("The court ended the case."),
+    ],
+    ["Settlement Order of Dismissal", closingStep("The court ended the case.")],
   ] as const)
     assert.deepEqual(classifyEntryType(name), expected, name);
 });
@@ -851,7 +864,7 @@ void test("a judgment for one of several defendants decides only that person's p
   );
   assert.deepEqual(
     classifyEntryType("Judgment", inCase("0:25-cr-00496", "USA v. Perkins")),
-    majorStep("The court gave its final decision."),
+    closingStep("The court gave its final decision."),
   );
 
   const ord = federalCourt("ord")!;
@@ -957,7 +970,7 @@ void test("a caption that misspells or punctuates et al still names several part
     );
   assert.deepEqual(
     classifyEntryType("Judgment", inCase("2:21-cr-00020", "USA v. Etelson")),
-    majorStep("The court gave its final decision."),
+    closingStep("The court gave its final decision."),
   );
 });
 
@@ -1045,12 +1058,12 @@ void test("a docket entry that explains a decision and ends the case reads as en
 
 // Probe names, not in the feeds: none of these reopens the whole case.
 void test("only undoing the whole case's ending reads as reopening it", () => {
-  const REOPENED = majorStep("The court reopened the case.");
+  const REOPENED = reopeningStep("The court reopened the case.");
   const PART_BACK = majorStep("The court brought part of the case back.");
   for (const [name, expected] of [
     [
       "Order Vacating Judgment and Dismissing Case",
-      majorStep("The court ended the case."),
+      closingStep("The court ended the case."),
     ],
     [
       "Order Vacating Hearing on Motion to Dismiss",
@@ -1060,7 +1073,7 @@ void test("only undoing the whole case's ending reads as reopening it", () => {
     ["Order Vacating Dismissal of Party", PART_BACK],
     ["Order Granting in Part Motion to Vacate Judgment", PART_BACK],
     ["Order Vacating Order Dismissing Case", REOPENED],
-    ["Order Terminating Case", majorStep("The court ended the case.")],
+    ["Order Terminating Case", closingStep("The court ended the case.")],
     [
       "Order Terminating Case Management Conference",
       minorStep("The court issued an order."),
@@ -1111,7 +1124,7 @@ void test("only undoing the whole case's ending reads as reopening it", () => {
 });
 
 void test("a voluntary dismissal that does not say whose claims reads as partial when the case has several parties", () => {
-  const DROPPED = majorStep("The side that sued dropped the case.");
+  const DROPPED = closingStep("The side that sued dropped the case.");
   const PART = majorStep("Some claims or parties were dropped from the case.");
   for (const [caseNumber, caption, name, expected] of [
     [
@@ -1148,7 +1161,7 @@ void test("a voluntary dismissal that does not say whose claims reads as partial
       "25-4166",
       "Uyte, et al v. Mammoth Hockey",
       "Case termination for opinion",
-      majorStep("The court ended the case."),
+      closingStep("The court ended the case."),
     ],
   ] as const)
     assert.deepEqual(
@@ -1159,7 +1172,7 @@ void test("a voluntary dismissal that does not say whose claims reads as partial
 });
 
 void test("the court's own remand and reopening are major steps", () => {
-  const REOPENED = majorStep("The court reopened the case.");
+  const REOPENED = reopeningStep("The court reopened the case.");
   for (const [name, expected] of [
     ["Order Reopening Case", REOPENED],
     ["~Util - Case Reopened", REOPENED],
@@ -1195,11 +1208,11 @@ void test("the court's own remand and reopening are major steps", () => {
     ],
     [
       "Order Dismissing Case and Directing Clerk to Prepare Transcript",
-      majorStep("The court ended the case."),
+      closingStep("The court ended the case."),
     ],
     [
       "Order Granting Motion to Withdraw as Attorney and Dismissing Case",
-      majorStep("The court ended the case."),
+      closingStep("The court ended the case."),
     ],
     ["Jury Verdict - Transcript", majorStep("The trial ended with a verdict.")],
   ] as const)
@@ -1317,6 +1330,25 @@ void test("shouted captions are recased and captions already in mixed case are l
   );
 });
 
+void test("a court's case-type codes before the caption are dropped from the title", () => {
+  assert.equal(
+    readableCaption("(HC) Abonjua v. Chestnut"),
+    "Abonjua v. Chestnut",
+  );
+  assert.equal(
+    readableCaption("(SS)(PS) Taghzout v. Commissioner of Social Security"),
+    "Taghzout v. Commissioner of Social Security",
+  );
+  assert.equal(
+    readableCaption("(HC) (DP) Stanley v. Calderon"),
+    "Stanley v. Calderon",
+  );
+  assert.equal(
+    readableCaption("(BK) In Re: Bula Developments, Inc"),
+    "In Re: Bula Developments, Inc",
+  );
+});
+
 const notice = (
   guid: string,
   entryType: string,
@@ -1380,6 +1412,187 @@ void test("a watched case is stored as a newest-first timeline in plain words", 
       "- 2026-12-03: The court recorded a step on a request to pause the challenged action. [Preliminary Injunction] (https://ecf.dcd.uscourts.gov/doc1/3)",
       "- 2026-12-01: Someone filed the lawsuit. [Complaint] (https://ecf.dcd.uscourts.gov/doc1/1)",
     ].join("\n"),
+  );
+});
+
+void test("a watched case carries its steps as data, with a plain card description", () => {
+  const data = buildWatchedCase(dcd, "1:26-cv-02101", notices);
+  assert.deepEqual(data?.timeline, [
+    {
+      date: "2026-12-20",
+      plain: "The two sides told the judge where the case stands.",
+      rawType: "Status Report",
+      significance: "minor",
+      documentUrl: null,
+      caseEffect: null,
+    },
+    {
+      date: "2026-12-10",
+      plain:
+        "The judge decided whether to pause the challenged action while the case goes on.",
+      rawType: "Order on Motion for Preliminary Injunction; Scheduling Order",
+      significance: "major",
+      documentUrl: "https://ecf.dcd.uscourts.gov/doc1/9",
+      caseEffect: null,
+    },
+    {
+      date: "2026-12-03",
+      plain:
+        "The court recorded a step on a request to pause the challenged action.",
+      rawType: "Preliminary Injunction",
+      significance: "major",
+      documentUrl: "https://ecf.dcd.uscourts.gov/doc1/3",
+      caseEffect: null,
+    },
+    {
+      date: "2026-12-01",
+      plain: "Someone filed the lawsuit.",
+      rawType: "Complaint",
+      significance: "major",
+      documentUrl: "https://ecf.dcd.uscourts.gov/doc1/1",
+      caseEffect: null,
+    },
+  ]);
+  assert.equal(
+    data?.description,
+    "Latest: The judge decided whether to pause the challenged action while the case goes on.",
+  );
+});
+
+void test("only the registry's ending and reopening steps change whether a case is open", () => {
+  const effect = (entryType: string) =>
+    buildWatchedCase(dcd, "1:26-cv-02101", [
+      {
+        ...notice("20", entryType, "2026-12-20T15:00:00Z"),
+        caption: "Doe v. Roe",
+      },
+    ])?.timeline?.[0]?.caseEffect;
+  assert.equal(effect("Order of Dismissal"), "closes");
+  assert.equal(effect("Voluntary Dismissal"), "closes");
+  assert.equal(effect("Judgment"), "closes");
+  assert.equal(effect("Order Reopening Case"), "reopens");
+  assert.equal(effect("Judgment Vacated"), "reopens");
+  assert.equal(effect("Administrative Closing Order"), null);
+  assert.equal(effect("Reopen Case"), null);
+  assert.equal(effect("Order on Motion to Dismiss"), null);
+  assert.equal(effect("Notice of Appeal"), null);
+});
+
+void test("a step the case's context reads as partial is stored as partial and never closes the case", () => {
+  const newestStep = (
+    court: ReturnType<typeof federalCourt> & object,
+    caseNumber: string,
+    caption: string,
+    entryType: string,
+    defendants: (number | null)[] = [null],
+  ) => {
+    const data = buildWatchedCase(
+      court,
+      caseNumber,
+      defendants.map((defendant, index) => ({
+        ...notice(`${index}`, entryType, "2026-12-20T15:00:00Z"),
+        courtCode: court.code,
+        caseNumber,
+        caption,
+        docketUrl: docket(court.code, 1),
+        defendant,
+      })),
+    );
+    return { status: data?.status, step: data?.timeline?.[0] };
+  };
+  for (const [label, { status, step }, plain] of [
+    [
+      "MDL member dismissal",
+      newestStep(
+        federalCourt("scd")!,
+        "2:18-mn-02873",
+        "In Re Aqueous Film-Forming Foams Products Liability Litigation MDL 2873",
+        "Order of Dismissal",
+      ),
+      "One of the cases grouped here was dismissed.",
+    ],
+    [
+      "judgment for one of several defendants",
+      newestStep(
+        federalCourt("akd")!,
+        "3:26-cr-00106",
+        "USA v. Holmes",
+        "Judgment",
+        [1, 2],
+      ),
+      "The court sentenced or decided one person's part of the case.",
+    ],
+    [
+      "unspecified voluntary dismissal in an et al case",
+      newestStep(
+        dcd,
+        "1:26-cv-02101",
+        "WISHNICK et al v. U.S. DEPARTMENT OF COMMERCE et al",
+        "Notice of Voluntary Dismissal",
+      ),
+      "Some claims or parties were dropped from the case.",
+    ],
+  ] as const) {
+    assert.equal(step?.plain, plain, label);
+    assert.equal(step?.caseEffect, null, label);
+    if (step?.significance === "major") assert.equal(status, plain, label);
+  }
+  assert.equal(
+    newestStep(
+      dcd,
+      "1:26-cv-02101",
+      "WISHNICK et al v. U.S. DEPARTMENT OF COMMERCE et al",
+      "Notice of Voluntary Dismissal - Entire Case/Action",
+    ).step?.caseEffect,
+    "closes",
+  );
+});
+
+void test("a judgment that read as final becomes one person's part when a second defendant's docket appears", () => {
+  const akd = federalCourt("akd")!;
+  const holmes = (
+    guid: string,
+    entryType: string,
+    docketId: number,
+    defendant: number,
+  ) => ({
+    ...notice(guid, entryType, "2026-12-20T15:00:00Z"),
+    courtCode: "akd",
+    caseNumber: "3:26-cr-00106",
+    caption: "USA v. Holmes",
+    docketUrl: docket("akd", docketId),
+    defendant,
+  });
+  const judgment = holmes("1", "Judgment", 80425, 1);
+  const alone = buildWatchedCase(akd, "3:26-cr-00106", [judgment]);
+  assert.equal(
+    alone?.timeline?.[0]?.plain,
+    "The court gave its final decision.",
+  );
+  assert.equal(alone?.timeline?.[0]?.caseEffect, "closes");
+
+  const joined = buildWatchedCase(akd, "3:26-cr-00106", [
+    judgment,
+    {
+      ...holmes("2", "Indictment", 80532, 2),
+      publishedAt: new Date("2026-12-19T15:00:00Z"),
+    },
+  ]);
+  const step = joined?.timeline?.find((entry) => entry.rawType === "Judgment");
+  assert.equal(
+    step?.plain,
+    "The court sentenced or decided one person's part of the case.",
+  );
+  assert.equal(step?.caseEffect, null);
+});
+
+void test("a case with no major step describes itself by its newest step", () => {
+  const data = buildWatchedCase(dcd, "1:26-cv-02101", [
+    notice("12", "Status Report", "2026-12-20T15:00:00Z"),
+  ]);
+  assert.equal(
+    data?.description,
+    "Latest: The two sides told the judge where the case stands.",
   );
 });
 

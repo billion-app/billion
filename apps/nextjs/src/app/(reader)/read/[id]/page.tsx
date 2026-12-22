@@ -20,6 +20,10 @@ import {
 } from "~/lib/reader-sections";
 import { BriefBlocks, Terms } from "../_components/brief-blocks";
 import { CourtBriefBlocks } from "../_components/court-brief";
+import {
+  CourtSummaryPending,
+  CourtTimelineCard,
+} from "../_components/court-timeline";
 import { LensPanel } from "../_components/lens-panel";
 import { looksLikeMarkdown, Markdown } from "../_components/markdown";
 import { OnThisPage } from "../_components/on-this-page";
@@ -90,6 +94,13 @@ export default async function ReaderPage({ params }: PageProps) {
   const brief = structuredBrief?.kind === "bill" ? structuredBrief.brief : null;
   const courtBrief =
     structuredBrief?.kind === "court" ? structuredBrief.brief : null;
+  const courtTimeline =
+    content.type === "court_case" ? content.courtTimeline : undefined;
+  const plainRecord = courtTimeline
+    ? "timeline"
+    : content.type === "court_case" && !courtBrief && !content.isAIGenerated
+      ? "pending"
+      : undefined;
   const lensData = (content.lensData as LensData | null | undefined) ?? null;
   const actions = field<TimelineAction[]>(content, "actions") ?? [];
   const officialUrl = field<string>(content, "officialUrl");
@@ -98,14 +109,20 @@ export default async function ReaderPage({ params }: PageProps) {
   const sharePath = `/b/${shareSegment(content.title, content.id)}`;
 
   const lens = lensData ? <LensPanel data={lensData} /> : null;
-  const explainer = courtBrief ? (
+  const explainer = courtTimeline ? (
+    <CourtTimelineCard {...courtTimeline} accent={accent} />
+  ) : courtBrief ? (
     <CourtBriefBlocks brief={courtBrief} accent={accent} dualLens={lens} />
   ) : brief ? (
     <BriefBlocks brief={brief} accent={accent} dualLens={lens} />
   ) : (
     <div className="flex flex-col gap-8">
       <div id={sectionId("explainer")} className="scroll-mt-24">
-        <Article content={content} />
+        {plainRecord === "pending" ? (
+          <CourtSummaryPending />
+        ) : (
+          <Article content={content} />
+        )}
       </div>
       {lens ? (
         <div
@@ -117,9 +134,11 @@ export default async function ReaderPage({ params }: PageProps) {
       ) : null}
     </div>
   );
-  const sections = courtBrief
-    ? courtReaderSections({ brief: courtBrief, hasLens: !!lensData })
-    : readerSections({ brief, hasLens: !!lensData });
+  const sections = courtTimeline
+    ? []
+    : courtBrief
+      ? courtReaderSections({ brief: courtBrief, hasLens: !!lensData })
+      : readerSections({ brief, hasLens: !!lensData });
 
   const timeline =
     content.type === "bill" ? (
@@ -184,7 +203,7 @@ export default async function ReaderPage({ params }: PageProps) {
             updatedAt={content.updatedAt}
           />
 
-          {content.description ? (
+          {content.description && !plainRecord ? (
             <p className="text-quiet mb-5 font-sans text-[16px] leading-[24px] md:text-[17.5px] md:leading-[27px]">
               {markdownToPlainText(content.description)}
             </p>
@@ -214,6 +233,7 @@ export default async function ReaderPage({ params }: PageProps) {
             sourceUrl={sourceUrl}
             isFederalRegister={!!officialUrl}
             isCourtCase={content.type === "court_case"}
+            plainRecord={plainRecord}
           />
         </article>
 
