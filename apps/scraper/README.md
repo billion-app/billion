@@ -199,6 +199,15 @@ pnpm --filter @acme/scraper run court-news-leads --match-only --apply
 
 `COURT_NEWS_LEADS_MAX_NEW` (default 10 a day) caps the new watches. The supervisor runs the search twice a day as `court-news-leads`, and every `federal-courts` run matches the stored leads again.
 
+`bill-news-scout` adds bills the news is talking about that Billion does not hold yet; [how it works](../../docs/scraper.md#bill-news-scout) is in the scraper guide. Without flags it searches, reads the headlines with the local model, finds each bill in congress.gov or Open States, and prints what it would add and what it skipped, and writes nothing. `--apply` adds the picks through the congress and Open States scrapers, and a production database also needs `--yes`.
+
+```bash
+pnpm --filter @acme/scraper run bill-news-scout
+pnpm --filter @acme/scraper run bill-news-scout --apply
+```
+
+`BILL_NEWS_SCOUT_MAX_NEW` (default 10 a run) caps the new bills. It needs `LOCAL_LLM_BASE_URL`, `CONGRESS_API_KEY` and `OPEN_STATES_API_KEY`. The supervisor runs it on Tuesday mornings as `bill-news-scout`.
+
 The database tests are opt-in. They need a migrated local database and remove only the rows they create. Run them one at a time, because the timeline test turns every active watch into a case, including the scout test's:
 
 ```bash
