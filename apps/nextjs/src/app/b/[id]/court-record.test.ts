@@ -90,7 +90,32 @@ void test("another language keeps the steps and leaves the English parties line 
     }),
   );
   assert.doesNotMatch(html, /taking FERC/);
-  assert.match(html, /Los últimos pasos/);
+  assert.match(html, /Los pasos principales hasta ahora/);
+});
+
+void test("the share page leads with major steps over a newer minor one", async () => {
+  Object.assign(globalThis, { React });
+  const { CourtRecord } = await import("./court-record");
+  const html = renderToStaticMarkup(
+    React.createElement(CourtRecord, {
+      kind: "timeline",
+      timeline: {
+        ...timeline,
+        steps: [
+          {
+            ...timeline.steps[1],
+            plain: "Letter",
+            significance: "minor" as const,
+          },
+          ...timeline.steps.slice(1),
+        ],
+      },
+      language: "en",
+      accent: "#0891B2",
+    }),
+  );
+  assert.doesNotMatch(html, /Letter/);
+  assert.match(html, /Step on 12-01\./);
 });
 
 void test("a document nobody has explained says so and shows no court text", async () => {

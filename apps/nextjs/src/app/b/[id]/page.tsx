@@ -281,7 +281,11 @@ export default async function SharedContentPage({
           <Excerpt content={content} />
         )}
 
-        <ExitToSource language={language} url={content.url} />
+        <ExitToSource
+          language={language}
+          url={content.url}
+          paywalled={courtRecord === "timeline"}
+        />
         <InstallCta language={language} isAndroid={isAndroid} />
       </article>
     </main>
@@ -512,9 +516,11 @@ function Excerpt({ content }: { content: SharedContent }) {
 function ExitToSource({
   url,
   language,
+  paywalled,
 }: {
   url?: string;
   language: ReaderLanguage;
+  paywalled: boolean;
 }) {
   const t = (text: string) => readerText(language, text);
   if (!url) return null;
@@ -537,6 +543,13 @@ function ExitToSource({
       >
         {t("Open the source →")}
       </a>
+      {paywalled ? (
+        <p className="text-muted-foreground mt-2 font-sans text-[13px] leading-[19px]">
+          {t(
+            "The court's site asks for a PACER account and may charge a small fee.",
+          )}
+        </p>
+      ) : null}
     </section>
   );
 }

@@ -58,6 +58,8 @@ export function CourtRecord({
       </section>
     );
   // The parties line is built in English only, so other languages go without it.
+  const steps = timeline?.steps ?? [];
+  const major = steps.filter((step) => step.significance === "major");
   const who =
     language === "en" && timeline
       ? partiesLine(timeline.parties, timeline.isAppeal)
@@ -70,27 +72,29 @@ export function CourtRecord({
         </p>
       ) : null}
       <h2 className="font-display mb-3 text-[20px] font-bold">
-        {t("The latest steps")}
+        {t("The main steps so far")}
       </h2>
       <ol className="m-0 list-none space-y-3 p-0">
-        {(timeline?.steps ?? []).slice(0, LATEST_STEPS).map((step, index) => (
-          <li key={`${step.date}-${index}`}>
-            <p
-              className="font-sans text-[12px] font-bold tracking-[0.06em] uppercase"
-              style={{ color: accent }}
-            >
-              {new Date(step.date).toLocaleDateString(LOCALE[language], {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-                timeZone: "UTC",
-              })}
-            </p>
-            <p className="font-sans text-[15px] leading-[24px] text-white/[0.82]">
-              {step.plain}
-            </p>
-          </li>
-        ))}
+        {(major.length ? major : steps)
+          .slice(0, LATEST_STEPS)
+          .map((step, index) => (
+            <li key={`${step.date}-${index}`}>
+              <p
+                className="font-sans text-[12px] font-bold tracking-[0.06em] uppercase"
+                style={{ color: accent }}
+              >
+                {new Date(step.date).toLocaleDateString(LOCALE[language], {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                  timeZone: "UTC",
+                })}
+              </p>
+              <p className="font-sans text-[15px] leading-[24px] text-white/[0.82]">
+                {step.plain}
+              </p>
+            </li>
+          ))}
       </ol>
       <p className="text-muted-foreground mt-4 font-sans text-[13px] leading-[19px]">
         {t(

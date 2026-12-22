@@ -31,7 +31,14 @@ const copy: Record<string, { es: string; zh: string }> = {
       es: "Cada paso es el aviso público del tribunal de que se presentó algo. Billion no ha leído los documentos.",
       zh: "每一步都是法院的公开通知，说明有文件被提交。Billion 没有读过这些文件。",
     },
-  "The latest steps": { es: "Los últimos pasos", zh: "最新的步骤" },
+  "The main steps so far": {
+    es: "Los pasos principales hasta ahora",
+    zh: "目前为止的主要步骤",
+  },
+  "The court's site asks for a PACER account and may charge a small fee.": {
+    es: "El sitio del tribunal pide una cuenta de PACER y puede cobrar una pequeña tarifa.",
+    zh: "法院网站需要 PACER 账户，并可能收取少量费用。",
+  },
   "The plain-language summary is not ready yet.": {
     es: "El resumen en lenguaje sencillo aún no está listo.",
     zh: "通俗易懂的摘要还没有准备好。",
