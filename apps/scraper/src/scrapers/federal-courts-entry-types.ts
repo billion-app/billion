@@ -566,16 +566,16 @@ export interface CaseContext {
    */
   docket: "grouped" | "criminal" | "civil" | "appeal";
   /**
-   * The caption says "et al" or "Schedule A", or the case's notices come from
-   * more than one docket: a district court gives each defendant in a criminal
-   * case a docket of their own under the shared number.
+   * The caption says "et al" or "Schedule A", or a notice is on the docket of
+   * a defendant numbered above 1, which a criminal case has only when it
+   * charges several people.
    */
   severalParties: boolean;
 }
 
 export function caseContext(
   caseNumber: string,
-  items: readonly Pick<CourtFeedItem, "caption" | "docketUrl">[],
+  items: readonly Pick<CourtFeedItem, "caption" | "defendant">[],
 ): CaseContext {
   const type = /-([a-z]{2,4})-/.exec(caseNumber)?.[1];
   return {
@@ -587,9 +587,12 @@ export function caseContext(
           : ["cr", "mj", "po"].includes(type)
             ? "criminal"
             : "civil",
-    severalParties:
-      new Set(items.map((item) => item.docketUrl)).size > 1 ||
-      items.some((item) => /\bet\.? al\b|\bschedule a\b/i.test(item.caption)),
+    severalParties: items.some(
+      (item) =>
+        (item.defendant ?? 1) > 1 ||
+        // Courts also write "et el", "et. al." and "et.al".
+        /\bet\.?\s?[ae]l\b|\bschedule a\b/i.test(item.caption),
+    ),
   };
 }
 

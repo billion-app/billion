@@ -30,7 +30,13 @@ const ENDINGS = new Set([
 
 type Notice = Pick<
   CourtFeedItem,
-  "guid" | "courtCode" | "caseNumber" | "caption" | "entryType" | "docketUrl"
+  | "guid"
+  | "courtCode"
+  | "caseNumber"
+  | "caption"
+  | "entryType"
+  | "docketUrl"
+  | "defendant"
 > & { day: string };
 
 async function notices(file: string): Promise<Notice[]> {
@@ -47,6 +53,7 @@ async function notices(file: string): Promise<Notice[]> {
         caption: caption!,
         entryType: entryType!,
         docketUrl: "",
+        defendant: null,
         day: publishedAt!.slice(0, 10),
       }));
   const code = basename(file, ".xml");

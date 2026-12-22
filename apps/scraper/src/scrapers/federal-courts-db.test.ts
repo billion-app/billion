@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 
-import { and, eq, like } from "@acme/db";
+import { and, eq, inArray, like } from "@acme/db";
 import {
   ContentBrief,
   ContentLens,
@@ -35,12 +35,14 @@ void test(
     const guidBase = `https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?test-${run}`;
     const watched = `9:99-cv-${run}`;
     const unwatched = `9:98-cv-${run}`;
+    const charged = `9:97-cr-${run}`;
     const now = new Date();
     const notice = (
       caseNumber: string,
       sequence: number,
       entryType: string,
       ageDays: number,
+      defendant: number | null = null,
     ): CourtFeedItem => ({
       guid: `${guidBase}&${caseNumber}&${sequence}`,
       entryType,
@@ -49,14 +51,15 @@ void test(
       caption: "DOE v. U.S. DEPARTMENT OF TESTING",
       documentUrl: null,
       docketUrl: `${guidBase}&${caseNumber}`,
+      defendant,
       publishedAt: new Date(now.valueOf() - ageDays * DAY_MS),
     });
     const storedTypes = async (caseNumber: string) =>
       (await store.storedFeedItems("dcd", caseNumber))
         .map((item) => item.entryType)
         .sort();
-    const caseRows = () =>
-      db.select().from(CourtCase).where(eq(CourtCase.caseNumber, watched));
+    const caseRows = (caseNumber = watched) =>
+      db.select().from(CourtCase).where(eq(CourtCase.caseNumber, caseNumber));
     // A brief here would be invented from a caption, so generating one fails the test.
     let writes = 0;
     const write: typeof upsertContent = (input) => {
@@ -170,11 +173,31 @@ void test(
       );
       await materializeWatchedCases(write);
       assert.equal(writes, 3);
+
+      // Only the second defendant's judgment is stored, and it decides only
+      // that person's part.
+      await store.storeFeedItems([notice(charged, 1, "Judgment", 0, 2)]);
+      await store.addWatch({
+        courtCode: "dcd",
+        caseNumber: charged,
+        caption: "USA v. DOE",
+        reason: "Fixture",
+        addedBy: "manual",
+      });
+      await materializeWatchedCases(write);
+      assert.equal(
+        (await caseRows(charged))[0]?.status,
+        "The court sentenced or decided one person's part of the case.",
+      );
     } finally {
       // Only rows this run created are removed.
       try {
-        await db.delete(CourtCase).where(eq(CourtCase.caseNumber, watched));
-        await db.delete(CourtWatch).where(eq(CourtWatch.caseNumber, watched));
+        await db
+          .delete(CourtCase)
+          .where(inArray(CourtCase.caseNumber, [watched, charged]));
+        await db
+          .delete(CourtWatch)
+          .where(inArray(CourtWatch.caseNumber, [watched, charged]));
         await db
           .delete(CourtFeedEntry)
           .where(like(CourtFeedEntry.guid, `${guidBase}%`));

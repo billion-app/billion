@@ -16,6 +16,11 @@ export interface CourtFeedItem {
   /** Opens only with a PACER login; kept as the citation. */
   documentUrl: string | null;
   docketUrl: string;
+  /**
+   * The defendant whose docket this is, in a criminal case: a district court
+   * gives each defendant a docket of their own under the shared number.
+   */
+  defendant: number | null;
   publishedAt: Date;
 }
 
@@ -62,6 +67,18 @@ function htmlText(value: string): string {
 }
 
 /**
+ * cand and ncwd enter case-wide notices under defendant 8888, which names no
+ * one.
+ */
+const CASE_WIDE_DOCKET = 8888;
+
+function defendantNumber(digits: string | undefined): number | null {
+  if (digits === undefined) return null;
+  const defendant = Number(digits);
+  return defendant === CASE_WIDE_DOCKET ? null : defendant;
+}
+
+/**
  * Some courts date a notice centuries ahead: ilcd and ctd served "Thu, 30 Dec
  * 3926" on Dec 22, 2026. Such a notice would sort above every real step
  * forever, so a date more than a day past the read is unreadable.
@@ -87,7 +104,7 @@ export function parseCourtFeed(
   let unreadable = 0;
   $("rss > channel > item").each((_, element) => {
     const field = (name: string) => $(element).children(name).text().trim();
-    const title = COURT_FEEDS[court.feed].title.exec(field("title"));
+    const title = COURT_FEEDS[court.feed].title.exec(field("title"))?.groups;
     // The description is a scrap of HTML: "[Event name] (<a href=…>12</a>)".
     const description = load(field("description"), null, false);
     const entryType = /^\[([^\]]+)\]/.exec(description.text())?.[1]?.trim();
@@ -95,7 +112,7 @@ export function parseCourtFeed(
     const docketUrl = courtUrl(field("link"));
     const publishedAt = new Date(field("pubDate"));
     if (
-      !title?.[1] ||
+      !title?.caseNumber ||
       !entryType ||
       !guid ||
       !docketUrl ||
@@ -109,11 +126,12 @@ export function parseCourtFeed(
       guid,
       entryType,
       courtCode: court.code,
-      caseNumber: title[1],
+      caseNumber: title.caseNumber,
       // A sealed or miscellaneous matter can have a number and no name.
-      caption: htmlText(title[2] ?? "") || title[1],
+      caption: htmlText(title.caption ?? "") || title.caseNumber,
       documentUrl: courtUrl(description("a").attr("href")),
       docketUrl,
+      defendant: defendantNumber(title.defendant),
       publishedAt,
     });
   });

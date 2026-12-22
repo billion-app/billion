@@ -260,6 +260,13 @@
       "when": 1797922887790,
       "tag": "0036_petite_black_bolt",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797930728183,
+      "tag": "0037_curious_nightcrawler",
+      "breakpoints": true
     }
   ]
 }

@@ -742,17 +742,15 @@ const inCase = (
     defendants.map((defendant) => ({ caption, defendant })),
   );
 
+type FeedLine = readonly [
+  title: string,
+  docketId: number,
+  seq: number,
+  event: string,
+  pubDate: string,
+];
 /** A feed as a court serves it, read the way the hourly job reads it. */
-const servedFeed = (
-  code: string,
-  ...items: [
-    title: string,
-    docketId: number,
-    seq: number,
-    event: string,
-    pubDate: string,
-  ][]
-) => {
+const servedFeed = (code: string, ...items: FeedLine[]) => {
   const court = federalCourt(code)!;
   const xml = `<rss><channel><description>all</description>${items
     .map(
@@ -765,7 +763,7 @@ const servedFeed = (
 const watchedFromFeed = (
   code: string,
   caseNumber: string,
-  ...items: Parameters<typeof servedFeed>[1][]
+  ...items: FeedLine[]
 ) =>
   buildWatchedCase(federalCourt(code)!, caseNumber, servedFeed(code, ...items));
 

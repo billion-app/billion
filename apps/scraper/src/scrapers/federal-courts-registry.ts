@@ -17,20 +17,24 @@ export const COURT_FEEDS: Record<
   CourtFeedKind,
   {
     url: (code: string) => string;
-    /** Captures the docket number, then the caption when the case has one. */
+    /**
+     * Names the docket number `caseNumber`, a criminal defendant's number
+     * `defendant`, and the caption `caption` when the title has them.
+     */
     title: RegExp;
   }
 > = {
   "cmecf-district": {
     url: (code) => `https://ecf.${code}.uscourts.gov/cgi-bin/rss_outside.pl`,
-    // "1:26-cr-00945-1 USA v. Flake": the docket number ends before the
-    // defendant number or judge initials some courts append.
-    title: /^([0-9A-Z]:\d{2}-[a-z]{2,4}-\d{3,6})(?!\d)\S*(?:\s+(.+))?$/,
+    // "1:26-cr-00945-3 USA v. Flake": the docket number ends before the
+    // defendant number or the judge initials some courts append.
+    title:
+      /^(?<caseNumber>[0-9A-Z]:\d{2}-[a-z]{2,4}-\d{3,6})(?!\d)(?:-(?<defendant>\d+)(?!\S))?\S*(?:\s+(?<caption>.+))?$/,
   },
   "cmecf-appellate": {
     url: (code) =>
       `https://ecf.${code}.uscourts.gov/n/beam/servlet/TransportRoom?servlet=RSSGenerator`,
-    title: /^(\d{2}-\d{1,6})(?:\s+(.+))?$/,
+    title: /^(?<caseNumber>\d{2}-\d{1,6})(?:\s+(?<caption>.+))?$/,
   },
 };
 
@@ -161,7 +165,8 @@ export function normalizeCaseNumber(
   court: FederalCourt,
   value: string,
 ): string | undefined {
-  const caseNumber = COURT_FEEDS[court.feed].title.exec(value.trim())?.[1];
+  const caseNumber = COURT_FEEDS[court.feed].title.exec(value.trim())?.groups
+    ?.caseNumber;
   if (!caseNumber || court.feed !== "cmecf-district") return caseNumber;
   // District feeds write the sequence in at least five digits, and people
   // often drop the zeros: "1:26-cv-2101" is "1:26-cv-02101".

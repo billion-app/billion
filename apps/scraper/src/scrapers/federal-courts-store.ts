@@ -93,6 +93,7 @@ export async function storedFeedItems(
       caption: CourtFeedEntry.caption,
       documentUrl: CourtFeedEntry.documentUrl,
       docketUrl: CourtFeedEntry.docketUrl,
+      defendant: CourtFeedEntry.defendant,
       publishedAt: CourtFeedEntry.publishedAt,
     })
     .from(CourtFeedEntry)

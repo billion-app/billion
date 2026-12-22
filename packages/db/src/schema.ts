@@ -587,6 +587,9 @@ export const CourtFeedEntry = pgTable(
     caption: t.text().notNull(),
     documentUrl: t.text(),
     docketUrl: t.text().notNull(),
+    // A criminal defendant's number under the shared docket number; one above
+    // 1 means the case charges several people.
+    defendant: t.smallint(),
     publishedAt: t.timestamp({ withTimezone: true }).notNull(),
     fetchedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
   }),
