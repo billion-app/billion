@@ -87,6 +87,11 @@ void test(
           parentId,
           body,
           side: parentId ? null : "yes",
+          flag: {
+            fallacy: "hasty_generalization",
+            line: "one county can't show what most cities do.",
+            reason: `${body}: my county is the biggest one.`,
+          },
         })
         .returning();
       assert.ok(row);
@@ -150,6 +155,7 @@ void test(
       assert.equal(placeholder.authorId, null);
       assert.equal(placeholder.official, null);
       assert.equal(placeholder.body, "");
+      assert.equal(placeholder.flag, null, "the writer's flag reason goes too");
       assert.ok(placeholder.removedAt);
     }
     assert.equal(byId.has(lonely), false, "an unanswered post is deleted");

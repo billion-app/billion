@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -33,7 +33,8 @@ import {
   RESPONSE_VERBS,
 } from "@acme/validators";
 
-import type { ComposerTarget } from "./model/composer";
+import type { ComposerTarget, Verdict } from "./model/composer";
+import type { QuoteRange } from "./model/quote-words";
 import type { useSideLabel } from "./Post";
 import type { SegmentOption } from "./ui";
 import {
@@ -42,12 +43,13 @@ import {
 } from "~/components/skills-check/navigation";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc, trpcClient } from "~/utils/api";
-import { refreshDebates } from "./actions";
+import { openClash, refreshDebates } from "./actions";
 import {
   clearEvidenceDraft,
   QUOTE_SOURCE_ROUTE,
   useEvidenceDraft,
 } from "./evidence";
+import { FlagCard } from "./Flag";
 import { Face } from "./karma/parts";
 import {
   D,
@@ -64,9 +66,15 @@ import {
   argumentInput,
   canPost,
   composerReducer,
+  currentFlag,
+  draftOf,
   hasDraft,
   initialComposer,
   respondInput,
+  shownFailure,
+  shownFlag,
+  stepTexts,
+  wantsCheck,
 } from "./model/composer";
 import { debateProblem, problemCopy } from "./model/problems";
 import { defaultQuote } from "./model/quote-words";
@@ -107,6 +115,53 @@ const PLACEHOLDER = {
   argument: "debate.compose.placeholder.argument",
 } as const;
 
+interface CheckedDraft {
+  body: string;
+  argumentSteps: string[];
+  debateId: string | undefined;
+  postId: string | null;
+  stepId: string | null;
+  verb: ResponseVerb | "proof" | "argument";
+  quote: QuoteRange | null;
+  targetText: string | null;
+}
+
+/** A check that can't run lifts any old flag; the server re-checks on Post. */
+function askCheck(draft: CheckedDraft, forDraft: string): Promise<Verdict> {
+  const {
+    body,
+    argumentSteps,
+    debateId,
+    postId,
+    stepId,
+    verb,
+    quote,
+    targetText,
+  } = draft;
+  const unchecked = { forDraft, flag: null, moveToStepId: null };
+  if (!debateId) return Promise.resolve(unchecked);
+  return trpcClient.debate.suggest
+    .mutate({
+      debateId,
+      ...(postId ? { targetPostId: postId } : {}),
+      ...(stepId ? { targetStepId: stepId } : {}),
+      verb,
+      body: body.trim(),
+      ...(argumentSteps.length ? { argumentSteps } : {}),
+      ...(quote && targetText
+        ? {
+            quote: { ...quote, text: targetText.slice(quote.start, quote.end) },
+          }
+        : {}),
+    })
+    .then((result) => ({
+      forDraft,
+      flag: result.flag,
+      moveToStepId: result.moveToStepId,
+    }))
+    .catch(() => unchecked);
+}
+
 export function Composer({
   target: opened,
   verb: openedVerb,
@@ -134,6 +189,7 @@ export function Composer({
   const [pickingVerb, setPickingVerb] = useState(false);
   const afterSent = useRef<{ movedTo: number; stepId: string } | null>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const bodyRef = useRef<TextInput>(null);
   const source = useEvidenceDraft(draftKey);
   const viewer = useQuery(trpc.debate.viewer.queryOptions()).data;
   const { target } = state;
@@ -180,43 +236,41 @@ export function Composer({
     });
   }, [targetText, state.quote, target.mode]);
 
-  // Billion's suggestion: asked once the writer pauses, never waited on.
   const { body, verb, quote } = state;
+  const checkable = wantsCheck(state);
+  const forDraft = draftOf(state);
+  const { steps: drafts } = state;
+  const argumentSteps = useMemo(() => stepTexts(drafts), [drafts]);
   useEffect(() => {
-    if (body.trim().length < 12 || verb === "proof" || !debateId) return;
+    if (!checkable || !debateId) return;
     const timer = setTimeout(() => {
-      trpcClient.debate.suggest
-        .mutate({
-          debateId,
-          ...(postId ? { targetPostId: postId } : {}),
-          ...(stepId ? { targetStepId: stepId } : {}),
-          verb,
-          body: body.trim(),
-          ...(quote && targetText
-            ? {
-                quote: {
-                  ...quote,
-                  text: targetText.slice(quote.start, quote.end),
-                },
-              }
-            : {}),
-        })
-        .then((result) =>
-          dispatch({
-            type: "suggested",
-            forBody: body,
-            suggestion: result.suggestion
-              ? {
-                  message: result.suggestion.message,
-                  moveToStepId: result.suggestion.moveToStepId ?? null,
-                }
-              : null,
-          }),
-        )
-        .catch(() => undefined);
+      const draft = {
+        body,
+        argumentSteps,
+        debateId,
+        postId,
+        stepId,
+        verb,
+        quote,
+        targetText: targetText ?? null,
+      };
+      void askCheck(draft, forDraft).then((verdict) =>
+        dispatch({ type: "checked", verdict }),
+      );
     }, SUGGEST_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [body, verb, quote, debateId, postId, stepId, targetText]);
+  }, [
+    checkable,
+    forDraft,
+    body,
+    argumentSteps,
+    verb,
+    quote,
+    debateId,
+    postId,
+    stepId,
+    targetText,
+  ]);
 
   useEffect(() => {
     if (state.send.status !== "sent") return;
@@ -255,20 +309,27 @@ export function Composer({
     dispatch({ type: "sendStarted" });
     const sourceInput = source?.input ?? null;
     try {
+      let postedId: string;
       if (target.mode === "argument") {
         const input = argumentInput(state, sourceInput);
         if (!input) return;
-        await trpcClient.debate.postArgument.mutate(input);
+        postedId = (await trpcClient.debate.postArgument.mutate(input)).id;
       } else {
         const input =
           targetText != null
             ? respondInput(state, targetText, sourceInput)
             : null;
         if (!input) return;
-        await trpcClient.debate.respond.mutate(input);
+        postedId = (await trpcClient.debate.respond.mutate(input)).id;
         if (input.targetStepId)
           markStepActivity(input.targetStepId, input.verb);
       }
+      trpcClient.debate.clashAfterPost
+        .mutate({ postId: postedId })
+        .then(({ clash }) => {
+          if (clash) openClash(router, clash);
+        })
+        .catch(() => undefined);
       haptic.commit();
       clearEvidenceDraft(draftKey);
       void refreshDebates();
@@ -298,6 +359,24 @@ export function Composer({
       AccessibilityInfo.announceForAccessibility(
         t(problemCopy(problem, offline)),
       );
+      if (problem.kind === "rule" && problem.code === "FLAGGED") {
+        // The server stored its verdict, so asking again shows its flag.
+        const verdict = await askCheck(
+          {
+            body: state.body,
+            argumentSteps: stepTexts(state.steps),
+            debateId,
+            postId,
+            stepId,
+            verb: state.verb,
+            quote: state.quote,
+            targetText: targetText ?? null,
+          },
+          draftOf(state),
+        );
+        dispatch({ type: "checked", verdict });
+        return;
+      }
       if (problem.kind === "rule" && problem.code === "QUOTE_MISMATCH") {
         await thread.refetch();
         if (stepId) await steps.refetch();
@@ -334,12 +413,14 @@ export function Composer({
         ? t("debate.verb.proof")
         : "";
   const sending = state.send.status === "sending";
-  const failed = state.send.status === "failed" ? state.send.problem : null;
+  const failed = shownFailure(state);
   const ready = canPost(state);
   const targetPost = thread.data?.post;
-  const suggestionStep = state.suggestion?.moveToStepId
+  const suggestionStep = state.suggestion
     ? steps.data?.steps.find((s) => s.id === state.suggestion?.moveToStepId)
     : undefined;
+  const flag = currentFlag(state);
+  const flagShown = shownFlag(state);
 
   return (
     // The sheet reaches the bottom of the screen, so the keyboard covers
@@ -484,6 +565,7 @@ export function Composer({
             </View>
             <View style={styles.threadMain}>
               <TextInput
+                ref={bodyRef}
                 value={state.body}
                 onChangeText={(text) => dispatch({ type: "typed", body: text })}
                 placeholder={t(PLACEHOLDER[state.verb])}
@@ -565,7 +647,20 @@ export function Composer({
         />
       </View>
 
-      {state.suggestion ? (
+      {flagShown ? (
+        <FlagCard
+          flag={flagShown}
+          stale={!flag}
+          reason={state.reason}
+          editable={!sending}
+          onEdit={() => {
+            dispatch({ type: "reasonClosed" });
+            bodyRef.current?.focus();
+          }}
+          onAnswer={() => dispatch({ type: "reasonOpened" })}
+          onReason={(reason) => dispatch({ type: "reasonTyped", reason })}
+        />
+      ) : suggestionStep && suggestionStep.id !== stepId ? (
         <Animated.View
           entering={appear}
           exiting={leave}
@@ -577,16 +672,16 @@ export function Composer({
               <Text style={styles.suggestLead}>
                 {t("debate.compose.suggests")}{" "}
               </Text>
-              {state.suggestion.message}
+              {t("debate.compose.betterStep", {
+                n: String(suggestionStep.position + 1),
+              })}
             </Text>
-            {suggestionStep && suggestionStep.id !== stepId ? (
-              <Pill
-                label={t("debate.compose.moveToStep", {
-                  n: String(suggestionStep.position + 1),
-                })}
-                onPress={() => moveToStep(suggestionStep.id)}
-              />
-            ) : null}
+            <Pill
+              label={t("debate.compose.moveToStep", {
+                n: String(suggestionStep.position + 1),
+              })}
+              onPress={() => moveToStep(suggestionStep.id)}
+            />
           </View>
           <Pressable
             onPress={() => dispatch({ type: "suggestionClosed" })}

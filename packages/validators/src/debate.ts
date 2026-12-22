@@ -177,6 +177,44 @@ export interface SourceQuote {
   screenshotId: string | null;
 }
 
+/** The reasoning faults Billion names in a draft. */
+export const FALLACIES = [
+  "missing_the_point",
+  "hasty_generalization",
+  "ad_hominem",
+  "appeal_to_motive",
+  "strawman",
+  "whataboutism",
+  "appeal_to_popularity",
+  "leap_in_logic",
+  "loaded_language",
+  "appeal_to_ridicule",
+] as const;
+export type Fallacy = (typeof FALLACIES)[number];
+
+/** Billion's flag on a post the writer sent anyway, with their reason. */
+export interface PostFlag {
+  fallacy: Fallacy;
+  /** One plain line about this draft. */
+  line: string;
+  reason: string;
+}
+
+export const MIN_FLAG_REASON_CHARS = 10;
+
+/**
+ * A proof answers an ask about its author's own words, which the draft check
+ * has no frame for, so proofs post unchecked.
+ */
+export const isCheckedKind = (kind: PostKind) => kind !== "proof";
+
+/** Why the writer thinks Billion's flag is wrong, naming the flag they saw. */
+export const flagReasonSchema = z.object({
+  fallacy: z.enum(FALLACIES),
+  reason: z.string().trim().min(MIN_FLAG_REASON_CHARS).max(MAX_NOTE_CHARS),
+});
+export type FlagReason = z.infer<typeof flagReasonSchema>;
+
 const body = z.string().trim().min(2).max(MAX_POST_CHARS);
 
 export const respondInputSchema = z.object({
@@ -188,6 +226,7 @@ export const respondInputSchema = z.object({
   body,
   source: sourceQuoteInputSchema.optional(),
   framework: z.enum(FRAMEWORKS).optional(),
+  flagReason: flagReasonSchema.optional(),
 });
 export type RespondInput = z.infer<typeof respondInputSchema>;
 
@@ -208,6 +247,7 @@ export const argumentInputSchema = z.object({
   steps: z.array(stepInputSchema).max(MAX_STEPS).default([]),
   source: sourceQuoteInputSchema.optional(),
   framework: z.enum(FRAMEWORKS).optional(),
+  flagReason: flagReasonSchema.optional(),
 });
 export type ArgumentInput = z.infer<typeof argumentInputSchema>;
 

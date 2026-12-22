@@ -9,11 +9,10 @@ import type {
   RespondInput,
   reviewInputSchema,
 } from "@acme/validators";
-import { and, count, eq, gt, inArray, isNull, lte, sql } from "@acme/db";
+import { and, count, eq, inArray, isNull, lte, sql } from "@acme/db";
 import { db } from "@acme/db/client";
 import {
   Debate,
-  DebateAiUsage,
   DebateMindChange,
   DebatePosition,
   DebatePost,
@@ -23,15 +22,24 @@ import {
 } from "@acme/db/schema";
 import {
   CONCEDABLE_KINDS,
+  isCheckedKind,
   OBLIGATING_KINDS,
   quoteMatches,
   splitSentences,
 } from "@acme/validators";
 
-import type { AdvisoryModel } from "./ai";
+import type { AdvisoryModel, CheckDraft } from "./ai";
+import type { DraftGate, DraftKey } from "./draft-check";
 import type { EvidenceDeps } from "./evidence";
-import type { Viewer } from "./views";
+import type { DebateViews, Viewer } from "./views";
+import {
+  draftHash,
+  flagForPost,
+  recordVerdict,
+  storedVerdict,
+} from "./draft-check";
 import { resolveSourceQuote } from "./evidence";
+import { findClash } from "./positions";
 import { viewsOfDebate, viewsOfPost } from "./reads";
 import {
   askProofLeft,
@@ -39,9 +47,15 @@ import {
   hasPrivateInfo,
   responseProblem,
 } from "./rules";
-import { lock, recentAsks } from "./store";
+import { lock, recentAsks, trySpendAiCall } from "./store";
 
 type Writer = Viewer & { userId: string };
+
+/** What a post reaches beyond the database: source pages and Billion's draft check. */
+export interface WriteDeps {
+  evidence?: EvidenceDeps;
+  gate?: DraftGate;
+}
 
 async function findDebate(id: string) {
   const [debate] = await db.select().from(Debate).where(eq(Debate.id, id));
@@ -52,13 +66,14 @@ async function findDebate(id: string) {
 export async function postArgument(
   input: ArgumentInput,
   writer: Writer,
-  evidence?: EvidenceDeps,
+  { evidence, gate }: WriteDeps = {},
 ) {
   if (!writer.checkPassed) throw debateError("CHECK_REQUIRED");
   const debate = await findDebate(input.debateId);
   const texts = [
     input.body,
     ...input.steps.map((s) => (s.type === "text" ? s.text : s.reason)),
+    ...(input.flagReason ? [input.flagReason.reason] : []),
   ];
   if (texts.some(hasPrivateInfo)) throw debateError("PRIVATE_INFO");
   const linkedIds = input.steps.flatMap((s) =>
@@ -73,6 +88,29 @@ export async function postArgument(
   const questions = new Map(linked.map((d) => [d.id, d.question]));
   if (linkedIds.some((id) => id === debate.id || !questions.has(id)))
     throw debateError("NOT_FOUND");
+  const argumentSteps = input.steps.map((s) =>
+    s.type === "text" ? s.text : s.reason,
+  );
+  const flag = gate
+    ? await flagForPost(
+        {
+          debateId: debate.id,
+          verb: "argument",
+          body: input.body,
+          argumentSteps,
+        },
+        writer,
+        input.flagReason,
+        gate,
+        () => ({
+          question: debate.question,
+          verb: "argument",
+          body: input.body,
+          steps: [],
+          argumentSteps,
+        }),
+      )
+    : null;
   const source = input.source
     ? await resolveSourceQuote(input.source, debate, writer, evidence)
     : null;
@@ -88,6 +126,7 @@ export async function postArgument(
         side: input.side,
         source,
         framework: input.framework ?? null,
+        flag,
       })
       .returning({ id: DebatePost.id });
     if (!post) throw new Error("insert returned nothing");
@@ -122,7 +161,7 @@ export async function postArgument(
 export async function respond(
   input: RespondInput,
   writer: Writer,
-  evidence?: EvidenceDeps,
+  { evidence, gate }: WriteDeps = {},
 ) {
   const { views, post: target } = await viewsOfPost(input.targetPostId, writer);
   const parent = target.parentId ? views.post(target.parentId) : undefined;
@@ -150,7 +189,35 @@ export async function respond(
   if (problem) throw debateError(problem);
   if (!quoteMatches(step ? step.text : target.body, input.quote))
     throw debateError("QUOTE_MISMATCH");
-  if (hasPrivateInfo(input.body)) throw debateError("PRIVATE_INFO");
+  if (
+    hasPrivateInfo(input.body) ||
+    (input.flagReason && hasPrivateInfo(input.flagReason.reason))
+  )
+    throw debateError("PRIVATE_INFO");
+  const flag =
+    gate && isCheckedKind(input.verb)
+      ? await flagForPost(
+          {
+            debateId: target.debateId,
+            verb: input.verb,
+            targetPostId: target.id,
+            targetStepId: step?.id,
+            quote: input.quote.text,
+            body: input.body,
+          },
+          writer,
+          input.flagReason,
+          gate,
+          () =>
+            draftForCheck(views, {
+              verb: input.verb,
+              body: input.body,
+              targetPostId: target.id,
+              targetStepId: step?.id,
+              quote: input.quote.text,
+            }),
+        )
+      : null;
   const source = input.source
     ? await resolveSourceQuote(input.source, views.debateRow, writer, evidence)
     : null;
@@ -178,6 +245,7 @@ export async function respond(
         body: input.body,
         source,
         framework: input.framework ?? null,
+        flag,
       })
       .returning({ id: DebatePost.id });
     if (!post) throw new Error("insert returned nothing");
@@ -361,12 +429,13 @@ export async function remove(postId: string, writer: Writer) {
 
 /**
  * Records, changes or (with null) clears the writer's private agree or
- * disagree. The clash returned is one the writer's agreements now make with
- * this post, for a private prompt that is shown to nobody else.
+ * disagree. An agree is checked against everything else the writer holds in
+ * the debate; a clash comes back for a private prompt shown to nobody else.
  */
 export async function position(
   input: { postId: string; holds: boolean | null },
   writer: Writer,
+  advisory: AdvisoryModel | null = null,
 ) {
   const { post } = await viewsOfPost(input.postId, writer);
   if (post.removedAt) throw debateError("TARGET_REMOVED");
@@ -388,13 +457,73 @@ export async function position(
         target: [DebatePosition.postId, DebatePosition.userId],
         set: { holds: input.holds, updatedAt: new Date() },
       });
-  const views = await viewsOfDebate(post.debateId, writer);
-  return { clash: views.clashFor(post.id) };
+  return {
+    clash: input.holds
+      ? await clashWith(post.id, post.debateId, writer, advisory)
+      : null,
+  };
+}
+
+export async function clashAfterPost(
+  postId: string,
+  writer: Writer,
+  advisory: AdvisoryModel | null,
+) {
+  const { post } = await viewsOfPost(postId, writer);
+  if (post.authorId !== writer.userId) throw debateError("NOT_YOURS");
+  return { clash: await clashWith(post.id, post.debateId, writer, advisory) };
+}
+
+/** Contradiction checks per person per hour; past it, no prompt appears. */
+export const CLASH_HOURLY_CAP = 60;
+
+async function clashWith(
+  postId: string,
+  debateId: string,
+  writer: Writer,
+  advisory: AdvisoryModel | null,
+) {
+  if (!advisory) return null;
+  const views = await viewsOfDebate(debateId, writer);
+  const held = views.held();
+  if (held.length < 2 || !held.some((h) => h.postId === postId)) return null;
+  if (!(await trySpendAiCall(writer.userId, "clash", CLASH_HOURLY_CAP)))
+    return null;
+  try {
+    return await findClash(postId, held, views.summary.question, advisory);
+  } catch (error) {
+    console.warn("[debate] contradiction check failed", error);
+    return null;
+  }
+}
+
+function draftForCheck(
+  views: DebateViews,
+  draft: Omit<DraftKey, "debateId">,
+): CheckDraft {
+  const target = draft.targetPostId
+    ? views.post(draft.targetPostId)
+    : undefined;
+  const steps = target ? views.steps(target) : [];
+  const stepIndex = steps.findIndex((s) => s.id === draft.targetStepId);
+  return {
+    question: views.summary.question,
+    verb: draft.verb,
+    body: draft.body,
+    quote: draft.quote,
+    targetText: stepIndex >= 0 ? steps[stepIndex]?.text : target?.body,
+    steps: steps.map((s) => s.text),
+    ...(stepIndex >= 0 ? { stepNumber: stepIndex + 1 } : {}),
+    ...(draft.argumentSteps?.length
+      ? { argumentSteps: draft.argumentSteps }
+      : {}),
+  };
 }
 
 /** Suggestions per person per hour; past it, the composer just gets none. */
 export const SUGGEST_HOURLY_CAP = 60;
 
+/** A draft checked before is answered from its stored verdict and spends nothing from the hourly cap. */
 export async function suggest(
   input: {
     debateId: string;
@@ -405,52 +534,42 @@ export async function suggest(
     quote?: QuotedWords;
     /** The exact words of the source the draft quotes, when it has one. */
     sourceText?: string;
+    /** A new argument's own steps, as text. */
+    argumentSteps?: string[];
   },
   writer: Writer,
   advisory: AdvisoryModel | null,
 ) {
-  const none = { suggestion: null, sourceFit: null };
+  const none = { flag: null, moveToStepId: null, sourceFit: null };
   if (!advisory) return none;
   const views = await viewsOfDebate(input.debateId, writer);
   const target = input.targetPostId
     ? views.post(input.targetPostId)
     : undefined;
   if (input.targetPostId && !target) throw debateError("NOT_FOUND");
-  const allowed = await db.transaction(async (tx) => {
-    await lock(tx, `debate-suggest:${writer.userId}`);
-    const [used] = await tx
-      .select({ n: count() })
-      .from(DebateAiUsage)
-      .where(
-        and(
-          eq(DebateAiUsage.userId, writer.userId),
-          eq(DebateAiUsage.purpose, "suggest"),
-          gt(DebateAiUsage.createdAt, sql`now() - interval '1 hour'`),
-        ),
-      );
-    if ((used?.n ?? 0) >= SUGGEST_HOURLY_CAP) return false;
-    await tx
-      .insert(DebateAiUsage)
-      .values({ userId: writer.userId, purpose: "suggest" });
-    return true;
-  });
-  if (!allowed) return none;
-  const steps = target ? views.steps(target) : [];
-  const stepIndex = steps.findIndex((s) => s.id === input.targetStepId);
-  const question = views.summary.question;
+  const key: DraftKey = {
+    debateId: input.debateId,
+    verb: input.verb,
+    targetPostId: target?.id,
+    targetStepId: input.targetStepId,
+    quote: input.quote?.text,
+    body: input.body,
+    argumentSteps: input.argumentSteps,
+  };
+  const checked = isCheckedKind(input.verb);
+  const hash = draftHash(key);
+  const stored = checked ? await storedVerdict(writer.userId, hash) : null;
+  const needsCheck = checked && !stored;
+  const allowed =
+    (needsCheck || !!input.sourceText) &&
+    (await trySpendAiCall(writer.userId, "suggest", SUGGEST_HOURLY_CAP));
   const [form, fit] = await Promise.allSettled([
-    advisory.suggest({
-      question,
-      verb: input.verb,
-      body: input.body,
-      quote: input.quote?.text,
-      targetText: stepIndex >= 0 ? steps[stepIndex]?.text : target?.body,
-      steps: steps.map((s) => s.text),
-      ...(stepIndex >= 0 ? { stepNumber: stepIndex + 1 } : {}),
-    }),
-    input.sourceText
+    needsCheck && allowed
+      ? advisory.check(draftForCheck(views, key))
+      : Promise.resolve(stored),
+    input.sourceText && allowed
       ? advisory.sourceFit({
-          question,
+          question: views.summary.question,
           verb: input.verb,
           body: input.body,
           source: input.sourceText,
@@ -460,15 +579,15 @@ export async function suggest(
   for (const result of [form, fit])
     if (result.status === "rejected")
       console.warn("[debate] suggestion failed", result.reason);
-  const suggestion = form.status === "fulfilled" ? form.value : null;
-  const move =
-    suggestion?.moveToStep !== undefined
-      ? steps[suggestion.moveToStep - 1]?.id
-      : undefined;
+  const verdict = form.status === "fulfilled" ? form.value : null;
+  if (verdict && needsCheck) await recordVerdict(writer.userId, hash, verdict);
+  const steps = target ? views.steps(target) : [];
+  const move = verdict?.moveToStep
+    ? steps[verdict.moveToStep - 1]?.id
+    : undefined;
   return {
-    suggestion: suggestion
-      ? { message: suggestion.message, ...(move ? { moveToStepId: move } : {}) }
-      : null,
+    flag: verdict?.flag ?? null,
+    moveToStepId: move ?? null,
     sourceFit: fit.status === "fulfilled" ? fit.value : null,
   };
 }

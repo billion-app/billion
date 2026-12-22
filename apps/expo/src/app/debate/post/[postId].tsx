@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import type { RouterOutputs } from "~/utils/api";
 import { SourceEvidence } from "~/components/debate/evidence";
+import { FlagNote } from "~/components/debate/Flag";
 import { SYMBOL } from "~/components/debate/kit";
 import { isAccessibilitySize } from "~/components/debate/model/text-size";
 import {
@@ -174,6 +175,9 @@ function PostHeader({
         >
           {post.source ? <SourceEvidence source={post.source} /> : null}
           {post.framework ? <FrameworkTag framework={post.framework} /> : null}
+          {post.flag ? (
+            <FlagNote flag={post.flag} author={post.author} />
+          ) : null}
           {canStep &&
           (post.stepCount > 0 ||
             (post.author.kind === "official" && thread.stepsOffered)) ? (

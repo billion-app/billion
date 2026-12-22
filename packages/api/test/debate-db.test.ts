@@ -767,11 +767,8 @@ void test(
         assert.equal(stepReply.owedByYou, false);
 
         const advisory = {
-          suggest: () =>
-            Promise.resolve({
-              message: "this answers step 1. Move it?",
-              moveToStep: 1,
-            }),
+          check: () => Promise.resolve({ flag: null, moveToStep: 1 }),
+          contradiction: () => Promise.resolve(null),
           sourceFit: ({ source }: { source: string }) =>
             source.includes("may")
               ? Promise.resolve({ message: "the quote says may, not will." })
@@ -790,10 +787,8 @@ void test(
           advisory,
         );
         assert.deepEqual(suggestion, {
-          suggestion: {
-            message: "this answers step 1. Move it?",
-            moveToStepId: a.steps[0]?.id,
-          },
+          flag: null,
+          moveToStepId: a.steps[0]?.id,
           sourceFit: { message: "the quote says may, not will." },
         });
         const failedFit = await writes.suggest(
@@ -813,7 +808,7 @@ void test(
             await as(devon),
             null,
           ),
-          { suggestion: null, sourceFit: null },
+          { flag: null, moveToStepId: null, sourceFit: null },
         );
       },
     );

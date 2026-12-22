@@ -168,19 +168,19 @@ export const debateLookStrings = {
     zh: "等一下，这两条对不上",
   },
   "debate.clash.body": {
-    en: "You agreed with a post and with a challenge to it. Pick the one you mean, and your thumb comes off the other.",
-    es: "Estuviste de acuerdo con una publicación y con una objeción a ella. Elige la que quieres decir y tu pulgar se quita de la otra.",
-    zh: "你赞同了一条发言，也赞同了对它的质疑。选出你真正认同的那条，另一条上的赞同会被取消。",
+    en: "Pick the one you mean, and Billion drops the other.",
+    es: "Elige la que quieres decir y Billion quita la otra.",
+    zh: "选出你真正认同的那条，Billion 会撤掉另一条。",
   },
-  "debate.clash.post": {
-    en: "The post",
-    es: "La publicación",
-    zh: "发言",
+  "debate.clash.agreed": {
+    en: "You agreed",
+    es: "Estuviste de acuerdo",
+    zh: "你赞同过",
   },
-  "debate.clash.challenge": {
-    en: "The challenge to it",
-    es: "La objeción",
-    zh: "对它的质疑",
+  "debate.clash.posted": {
+    en: "You posted",
+    es: "Publicaste",
+    zh: "你发表过",
   },
   "debate.clash.keep": {
     en: "I mean this one",
@@ -188,9 +188,24 @@ export const debateLookStrings = {
     zh: "我指的是这条",
   },
   "debate.clash.both": {
-    en: "I agree with both. Keep both thumbs",
-    es: "Estoy de acuerdo con las dos. Mantener ambos",
-    zh: "两条我都赞同，都保留",
+    en: "They both hold. Keep both",
+    es: "Las dos valen. Mantener ambas",
+    zh: "两条都成立，都保留",
+  },
+  "debate.clash.removeTitle": {
+    en: "Take down your post?",
+    es: "¿Quitar tu publicación?",
+    zh: "撤下你的发言？",
+  },
+  "debate.clash.removeBody": {
+    en: "Keeping the other one takes your post down. Replies to it stay.",
+    es: "Quedarte con la otra quita tu publicación. Las respuestas se quedan.",
+    zh: "保留另一条会撤下你的发言，别人对它的回应会保留。",
+  },
+  "debate.clash.remove": {
+    en: "Take it down",
+    es: "Quitarla",
+    zh: "撤下",
   },
   "debate.clash.private": {
     en: "Only you see this.",

@@ -21,6 +21,7 @@ import { personName } from "~/components/skills-check/navigation";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useWriteGate } from "./actions";
 import { SourceEvidence } from "./evidence";
+import { FlagNote } from "./Flag";
 import {
   AFTER_SHEET_MS,
   D,
@@ -550,7 +551,7 @@ export function RequestState({
 
 /**
  * What you owe on a request: "Add proof" for an ask, which just waits on you,
- * or "Challenge" and "Concede my argument" (naming your post) for a challenge
+ * or "Respond" and "Concede my argument" (naming your post) for a challenge
  * or condition.
  */
 export function RequestPair({
@@ -584,9 +585,9 @@ export function RequestPair({
   return (
     <>
       <Pill
-        label={t("debate.verb.challenge")}
+        label={t("debate.request.respond")}
         accessibilityLabel={t("debate.a11y.verbOn", {
-          verb: t("debate.verb.challenge"),
+          verb: t("debate.request.respond"),
           target: name,
         })}
         onPress={() =>
@@ -733,6 +734,9 @@ export function ReplyRow({
           {reply.source ? <SourceEvidence source={reply.source} /> : null}
           {reply.framework ? (
             <FrameworkTag framework={reply.framework} />
+          ) : null}
+          {reply.flag ? (
+            <FlagNote flag={reply.flag} author={reply.author} />
           ) : null}
         </View>
         <SignalLines postId={reply.id} signals={reply.signals} />

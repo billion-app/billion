@@ -187,7 +187,7 @@ void test(
             source,
           },
           w,
-          web,
+          { evidence: web },
         ),
       );
     };
@@ -391,7 +391,7 @@ void test(
             },
           },
           await as(priya),
-          web,
+          { evidence: web },
         );
         assert.equal(proof.source?.check, "checked");
       },
@@ -419,7 +419,7 @@ void test(
               },
             },
             w,
-            web,
+            { evidence: web },
           ),
         );
       for (const n of [1, 2, 3]) {
@@ -443,7 +443,7 @@ void test(
               },
             },
             w,
-            web,
+            { evidence: web },
           ),
         ),
         (e: Error) => e.message === "OWN_POST",

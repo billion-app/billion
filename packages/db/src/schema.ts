@@ -19,8 +19,10 @@ import type {
   CandidateRaceManifest,
   CandidateResearchCollectionDocument,
   CourtBriefRecord,
+  Fallacy,
   Framework,
   MindPart,
+  PostFlag,
   PostKind,
   ProfileStat,
   QuotedWords,
@@ -1783,6 +1785,8 @@ export const DebatePost = pgTable(
     side: t.text().$type<Side>(),
     source: t.jsonb().$type<SourceQuote>(),
     framework: t.text().$type<Framework>(),
+    /** Billion's flag on the draft and the writer's reason it is wrong, when they posted past it. */
+    flag: t.jsonb().$type<PostFlag>(),
     /** How the parent's author answered this request, once they have. */
     resolution: t.text().$type<Resolution>(),
     /** Whether the parent's author had passed the check when they conceded. */
@@ -1806,6 +1810,34 @@ export const DebatePost = pgTable(
     check(
       "debate_post_shape",
       sql`(${table.kind} = 'argument') = (${table.parentId} is null) and not (${table.authorId} is not null and ${table.official} is not null) and (${table.authorId} is not null or ${table.official} is not null or ${table.removedAt} is not null)`,
+    ),
+  ],
+).enableRLS();
+
+/**
+ * Billion's verdict on one exact draft, keyed by a hash of everything the
+ * check read. Posting that draft reuses it, so the flag a writer answered is
+ * the flag stored with their reason. Failed checks are never recorded.
+ */
+export const DebateDraftCheck = pgTable(
+  "debate_draft_check",
+  (t) => ({
+    userId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    draftHash: t.text().notNull(),
+    fallacy: t.text().$type<Fallacy>(),
+    line: t.text(),
+    /** The step, numbered from 1, the draft seems to answer instead. */
+    moveToStep: t.integer(),
+    checkedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    primaryKey({ columns: [table.userId, table.draftHash] }),
+    check(
+      "debate_draft_check_flag",
+      sql`(${table.fallacy} is null) = (${table.line} is null)`,
     ),
   ],
 ).enableRLS();
@@ -2045,7 +2077,7 @@ export const DebateAiUsage = pgTable(
     /** `fetch` is a page read for a quoted source, not a model call. */
     purpose: t
       .text()
-      .$type<"grade" | "suggest" | "split" | "fetch">()
+      .$type<"grade" | "suggest" | "split" | "fetch" | "clash" | "post_check">()
       .notNull(),
     createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
   }),

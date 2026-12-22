@@ -27,6 +27,8 @@ const RULE_COPY: Record<DebateErrorCode, AppStringKey> = {
   CONCEDED: "debate.problem.conceded",
   QUOTE_MISMATCH: "debate.problem.quoteMismatch",
   PRIVATE_INFO: "debate.problem.privateInfo",
+  FLAGGED: "debate.problem.flagged",
+  CHECK_CAP: "debate.problem.checkCap",
   WRONG_ANSWER: "debate.problem.unknown",
   NOT_A_REQUEST: "debate.problem.unknown",
   STEP_MISMATCH: "debate.problem.stepMismatch",
