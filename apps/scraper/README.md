@@ -189,7 +189,7 @@ pnpm --filter @acme/scraper run court-watch-scout --apply
 
 `COURT_WATCH_SCOUT_MIN_SCORE` (default 60) and `COURT_WATCH_SCOUT_MAX_NEW` (default 5 a day) set the bar and the pace. The supervisor runs it every morning as `court-watch-scout-daily`.
 
-`court-news-leads` finds federal lawsuits in the news and watches each one the stored feed shows; [how it works](../../docs/scraper.md#news-leads) is in the scraper guide. Without flags it searches, reads the headlines with the model, prints the leads and the matches it would make, and writes nothing. `--apply` stores the leads and the watches, and a production database also needs `--yes`. `--match-only` skips the search and matches the leads already stored.
+`court-news-leads` finds federal lawsuits in the news and watches each one the stored feed shows; [how it works](../../docs/scraper.md#news-leads) is in the scraper guide. Without flags it searches, reads the headlines with the local model, prints the leads and the matches it would make, and writes nothing. `--apply` stores the leads and the watches, and a production database also needs `--yes`. `--match-only` skips the search and matches the leads already stored.
 
 ```bash
 pnpm --filter @acme/scraper run court-news-leads

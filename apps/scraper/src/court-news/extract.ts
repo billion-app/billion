@@ -6,7 +6,6 @@ import type { CourtNewsLeadParty } from "@acme/db/schema";
 import type { StructuredLlmCandidate } from "../utils/ai/provider.js";
 import type { NewsStory } from "./news-feed.js";
 import { EVERYDAY_WORDS_RULE } from "../utils/ai/plain-words.js";
-import { getStructuredLlmCandidates } from "../utils/ai/provider.js";
 import { trackLLMUsage } from "../utils/costs.js";
 import { createLogger } from "../utils/log.js";
 
@@ -140,11 +139,11 @@ export function validateExtraction(
 export async function extractLeads(
   stories: readonly NewsStory[],
   options: {
-    models?: readonly StructuredLlmCandidate[];
+    models: readonly StructuredLlmCandidate[];
     batchSize?: number;
-  } = {},
+  },
 ): Promise<ExtractedLead[]> {
-  const models = options.models ?? getStructuredLlmCandidates();
+  const { models } = options;
   const batchSize = options.batchSize ?? EXTRACT_BATCH_SIZE;
   const leads: ExtractedLead[] = [];
   let failed = 0;

@@ -11,7 +11,7 @@ import {
   newsWatchesAddedSince,
   noticeGroupsSince,
 } from "../scrapers/federal-courts-store.js";
-import { getStructuredLlmCandidates } from "../utils/ai/provider.js";
+import { getLocalStructuredLlm } from "../utils/ai/provider.js";
 import { createLogger } from "../utils/log.js";
 import { confirmMatch } from "./confirm.js";
 import { extractLeads } from "./extract.js";
@@ -65,6 +65,17 @@ export function newsLeadSettings(
   };
 }
 
+/**
+ * News leads run on the local model only: a search or an hourly match never
+ * pays for a hosted one. Empty when no local model is configured.
+ */
+function localModels(): StructuredLlmCandidate[] {
+  const local = getLocalStructuredLlm();
+  if (!local)
+    logger.warn("LOCAL_LLM_BASE_URL is not set; news leads skip the model");
+  return local ? [local] : [];
+}
+
 export interface CollectResult {
   articles: number;
   stories: number;
@@ -86,6 +97,9 @@ export async function collectLeads(options: {
   fetchArticles?: () => Promise<NewsArticle[]>;
 }): Promise<CollectResult> {
   const now = options.now ?? new Date();
+  const models = options.models ?? localModels();
+  if (!models.length)
+    return { articles: 0, stories: 0, fresh: 0, leads: [], stored: 0 };
   const articles = await (options.fetchArticles ?? fetchNewsArticles)();
   const stories = groupStories(articles);
   const known = await knownArticles(
@@ -104,9 +118,13 @@ export async function collectLeads(options: {
   logger.info(
     `${articles.length} headlines, ${stories.length} stories, ${fresh.length} not seen before`,
   );
-  const read = fresh.length
-    ? await extractLeads(fresh, { models: options.models })
-    : [];
+  let read: ExtractedLead[] = [];
+  try {
+    if (fresh.length) read = await extractLeads(fresh, { models });
+  } catch (error) {
+    // The stories were not stored, so the next search reads them again.
+    logger.warn(error instanceof Error ? error.message : String(error));
+  }
   const leads = read.filter((lead) => canMatchACaption(lead.parties));
   if (read.length > leads.length)
     logger.info(
@@ -204,7 +222,8 @@ export async function matchLeads(options: {
     )
       continue;
 
-    models ??= getStructuredLlmCandidates();
+    models ??= localModels();
+    if (!models.length) break;
     let chosen: CaseCandidate | null;
     try {
       chosen = await confirmMatch(lead, candidates, models);

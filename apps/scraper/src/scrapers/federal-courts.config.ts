@@ -7,9 +7,9 @@ export const federalCourtsConfig = {
     "PACER CM/ECF public RSS feeds — filing notices from U.S. district and appeals courts",
   environment: {
     // The timeline is written without a model. Each written case is queued
-    // for translation, which the translation job runs. A model is asked only
-    // whether a caption is the case in a news lead, and the feed read does
-    // not depend on the answer, so no model key is required.
+    // for translation, which the translation job runs. Only news lead
+    // matching uses a model, the local one alone, and it is skipped without
+    // one, so the feed read needs no model.
     required: ["POSTGRES_URL"],
     optional: [
       "FEDERAL_COURTS_MAX_ITEMS",
@@ -17,9 +17,6 @@ export const federalCourtsConfig = {
       "LOCAL_LLM_BASE_URL",
       "LOCAL_LLM_MODEL",
       "LOCAL_LLM_API_KEY",
-      "OPENROUTER_API_KEY",
-      "OPENROUTER_MODEL",
-      "DEEPSEEK_API_KEY",
     ],
   },
 } as const satisfies ScraperEnvContract;
