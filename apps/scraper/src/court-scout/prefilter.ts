@@ -48,16 +48,25 @@ const OFFICERS =
 // The officer is the whole party, so "Wright National Flood Insurance" and
 // "Kennedy Mart" are not the government.
 const OFFICER_PARTY = new RegExp(
-  `^(?:secretary\\s+)?(?:[a-z.]+\\s+){0,2}(?:${OFFICERS})(?:,?\\s+jr\\.?)?(?:,?\\s+et\\s+al\\.?)?$`,
+  `^(?:secretary\\s+)?(?:[a-z.]+\\s+){0,2}(?:${OFFICERS})(?:,?\\s+jr\\.?)?(?:,?\\s+et,?\\s*al\\.?)?(?:\\s*\\([^)]*\\))?$`,
   "i",
 );
 
-// Immigration agencies are sued by people one at a time, by the thousand, so
-// naming one counts only when an organization or government brings the suit.
+// Immigration agencies are federal parties but not interest signals: people
+// sue them one at a time, by the thousand, so a person's suit needs a court
+// ruling while a group's or a government's is a fight with the government.
+// Their secretaries, Noem and Mullin, are federal only as the whole defendant.
 const IMMIGRATION_AGENCY =
-  /\bhomeland\s+security\b|\bdhs\b|\bv\.?\s+(the\s+)?(u\.?s\.?\s+)?ice(?=\s*(,|\(|$|et al))|\bnoem\b|\bmullin\b|\bexecutive office for immigration review\b|\beoir\b|\bimmigration court\b|\bimmigration\s+(and|&)\s+customs?\s+enforcement\b|\bcustoms\s+(and|&)\s+border\s+protection\b|\bcbp\b|\bcitizenship\s+(and|&)\s+immigration\b|\buscis\b|\b(u\.?s\.?|united states)\s+customs\b/i;
+  /\bhomeland\s+security\b|\bdhs\b|\bv\.?\s+(the\s+)?(u\.?s\.?\s+)?ice(?=\s*(,|\(|$|et al))|\bexecutive office for immigration review\b|\beoir\b|\bimmigration court\b|\bimmigration\s+(and|&)\s+customs?\s+enforcement\b|\bcustoms\s+(and|&)\s+border\s+protection\b|\bcbp\b|\bcitizenship\s+(and|&)\s+immigration\b|\buscis\b|\b(u\.?s\.?|united states)\s+customs\b/i;
+// Words a business is rarely named with, so a group keeps its rank even when
+// it is incorporated, as in "Catholic Legal Immigration Network, Inc.".
+const GROUP_WORDS =
+  "foundation|project|coalition|alliance|institute|initiative|association|council|network|society|league|union|church|committee|federation|organization|university|college|tribe|nation|watch|oversight|legal (?:services|aid)|party|advocacy|equality|cause|\\w+ lives matter|matters|\\w+keeper|[a-z]+s (?:united )?for";
+const COMPANY_WORDS =
+  "inc|incorporated|llc|l\\.l\\.c|corp|corporation|company|companies|co|ltd|limited|l\\.?p|l\\.?l\\.?p|p\\.?l\\.?l\\.?c|plc|hospital|medical center|pharma(?:ceuticals?)?|insurance";
+// Either a group or a business; the name alone does not say which.
 const ORGANIZATION_WORDS =
-  "inc|llc|l\\.l\\.c|corp|corporation|company|ltd|l\\.?p|l\\.?l\\.?p|p\\.?l\\.?l\\.?c|partnership|firm|foundation|project|coalition|alliance|institute|initiative|association|council|network|society|league|union|church|committee|club|federation|organization|fund|trust|partners|group|university|college|school|board|tribe|nation|watch|oversight|center|legal (?:services|aid)|co|party|authority|advocacy|equality|cause|matters?|\\w+keeper|[a-z]+s (?:united )?for";
+  "partnership|firm|club|fund|trust|partners|group|school|board|center|authority";
 const NOT_IMMIGRATION = "(?!\\s+of\\s+homeland)";
 
 const ADVOCACY_GROUPS =
@@ -66,8 +75,10 @@ const UNIVERSITIES =
   "university|college|harvard|aaup|american association of university professors";
 const UNIONS =
   "afl-cio|united farm workers|seiu|afscme|afge|nteu|teamsters|united auto workers|service employees|federation of (?:teachers|government employees|labor)|(?:labor|workers'?|employees'?|teachers'?|nurses'?) union|national education association|aaup";
+// Newsrooms, including the companies that own them, as in "WP Company LLC"
+// for the Washington Post.
 const PRESS =
-  "(?:press|headline) club|reporters committee|journalists|new york times|associated press|washington post|news media|press (?:association|freedom)|national public radio|npr|dow jones|news(?:paper)? guild";
+  "(?:press|headline) club|reporters committee|journalists|new york times|associated press|washington post|wp company|bloomberg l\\.?p|american broadcasting companies|guardian news|national review|insider, inc|news media|press (?:association|freedom)|national public radio|npr|dow jones|news(?:paper)? guild";
 
 export const INTEREST_SIGNALS: readonly InterestSignal[] = [
   {
@@ -139,7 +150,40 @@ export const INTEREST_SIGNALS: readonly InterestSignal[] = [
 ];
 
 /** Who one side of a case is, as far as its name in the caption tells. */
-export type PartyKind = "federal" | "public" | "organization" | "person";
+export type PartyKind =
+  | "federal"
+  | "public"
+  /** A group, or a name that could be a group or a business. */
+  | "organization"
+  /** A business, ranked below groups when it fights the government. */
+  | "company"
+  | "person";
+
+const AND = "(?:and|&)";
+// Federal bodies captions name without "United States" in front. Each must be
+// the whole party, so "California Department of Justice" and "Department of
+// State Hospitals" stay a state's.
+const FEDERAL_BODIES = [
+  `(?:department|dept\\.?) of (?:the )?(?:justice|state|commerce|homeland security|defense|war|labor|education|energy|interior|agriculture|treasury|transportation|veterans'? (?:affairs|administration)|health ${AND} human services|housing ${AND} urban development|army|navy|air force)`,
+  `health ${AND} human services`,
+  `national archives(?: ${AND} records administration)?`,
+  `office of (?:management ${AND} budget|personnel management|(?:the )?director of national intelligence|(?:the )?inspector general)`,
+  "executive office (?:of the president|for (?:united states|u\\.?s\\.?) attorneys|for immigration review)",
+  "(?:transportation security|social security|drug enforcement|national nuclear security|small business|general services|federal (?:highway|transit|railroad|motor carrier safety|aviation)) administration",
+  "social security",
+  `occupational safety ${AND} health (?:review commission|administration)`,
+  "merit systems protection board",
+  "equal employment opportunity commission",
+  "commodity futures trading commission",
+  "national (?:park service|capital planning commission|mediation board|institutes of health)",
+  `(?:fish ${AND} wildlife|forest|postal) service`,
+  "federal (?:emergency management|housing finance) agency",
+  "defense (?:intelligence|health|logistics) agency",
+  `centers for (?:medicare ${AND} medicaid services|disease control(?: ${AND} prevention)?)`,
+  // Acronyms, vowelless ones included, so "MSPB" is not read as a group.
+  "hhs|dhhs|dhs|doj|dod|dol|hud|usda|ssa|opm|omb|odni|tsa|fema|osha|oshrc|mspb|eeoc|dea|irs|nara|gsa|nih|cms|usps|usaid",
+].join("|");
+const FEDERAL_BODY = `^(?:the )?(?:(?:acting )?(?:commissioner|secretary|director|administrator),? (?:of )?(?:the )?)?(?:(?:united states|u\\.?s\\.?) )?(?:${FEDERAL_BODIES})(?:,? (?:${FEDERAL_BODIES}))?(?: \\([a-z]+\\))?(?:,? et al\\.?)?$`;
 
 const FEDERAL_NAME = new RegExp(
   [
@@ -147,6 +191,7 @@ const FEDERAL_NAME = new RegExp(
       ({ pattern }) => pattern.source,
     ),
     IMMIGRATION_AGENCY.source,
+    FEDERAL_BODY,
     "^(?:the\\s+)?(?:u\\.?s\\.?\\s+)?ice(?:,?\\s+et\\s+al\\.?)?$",
     // "U.S. Bank" and "United States Fire Insurance Company" are companies.
     "^(?:the\\s+)?(?:united\\s+states|u\\.?s\\.?a?\\.?)(?=[\\s,]|$)(?!.*\\b(?:inc|llc|corp|corporation|co|company|ltd|bank|insurance|association|l\\.?p)\\b)",
@@ -169,6 +214,13 @@ const PUBLIC_NAME = new RegExp(
   ].join("|"),
   "i",
 );
+const GROUP_NAME = new RegExp(`\\b(?:${GROUP_WORDS})\\b`, "i");
+const COMPANY_NAME = new RegExp(
+  // A professional corporation's "P.C." only at the end: "(PC)" in front
+  // marks a prisoner's civil rights suit.
+  `\\b(?:${COMPANY_WORDS})\\b|,\\s*p\\.?c\\.?(?:,?\\s+et\\s+al\\.?)?$`,
+  "i",
+);
 const ORGANIZATION_NAME = new RegExp(
   [
     `\\b(?:${ORGANIZATION_WORDS})\\b`,
@@ -182,9 +234,12 @@ const ORGANIZATION_NAME = new RegExp(
   "i",
 );
 
-function partyKind(name: string): PartyKind {
+function partyKind(party: string): PartyKind {
+  const name = party.trim().replace(/\s+/g, " ");
   if (FEDERAL_NAME.test(name)) return "federal";
   if (PUBLIC_NAME.test(name)) return "public";
+  if (GROUP_NAME.test(name)) return "organization";
+  if (COMPANY_NAME.test(name)) return "company";
   if (ORGANIZATION_NAME.test(name)) return "organization";
   return "person";
 }
@@ -213,7 +268,8 @@ function federalFight(caption: string): FederalFight | undefined {
   if (!parties?.includes("federal")) return undefined;
   const other = parties[0] === "federal" ? parties[1] : parties[0];
   if (other === "public") return "public-v-federal";
-  if (other === "organization") return "organization-v-federal";
+  if (other === "organization" || other === "company")
+    return "organization-v-federal";
   return undefined;
 }
 
@@ -380,8 +436,10 @@ export function prefilterVerdict(candidate: PrefilterInput): PrefilterVerdict {
 const MATCHUPS: readonly (readonly [PartyKind, PartyKind])[] = [
   ["public", "federal"],
   ["organization", "federal"],
+  ["company", "federal"],
   ["public", "public"],
   ["public", "organization"],
+  ["public", "company"],
   ["person", "federal"],
 ];
 

@@ -587,7 +587,7 @@ void test("a cabinet officer's surname is the government only as the defendant f
     "Wright v. Optimizely North America, Inc. et al",
     "Turner v. Innovis Data Solutions, Inc.",
   ]) {
-    assert.deepEqual(caseParties(caption), ["person", "organization"], caption);
+    assert.deepEqual(caseParties(caption), ["person", "company"], caption);
     assert.deepEqual(
       prefilterVerdict({
         courtCode: "flsd",
@@ -604,7 +604,7 @@ void test("a cabinet officer's surname is the government only as the defendant f
   assert.deepEqual(caseParties("USA v. Turner"), ["federal", "person"]);
   assert.deepEqual(caseParties("Lance v. Duffy & Associates Inc"), [
     "person",
-    "organization",
+    "company",
   ]);
   assert.deepEqual(
     caseParties("Metropolitan Transportation Authority et al v. Duffy et al"),
