@@ -8,9 +8,11 @@ export function producesContent(job: JobDefinition): boolean {
       job.args[0] ?? "",
     );
   }
-  return ["reprocess-content.js", "backfill-bill-descriptions.js"].includes(
-    job.script,
-  );
+  return [
+    "reprocess-content.js",
+    "backfill-bill-descriptions.js",
+    "bill-news-scout.js",
+  ].includes(job.script);
 }
 
 /** Derive durable work from history, including imports that failed partway. */

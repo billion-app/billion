@@ -74,6 +74,7 @@ supervisor job uses it.
 | `federal-courts-hourly`                      | every 60 minutes  | Reads federal court filing feeds, matches news leads and refreshes watched timelines                                                       |
 | `court-watch-scout-daily`                    | daily 06:30 local | Watches up to five newly active federal cases a day; closes quiet scout and news watches                                                   |
 | `court-news-leads`                           | every 720 minutes | Finds federal lawsuits in the news; up to ten matched cases a day are watched                                                              |
+| `bill-news-scout`                            | Tuesdays 09:00    | Finds bills in the news that Billion does not hold and adds up to ten, using only free and local sources                                   |
 | `content-images-daily`                       | daily 04:15 local | Generates illustrated Storage-backed header art for recent retained content                                                                |
 | `notify-followers-hourly`                    | every 60 minutes  | Sends saved-bill updates and opted-in new-bill and executive-order alerts                                                                  |
 | `court-image-smoke`                          | manual            | Generates and reviews at most one real court-case image for production verification                                                        |
