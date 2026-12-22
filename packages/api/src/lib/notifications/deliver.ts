@@ -1,5 +1,6 @@
 import {
   and,
+  desc,
   eq,
   exists,
   inArray,
@@ -48,6 +49,21 @@ export interface FollowNotificationRun {
   sent: number;
   failed: number;
   unregistered: number;
+}
+
+const FOLLOW_REPEAT_WINDOW_MS = 7 * 86_400_000;
+
+export function repeatsLastFollowAlert(
+  lastBody: string | null,
+  lastQueuedAt: Date | null,
+  body: string,
+  now: Date,
+): boolean {
+  return (
+    lastBody === body &&
+    lastQueuedAt !== null &&
+    now.getTime() - lastQueuedAt.getTime() < FOLLOW_REPEAT_WINDOW_MS
+  );
 }
 
 export async function enqueueFollowMoves(
@@ -106,6 +122,35 @@ export async function enqueueFollowMoves(
         quietEndMin: row.quietEndMin,
         timezone: row.timezone,
       });
+      const [last] = await tx
+        .select({
+          body: NotificationOutbox.body,
+          createdAt: NotificationOutbox.createdAt,
+        })
+        .from(NotificationOutbox)
+        .where(
+          and(
+            eq(NotificationOutbox.deviceId, row.deviceId),
+            eq(NotificationOutbox.contentId, row.contentId),
+            eq(NotificationOutbox.kind, "follow"),
+          ),
+        )
+        .orderBy(desc(NotificationOutbox.createdAt))
+        .limit(1);
+      if (
+        repeatsLastFollowAlert(
+          last?.body ?? null,
+          last?.createdAt ?? null,
+          copy.body,
+          now,
+        )
+      ) {
+        await tx
+          .update(DeviceFollow)
+          .set({ lastNotifiedActionAt: row.lastActionAt })
+          .where(eq(DeviceFollow.id, row.followId));
+        continue;
+      }
       await tx.insert(NotificationOutbox).values({
         deviceId: row.deviceId,
         kind: copy.kind,
@@ -270,6 +315,7 @@ export async function enqueueNewBills(now = new Date()) {
         and(
           isNull(PushDevice.disabledAt),
           isNotNull(PushDevice.newBillsSubscribedAt),
+          isNotNull(Bill.description),
           notExists(
             tx
               .select({ id: NotificationOutbox.id })
