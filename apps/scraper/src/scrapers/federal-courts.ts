@@ -94,7 +94,8 @@ export async function materializeWatchedCases(
     // A row written before steps were stored has the same text and no timeline.
     const stored = await storedWatchedCase(court.name, watch.caseNumber);
     if (
-      stored?.fullText === data.fullText &&
+      stored &&
+      stored.fullText === data.fullText &&
       isDeepStrictEqual(stored.timeline, data.timeline)
     )
       continue;

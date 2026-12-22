@@ -12,6 +12,7 @@ import { ArticleDates } from "~/app/_components/article-dates";
 import { readerLanguage, readerText } from "~/app/_lib/reader-language";
 import { WaitlistForm } from "../../_components/waitlist-form";
 import { isAndroidUserAgent } from "../../_lib/platform";
+import { CourtRecord, courtRecordKind } from "./court-record";
 import {
   headerImage,
   markdownToPlainText,
@@ -163,6 +164,9 @@ export default async function SharedContentPage({
   const art = headerImage(content);
   const isAndroid = isAndroidUserAgent((await headers()).get("user-agent"));
   const summary = brief?.summary ? plainText(brief.summary) : "";
+  const courtRecord = courtRecordKind(content);
+  const courtTimeline =
+    content.type === "court_case" ? content.courtTimeline : undefined;
 
   return (
     <main className="bg-background text-foreground min-h-screen">
@@ -239,20 +243,20 @@ export default async function SharedContentPage({
           </p>
         ) : null}
 
-        {/* The app's provenance note, verbatim in intent: this is AI writing
-            over an official record, and the reader is told before they read. */}
-        {/* Quiet on purpose. The reader has to be told this before they read,
-            but it is not the thing they came for — a filled card here competes
-            with the summary directly beneath it for the same attention. */}
-        <p
-          className="text-muted-foreground mb-[22px] flex items-center gap-[7px] border-t pt-[13px] font-sans text-[12px] leading-[16px]"
-          style={{ borderColor: HAIR_1 }}
-        >
-          <span aria-hidden style={{ color: type.color }}>
-            ✦
-          </span>
-          {t("Written by Billion AI · Always check the source")}
-        </p>
+        {courtRecord ? null : (
+          // Quiet on purpose. The reader has to be told this before they
+          // read, but it is not the thing they came for. Billion wrote none
+          // of a court timeline or a not-ready note.
+          <p
+            className="text-muted-foreground mb-[22px] flex items-center gap-[7px] border-t pt-[13px] font-sans text-[12px] leading-[16px]"
+            style={{ borderColor: HAIR_1 }}
+          >
+            <span aria-hidden style={{ color: type.color }}>
+              ✦
+            </span>
+            {t("Written by Billion AI · Always check the source")}
+          </p>
+        )}
 
         {language !== "en" && (
           <p className="text-muted-foreground mb-4 text-sm">
@@ -264,6 +268,13 @@ export default async function SharedContentPage({
             language={language}
             brief={brief}
             summary={summary}
+            accent={type.color}
+          />
+        ) : courtRecord ? (
+          <CourtRecord
+            kind={courtRecord}
+            timeline={courtTimeline}
+            language={language}
             accent={type.color}
           />
         ) : (

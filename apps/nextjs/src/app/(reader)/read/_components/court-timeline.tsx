@@ -8,6 +8,7 @@ import {
   courtTimelineView,
   partiesLine,
   showsRawType,
+  timelineHeading,
 } from "~/lib/court-timeline";
 import { Icon } from "../../_components/icon";
 import { useReadOriginal } from "./reader-body";
@@ -32,6 +33,7 @@ export function CourtTimelineCard({
   docketUrl,
   parties,
   isAppeal,
+  hasEnded,
   steps,
   accent,
 }: {
@@ -40,6 +42,7 @@ export function CourtTimelineCard({
   docketUrl: string;
   parties?: CourtParties | null;
   isAppeal?: boolean;
+  hasEnded?: boolean;
   steps: readonly CourtTimelineEntry[];
   accent: string;
 }) {
@@ -60,7 +63,7 @@ export function CourtTimelineCard({
         </p>
       ) : null}
       <h2 className="font-display text-[26px] leading-[32px] font-bold tracking-[-0.02em]">
-        This case is still going on. Here&apos;s what has happened so far.
+        {timelineHeading(hasEnded ?? false)}
       </h2>
       <p className="text-quiet mt-2 font-sans text-[14px] leading-[20px]">
         {courtName} · {caseNumber}

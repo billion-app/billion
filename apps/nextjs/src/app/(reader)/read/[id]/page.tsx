@@ -94,8 +94,6 @@ export default async function ReaderPage({ params }: PageProps) {
   const brief = structuredBrief?.kind === "bill" ? structuredBrief.brief : null;
   const courtBrief =
     structuredBrief?.kind === "court" ? structuredBrief.brief : null;
-  // A watched case with no brief shows its steps. A court document nobody has
-  // explained yet says so instead of putting the raw opinion on the page.
   const courtTimeline =
     content.type === "court_case" ? content.courtTimeline : undefined;
   const plainRecord = courtTimeline
@@ -113,8 +111,6 @@ export default async function ReaderPage({ params }: PageProps) {
   const lens = lensData ? <LensPanel data={lensData} /> : null;
   const explainer = courtTimeline ? (
     <CourtTimelineCard {...courtTimeline} accent={accent} />
-  ) : plainRecord === "pending" ? (
-    <CourtSummaryPending />
   ) : courtBrief ? (
     <CourtBriefBlocks brief={courtBrief} accent={accent} dualLens={lens} />
   ) : brief ? (
@@ -122,7 +118,11 @@ export default async function ReaderPage({ params }: PageProps) {
   ) : (
     <div className="flex flex-col gap-8">
       <div id={sectionId("explainer")} className="scroll-mt-24">
-        <Article content={content} />
+        {plainRecord === "pending" ? (
+          <CourtSummaryPending />
+        ) : (
+          <Article content={content} />
+        )}
       </div>
       {lens ? (
         <div
@@ -134,9 +134,11 @@ export default async function ReaderPage({ params }: PageProps) {
       ) : null}
     </div>
   );
-  const sections = courtBrief
-    ? courtReaderSections({ brief: courtBrief, hasLens: !!lensData })
-    : readerSections({ brief, hasLens: !!lensData });
+  const sections = courtTimeline
+    ? []
+    : courtBrief
+      ? courtReaderSections({ brief: courtBrief, hasLens: !!lensData })
+      : readerSections({ brief, hasLens: !!lensData });
 
   const timeline =
     content.type === "bill" ? (

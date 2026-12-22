@@ -12,6 +12,7 @@ const steps: CourtTimelineEntry[] = [
     rawType: "Status Report",
     significance: "minor",
     documentUrl: null,
+    closes: false,
   },
   {
     date: "2026-12-10",
@@ -19,6 +20,7 @@ const steps: CourtTimelineEntry[] = [
     rawType: "Order on Motion for Preliminary Injunction",
     significance: "major",
     documentUrl: "https://ecf.dcd.uscourts.gov/doc1/9",
+    closes: false,
   },
   {
     date: "2026-12-05",
@@ -26,6 +28,7 @@ const steps: CourtTimelineEntry[] = [
     rawType: "Notice",
     significance: "minor",
     documentUrl: null,
+    closes: false,
   },
   {
     date: "2026-12-01",
@@ -33,6 +36,7 @@ const steps: CourtTimelineEntry[] = [
     rawType: "Complaint",
     significance: "major",
     documentUrl: null,
+    closes: false,
   },
 ];
 
@@ -78,6 +82,32 @@ void test("a case with no brief opens on its major steps, with smaller steps beh
   assert.match(html, /See the court&#x27;s own record/);
   assert.match(html, /asks for a PACER account and may charge a small fee/);
   assert.doesNotMatch(html, /Committee review|Becomes law/);
+});
+
+void test("a case with a closing step says it has ended", async () => {
+  Object.assign(globalThis, { React });
+  const { CourtTimelineCard } = await import("./court-timeline");
+  const html = renderToStaticMarkup(
+    React.createElement(CourtTimelineCard, {
+      courtName: "U.S. District Court for the District of Columbia",
+      caseNumber: "1:26-cv-02101",
+      docketUrl: "https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?1",
+      hasEnded: true,
+      steps: [
+        {
+          date: "2026-12-20",
+          plain: "The court ended the case.",
+          rawType: "Order of Dismissal",
+          significance: "major",
+          documentUrl: null,
+          closes: true,
+        },
+      ],
+      accent: "#0891B2",
+    }),
+  );
+  assert.match(html, /This case has ended/);
+  assert.doesNotMatch(html, /still going on/);
 });
 
 void test("a court document with no brief says its summary is not ready", async () => {

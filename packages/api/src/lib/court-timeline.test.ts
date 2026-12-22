@@ -57,7 +57,7 @@ void test("a case has ended once one of its steps closes it", () => {
     courtTimelineView({
       ...row,
       sourceKind: "docket_feed",
-      timeline: [legacy],
+      timeline: [legacy] as never,
     })?.hasEnded,
     false,
   );

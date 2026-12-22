@@ -68,6 +68,9 @@ export async function getLocalizedSharedContent(
       description: translated.description,
       articleContent: translated.articleContent ?? translated.description,
       ...("brief" in content ? { brief: translated.brief } : {}),
+      ...("courtTimeline" in content
+        ? { courtTimeline: translated.courtTimeline }
+        : {}),
     } as SharedContent,
   };
 }

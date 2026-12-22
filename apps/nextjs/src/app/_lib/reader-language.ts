@@ -26,6 +26,21 @@ const copy: Record<string, { es: string; zh: string }> = {
     es: "Escrito por Billion AI · Comprueba siempre la fuente",
     zh: "由 Billion AI 撰写 · 请务必核对来源",
   },
+  "Each step is the court's public notice that something was filed. Billion has not read the documents.":
+    {
+      es: "Cada paso es el aviso público del tribunal de que se presentó algo. Billion no ha leído los documentos.",
+      zh: "每一步都是法院的公开通知，说明有文件被提交。Billion 没有读过这些文件。",
+    },
+  "The latest steps": { es: "Los últimos pasos", zh: "最新的步骤" },
+  "The plain-language summary is not ready yet.": {
+    es: "El resumen en lenguaje sencillo aún no está listo.",
+    zh: "通俗易懂的摘要还没有准备好。",
+  },
+  "Billion has not finished explaining this court record in plain words. Open the court record to read the original text.":
+    {
+      es: "Billion aún no termina de explicar este registro judicial en palabras sencillas. Abre el registro judicial para leer el texto original.",
+      zh: "Billion 还没有用通俗的话讲完这份法院记录。打开法院记录即可阅读原文。",
+    },
   "The short version": { es: "En breve", zh: "简要说明" },
   Enacted: { es: "Promulgada", zh: "已生效" },
   Proposed: { es: "Propuesta", zh: "提案" },

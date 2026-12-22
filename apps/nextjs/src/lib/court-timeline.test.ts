@@ -3,7 +3,12 @@ import test from "node:test";
 
 import type { CourtTimelineEntry } from "@acme/validators";
 
-import { courtTimelineView, partiesLine, showsRawType } from "./court-timeline";
+import {
+  courtTimelineView,
+  partiesLine,
+  showsRawType,
+  timelineHeading,
+} from "./court-timeline";
 
 const step = (
   date: string,
@@ -15,6 +20,7 @@ const step = (
   rawType: "Order",
   significance,
   documentUrl: null,
+  closes: false,
 });
 
 const steps = [
@@ -96,4 +102,25 @@ void test("the parties line names who is on each side, and nothing when the capt
   );
   assert.equal(partiesLine(null, false), null);
   assert.equal(partiesLine(undefined, true), null);
+});
+
+void test("a prosecution says who the government charged", () => {
+  const flake = {
+    kind: "criminal" as const,
+    defendant: "Flake",
+    defendantHasOthers: false,
+  };
+  assert.equal(
+    partiesLine(flake, false),
+    "The U.S. government charged Flake with a crime.",
+  );
+  assert.equal(
+    partiesLine({ ...flake, defendantHasOthers: true }, false),
+    "The U.S. government charged Flake and others with a crime.",
+  );
+});
+
+void test("the heading says a case is still going on only until a step ends it", () => {
+  assert.match(timelineHeading(false), /still going on/);
+  assert.match(timelineHeading(true), /has ended/);
 });

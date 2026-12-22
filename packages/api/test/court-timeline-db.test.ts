@@ -27,6 +27,7 @@ void test(
         rawType: "Order on Motion for Preliminary Injunction",
         significance: "major" as const,
         documentUrl: "https://ecf.dcd.uscourts.gov/doc1/9",
+        closes: false,
       },
       {
         date: "2026-12-01",
@@ -34,6 +35,7 @@ void test(
         rawType: "Complaint",
         significance: "major" as const,
         documentUrl: null,
+        closes: false,
       },
     ];
     try {
