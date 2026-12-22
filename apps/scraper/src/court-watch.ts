@@ -2,7 +2,7 @@ import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
 import type { FederalCourt } from "./scrapers/federal-courts-registry.js";
-import { databaseTarget, databaseTargetMessage } from "./env.js";
+import { confirmDatabaseWrite, writeOptions } from "./env.js";
 import {
   federalCourt,
   normalizeCaseNumber,
@@ -35,19 +35,6 @@ const caseOptions = {
   },
 } as const;
 
-const writeOptions = {
-  apply: {
-    type: "boolean",
-    default: false,
-    description: "Write the change; without this flag the command is read-only",
-  },
-  yes: {
-    type: "boolean",
-    default: false,
-    description: "Acknowledge a write to the production database",
-  },
-} as const;
-
 function watchedCase(args: { court: string; case: string }): {
   court: FederalCourt;
   caseNumber: string;
@@ -58,20 +45,6 @@ function watchedCase(args: { court: string; case: string }): {
   if (!caseNumber)
     throw new Error(`"${args.case}" is not a docket number for ${court.name}`);
   return { court, caseNumber };
-}
-
-/** Returns whether the command may write. */
-function confirmTarget(args: { apply: boolean; yes: boolean }): boolean {
-  const databaseUrl = process.env.POSTGRES_URL;
-  if (!databaseUrl) throw new Error("POSTGRES_URL is required");
-  const { target } = databaseTarget(databaseUrl);
-  if (args.apply && target === "production" && !args.yes)
-    throw new Error("Production writes require both --apply and --yes");
-  logger[target === "production" ? "warn" : "info"](
-    databaseTargetMessage(databaseUrl),
-  );
-  if (!args.apply) logger.info("Dry run. Pass --apply to write.");
-  return args.apply;
 }
 
 await yargs(hideBin(process.argv))
@@ -116,7 +89,7 @@ await yargs(hideBin(process.argv))
         .options(writeOptions),
     async (args) => {
       const { court, caseNumber } = watchedCase(args);
-      const write = confirmTarget(args);
+      const write = confirmDatabaseWrite(args, logger);
       const caption =
         args.caption ?? (await latestCaption(court.code, caseNumber));
       if (!caption)
@@ -145,7 +118,7 @@ await yargs(hideBin(process.argv))
     (command) => command.options(caseOptions).options(writeOptions),
     async (args) => {
       const { court, caseNumber } = watchedCase(args);
-      if (!confirmTarget(args)) return;
+      if (!confirmDatabaseWrite(args, logger)) return;
       if (!(await closeWatch(court.code, caseNumber)))
         throw new Error(`${court.code} ${caseNumber} is not watched`);
       logger.success(`Closed ${court.code} ${caseNumber}`);

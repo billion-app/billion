@@ -1,7 +1,8 @@
-import { and, desc, eq, inArray, lt, sql } from "@acme/db";
+import { and, count, desc, eq, gte, inArray, lt, max, sql } from "@acme/db";
 import { db } from "@acme/db/client";
 import { CourtCase, CourtFeedEntry, CourtWatch } from "@acme/db/schema";
 
+import type { FeedNoticeGroup } from "../court-scout/candidates.js";
 import type { EntrySignificance } from "./federal-courts-entry-types.js";
 import type { CourtFeedItem } from "./federal-courts-feed.js";
 import {
@@ -13,6 +14,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const INSERT_BATCH = 500;
 
 export type CourtWatchRow = typeof CourtWatch.$inferSelect;
+
+// Written out because the query builder drops table names inside a
+// one-table subquery, which would compare each column with itself.
+const unwatched = sql`not exists (
+  select 1 from ${CourtWatch} watch
+  where watch.court_code = ${CourtFeedEntry}.court_code
+    and watch.case_number = ${CourtFeedEntry}.case_number
+)`;
 
 /**
  * Store the notices worth keeping. A notice already stored is left alone, so
@@ -47,13 +56,6 @@ export async function pruneFeedEntries(now = new Date()): Promise<number> {
   const stored = await db
     .selectDistinct({ entryType: CourtFeedEntry.entryType })
     .from(CourtFeedEntry);
-  // Written out because the query builder drops table names inside a
-  // one-table subquery, which would compare each column with itself.
-  const unwatched = sql`not exists (
-    select 1 from ${CourtWatch} watch
-    where watch.court_code = ${CourtFeedEntry}.court_code
-      and watch.case_number = ${CourtFeedEntry}.case_number
-  )`;
   let pruned = 0;
   for (const significance of Object.keys(
     ENTRY_RETENTION_DAYS,
@@ -186,4 +188,93 @@ export async function latestCaption(
     .orderBy(desc(CourtFeedEntry.publishedAt))
     .limit(1);
   return row?.caption;
+}
+
+/**
+ * Notices stored since `since` for cases nobody watches, active or closed:
+ * one row per case and event name.
+ */
+export async function unwatchedNoticeGroups(
+  since: Date,
+): Promise<FeedNoticeGroup[]> {
+  const rows = await db
+    .select({
+      courtCode: CourtFeedEntry.courtCode,
+      caseNumber: CourtFeedEntry.caseNumber,
+      caption: max(CourtFeedEntry.caption),
+      entryType: CourtFeedEntry.entryType,
+      count: count(),
+      latestAt: max(CourtFeedEntry.publishedAt),
+    })
+    .from(CourtFeedEntry)
+    .where(and(gte(CourtFeedEntry.publishedAt, since), unwatched))
+    .groupBy(
+      CourtFeedEntry.courtCode,
+      CourtFeedEntry.caseNumber,
+      CourtFeedEntry.entryType,
+    );
+  return rows.flatMap(({ caption, latestAt, ...row }) =>
+    caption && latestAt ? [{ ...row, caption, latestAt }] : [],
+  );
+}
+
+/**
+ * Watch a case unless it already has a watch, active or closed. A closed watch
+ * is somebody's decision, so unlike `addWatch` this never reopens one.
+ */
+export async function addScoutWatch(
+  watch: Pick<CourtWatchRow, "courtCode" | "caseNumber" | "caption" | "reason">,
+): Promise<boolean> {
+  const added = await db
+    .insert(CourtWatch)
+    .values({ ...watch, addedBy: "scout" })
+    .onConflictDoNothing()
+    .returning({ caseNumber: CourtWatch.caseNumber });
+  return added.length > 0;
+}
+
+export async function scoutWatchesAddedSince(since: Date): Promise<number> {
+  const [row] = await db
+    .select({ added: count() })
+    .from(CourtWatch)
+    .where(
+      and(eq(CourtWatch.addedBy, "scout"), gte(CourtWatch.createdAt, since)),
+    );
+  return row?.added ?? 0;
+}
+
+/** Active scout watches with the date of their newest stored notice, if any. */
+export async function activeScoutWatches(): Promise<
+  (CourtWatchRow & { lastNoticeAt: Date | null })[]
+> {
+  const watches = await db
+    .select()
+    .from(CourtWatch)
+    .where(
+      and(eq(CourtWatch.addedBy, "scout"), eq(CourtWatch.status, "active")),
+    );
+  const newest = await db
+    .select({
+      courtCode: CourtFeedEntry.courtCode,
+      caseNumber: CourtFeedEntry.caseNumber,
+      latestAt: max(CourtFeedEntry.publishedAt),
+    })
+    .from(CourtFeedEntry)
+    .innerJoin(
+      CourtWatch,
+      and(
+        eq(CourtWatch.courtCode, CourtFeedEntry.courtCode),
+        eq(CourtWatch.caseNumber, CourtFeedEntry.caseNumber),
+        eq(CourtWatch.addedBy, "scout"),
+        eq(CourtWatch.status, "active"),
+      ),
+    )
+    .groupBy(CourtFeedEntry.courtCode, CourtFeedEntry.caseNumber);
+  const latest = new Map(
+    newest.map((row) => [`${row.courtCode}\n${row.caseNumber}`, row.latestAt]),
+  );
+  return watches.map((watch) => ({
+    ...watch,
+    lastNoticeAt: latest.get(`${watch.courtCode}\n${watch.caseNumber}`) ?? null,
+  }));
 }
