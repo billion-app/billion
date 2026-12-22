@@ -80,16 +80,16 @@ export default function PostThreadRoute() {
   const thread = query.data;
   const post = thread?.post;
   const mine = post?.author.kind === "person" && post.author.isYou;
-  const measure = thread?.debate.measure;
+  const about = thread?.debate;
   return (
     <ThreadScreen
       // A new postId is a new thread: drop the reply the bar was aimed at.
       key={postId}
       title={post ? names(post).title : t("debate.question.title")}
       subtitle={
-        measure
-          ? t("debate.question.measureTitle", { number: measure.number })
-          : (thread?.debate.question ?? null)
+        about?.measure
+          ? t("debate.question.measureTitle", { number: about.measure.number })
+          : (about?.bill?.number ?? about?.question ?? null)
       }
       data={
         thread && post
@@ -157,7 +157,7 @@ function PostHeader({
         <ArgumentHead
           author={post.author}
           side={post.side}
-          measure={debate.measure}
+          about={debate}
           body={post.body}
           removed={post.removed}
           flash={flash}

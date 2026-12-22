@@ -62,7 +62,7 @@ export default function StepsRoute() {
             <ArgumentHead
               author={post.author}
               side={post.side}
-              measure={thread.data?.debate.measure ?? null}
+              about={thread.data?.debate ?? null}
               body={post.body}
               removed={post.removed}
               large={false}

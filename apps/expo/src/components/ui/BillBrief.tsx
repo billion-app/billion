@@ -651,12 +651,15 @@ export function BillBrief({
   showSummary = true,
   accent = R.link,
   dualLens,
+  debate,
   onViewSource,
 }: {
   data: BillBriefData;
   showSummary?: boolean;
   accent?: string;
   dualLens?: ReactNode;
+  /** Where the bill's debate begins, right after how people make the case. */
+  debate?: ReactNode;
   onViewSource?: (quote: BriefQuote) => void;
 }) {
   const { t: tr } = useLanguage();
@@ -705,6 +708,7 @@ export function BillBrief({
           {dualLens}
         </OptionalSection>
       ) : null}
+      {debate}
 
       {data.deepDive || reading.length > 0 ? (
         <>

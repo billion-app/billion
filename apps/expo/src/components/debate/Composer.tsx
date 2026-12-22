@@ -42,7 +42,7 @@ import {
 
 import type { ComposerTarget, Verdict } from "./model/composer";
 import type { QuoteRange } from "./model/quote-words";
-import type { useSideLabel } from "./Post";
+import type { DebateAbout } from "./Post";
 import type { Squiggle, SquiggleTone } from "./Squiggle";
 import type { SegmentOption } from "./ui";
 import {
@@ -635,7 +635,7 @@ export function Composer({
           ) : (
             <SideChoice
               side={state.side}
-              measure={debate.data?.measure ?? null}
+              about={debate.data ?? null}
               onChange={(side) => {
                 haptic.tap();
                 dispatch({ type: "sideChosen", side });
@@ -935,11 +935,11 @@ function openQuoteSource(
 
 function SideChoice({
   side,
-  measure,
+  about,
   onChange,
 }: {
   side: Side | null;
-  measure: Parameters<ReturnType<typeof useSideLabel>>[1];
+  about: DebateAbout | null;
   onChange: (side: Side | null) => void;
 }) {
   const { t } = useAppTranslation();
@@ -947,16 +947,20 @@ function SideChoice({
     {
       value: "yes",
       dot: SIDE_COLOR.yes,
-      label: measure
-        ? t("debate.compose.side.yesOn", { number: measure.number })
-        : t("debate.compose.side.yes"),
+      label: about?.measure
+        ? t("debate.compose.side.yesOn", { number: about.measure.number })
+        : about?.bill
+          ? t("debate.compose.side.yesBill")
+          : t("debate.compose.side.yes"),
     },
     {
       value: "no",
       dot: SIDE_COLOR.no,
-      label: measure
-        ? t("debate.compose.side.noOn", { number: measure.number })
-        : t("debate.compose.side.no"),
+      label: about?.measure
+        ? t("debate.compose.side.noOn", { number: about.measure.number })
+        : about?.bill
+          ? t("debate.compose.side.noBill")
+          : t("debate.compose.side.no"),
     },
     { value: null, label: t("debate.compose.side.neither") },
   ];

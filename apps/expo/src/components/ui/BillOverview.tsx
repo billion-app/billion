@@ -1,4 +1,5 @@
 import type { ImageSource } from "expo-image";
+import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import {
   Modal,
@@ -57,6 +58,7 @@ export function BillOverview({
   onViewSource,
   onJump,
   topSpace,
+  debate,
 }: {
   data: BillBriefData;
   officialTitle: string;
@@ -73,6 +75,8 @@ export function BillOverview({
   onViewSource: (quote: BriefQuote) => void;
   onJump?: (y: number, animated: boolean) => void;
   topSpace?: number;
+  /** Where the bill's debate begins, before the links onward. */
+  debate?: ReactNode;
 }) {
   const { t } = useLanguage();
   const { t: appText } = useAppTranslation();
@@ -339,6 +343,12 @@ export function BillOverview({
               </Text>
             </ReaderPressable>
           ) : null}
+        </Animated.View>
+      ) : null}
+
+      {debate ? (
+        <Animated.View layout={readerLayout} style={s.debate}>
+          {debate}
         </Animated.View>
       ) : null}
 
@@ -759,6 +769,7 @@ const s = StyleSheet.create({
     letterSpacing: -0.6,
     color: R.text,
   },
+  debate: { marginTop: 40 },
   ending: {
     marginTop: 40,
     borderTopWidth: StyleSheet.hairlineWidth,

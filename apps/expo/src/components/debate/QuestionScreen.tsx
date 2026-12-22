@@ -273,8 +273,9 @@ export function QuestionScreen({
 }
 
 /**
- * The measure's number on a tile, its plain title, the question, and the
- * question's tools: how many have answered, the map, sharing and Your turn.
+ * The measure's number on a tile, its plain title (or the bill's, linking
+ * back to it), the question, and the question's tools: how many have
+ * answered, the map, sharing and Your turn.
  */
 function QuestionHeader({
   debate,
@@ -285,14 +286,21 @@ function QuestionHeader({
 }) {
   const { t } = useAppTranslation();
   const router = useRouter();
-  const measure = debate.measure;
+  const { measure, bill } = debate;
   const context = measure
     ? `${t("debate.question.measureTitle", { number: measure.number })} · ${
         measure.displayTitle ?? measure.title
       }`
-    : framework
-      ? t(FRAMEWORK_NAME[framework])
-      : null;
+    : bill
+      ? `${bill.number} · ${bill.title}`
+      : framework
+        ? t(FRAMEWORK_NAME[framework])
+        : null;
+  const contextText = context ? (
+    <Text style={styles.context} numberOfLines={2} maxFontSizeMultiplier={1.6}>
+      {context}
+    </Text>
+  ) : null;
   // Counted on the server, so arguments past the first page count too.
   const responses = debate.totals.posts;
   return (
@@ -309,30 +317,42 @@ function QuestionHeader({
               {measure.number}
             </Text>
           ) : (
-            <DebateSymbol name="scalemass" size={20} color={D.text} />
+            <DebateSymbol
+              name={bill ? "doc.text" : "scalemass"}
+              size={20}
+              color={D.text}
+            />
           )}
         </View>
         <View style={styles.headText}>
-          {context ? (
-            <Text
-              style={styles.context}
-              numberOfLines={2}
-              maxFontSizeMultiplier={1.6}
+          {bill ? (
+            <LinkLine
+              onPress={() =>
+                router.push({
+                  pathname: "/article-detail",
+                  params: { id: bill.id },
+                })
+              }
+              accessibilityLabel={`${t("debate.bill.read")}: ${context}`}
             >
-              {context}
-            </Text>
-          ) : null}
+              {contextText}
+            </LinkLine>
+          ) : (
+            contextText
+          )}
           <Text
             style={styles.question}
             accessibilityRole="header"
             maxFontSizeMultiplier={1.6}
           >
-            {debate.question}
+            {bill ? t("debate.bill.question") : debate.question}
           </Text>
-          {measure ? (
+          {measure || bill ? (
             <Text style={styles.sides} maxFontSizeMultiplier={1.6}>
               <Text style={{ color: D.yes }}>{t("debate.tab.yes")}</Text>
-              {t("debate.question.yesMeans", { number: measure.number })}
+              {measure
+                ? t("debate.question.yesMeans", { number: measure.number })
+                : t("debate.bill.yesMeans")}
               <Text style={{ color: D.no }}>{t("debate.tab.no")}</Text>
               {t("debate.question.noMeans")}
             </Text>
