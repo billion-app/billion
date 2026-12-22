@@ -47,9 +47,10 @@ export function debateError(code: DebateErrorCode): TRPCError {
 }
 
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
-// Ten digits in the usual groupings, not inside a longer number.
+// Ten digits in the usual groupings, not inside a longer number. A comma ends
+// a phone number unless more digits follow it, as in 1,234,567,890.
 const PHONE =
-  /(?<![\d,.$])(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}(?![\d,])/;
+  /(?<![\d,.$])(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}(?!\d|,\d)/;
 // A house number, a capitalized street name and an unambiguous street word.
 // "Court", "Way" and "Place" are left out: "40 Supreme Court" is not an address.
 const STREET =
