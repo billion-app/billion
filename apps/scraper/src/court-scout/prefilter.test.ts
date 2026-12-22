@@ -6,7 +6,11 @@ import type { CaseCandidate, FeedNoticeGroup } from "./candidates.js";
 import { parseCourtFeed } from "../scrapers/federal-courts-feed.js";
 import { federalCourt } from "../scrapers/federal-courts-registry.js";
 import { aggregateCandidates } from "./candidates.js";
-import { prefilterCandidates, prefilterVerdict } from "./prefilter.js";
+import {
+  caseParties,
+  prefilterCandidates,
+  prefilterVerdict,
+} from "./prefilter.js";
 
 // The same trimmed feeds the federal-courts tests read.
 async function fixtureCandidates(): Promise<Map<string, CaseCandidate>> {
@@ -491,4 +495,116 @@ void test("governments and groups suing the federal government fill the model's 
     publicSuits.map(({ caption }) => caption).sort(),
   );
   assert.equal(cut, individualSuits.length);
+});
+
+void test("a group or government suing the federal government reaches the model's slots, whatever else its caption resembles", () => {
+  const day = (n: number) => new Date(Date.UTC(2026, 11, n));
+  let docket = 0;
+  const candidate = (
+    caption: string,
+    { latestAt = day(15), hasMajorStep = false } = {},
+  ): CaseCandidate => ({
+    courtCode: "dcd",
+    caseNumber: `1:26-cv-${String(++docket).padStart(5, "0")}`,
+    caption,
+    entryTypes: [],
+    latestAt,
+    hasMajorStep,
+  });
+  // From one day of real feeds.
+  const fights = [
+    // A cabinet officer named alone, without the department.
+    "Metropolitan Transportation Authority et al v. Duffy et al",
+    "NATIONAL ASSOCIATION FOR THE ADVANCEMENT OF COLORED PEOPLE v. BLANCHE et al",
+    "Catholic Legal Immigration Network, Inc. et al v. Rubio et al",
+    "ANIMAL LEGAL DEFENSE FUND et al v. ROLLINS et al",
+    "JEFFERSON COUNTY BOARD OF EDUCATION v. MCMAHON et al",
+    "IRANIAN AMERICAN LEGAL DEFENSE FUND v. RUBIO et al",
+    "Our Children's Earth Foundation v. Zeldin",
+    "TOWN AND COUNTY OF NANTUCKET, MASSACHUSETTS vs. DOUGLAS BURGUM, et al",
+    // An agency named without "United States" or "Department".
+    "FUNCTIONAL GOVERNMENT INITIATIVE  v. SMALL BUSINESS ADMINISTRATION",
+    "Willamette Riverkeeper et al v. National Marine Fisheries Service et al",
+    "Arab American Civil Rights League et al v. US Secretary of State et al",
+    // A state named after its name, suing or sued.
+    "U.S. Equal Employment Opportunity Commission v. Kansas, State of, Department of Health and Environment",
+    // Captions a benefits appeal or a prisoner's suit would also match.
+    "AMERICAN CIVIL LIBERTIES UNION v. UNITED STATES SOCIAL SECURITY ADMINISTRATION et al",
+    "California Coalition for Women Prisoners et al v. United States of America Federal Bureau of Prisons et al",
+    "HUMAN RIGHTS DEFENSE CENTER v. FEDERAL BUREAU OF PRISONS",
+    // Groups and firms whose names carry no word like "association".
+    "IMMIGRATION EQUALITY et al v. MULLIN et al",
+    "BLACK LIVES MATTER D.C. et al v. TRUMP et al",
+    "DSCC et al v. TRUMP et al",
+    "CLEANAIRE NC et al v. TRUMP et al",
+    "Emery Celli Brinckerhoff Abady Ward & Maazel LLP v. United States Customs and Border Protection",
+  ].map((caption) => candidate(caption));
+  // Newer, and some with a court ruling, but brought by one person.
+  const individualSuits = [
+    "Rutledge v. Trump et al",
+    "Gil v. Federal Bureau of Investigation",
+    "Afram v. United States Postal Service",
+  ].flatMap((caption) => [
+    candidate(caption, { latestAt: day(21) }),
+    candidate(caption, { latestAt: day(21), hasMajorStep: true }),
+  ]);
+  // A person's benefits appeal or prison suit stays out even with a ruling,
+  // and a bundle of motions that cites a case is not a suit.
+  const routine = [
+    "AGiza v. Social Security Administration et al",
+    "Grovo v. Federal Bureau of Prisons et al",
+  ].map((caption) => candidate(caption, { hasMajorStep: true }));
+  const citation = candidate(
+    "In Re: Motions for Relief Under 28 USC § 2255 Pursuant to Barrett v. USA States, 607 U.S. 128 (2026)",
+  );
+
+  const { kept, dropped, cut } = prefilterCandidates(
+    [citation, ...routine, ...individualSuits, ...fights],
+    fights.length,
+  );
+  assert.deepEqual(
+    kept.map(({ caption }) => caption).sort(),
+    fights.map(({ caption }) => caption).sort(),
+  );
+  assert.equal(cut, individualSuits.length);
+  assert.deepEqual(
+    Object.fromEntries(dropped),
+    Object.fromEntries([
+      ["benefits-appeal", 1],
+      ["prisoner-habeas", 1],
+      ["no-signal", 1],
+    ]),
+  );
+});
+
+void test("a cabinet officer's surname is the government only as the defendant facing someone else", () => {
+  // People who share a surname with a cabinet officer, suing a company.
+  for (const caption of [
+    "RUBIO v. FEDERAL EXPRESS CORPORATION",
+    "Wright v. Optimizely North America, Inc. et al",
+    "Turner v. Innovis Data Solutions, Inc.",
+  ]) {
+    assert.deepEqual(caseParties(caption), ["person", "organization"], caption);
+    assert.deepEqual(
+      prefilterVerdict({
+        courtCode: "flsd",
+        caption,
+        caseNumber: "9:26-cv-81216",
+        hasMajorStep: false,
+        entryTypes: [],
+      }),
+      { keep: false, because: "no-signal" },
+      caption,
+    );
+  }
+  // The United States prosecuting a person named Turner.
+  assert.deepEqual(caseParties("USA v. Turner"), ["federal", "person"]);
+  assert.deepEqual(caseParties("Lance v. Duffy & Associates Inc"), [
+    "person",
+    "organization",
+  ]);
+  assert.deepEqual(
+    caseParties("Metropolitan Transportation Authority et al v. Duffy et al"),
+    ["public", "federal"],
+  );
 });
