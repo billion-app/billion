@@ -733,6 +733,60 @@ void test("groups suing the federal government reach the model's slots ahead of 
   assert.equal(cut, companies.length);
 });
 
+void test("an incorporated party could be a group, so it reaches the model's slots ahead of LLCs, corporations and hospitals", () => {
+  const day = (n: number) => new Date(Date.UTC(2026, 11, n));
+  let docket = 0;
+  const candidate = (
+    caption: string,
+    { latestAt = day(15), hasMajorStep = false } = {},
+  ): CaseCandidate => ({
+    courtCode: "dcd",
+    caseNumber: `1:26-cv-${String(++docket).padStart(5, "0")}`,
+    caption,
+    entryTypes: [],
+    latestAt,
+    hasMajorStep,
+  });
+  // From one day of real feeds, each past the 300th slot while "Inc." read
+  // as a business.
+  const incorporated = [
+    "GUN OWNERS OF AMERICA, INC. et al v. FEDERAL BUREAU OF INVESTIGATION",
+    "TRUE THE VOTE, INC. v. INTERNAL REVENUE SERVICE et al",
+    "EAGLE CREEK PRESERVATION INC. v. ENVIRONMENTAL PROTECTION AGENCY et al",
+    "United States  Of America v. Visa Inc.",
+    "Federal Trade Commission v. Klarna, Inc.",
+  ];
+  for (const caption of incorporated)
+    assert.ok(caseParties(caption)?.includes("organization"), caption);
+  // Newer, and some with a court ruling, but named as a business.
+  const companies = [
+    "CENTERS LAB NJ LLC v. DEPARTMENT OF HEALTH AND HUMAN SERVICES et al",
+    "Securities and Exchange Commission v. Markman Biologics Corp. et al",
+    "Commodity Futures Trading Commission v. Traders Domain FX LTD. et al",
+    "PAMPA REGIONAL MEDICAL CENTER et al v. KENNEDY",
+    "BRIDGEPORT HOSPITAL et al v. KENNEDY",
+    "ENORAMA PHARMA INC. v. U.S. FOOD AND DRUG ADMINISTRATION et al",
+    "State Farm Mutual Automobile Insurance Company v. United States of America",
+  ];
+  for (const caption of companies)
+    assert.ok(caseParties(caption)?.includes("company"), caption);
+
+  const { kept } = prefilterCandidates(
+    [
+      ...companies.flatMap((caption) => [
+        candidate(caption, { latestAt: day(21) }),
+        candidate(caption, { latestAt: day(21), hasMajorStep: true }),
+      ]),
+      ...incorporated.map((caption) => candidate(caption)),
+    ],
+    incorporated.length,
+  );
+  assert.deepEqual(
+    kept.map(({ caption }) => caption).sort(),
+    [...incorporated].sort(),
+  );
+});
+
 void test("a sealed grand jury matter is not an organization", () => {
   for (const caption of [
     "USA v. GRAND JURY MATTER #1",
