@@ -174,6 +174,30 @@ void test(
         !list.items.some((item) => item.bill.id === plain.id),
         "a debate nobody has argued in is not listed",
       );
+      assert.ok(row.lastPostAt instanceof Date);
+
+      const paged: string[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await signedOut.debate.billDebates({ limit: 1, cursor });
+        paged.push(...page.items.map((item) => item.id));
+        cursor = page.nextCursor ?? undefined;
+      } while (cursor);
+      assert.deepEqual(
+        paged,
+        list.items.map((item) => item.id),
+        "paging one at a time walks the same list",
+      );
+
+      const found = await signedOut.debate.searchDebates({ q: bill.number });
+      assert.deepEqual(
+        found.map((r) => r.id),
+        [debateId],
+      );
+      assert.deepEqual(
+        await signedOut.debate.searchDebates({ q: plain.number }),
+        [],
+      );
     });
 
     await t.test("deleting the bill deletes its debate", async () => {

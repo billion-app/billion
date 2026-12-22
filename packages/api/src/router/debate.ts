@@ -89,7 +89,7 @@ export const debateRouter = {
   billDebates: publicProcedure
     .input(
       z.object({
-        cursor: z.number().int().min(0).default(0),
+        cursor: z.string().max(100).regex(reads.BILL_DEBATES_CURSOR).optional(),
         limit: z.number().int().min(1).max(50).default(20),
       }),
     )
