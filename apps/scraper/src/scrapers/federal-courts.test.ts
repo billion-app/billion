@@ -48,6 +48,7 @@ void test("a district feed item becomes a filing notice with its docket and docu
     documentUrl:
       "https://ecf.dcd.uscourts.gov/doc1/045112558714?caseid=293522&de_seq_num=85",
     docketUrl: "https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?293522",
+    defendant: null,
     publishedAt: new Date("2026-12-22T05:33:08Z"),
   });
   assert.equal(
@@ -61,12 +62,16 @@ void test("a district feed item becomes a filing notice with its docket and docu
   );
 });
 
-void test("a criminal docket number drops the defendant suffix, and one docket entry can carry several event names", async () => {
+void test("a criminal docket number keeps the defendant's number apart from the case number, and one docket entry can carry several event names", async () => {
   const { items } = parseCourtFeed(await fixture("nysd"), nysd);
   const flake = items.filter((item) => item.caption === "USA v. Flake et al");
   assert.deepEqual(
     flake.map((item) => item.caseNumber),
     ["1:12-cr-00945", "1:12-cr-00945"],
+  );
+  assert.deepEqual(
+    flake.map((item) => item.defendant),
+    [1, 1],
   );
   assert.equal(flake[0]?.guid, flake[1]?.guid);
   assert.deepEqual(
@@ -93,6 +98,7 @@ void test("an appeals court feed item is read with its own docket number shape a
     documentUrl: "https://ecf.cadc.uscourts.gov/docs1/01208920401",
     docketUrl:
       "https://ecf.cadc.uscourts.gov/n/beam/servlet/TransportRoom?servlet=DocketReportFilter.jsp&caseNum=26-1121",
+    defendant: null,
     publishedAt: new Date("2026-12-22T00:03:38Z"),
   });
 });
@@ -729,12 +735,39 @@ const docket = (court: string, id: number) =>
 const inCase = (
   caseNumber: string,
   caption: string,
-  docketUrls = [docket("dcd", 1)],
+  defendants: (number | null)[] = [null],
 ) =>
   caseContext(
     caseNumber,
-    docketUrls.map((docketUrl) => ({ caption, docketUrl })),
+    defendants.map((defendant) => ({ caption, defendant })),
   );
+
+/** A feed as a court serves it, read the way the hourly job reads it. */
+const servedFeed = (
+  code: string,
+  ...items: [
+    title: string,
+    docketId: number,
+    seq: number,
+    event: string,
+    pubDate: string,
+  ][]
+) => {
+  const court = federalCourt(code)!;
+  const xml = `<rss><channel><description>all</description>${items
+    .map(
+      ([title, docketId, seq, event, pubDate]) =>
+        `<item><title>${title}</title><link>${docket(code, docketId)}</link><description>[${event}]</description><guid>${docket(code, docketId)}&amp;${seq}</guid><pubDate>${pubDate}</pubDate></item>`,
+    )
+    .join("")}</channel></rss>`;
+  return parseCourtFeed(xml, court, new Date("2026-12-23T00:00:00Z")).items;
+};
+const watchedFromFeed = (
+  code: string,
+  caseNumber: string,
+  ...items: Parameters<typeof servedFeed>[1][]
+) =>
+  buildWatchedCase(federalCourt(code)!, caseNumber, servedFeed(code, ...items));
 
 void test("a dismissal on a grouped (MDL) docket ends one member case, never the group", () => {
   const DISMISSED = minorStep("One of the cases grouped here was dismissed.");
@@ -812,11 +845,7 @@ void test("a judgment for one of several defendants decides only that person's p
     ONE,
   );
   // akd 3:26-cr-00106: three defendants, one caption, a docket each.
-  const holmes = inCase("3:26-cr-00106", "USA v. Holmes", [
-    docket("akd", 80425),
-    docket("akd", 80532),
-    docket("akd", 80533),
-  ]);
+  const holmes = inCase("3:26-cr-00106", "USA v. Holmes", [1, 2, 3]);
   assert.deepEqual(classifyEntryType("Judgment", holmes), ONE);
   assert.deepEqual(
     classifyEntryType("Criminal Case Terminated", holmes),
@@ -841,6 +870,240 @@ void test("a judgment for one of several defendants decides only that person's p
     ])?.status,
     "The court sentenced or decided one person's part of the case.",
   );
+});
+
+// casd and nynd served these on Dec 21-22, 2026, with no notice from any
+// other defendant in the same window.
+void test("a judgment on one defendant's docket decides only that person's part, even when no other defendant's notice is stored", () => {
+  const ONE = "The court sentenced or decided one person's part of the case.";
+  for (const [code, caseNumber, items] of [
+    [
+      "casd",
+      "3:24-cr-02434",
+      [
+        [
+          "3:24-cr-02434-3 USA v. Hurtado",
+          798421,
+          1010,
+          "Judgment",
+          "Tue, 22 Dec 2026 02:31:51 GMT",
+        ],
+        [
+          "3:24-cr-02434-3 USA v. Hurtado",
+          798421,
+          1008,
+          "Probation - Addendum",
+          "Mon, 21 Dec 2026 18:38:58 GMT",
+        ],
+      ],
+    ],
+    [
+      "casd",
+      "3:24-cr-02392",
+      [
+        [
+          "3:24-cr-02392-2 USA v. Sao",
+          797924,
+          381,
+          "Judgment",
+          "Tue, 22 Dec 2026 02:26:33 GMT",
+        ],
+      ],
+    ],
+    [
+      "nynd",
+      "3:22-cr-00358",
+      [
+        [
+          "3:22-cr-00358-9 USA v. SEALED",
+          135659,
+          1746,
+          "Amended Judgment",
+          "Mon, 21 Dec 2026 17:44:12 GMT",
+        ],
+      ],
+    ],
+  ] as const) {
+    const data = watchedFromFeed(code, caseNumber, ...items);
+    assert.equal(data?.status, ONE, `${code} ${caseNumber}`);
+    assert.doesNotMatch(data?.fullText ?? "", /final decision/);
+  }
+  // Defendant 1 alone, with no "et al", is the whole case.
+  assert.equal(
+    watchedFromFeed("casd", "3:26-cr-00001", [
+      "3:26-cr-00001-1 USA v. Perkins",
+      900001,
+      40,
+      "Judgment",
+      "Tue, 22 Dec 2026 02:26:33 GMT",
+    ])?.status,
+    "The court gave its final decision.",
+  );
+});
+
+void test("a caption that misspells or punctuates et al still names several parties", () => {
+  const ONE = majorStep(
+    "The court sentenced or decided one person's part of the case.",
+  );
+  for (const caption of [
+    // innd 2:21-cr-00020, as the court wrote it.
+    "USA v. Arch et el",
+    "USA v. Arch et. al.",
+    "USA v. Arch, et al.",
+    "USA v. Arch et.al",
+  ])
+    assert.deepEqual(
+      classifyEntryType("Judgment", inCase("2:21-cr-00020", caption)),
+      ONE,
+      caption,
+    );
+  assert.deepEqual(
+    classifyEntryType("Judgment", inCase("2:21-cr-00020", "USA v. Etelson")),
+    majorStep("The court gave its final decision."),
+  );
+});
+
+// almd and flmd entered each pair under one docket entry on Dec 21, 2026.
+void test("a docket entry that explains a decision and ends the case reads as ending it", () => {
+  const ENDED = "The court ended the case.";
+  for (const [code, caseNumber, caption, docketId, names] of [
+    [
+      "almd",
+      "2:26-cv-00412",
+      "Simmons v. NewRez, LLC et al",
+      90664,
+      ["Order Dismissing Case", "Memorandum Opinion and Order"],
+    ],
+    [
+      "flmd",
+      "2:26-cv-03274",
+      "Shevchenko v. Warden, Glades County Detention Center et al. (Glades)",
+      471357,
+      ["Order Dismissing Case", "Opinion and order"],
+    ],
+  ] as const) {
+    const data = watchedFromFeed(
+      code,
+      caseNumber,
+      ...names.map(
+        (name) =>
+          [
+            `${caseNumber} ${caption}`,
+            docketId,
+            33,
+            name,
+            "Mon, 21 Dec 2026 18:28:15 GMT",
+          ] as const,
+      ),
+    );
+    assert.equal(data?.status, ENDED, `${code} ${caseNumber}`);
+    assert.match(data?.fullText ?? "", new RegExp(`: ${ENDED} \\[`));
+  }
+  // Probe pair: a reopening outranks the opinion that explains it.
+  assert.equal(
+    watchedFromFeed(
+      "dcd",
+      "1:26-cv-02101",
+      [
+        "1:26-cv-02101 A v. B",
+        1,
+        90,
+        "Memorandum Opinion",
+        "Mon, 21 Dec 2026 18:28:15 GMT",
+      ],
+      [
+        "1:26-cv-02101 A v. B",
+        1,
+        90,
+        "Order Reopening Case",
+        "Mon, 21 Dec 2026 18:28:15 GMT",
+      ],
+    )?.status,
+    "The court reopened the case.",
+  );
+  // On a grouped docket the dismissal is one member's, so the opinion leads.
+  assert.equal(
+    watchedFromFeed(
+      "scd",
+      "2:18-mn-02873",
+      [
+        "2:18-mn-02873 In Re Aqueous Film-Forming Foams",
+        245563,
+        7,
+        "Order Dismissing Case",
+        "Mon, 21 Dec 2026 18:28:15 GMT",
+      ],
+      [
+        "2:18-mn-02873 In Re Aqueous Film-Forming Foams",
+        245563,
+        7,
+        "Opinion and Order",
+        "Mon, 21 Dec 2026 18:28:15 GMT",
+      ],
+    )?.status,
+    "The court explained a decision in writing.",
+  );
+});
+
+// Probe names, not in the feeds: none of these reopens the whole case.
+void test("only undoing the whole case's ending reads as reopening it", () => {
+  const REOPENED = majorStep("The court reopened the case.");
+  const PART_BACK = majorStep("The court brought part of the case back.");
+  for (const [name, expected] of [
+    [
+      "Order Vacating Judgment and Dismissing Case",
+      majorStep("The court ended the case."),
+    ],
+    [
+      "Order Vacating Hearing on Motion to Dismiss",
+      minorStep("The court issued an order."),
+    ],
+    ["Order Vacating Order of Dismissal as to Defendant Smith", PART_BACK],
+    ["Order Vacating Dismissal of Party", PART_BACK],
+    ["Order Terminating Case", majorStep("The court ended the case.")],
+    [
+      "Order on Motion to Vacate Order of Dismissal",
+      majorStep("The judge decided whether to change an earlier decision."),
+    ],
+    [
+      "Order on Motion to Set Aside Judgment",
+      majorStep("The judge decided whether to change an earlier decision."),
+    ],
+  ] as const)
+    assert.deepEqual(classifyEntryType(name), expected, name);
+
+  const oneParty = inCase("1:26-cv-02101", "Shao v. Doe");
+  for (const name of [
+    "Order Granting Motion to Vacate Judgment",
+    "Order Vacating Order of Dismissal",
+  ])
+    assert.deepEqual(classifyEntryType(name, oneParty), REOPENED, name);
+
+  const grouped = inCase("2:18-mn-02873", "In Re Aqueous Film-Forming Foams");
+  assert.deepEqual(
+    classifyEntryType("Order Vacating Order of Dismissal", grouped),
+    minorStep("One of the cases grouped here was reopened."),
+  );
+  const severalDefendants = inCase("3:24-cr-02434", "USA v. Hurtado", [3]);
+  for (const name of [
+    "Order Vacating Judgment",
+    "Order Granting Motion to Vacate Judgment",
+  ])
+    assert.deepEqual(
+      classifyEntryType(name, severalDefendants),
+      majorStep("The court reopened one person's part of the case."),
+      name,
+    );
+
+  const data = watchedFromFeed("scd", "2:18-mn-02873", [
+    "2:18-mn-02873 In Re Aqueous Film-Forming Foams",
+    245563,
+    9,
+    "Order Vacating Order of Dismissal",
+    "Mon, 21 Dec 2026 18:28:15 GMT",
+  ]);
+  assert.equal(data?.status, undefined);
+  assert.doesNotMatch(data?.fullText ?? "", /reopened the case/);
 });
 
 void test("a voluntary dismissal that does not say whose claims reads as partial when the case has several parties", () => {
@@ -1063,6 +1326,7 @@ const notice = (
   caption: "WISHNICK et al v. U.S. DEPARTMENT OF COMMERCE et al",
   documentUrl,
   docketUrl: "https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?293522",
+  defendant: null,
   publishedAt: new Date(publishedAt),
 });
 
