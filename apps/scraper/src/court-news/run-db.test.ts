@@ -613,29 +613,24 @@ async function garciaVsDhsFixture(label: string) {
   });
 
   const model = {
-    /** The 1-based case the model picks; 0 picks none. */
-    picks: 0,
+    /** The id of the case the model picks from those shown; 0 picks none. */
+    pick: (_cases: { id: number; caseName: string }[]) => 0,
     calls: 0,
   };
   const mock = new MockLanguageModelV3({
     doGenerate: async ({ prompt }) => {
-      const own = promptText(prompt).includes(run);
-      if (own) model.calls++;
-      return answer({
-        secondNameIs: "Fixture.",
-        caseId: own ? model.picks : 0,
-      });
+      const text = promptText(prompt);
+      if (!text.includes(run))
+        return answer({ secondNameIs: "Fixture.", caseId: 0 });
+      model.calls++;
+      const marker = "Cases (JSON):";
+      const cases = JSON.parse(
+        text.slice(text.indexOf(marker) + marker.length),
+      ) as { id: number; caseName: string }[];
+      return answer({ secondNameIs: "Fixture.", caseId: model.pick(cases) });
     },
   });
   const models = [{ model: mock, modelVersion: "fixture:news" }];
-
-  // What the job prints, where the supervisor's log reads it.
-  const printed: string[] = [];
-  const write = process.stderr.write.bind(process.stderr);
-  process.stderr.write = ((chunk: string | Uint8Array, ...rest: never[]) => {
-    printed.push(String(chunk));
-    return write(chunk, ...rest);
-  }) as typeof process.stderr.write;
 
   await insertLeads([
     {
@@ -665,7 +660,16 @@ async function garciaVsDhsFixture(label: string) {
     },
   ]);
 
+  // What the job prints, where the supervisor's log reads it.
+  const printed: string[] = [];
+  const write = process.stderr.write.bind(process.stderr);
+  process.stderr.write = ((chunk: string | Uint8Array, ...rest: never[]) => {
+    printed.push(String(chunk));
+    return write(chunk, ...rest);
+  }) as typeof process.stderr.write;
+
   return {
+    run,
     start,
     headline,
     docket,
@@ -716,7 +720,7 @@ void test(
       assert.equal((await fixture.lead())?.status, "unmatched");
 
       // From here on the model takes the first case it is shown.
-      model.picks = 1;
+      model.pick = () => 1;
       await fixture.file([
         notice(
           2,
@@ -759,7 +763,46 @@ void test(
         notice(2, "DHS", start),
         notice(1, "U.S. DEPARTMENT OF HOMELAND SECURITY", hourTwo),
       ]);
-      model.picks = 1;
+      model.pick = () => 1;
+      await fixture.match(hourTwo);
+      assert.equal(model.calls, 2);
+      assert.equal((await fixture.lead())?.status, "unmatched");
+      assert.deepEqual(await fixture.newsWatches(), []);
+      assert.ok(
+        fixture.printed.some(
+          (line) => line.includes(fixture.headline) && line.includes(docket(1)),
+        ),
+        "a warning names the lead and the case",
+      );
+    } finally {
+      await fixture.cleanup();
+    }
+  },
+);
+
+/** The model's pick of the case against ICE, whatever else it is shown. */
+const picksIce = (cases: { id: number; caseName: string }[]) =>
+  cases.find(({ caseName }) => / v\. ice$/i.test(caseName))?.id ?? 0;
+
+void test(
+  "a model's pick of a case it turned down as a one-side match adds no watch, even when a new two-sided case gets it asked again",
+  { skip: !fixtureUrl },
+  async () => {
+    const fixture = await garciaVsDhsFixture("oneside-repick");
+    const { start, notice, model, docket } = fixture;
+    try {
+      await fixture.file([notice(1, "ICE", start)]);
+      await fixture.match(start);
+      assert.equal(model.calls, 1);
+      assert.deepEqual((await fixture.lead())?.declinedCases, [
+        `garcia${fixture.run} v. <federal>`,
+      ]);
+
+      // A suit against the agency the story names is new, so the model is
+      // asked again, and it picks the case it already turned down.
+      const hourTwo = new Date(start.valueOf() + HOUR_MS);
+      await fixture.file([notice(2, "DHS", hourTwo)]);
+      model.pick = picksIce;
       await fixture.match(hourTwo);
       assert.equal(model.calls, 2);
       assert.equal((await fixture.lead())?.status, "unmatched");
