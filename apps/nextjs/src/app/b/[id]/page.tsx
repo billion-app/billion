@@ -237,7 +237,7 @@ export default async function SharedContentPage({
           updatedAt={content.updatedAt}
         />
 
-        {content.description ? (
+        {content.description && !courtRecord ? (
           <p className="text-muted-foreground mb-[22px] font-sans text-[15px] leading-[22px]">
             {markdownToPlainText(content.description)}
           </p>

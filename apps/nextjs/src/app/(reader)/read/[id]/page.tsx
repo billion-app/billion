@@ -203,7 +203,7 @@ export default async function ReaderPage({ params }: PageProps) {
             updatedAt={content.updatedAt}
           />
 
-          {content.description && !courtTimeline ? (
+          {content.description && !plainRecord ? (
             <p className="text-quiet mb-5 font-sans text-[16px] leading-[24px] md:text-[17.5px] md:leading-[27px]">
               {markdownToPlainText(content.description)}
             </p>

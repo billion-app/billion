@@ -953,7 +953,8 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
               {displayDescription &&
               !(isBill && brief) &&
               !courtBrief &&
-              !courtTimeline ? (
+              !courtTimeline &&
+              !courtSummaryPending ? (
                 <Text style={s.desc} testID="article-description">
                   {displayDescription}
                 </Text>
