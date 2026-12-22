@@ -149,6 +149,36 @@ void test("cases are sent in batches and a failing model hands its batch to the 
   );
 });
 
+void test("a model whose answers mostly name unknown cases hands the batch to the next", async () => {
+  const wrongIds = fixtureModel([
+    {
+      cases: [
+        answer("dcd", "9:99-cv-00001", 90, "Not one of the cases."),
+        answer("dcd", "9:99-cv-00002", 90, "Not one of the cases."),
+        answer("dcd", "1:26-cv-03856", 90, "A watchdog group is suing."),
+      ],
+    },
+  ]);
+  const right = fixtureModel([
+    {
+      cases: batch.map((c) =>
+        answer(c.courtCode, c.caseNumber, 50, "Someone is suing."),
+      ),
+    },
+  ]);
+  const scored = await scoreCandidates(batch, {
+    models: [
+      { model: wrongIds, modelVersion: "fixture:wrong-ids" },
+      { model: right, modelVersion: "fixture:right" },
+    ],
+  });
+  assert.equal(scored.length, 3);
+  assert.deepEqual(
+    [...new Set(scored.map((s) => s.modelVersion))],
+    ["fixture:right"],
+  );
+});
+
 void test("the prompt shows only the caption, court and filings, and forbids invented facts", () => {
   const prompt = buildScoutPrompt(batch);
   assert.match(prompt, /Citizens for Responsibility and Ethics in Washington/);

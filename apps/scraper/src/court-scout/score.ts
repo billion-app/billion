@@ -15,6 +15,8 @@ const logger = createLogger("court-watch-scout");
 
 export const SCOUT_BATCH_SIZE = 25;
 export const MAX_REASON_CHARS = 240;
+/** A model that hangs on one batch gives up so the next one can try. */
+export const BATCH_TIMEOUT_MS = 5 * 60 * 1000;
 
 export const ScoutOutputSchema = z.object({
   cases: z.array(
@@ -61,11 +63,6 @@ Cases (JSON):
 ${JSON.stringify(cases, null, 1)}`;
 }
 
-/**
- * Keep only what the batch asked about: ids the batch lacks are dropped, a
- * repeated id keeps its first entry, a score is clamped to 0 to 100, and an
- * empty or over-long reason makes the entry unusable.
- */
 export function validateScoutOutput(
   batch: readonly CaseCandidate[],
   output: z.infer<typeof ScoutOutputSchema>,
@@ -129,6 +126,7 @@ export async function scoreCandidates(
   const scored: ScoredCase[] = [];
   let failed = 0;
   let batches = 0;
+  const totalBatches = Math.ceil(candidates.length / batchSize);
   for (let start = 0; start < candidates.length; start += batchSize) {
     const batch = candidates.slice(start, start + batchSize);
     batches++;
@@ -140,14 +138,25 @@ export async function scoreCandidates(
           maxRetries: 0,
           output: Output.object({ schema: ScoutOutputSchema }),
           prompt: buildScoutPrompt(batch),
+          abortSignal: AbortSignal.timeout(BATCH_TIMEOUT_MS),
         });
         trackLLMUsage(usage.inputTokens, usage.outputTokens);
-        scored.push(...validateScoutOutput(batch, output, modelVersion));
+        const valid = validateScoutOutput(batch, output, modelVersion);
+        // Wrong ids drop a case silently, so a mostly-unmatched answer is the
+        // model's failure, not a quiet day.
+        if (valid.length * 2 < batch.length)
+          throw new Error(
+            `only ${valid.length} of ${batch.length} answers matched the cases given (${batch.length - valid.length} missing)`,
+          );
+        logger.info(
+          `Batch ${batches}/${totalBatches} scored ${valid.length} of ${batch.length} with ${modelVersion}`,
+        );
+        scored.push(...valid);
         done = true;
         break;
       } catch (error) {
         logger.warn(
-          `Batch ${batches} failed with ${modelVersion}: ${error instanceof Error ? error.message : String(error)}`,
+          `Batch ${batches}/${totalBatches} failed with ${modelVersion}: ${error instanceof Error ? error.message : String(error)}`,
         );
       }
     }
