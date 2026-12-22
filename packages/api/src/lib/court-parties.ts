@@ -1,4 +1,5 @@
 import type { CourtParties } from "@acme/validators";
+import { withoutCaseTypeCodes } from "@acme/validators";
 
 const ET_AL = /(?:^|[\s,]+)et\.?\s+(?:al\.?|alia)[\s,]*$/i;
 const TRAILING_PARENTHETICAL = /\s*\([^()]*\)[\s,]*$/;
@@ -36,7 +37,7 @@ export function parseCourtCaption(
   caption: string,
   caseNumber = "",
 ): CourtParties | null {
-  const text = caption.trim();
+  const text = withoutCaseTypeCodes(caption);
   if (IN_RE.test(text)) {
     const { name } = side(text.replace(IN_RE, ""));
     return name ? { kind: "in_re", subject: name } : null;

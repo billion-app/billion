@@ -1,4 +1,5 @@
 import type { CourtTimelineEntry } from "@acme/validators";
+import { withoutCaseTypeCodes } from "@acme/validators";
 
 import type { CourtCaseData } from "../utils/types.js";
 import type { EntryClass } from "./federal-courts-entry-types.js";
@@ -67,7 +68,7 @@ const ACRONYMS = new Set([
  * wrote in mixed case is left as the court wrote it.
  */
 export function readableCaption(caption: string): string {
-  return caption
+  return withoutCaseTypeCodes(caption)
     .split(/\s+/)
     .map((word, index) => {
       const letters = word.replace(/[^A-Za-z]/g, "");

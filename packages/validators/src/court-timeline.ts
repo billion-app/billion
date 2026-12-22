@@ -39,6 +39,16 @@ export function parseCourtTimeline(
 }
 
 /**
+ * Drops the case-type codes some courts put before a caption, such as "(HC)"
+ * for habeas or "(SS)(PS)" for a pro se Social Security appeal. They mean
+ * nothing to a reader. Case is ignored because rows stored before this were
+ * recased to "(Hc)".
+ */
+export function withoutCaseTypeCodes(caption: string): string {
+  return caption.trim().replace(/^(?:\([a-z]{2,4}\)\s*)+/i, "");
+}
+
+/**
  * Who is on each side of a watched case, read from its caption. The names are
  * the court's own, with "et al" removed and its meaning kept as a flag, so a
  * reader can say "and others" in their own language.
