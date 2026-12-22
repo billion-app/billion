@@ -227,7 +227,7 @@ export function ReaderBody({
 
         <div className="mt-8">{timeline}</div>
 
-        {mode === "explainer" && plainRecord !== "timeline" ? (
+        {mode === "explainer" && !plainRecord ? (
           <section className="border-rule mt-10 border-t pt-8 text-center md:text-left">
             <h2 className="font-display text-[26px] leading-[31px] font-bold tracking-[-0.02em]">
               Don&apos;t take our word for it.
