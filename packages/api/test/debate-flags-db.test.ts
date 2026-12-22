@@ -20,20 +20,27 @@ const DEVON =
 const QUOTED = "Most local service taxes win between 55% and 66% of the vote.";
 const COUNTY =
   "Last year most local tax measures in my county passed with over 60%.";
-const LINE =
-  "one county in one year can't show what most cities do, and 60% is inside the range you're challenging.";
+const HASTY = {
+  fallacy: "hasty_generalization",
+  words: "in my county",
+  line: "One county in one year doesn't show what most places do.",
+} as const;
+const OFF_POINT = {
+  fallacy: "missing_the_point",
+  words: "over 60%",
+  line: "60% is inside Devon's 55–66% range, so it supports Devon's point.",
+} as const;
 
 function countyModel() {
   const checked: CheckDraft[] = [];
   const advisory: AdvisoryModel = {
     check: (draft) => {
       checked.push(draft);
+      const texts = [draft.body, ...(draft.argumentSteps ?? [])];
       return Promise.resolve({
-        flag: [draft.body, ...(draft.argumentSteps ?? [])].some((text) =>
-          text.includes("my county"),
-        )
-          ? { fallacy: "hasty_generalization", line: LINE }
-          : null,
+        problems: [HASTY, OFF_POINT].filter((p) =>
+          texts.some((text) => text.includes(p.words)),
+        ),
         moveToStep: null,
       });
     },
@@ -43,6 +50,12 @@ function countyModel() {
   return { advisory, checked };
 }
 
+const answer = (problem: typeof HASTY | typeof OFF_POINT, reason: string) => ({
+  fallacy: problem.fallacy,
+  words: problem.words,
+  reason,
+});
+
 const failing = (check: AdvisoryModel["check"]): AdvisoryModel => ({
   check,
   sourceFit: () => Promise.resolve(null),
@@ -50,7 +63,7 @@ const failing = (check: AdvisoryModel["check"]): AdvisoryModel => ({
 });
 
 void test(
-  "a flagged draft costs a reason to post, enforced on the server",
+  "each problem in a flagged draft costs a public answer to post, enforced on the server",
   { skip: !process.env.DEBATE_TEST_DATABASE_URL },
   async (t) => {
     const databaseUrl = process.env.DEBATE_TEST_DATABASE_URL;
@@ -198,7 +211,7 @@ void test(
       )[0]?.n ?? 0;
 
     await t.test(
-      "a flagged draft is refused without a reason, and the composer reads the same flag",
+      "a draft with two problems is refused until each has an answer, and the composer reads the same two",
       async () => {
         const { advisory, checked } = countyModel();
         await rejectsWith(
@@ -212,6 +225,25 @@ void test(
         assert.ok(read);
         assert.equal(read.quote, QUOTED);
         assert.equal(read.targetText, DEVON);
+        assert.equal(
+          read.targetAuthor,
+          "Devon K.",
+          "by the public name readers see",
+        );
+
+        await rejectsWith(
+          writes.respond(
+            {
+              ...challenge(COUNTY),
+              flagAnswers: [
+                answer(HASTY, "My county's votes were a statewide sample."),
+              ],
+            },
+            await as(sam),
+            { gate: { advisory } },
+          ),
+          "FLAGGED",
+        );
 
         const spent = await suggestionsSpent(sam);
         const shown = await writes.suggest(
@@ -225,27 +257,28 @@ void test(
           await as(sam),
           advisory,
         );
-        assert.deepEqual(shown.flag, {
-          fallacy: "hasty_generalization",
-          line: LINE,
-        });
+        assert.deepEqual(shown.problems, [HASTY, OFF_POINT]);
         assert.equal(checked.length, 1, "the stored verdict is reused");
         assert.equal(await suggestionsSpent(sam), spent, "and costs nothing");
       },
     );
 
     await t.test(
-      "a reason for that flag posts it, and readers see the flag and the reason",
+      "an answer to each problem posts it, and readers see every flag with its answer",
       async () => {
         const { advisory, checked } = countyModel();
         await rejectsWith(
           writes.respond(
             {
               ...challenge(COUNTY),
-              flagReason: {
-                fallacy: "strawman",
-                reason: "That is not what I am doing here.",
-              },
+              flagAnswers: [
+                answer(HASTY, "My county's votes were a statewide sample."),
+                {
+                  fallacy: "missing_the_point",
+                  words: "60%",
+                  reason: "Not the words Billion flagged.",
+                },
+              ],
             },
             await as(sam),
             { gate: { advisory } },
@@ -256,57 +289,85 @@ void test(
           writes.respond(
             {
               ...challenge(COUNTY),
-              flagReason: {
-                fallacy: "hasty_generalization",
-                reason: "Call me at 415-555-0134 to hear why.",
-              },
+              flagAnswers: [
+                answer(HASTY, "Call me at 415-555-0134 to hear why."),
+                answer(
+                  OFF_POINT,
+                  "I'm showing they pass. Devon says they'd fail.",
+                ),
+              ],
             },
             await as(sam),
             { gate: { advisory } },
           ),
           "PRIVATE_INFO",
         );
-        const reason =
-          "My county is the biggest in the state, so it says a lot.";
         const posted = await writes.respond(
           {
             ...challenge(COUNTY),
-            flagReason: { fallacy: "hasty_generalization", reason },
+            flagAnswers: [
+              answer(
+                OFF_POINT,
+                "I'm showing they pass. Devon says they'd fail.",
+              ),
+              answer(HASTY, "My county's votes were a statewide sample."),
+            ],
           },
           await as(sam),
           { gate: { advisory } },
         );
-        const flag = { fallacy: "hasty_generalization", line: LINE, reason };
-        assert.deepEqual(posted.flag, flag);
+        const flags = [
+          {
+            ...HASTY,
+            reason: "My county's votes were a statewide sample.",
+          },
+          {
+            ...OFF_POINT,
+            reason: "I'm showing they pass. Devon says they'd fail.",
+          },
+        ];
+        assert.deepEqual(posted.flags, flags);
         assert.equal(checked.length, 0, "the verdict Sam answered was reused");
 
         const seen = await reads.thread(claim.id, await loadViewer(null));
         assert.deepEqual(
-          seen.replies.find((r) => r.id === posted.id)?.flag,
-          flag,
+          seen.replies.find((r) => r.id === posted.id)?.flags,
+          flags,
         );
       },
     );
 
     await t.test(
-      "an edit that clears the flag posts unflagged, and a stale reason is dropped",
+      "an edit that clears one problem needs an answer only to the one left, and stale answers are dropped",
       async () => {
         const { advisory, checked } = countyModel();
+        const edited =
+          "Last year most local tax measures in my county passed with more than two-thirds.";
+        const answers = [
+          answer(HASTY, "My county's votes were a statewide sample."),
+          answer(OFF_POINT, "Written for the earlier draft, not this one."),
+        ];
         const posted = await writes.respond(
+          { ...challenge(edited), flagAnswers: answers },
+          await as(sam),
+          { gate: { advisory } },
+        );
+        assert.deepEqual(posted.flags, [
+          { ...HASTY, reason: "My county's votes were a statewide sample." },
+        ]);
+        assert.equal(checked.length, 1, "the edited draft was checked anew");
+
+        const clean = await writes.respond(
           {
             ...challenge(
               "Statewide, most of these taxes since 2010 passed with more than two-thirds.",
             ),
-            flagReason: {
-              fallacy: "hasty_generalization",
-              reason: "Written for the earlier draft, not this one.",
-            },
+            flagAnswers: answers,
           },
           await as(sam),
           { gate: { advisory } },
         );
-        assert.equal(posted.flag, null);
-        assert.equal(checked.length, 1, "the edited draft was checked anew");
+        assert.deepEqual(clean.flags, [], "a fixed problem never shows");
       },
     );
 
@@ -324,7 +385,7 @@ void test(
           const posted = await writes.respond(challenge(body), await as(sam), {
             gate,
           });
-          assert.equal(posted.flag, null);
+          assert.deepEqual(posted.flags, []);
         }
 
         const { advisory, checked } = countyModel();
@@ -343,7 +404,7 @@ void test(
       const argument = {
         debateId,
         side: "no" as const,
-        body: "In my county these taxes all passed, so Prop. 43 changes nothing.",
+        body: "These taxes all passed in my county, so Prop. 43 changes nothing.",
         steps: [],
       };
       await rejectsWith(
@@ -352,18 +413,11 @@ void test(
       );
       const reason = "My county matches the state numbers on this.";
       const card = await writes.postArgument(
-        {
-          ...argument,
-          flagReason: { fallacy: "hasty_generalization", reason },
-        },
+        { ...argument, flagAnswers: [answer(HASTY, reason)] },
         await as(sam),
         { gate: { advisory } },
       );
-      assert.deepEqual(card.flag, {
-        fallacy: "hasty_generalization",
-        line: LINE,
-        reason,
-      });
+      assert.deepEqual(card.flags, [{ ...HASTY, reason }]);
     });
 
     await t.test("an argument's own steps are checked with it", async () => {
@@ -389,24 +443,21 @@ void test(
     await t.test(
       "a slow check's late answer is kept for the same words",
       async () => {
-        let answer: (
+        let resolveLate: (
           verdict: Awaited<ReturnType<AdvisoryModel["check"]>>,
         ) => void = () => undefined;
         const late = failing(
           () =>
             new Promise((resolve) => {
-              answer = resolve;
+              resolveLate = resolve;
             }),
         );
         const body = "Late answers count too, as my county shows every year.";
         const posted = await writes.respond(challenge(body), await as(sam), {
           gate: { advisory: late, timeoutMs: 20 },
         });
-        assert.equal(posted.flag, null);
-        answer({
-          flag: { fallacy: "hasty_generalization", line: LINE },
-          moveToStep: null,
-        });
+        assert.deepEqual(posted.flags, []);
+        resolveLate({ problems: [HASTY], moveToStep: null });
         await new Promise((resolve) => setTimeout(resolve, 200));
         const { advisory, checked } = countyModel();
         await rejectsWith(

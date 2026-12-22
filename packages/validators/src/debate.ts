@@ -192,15 +192,23 @@ export const FALLACIES = [
 ] as const;
 export type Fallacy = (typeof FALLACIES)[number];
 
-/** Billion's flag on a post the writer sent anyway, with their reason. */
-export interface PostFlag {
+export interface FlagProblem {
   fallacy: Fallacy;
-  /** One plain line about this draft. */
+  words: string;
   line: string;
+}
+
+export interface PostFlag extends FlagProblem {
   reason: string;
 }
 
+export const MAX_FLAGS = 3;
 export const MIN_FLAG_REASON_CHARS = 10;
+
+export const sameProblem = (
+  a: Pick<FlagProblem, "fallacy" | "words">,
+  b: Pick<FlagProblem, "fallacy" | "words">,
+) => a.fallacy === b.fallacy && a.words === b.words;
 
 /**
  * A proof answers an ask about its author's own words, which the draft check
@@ -208,12 +216,14 @@ export const MIN_FLAG_REASON_CHARS = 10;
  */
 export const isCheckedKind = (kind: PostKind) => kind !== "proof";
 
-/** Why the writer thinks Billion's flag is wrong, naming the flag they saw. */
-export const flagReasonSchema = z.object({
+export const flagAnswerSchema = z.object({
   fallacy: z.enum(FALLACIES),
+  words: z.string().min(1).max(MAX_POST_CHARS),
   reason: z.string().trim().min(MIN_FLAG_REASON_CHARS).max(MAX_NOTE_CHARS),
 });
-export type FlagReason = z.infer<typeof flagReasonSchema>;
+export type FlagAnswer = z.infer<typeof flagAnswerSchema>;
+
+const flagAnswers = z.array(flagAnswerSchema).max(MAX_FLAGS);
 
 const body = z.string().trim().min(2).max(MAX_POST_CHARS);
 
@@ -226,7 +236,7 @@ export const respondInputSchema = z.object({
   body,
   source: sourceQuoteInputSchema.optional(),
   framework: z.enum(FRAMEWORKS).optional(),
-  flagReason: flagReasonSchema.optional(),
+  flagAnswers: flagAnswers.optional(),
 });
 export type RespondInput = z.infer<typeof respondInputSchema>;
 
@@ -247,7 +257,7 @@ export const argumentInputSchema = z.object({
   steps: z.array(stepInputSchema).max(MAX_STEPS).default([]),
   source: sourceQuoteInputSchema.optional(),
   framework: z.enum(FRAMEWORKS).optional(),
-  flagReason: flagReasonSchema.optional(),
+  flagAnswers: flagAnswers.optional(),
 });
 export type ArgumentInput = z.infer<typeof argumentInputSchema>;
 

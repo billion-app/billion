@@ -104,8 +104,7 @@ export interface ArgumentCard {
   body: string;
   source: SourceQuote | null;
   framework: Framework | null;
-  /** Billion's flag and the author's reason, when they posted past one. */
-  flag: PostFlag | null;
+  flags: PostFlag[];
   /** Every reply under it, at any depth. */
   responseCount: number;
   /** Requests under it the viewer still owes an answer to. */
@@ -182,8 +181,7 @@ export interface ReplyView {
   quote: QuotedWords | null;
   source: SourceQuote | null;
   framework: Framework | null;
-  /** Billion's flag and the author's reason, when they posted past one. */
-  flag: PostFlag | null;
+  flags: PostFlag[];
   target: {
     postId: string;
     /** What the answered post is, so "Concede my argument" names it. */
@@ -431,7 +429,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       body: gone ? "" : post.body,
       source: gone ? null : datedSource(post.source, post.createdAt),
       framework: post.framework,
-      flag: gone ? null : post.flag,
+      flags: gone ? [] : post.flags,
       responseCount: under.filter((p) => !removed(p)).length,
       waitingOnYou: waiting(under),
       stepCount: snapshot.steps.filter((s) => s.postId === post.id).length,
@@ -459,7 +457,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       quote: quoteOf(post),
       source: gone ? null : datedSource(post.source, post.createdAt),
       framework: post.framework,
-      flag: gone ? null : post.flag,
+      flags: gone ? [] : post.flags,
       target: {
         postId: target?.id ?? "",
         kind: target?.kind ?? null,
@@ -534,6 +532,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
     summary,
     debateRow: snapshot.debate,
     post: (id: string) => posts.get(id),
+    nameOf: (post: PostRow) => authorName(author(post)),
     /** The argument a reply ultimately answers. */
     rootOf(id: string): string {
       let at = posts.get(id);

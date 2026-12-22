@@ -34,7 +34,7 @@ import type { EvidenceDeps } from "./evidence";
 import type { DebateViews, Viewer } from "./views";
 import {
   draftHash,
-  flagForPost,
+  flagsForPost,
   recordVerdict,
   storedVerdict,
 } from "./draft-check";
@@ -73,7 +73,7 @@ export async function postArgument(
   const texts = [
     input.body,
     ...input.steps.map((s) => (s.type === "text" ? s.text : s.reason)),
-    ...(input.flagReason ? [input.flagReason.reason] : []),
+    ...(input.flagAnswers ?? []).map((a) => a.reason),
   ];
   if (texts.some(hasPrivateInfo)) throw debateError("PRIVATE_INFO");
   const linkedIds = input.steps.flatMap((s) =>
@@ -91,8 +91,8 @@ export async function postArgument(
   const argumentSteps = input.steps.map((s) =>
     s.type === "text" ? s.text : s.reason,
   );
-  const flag = gate
-    ? await flagForPost(
+  const flags = gate
+    ? await flagsForPost(
         {
           debateId: debate.id,
           verb: "argument",
@@ -100,7 +100,7 @@ export async function postArgument(
           argumentSteps,
         },
         writer,
-        input.flagReason,
+        input.flagAnswers ?? [],
         gate,
         () => ({
           question: debate.question,
@@ -110,7 +110,7 @@ export async function postArgument(
           argumentSteps,
         }),
       )
-    : null;
+    : [];
   const source = input.source
     ? await resolveSourceQuote(input.source, debate, writer, evidence)
     : null;
@@ -126,7 +126,7 @@ export async function postArgument(
         side: input.side,
         source,
         framework: input.framework ?? null,
-        flag,
+        flags,
       })
       .returning({ id: DebatePost.id });
     if (!post) throw new Error("insert returned nothing");
@@ -190,13 +190,14 @@ export async function respond(
   if (!quoteMatches(step ? step.text : target.body, input.quote))
     throw debateError("QUOTE_MISMATCH");
   if (
-    hasPrivateInfo(input.body) ||
-    (input.flagReason && hasPrivateInfo(input.flagReason.reason))
+    [input.body, ...(input.flagAnswers ?? []).map((a) => a.reason)].some(
+      hasPrivateInfo,
+    )
   )
     throw debateError("PRIVATE_INFO");
-  const flag =
+  const flags =
     gate && isCheckedKind(input.verb)
-      ? await flagForPost(
+      ? await flagsForPost(
           {
             debateId: target.debateId,
             verb: input.verb,
@@ -206,7 +207,7 @@ export async function respond(
             body: input.body,
           },
           writer,
-          input.flagReason,
+          input.flagAnswers ?? [],
           gate,
           () =>
             draftForCheck(views, {
@@ -217,7 +218,7 @@ export async function respond(
               quote: input.quote.text,
             }),
         )
-      : null;
+      : [];
   const source = input.source
     ? await resolveSourceQuote(input.source, views.debateRow, writer, evidence)
     : null;
@@ -245,7 +246,7 @@ export async function respond(
         body: input.body,
         source,
         framework: input.framework ?? null,
-        flag,
+        flags,
       })
       .returning({ id: DebatePost.id });
     if (!post) throw new Error("insert returned nothing");
@@ -514,6 +515,7 @@ function draftForCheck(
     targetText: stepIndex >= 0 ? steps[stepIndex]?.text : target?.body,
     steps: steps.map((s) => s.text),
     ...(stepIndex >= 0 ? { stepNumber: stepIndex + 1 } : {}),
+    ...(target ? { targetAuthor: views.nameOf(target) } : {}),
     ...(draft.argumentSteps?.length
       ? { argumentSteps: draft.argumentSteps }
       : {}),
@@ -540,7 +542,7 @@ export async function suggest(
   writer: Writer,
   advisory: AdvisoryModel | null,
 ) {
-  const none = { flag: null, moveToStepId: null, sourceFit: null };
+  const none = { problems: [], moveToStepId: null, sourceFit: null };
   if (!advisory) return none;
   const views = await viewsOfDebate(input.debateId, writer);
   const target = input.targetPostId
@@ -586,7 +588,7 @@ export async function suggest(
     ? steps[verdict.moveToStep - 1]?.id
     : undefined;
   return {
-    flag: verdict?.flag ?? null,
+    problems: verdict?.problems ?? [],
     moveToStepId: move ?? null,
     sourceFit: fit.status === "fulfilled" ? fit.value : null,
   };

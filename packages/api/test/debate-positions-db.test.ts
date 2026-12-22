@@ -247,7 +247,7 @@ void test(
     const contradictions = (pairs: [string, string][]) => {
       const read: ContradictionInput[] = [];
       const advisory: AdvisoryModel = {
-        check: () => Promise.resolve({ flag: null, moveToStep: null }),
+        check: () => Promise.resolve({ problems: [], moveToStep: null }),
         sourceFit: () => Promise.resolve(null),
         contradiction: (input) => {
           read.push(input);

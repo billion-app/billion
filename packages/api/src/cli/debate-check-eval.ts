@@ -3,6 +3,8 @@
  * labelled cases. An optional argument keeps only cases whose
  * "draft: <name>" or "clash: <name>" contains it.
  */
+import type { Fallacy } from "@acme/validators";
+
 import type { CheckDraft, ContradictionInput } from "../lib/debate/ai";
 import { llmAdvisoryModel } from "../lib/debate/ai";
 import { localModel } from "../lib/local-model";
@@ -27,16 +29,22 @@ const reply = (
   quote,
   targetText: DEVON,
   steps: [],
+  targetAuthor: "Devon K.",
 });
+
+const asksOrAddressesReader = (line: string) =>
+  line.trim().endsWith("?") || /\byou(r|'re)?\b/i.test(line);
 
 const DRAFTS: {
   name: string;
   expect: "flag" | "pass" | "debatable";
+  fallacies?: Fallacy[];
   draft: CheckDraft;
 }[] = [
   {
     name: "Devon test case: one county, 60% inside the range",
     expect: "flag",
+    fallacies: ["hasty_generalization", "missing_the_point"],
     draft: reply(
       "challenge",
       WIN_RANGE,
@@ -266,12 +274,23 @@ async function main() {
   for (const c of picked("draft", DRAFTS)) {
     const started = Date.now();
     const verdict = await advisory.check(c.draft);
+    const flagged = verdict.problems.length > 0;
+    const neutral = verdict.problems.every(
+      (p) => !asksOrAddressesReader(p.line),
+    );
+    const named = (c.fallacies ?? []).every((f) =>
+      verdict.problems.some((p) => p.fallacy === f),
+    );
     const ok =
-      c.expect === "debatable" ||
-      (verdict.flag !== null) === (c.expect === "flag");
+      neutral &&
+      named &&
+      (c.expect === "debatable" || flagged === (c.expect === "flag"));
     if (!ok) failures++;
+    const found = verdict.problems
+      .map((p) => `\n      -> ${p.fallacy} on "${p.words}": ${p.line}`)
+      .join("");
     console.log(
-      `${c.expect === "debatable" ? "NOTE" : ok ? "PASS" : "FAIL"}  ${c.name}  (${Date.now() - started} ms)\n      ${c.draft.verb}: ${c.draft.body}\n      -> ${verdict.flag ? `${verdict.flag.fallacy}: ${verdict.flag.line}` : "no flag"}`,
+      `${c.expect === "debatable" && neutral ? "NOTE" : ok ? "PASS" : "FAIL"}  ${c.name}  (${Date.now() - started} ms)\n      ${c.draft.verb}: ${c.draft.body}${found || "\n      -> no flag"}${neutral ? "" : "\n      !! a line asks a question or speaks to the writer"}`,
     );
   }
   for (const c of picked("clash", CLASHES)) {

@@ -62,7 +62,7 @@ export async function deleteAccount(database: Database, userId: string) {
           quote: null,
           source: null,
           framework: null,
-          flag: null,
+          flags: [],
           removedAt: sql`coalesce(${DebatePost.removedAt}, now())`,
         })
         .where(inArray(DebatePost.id, answeredIds));

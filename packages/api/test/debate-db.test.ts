@@ -767,7 +767,7 @@ void test(
         assert.equal(stepReply.owedByYou, false);
 
         const advisory = {
-          check: () => Promise.resolve({ flag: null, moveToStep: 1 }),
+          check: () => Promise.resolve({ problems: [], moveToStep: 1 }),
           contradiction: () => Promise.resolve(null),
           sourceFit: ({ source }: { source: string }) =>
             source.includes("may")
@@ -787,7 +787,7 @@ void test(
           advisory,
         );
         assert.deepEqual(suggestion, {
-          flag: null,
+          problems: [],
           moveToStepId: a.steps[0]?.id,
           sourceFit: { message: "the quote says may, not will." },
         });
@@ -808,7 +808,7 @@ void test(
             await as(devon),
             null,
           ),
-          { flag: null, moveToStepId: null, sourceFit: null },
+          { problems: [], moveToStepId: null, sourceFit: null },
         );
       },
     );

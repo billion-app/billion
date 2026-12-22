@@ -19,7 +19,7 @@ import type {
   CandidateRaceManifest,
   CandidateResearchCollectionDocument,
   CourtBriefRecord,
-  Fallacy,
+  FlagProblem,
   Framework,
   MindPart,
   PostFlag,
@@ -1785,8 +1785,7 @@ export const DebatePost = pgTable(
     side: t.text().$type<Side>(),
     source: t.jsonb().$type<SourceQuote>(),
     framework: t.text().$type<Framework>(),
-    /** Billion's flag on the draft and the writer's reason it is wrong, when they posted past it. */
-    flag: t.jsonb().$type<PostFlag>(),
+    flags: t.jsonb().$type<PostFlag[]>().default([]).notNull(),
     /** How the parent's author answered this request, once they have. */
     resolution: t.text().$type<Resolution>(),
     /** Whether the parent's author had passed the check when they conceded. */
@@ -1816,8 +1815,7 @@ export const DebatePost = pgTable(
 
 /**
  * Billion's verdict on one exact draft, keyed by a hash of everything the
- * check read. Posting that draft reuses it, so the flag a writer answered is
- * the flag stored with their reason. Failed checks are never recorded.
+ * check read. Failed checks are never recorded.
  */
 export const DebateDraftCheck = pgTable(
   "debate_draft_check",
@@ -1827,19 +1825,12 @@ export const DebateDraftCheck = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     draftHash: t.text().notNull(),
-    fallacy: t.text().$type<Fallacy>(),
-    line: t.text(),
+    problems: t.jsonb().$type<FlagProblem[]>().default([]).notNull(),
     /** The step, numbered from 1, the draft seems to answer instead. */
     moveToStep: t.integer(),
     checkedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
   }),
-  (table) => [
-    primaryKey({ columns: [table.userId, table.draftHash] }),
-    check(
-      "debate_draft_check_flag",
-      sql`(${table.fallacy} is null) = (${table.line} is null)`,
-    ),
-  ],
+  (table) => [primaryKey({ columns: [table.userId, table.draftHash] })],
 ).enableRLS();
 
 /** One step of an argument: the author's words, Billion's split, or another debate used as a step. */

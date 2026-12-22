@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 
-import type { FlagReason, PostFlag, PostKind } from "@acme/validators";
+import type { FlagAnswer, PostFlag, PostKind } from "@acme/validators";
 import { and, eq } from "@acme/db";
 import { db } from "@acme/db/client";
 import { DebateDraftCheck } from "@acme/db/schema";
+import { sameProblem } from "@acme/validators";
 
 import type { AdvisoryModel, CheckDraft, DraftVerdict } from "./ai";
 import { debateError } from "./rules";
@@ -13,7 +14,7 @@ import { trySpendAiCall } from "./store";
  * Bump when the prompt or model changes what a verdict means, so a draft
  * checked before is checked again rather than answered from the old verdict.
  */
-const CHECK_VERSION = 1;
+const CHECK_VERSION = 2;
 
 /** How long a post waits on a check the composer never ran before posting anyway. */
 export const POST_CHECK_TIMEOUT_MS = 10_000;
@@ -67,11 +68,7 @@ export async function storedVerdict(
       ),
     );
   if (!row) return null;
-  return {
-    flag:
-      row.fallacy && row.line ? { fallacy: row.fallacy, line: row.line } : null,
-    moveToStep: row.moveToStep,
-  };
+  return { problems: row.problems, moveToStep: row.moveToStep };
 }
 
 export async function recordVerdict(
@@ -80,8 +77,7 @@ export async function recordVerdict(
   verdict: DraftVerdict,
 ) {
   const values = {
-    fallacy: verdict.flag?.fallacy ?? null,
-    line: verdict.flag?.line ?? null,
+    problems: verdict.problems,
     moveToStep: verdict.moveToStep,
     checkedAt: new Date(),
   };
@@ -114,19 +110,14 @@ export interface DraftGate {
   timeoutMs?: number;
 }
 
-/**
- * The flag a post stores. A flagged draft posts only with a reason naming
- * that same flag, else FLAGGED. With no model, or a check that fails or
- * times out, the post goes through unflagged.
- */
-export async function flagForPost(
+export async function flagsForPost(
   key: DraftKey,
   writer: { userId: string },
-  reason: FlagReason | undefined,
+  answers: FlagAnswer[],
   gate: DraftGate,
   draft: () => CheckDraft,
-): Promise<PostFlag | null> {
-  if (!gate.advisory) return null;
+): Promise<PostFlag[]> {
+  if (!gate.advisory) return [];
   const hash = draftHash(key);
   let verdict = await storedVerdict(writer.userId, hash);
   if (!verdict) {
@@ -147,14 +138,15 @@ export async function flagForPost(
       void work
         .then((late) => recordVerdict(writer.userId, hash, late))
         .catch(() => undefined);
-      return null;
+      return [];
     }
     await recordVerdict(writer.userId, hash, verdict).catch((error: unknown) =>
       console.warn("[debate] verdict not stored", error),
     );
   }
-  const { flag } = verdict;
-  if (!flag) return null;
-  if (reason?.fallacy !== flag.fallacy) throw debateError("FLAGGED");
-  return { ...flag, reason: reason.reason };
+  return verdict.problems.map((problem) => {
+    const answer = answers.find((a) => sameProblem(a, problem));
+    if (!answer) throw debateError("FLAGGED");
+    return { ...problem, reason: answer.reason };
+  });
 }
