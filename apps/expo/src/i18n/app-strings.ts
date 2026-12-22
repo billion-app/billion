@@ -15,6 +15,7 @@ import type { Catalog, Phrase } from "./app/types";
 import type { AppLanguage } from "./language";
 import { auditStrings } from "./app/audit";
 import { ballotStrings } from "./app/ballot";
+import { billPendingStrings } from "./app/bill-pending";
 import { commonStrings } from "./app/common";
 import { courtTimelineStrings } from "./app/court-timeline";
 import { electionStrings } from "./app/elections";
@@ -39,6 +40,7 @@ export const CATALOG = {
   ...pageStrings,
   ...commonStrings,
   ...courtTimelineStrings,
+  ...billPendingStrings,
   ...feedStrings,
   ...homeVisualStrings,
   ...electionStrings,
