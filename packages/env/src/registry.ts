@@ -793,7 +793,7 @@ export const envRegistry = [
       "Lowest public-interest score (0-100) at which the court-watch scout starts following a federal case.",
     group: "Scraper operations",
     secret: false,
-    defaultValue: "75",
+    defaultValue: "60",
     requirements: { scraper: "optional" },
     schema: score,
   }),

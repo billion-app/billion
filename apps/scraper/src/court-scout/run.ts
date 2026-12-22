@@ -47,7 +47,7 @@ export function scoutSettings(
   environment: NodeJS.ProcessEnv = process.env,
 ): ScoutSettings {
   return {
-    minScore: integer(environment, "COURT_WATCH_SCOUT_MIN_SCORE", 75, 0, 100),
+    minScore: integer(environment, "COURT_WATCH_SCOUT_MIN_SCORE", 60, 0, 100),
     maxNew: integer(environment, "COURT_WATCH_SCOUT_MAX_NEW", 5, 1, 100),
   };
 }

@@ -85,7 +85,7 @@ void test("a scout watch goes quiet after 60 days without a stored notice, count
 });
 
 void test("settings fall back to their defaults and reject nonsense", () => {
-  assert.deepEqual(scoutSettings({}), { minScore: 75, maxNew: 5 });
+  assert.deepEqual(scoutSettings({}), { minScore: 60, maxNew: 5 });
   assert.deepEqual(
     scoutSettings({
       COURT_WATCH_SCOUT_MIN_SCORE: " 90 ",
