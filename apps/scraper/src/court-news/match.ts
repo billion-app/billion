@@ -2,7 +2,6 @@ import type { CourtNewsLeadParty } from "@acme/db/schema";
 
 import type { CaseCandidate } from "../court-scout/candidates.js";
 import { caseParties } from "../court-scout/prefilter.js";
-import { declinedKey } from "./lead.js";
 
 /** Legal filler around a party's name. */
 const FILLER_WORDS = [
@@ -61,6 +60,16 @@ function nameForm(text: string): NameForm {
 /** The words of a party name or caption side that identify someone, in order. */
 function distinctiveTokens(text: string): string[] {
   return nameForm(text).distinctive;
+}
+
+/**
+ * A case name reduced to the words the matcher compares, as in "garcia v.
+ * noem". Cases that share one look the same to the matcher and to the
+ * confirming model, so a decline holds for every case with that name.
+ */
+export function comparableName(caption: string): string {
+  const sides = captionSides(caption) ?? [caption];
+  return sides.map((side) => distinctiveTokens(side).join(" ")).join(" v. ");
 }
 
 /**
@@ -235,8 +244,6 @@ export class FeedCaseIndex {
   /** The cases a story could be about, surest and newest first. */
   candidatesFor(
     parties: readonly CourtNewsLeadParty[],
-    /** Cases to leave out, as `declinedKey` names them. */
-    declined: ReadonlySet<string> = new Set(),
     limit = MAX_CONFIRM_CANDIDATES,
   ): MatchCandidate[] {
     const firstWords = new Set(
@@ -248,11 +255,7 @@ export class FeedCaseIndex {
     const candidates: MatchCandidate[] = [];
     for (const word of firstWords) {
       for (const feedCase of this.byToken.get(word) ?? []) {
-        if (
-          seen.has(feedCase) ||
-          declined.has(declinedKey(feedCase.courtCode, feedCase.caseNumber))
-        )
-          continue;
+        if (seen.has(feedCase)) continue;
         seen.add(feedCase);
         const match = matchCaption(parties, feedCase.caption);
         if (match) candidates.push({ feedCase, match });

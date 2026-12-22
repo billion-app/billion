@@ -356,7 +356,7 @@ void test(
       });
       assert.deepEqual(matchedHere(declined), []);
       assert.deepEqual((await leads()).get("delta")?.declinedCases, [
-        `dcd ${caseNumber("delta")}`,
+        `${state("delta")} v. acme decoy`,
       ]);
       confirmsBefore = confirmCalls;
       await matchLeads({ apply: true, now: dayThree, settings, models });
@@ -502,6 +502,7 @@ void test(
       const hourTwo = new Date(start.valueOf() + HOUR_MS);
       await store.storeFeedItems([notice(4, "NOEM", start)]);
       await match(hourTwo);
+      assert.equal(confirmCalls, 1);
       assert.equal((await lead())?.status, "unmatched");
       assert.deepEqual(await newsWatches(), []);
 
@@ -512,19 +513,34 @@ void test(
         notice(5, "NOEM", new Date(dayFour.valueOf() - HOUR_MS)),
       ]);
       await match(dayFour);
+      assert.equal(confirmCalls, 1);
       assert.equal((await lead())?.status, "unmatched");
       assert.deepEqual(await newsWatches(), []);
 
-      // A case with a name the model has not turned down can still be the one.
+      // A case with a new name is shown beside the look-alike still in the
+      // feed window, and the model cannot choose between them either.
       const dayFive = new Date(start.valueOf() + 5 * DAY_MS);
       await store.storeFeedItems([
         notice(6, "LYONS", new Date(dayFive.valueOf() - HOUR_MS)),
       ]);
       await match(dayFive);
+      assert.equal(confirmCalls, 2);
+      assert.equal((await lead())?.status, "unmatched");
+
+      // A case against the agency the story names, alone, is the one.
+      const dayNine = new Date(start.valueOf() + 9 * DAY_MS);
+      await store.storeFeedItems([
+        notice(
+          7,
+          "IMMIGRATION AND CUSTOMS ENFORCEMENT",
+          new Date(dayNine.valueOf() - HOUR_MS),
+        ),
+      ]);
+      await match(dayNine);
       const matched = await lead();
       assert.equal(matched?.status, "matched");
-      assert.equal(matched?.matchedCaseNumber, docket(6));
-      assert.deepEqual(await newsWatches(), [docket(6)]);
+      assert.equal(matched?.matchedCaseNumber, docket(7));
+      assert.deepEqual(await newsWatches(), [docket(7)]);
     } finally {
       await db.delete(CourtNewsLead).where(like(CourtNewsLead.url, leadUrl));
       await db

@@ -92,15 +92,15 @@ export async function unmatchedLeads(now: Date): Promise<UnmatchedLead[]> {
   });
 }
 
-/** Remember the cases a model turned down, so they are not asked about again. */
+/** Remember the case names a model turned down, so they are never picked. */
 export async function declineCases(
   lead: UnmatchedLead,
-  caseKeys: readonly string[],
+  names: readonly string[],
 ): Promise<void> {
   await db
     .update(CourtNewsLead)
     .set({
-      declinedCases: [...new Set([...lead.state.declinedCases, ...caseKeys])],
+      declinedCases: [...new Set([...lead.state.declinedCases, ...names])],
     })
     .where(and(eq(CourtNewsLead.url, lead.url), unmatched));
 }

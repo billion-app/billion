@@ -15,8 +15,7 @@ import { getLocalStructuredLlm } from "../utils/ai/provider.js";
 import { createLogger } from "../utils/log.js";
 import { confirmMatch } from "./confirm.js";
 import { extractLeads } from "./extract.js";
-import { declinedKey } from "./lead.js";
-import { canMatchACaption, FeedCaseIndex } from "./match.js";
+import { canMatchACaption, comparableName, FeedCaseIndex } from "./match.js";
 import {
   fetchNewsArticles,
   groupStories,
@@ -151,7 +150,7 @@ export interface MatchResult {
   expired: number;
   unmatched: number;
   matched: LeadMatch[];
-  /** Leads whose candidates a model turned down, with those candidates. */
+  /** Leads whose candidates a model turned down, with the cases it was shown. */
   declined: { lead: UnmatchedLead; cases: CaseCandidate[] }[];
   slots: number;
 }
@@ -161,8 +160,9 @@ export interface MatchResult {
  * case. Without `apply` it reads and asks the model but writes nothing.
  *
  * Every step reads stored state, so a rerun or a run after a crash converges:
- * a matched lead is never matched again, a declined case is never asked about
- * again, and a case that already has a watch, closed ones included, keeps it.
+ * a matched lead is never matched again, a case name the model turned down is
+ * never picked, and a case that already has a watch, closed ones included,
+ * keeps it.
  */
 export async function matchLeads(options: {
   apply: boolean;
@@ -191,11 +191,9 @@ export async function matchLeads(options: {
     settings.maxNew - (await newsWatchesAddedSince(today)),
   );
   result.slots = slots;
-  const watched = new Set(
-    (await listWatches()).map((watch) =>
-      declinedKey(watch.courtCode, watch.caseNumber),
-    ),
-  );
+  const caseKey = (feedCase: { courtCode: string; caseNumber: string }) =>
+    `${feedCase.courtCode} ${feedCase.caseNumber}`;
+  const watched = new Set((await listWatches()).map(caseKey));
   const index = new FeedCaseIndex(
     aggregateCandidates(
       await noticeGroupsSince(
@@ -204,21 +202,22 @@ export async function matchLeads(options: {
       ),
     ),
   );
-  const keyOf = (feedCase: CaseCandidate) =>
-    declinedKey(feedCase.courtCode, feedCase.caseNumber);
 
   let models = options.models;
   for (const lead of leads) {
-    const candidates = index.candidatesFor(
-      lead.parties,
-      new Set(lead.state.declinedCases),
-    );
-    if (!candidates.length) continue;
+    // The cases already turned down stay in the list, so the model sees a
+    // new case beside the look-alikes it could not tell apart. It is asked
+    // only when the list holds a name it has not turned down.
+    const declined = new Set(lead.state.declinedCases);
+    const candidates = index.candidatesFor(lead.parties);
+    const undeclined = ({ caption }: CaseCandidate) =>
+      !declined.has(comparableName(caption));
+    if (!candidates.some(({ feedCase }) => undeclined(feedCase))) continue;
     // With today's allowance used, only a case that is already watched can
     // still be matched; asking about the others would decline nothing useful.
     if (
       slots === 0 &&
-      !candidates.some(({ feedCase }) => watched.has(keyOf(feedCase)))
+      !candidates.some(({ feedCase }) => watched.has(caseKey(feedCase)))
     )
       continue;
 
@@ -227,6 +226,7 @@ export async function matchLeads(options: {
     let chosen: CaseCandidate | null;
     try {
       chosen = await confirmMatch(lead, candidates, models);
+      if (chosen && !undeclined(chosen)) chosen = null;
     } catch (error) {
       // The models are down for every lead, not this one. The leads wait.
       logger.warn(error instanceof Error ? error.message : String(error));
@@ -234,11 +234,15 @@ export async function matchLeads(options: {
     }
     if (!chosen) {
       const cases = candidates.map(({ feedCase }) => feedCase);
-      if (options.apply) await declineCases(lead, cases.map(keyOf));
+      if (options.apply)
+        await declineCases(
+          lead,
+          cases.map(({ caption }) => comparableName(caption)),
+        );
       result.declined.push({ lead, cases });
       continue;
     }
-    const newWatch = !watched.has(keyOf(chosen));
+    const newWatch = !watched.has(caseKey(chosen));
     if (newWatch && slots === 0) continue;
     if (options.apply) {
       // The watch first: if the run dies here, the next one finds the case
@@ -254,7 +258,7 @@ export async function matchLeads(options: {
     }
     if (newWatch) {
       slots--;
-      watched.add(keyOf(chosen));
+      watched.add(caseKey(chosen));
     }
     result.matched.push({ lead, feedCase: chosen, newWatch });
   }

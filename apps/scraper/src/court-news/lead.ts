@@ -14,7 +14,11 @@ export const LEAD_LIFETIME_DAYS = 21;
 export type LeadState =
   | {
       status: "unmatched";
-      /** Cases a model already said are not this story. */
+      /**
+       * Names of cases a model already turned down, as `comparableName`
+       * writes them. A later case with one of these names is no easier to
+       * tell apart, so it is never picked.
+       */
       declinedCases: readonly string[];
     }
   | {
@@ -40,10 +44,6 @@ export interface Lead {
 export type UnmatchedLead = Lead & {
   state: Extract<LeadState, { status: "unmatched" }>;
 };
-
-/** How a case is named in `declinedCases`. */
-export const declinedKey = (courtCode: string, caseNumber: string) =>
-  `${courtCode} ${caseNumber}`;
 
 function stateFromRow(row: typeof CourtNewsLead.$inferSelect): LeadState {
   if (row.status === "unmatched")

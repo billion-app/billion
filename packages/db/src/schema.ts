@@ -687,8 +687,9 @@ export const CourtNewsLead = pgTable(
       .$type<"unmatched" | "matched" | "expired">()
       .notNull()
       .default("unmatched"),
-    // Cases a model has already said are not this story, as "court number",
-    // so the hourly match does not ask about them again.
+    // Names of cases a model has already said are not this story, as the
+    // matcher compares them ("garcia v. noem"). A case with one of these
+    // names is never picked, however late it files.
     declinedCases: t.jsonb().$type<string[]>().notNull().default([]),
     expiresAt: t.timestamp({ withTimezone: true }).notNull(),
     matchedCourtCode: t.varchar({ length: 10 }),

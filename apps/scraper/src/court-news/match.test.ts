@@ -4,10 +4,10 @@ import test from "node:test";
 import type { CourtNewsLeadParty } from "@acme/db/schema";
 
 import type { CaseCandidate } from "../court-scout/candidates.js";
-import { declinedKey } from "./lead.js";
 import {
   canMatchACaption,
   captionSides,
+  comparableName,
   FeedCaseIndex,
   matchCaption,
 } from "./match.js";
@@ -284,7 +284,7 @@ const feedCase = (
   hasMajorStep: false,
 });
 
-void test("the cases offered for a story are the possible ones only, surest first, without criminal dockets or cases already turned down", () => {
+void test("the cases offered for a story are the possible ones only, surest first, without criminal dockets", () => {
   const cases = [
     feedCase("3:26-cv-16227", CAPTIONS.californiaOz, "2026-12-21T12:00:00Z"),
     feedCase(
@@ -306,9 +306,9 @@ void test("the cases offered for a story are the possible ones only, surest firs
     ),
   ];
   const index = new FeedCaseIndex(cases);
-  const offered = (declined: string[] = [], limit?: number) =>
+  const offered = (limit?: number) =>
     index
-      .candidatesFor(californiaVsCms, new Set(declined), limit)
+      .candidatesFor(californiaVsCms, limit)
       .map(({ feedCase }) => feedCase.caseNumber);
 
   assert.deepEqual(offered(), [
@@ -319,14 +319,27 @@ void test("the cases offered for a story are the possible ones only, surest firs
     // A company, though its notice is the newest.
     "2:24-cv-10819",
   ]);
-  assert.deepEqual(offered([declinedKey("cand", "3:26-cv-16227")], 2), [
-    "3:26-cv-07991",
-    "3:26-cv-01259",
-  ]);
+  assert.deepEqual(offered(2), ["3:26-cv-16227", "3:26-cv-07991"]);
   assert.deepEqual(
     index
       .candidatesFor(californiaVsDraftKings)
       .map(({ feedCase }) => feedCase.caseNumber),
     [],
   );
+});
+
+void test("cases a story's names cannot tell apart share a comparable name", () => {
+  assert.equal(
+    comparableName("GARCIA v. NOEM et al"),
+    comparableName("Garcia v. Noem, in her official capacity"),
+  );
+  assert.equal(
+    comparableName(CAPTIONS.californiaOz),
+    comparableName("STATE OF CALIFORNIA v. OZ"),
+  );
+  assert.notEqual(
+    comparableName(CAPTIONS.californiaOz),
+    comparableName(CAPTIONS.californiaKennedy),
+  );
+  assert.notEqual(comparableName("Doe v. Roe"), comparableName("Roe v. Doe"));
 });
