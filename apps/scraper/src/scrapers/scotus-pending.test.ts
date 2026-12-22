@@ -263,6 +263,9 @@ void test("captions read as ordinary case names", () => {
     captionTitle("SMITH V. TRIED BY FIRE"),
     "Smith v. Tried by Fire",
   );
+  // Y is a vowel in a name, so these are words, not initialisms.
+  assert.equal(captionTitle("LYNCH V. FLYNN"), "Lynch v. Flynn");
+  assert.equal(captionTitle("BYRD V. SMYTH"), "Byrd v. Smyth");
 });
 
 void test("soonest argument first, then fresh grants, then argued cases awaiting a ruling", () => {
