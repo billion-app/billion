@@ -10,7 +10,11 @@ import {
   CourtCase,
   GovernmentContent,
 } from "@acme/db/schema";
-import { isCurrentBillBrief, parseCourtBriefRecord } from "@acme/validators";
+import {
+  COURT_SOURCE_KINDS,
+  isCurrentBillBrief,
+  parseCourtBriefRecord,
+} from "@acme/validators";
 
 import type {
   BillSource,
@@ -339,8 +343,13 @@ async function writeContent(
     existing?.contentHash !== newContentHash;
 
   // A short published court order can be complete evidence, unlike a bill stub.
-  const hasUsableText = isUsableExplanationSource(fullText, input.type);
-  if (!hasUsableText && fullText) {
+  // A docket feed is stored and shown, but nothing is generated from it.
+  const explainable =
+    input.type !== "court_case" ||
+    COURT_SOURCE_KINDS[input.data.sourceKind ?? "document"].explainable;
+  const hasUsableText =
+    explainable && isUsableExplanationSource(fullText, input.type);
+  if (!hasUsableText && fullText && explainable) {
     logger.debug(
       `${label} fullText failed usability check (too short or boilerplate-heavy) — AI article will be skipped`,
     );
@@ -641,6 +650,7 @@ async function writeContent(
             status: d.status,
             fullText: d.fullText,
             url: d.url,
+            sourceKind: d.sourceKind,
             contentHash: newContentHash,
             updatedAt: new Date(),
           },

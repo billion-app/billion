@@ -2,7 +2,7 @@ import pLimit from "p-limit";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
-import { desc, isNotNull } from "@acme/db";
+import { and, desc, isNotNull } from "@acme/db";
 import { db } from "@acme/db/client";
 import { Bill, CourtCase, GovernmentContent } from "@acme/db/schema";
 
@@ -13,6 +13,7 @@ import {
   groundingFor,
   sourceForStoredBill,
 } from "./bill-text/index.js";
+import { explainableCourtCase } from "./utils/db/helpers.js";
 import {
   understandBillText,
   upsertContentLens,
@@ -129,7 +130,7 @@ async function findCourtCases(limit: number): Promise<LensCandidate[]> {
       fullText: CourtCase.fullText,
     })
     .from(CourtCase)
-    .where(isNotNull(CourtCase.fullText))
+    .where(and(isNotNull(CourtCase.fullText), explainableCourtCase))
     .orderBy(desc(CourtCase.createdAt))
     .limit(limit);
 

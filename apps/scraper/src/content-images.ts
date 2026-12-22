@@ -32,6 +32,7 @@ import {
   getLocalLlmConfig,
   getResponsesConfig,
 } from "./utils/ai/provider.js";
+import { explainableCourtCase } from "./utils/db/helpers.js";
 import { runImageBatches } from "./utils/image-batches.js";
 import { createLogger } from "./utils/log.js";
 import { uploadContentImage } from "./utils/storage/content-images.js";
@@ -184,6 +185,7 @@ async function courtCandidates(limit: number): Promise<Candidate[]> {
     )
     .where(
       and(
+        explainableCourtCase,
         or(
           isNull(ContentImage.id),
           sql`${ContentImage.contentHash} <> md5(${`${CONTENT_IMAGE_STYLE_VERSION}:`} || ${CourtCase.contentHash})`,
