@@ -200,6 +200,14 @@ void test("federal court feeds are read every hour, inside their 20-hour window"
   assert.equal(job.env, undefined);
 });
 
+void test("the court watch scout runs once a day, after the overnight feed reads, and may write", () => {
+  const job = findJob("court-watch-scout-daily");
+  assert.ok(job, "daily court watch scout job is missing");
+  assert.equal(job.script, "court-watch-scout.js");
+  assert.deepEqual(job.args, ["--apply", "--yes"]);
+  assert.deepEqual(job.schedule, { kind: "daily", hour: 6, minute: 30 });
+});
+
 void test("San Jose decisions refresh daily through the Legistar scraper", () => {
   const job = findJob("legistar-daily");
   assert.ok(job, "daily Legistar job is missing");
