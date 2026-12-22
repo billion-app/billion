@@ -187,6 +187,14 @@ void test("court event names are sorted into major steps, minor steps and noise"
         "The judge decided whether to pause the challenged action while the case goes on.",
     },
   );
+  assert.equal(
+    classifyEntryType("Motion for Temporary Restraining Order").plain,
+    "One side asked the judge to pause the challenged action.",
+  );
+  assert.equal(
+    classifyEntryType("Order on Motion for TRO").plain,
+    "The judge decided whether to pause the challenged action for a short time.",
+  );
   for (const name of [
     "Order on Motion for TRO",
     "Order on Motion to Dismiss",
@@ -346,7 +354,7 @@ void test("a watched case is stored as a newest-first timeline in plain words", 
       "Court filings (newest first). Each line is the court's public notice that something was filed. The documents need a paid court account and were not read.",
       "- 2026-12-20: The two sides told the judge where the case stands. [Status Report] (https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?293522)",
       "- 2026-12-10: The judge decided whether to pause the challenged action while the case goes on. [Order on Motion for Preliminary Injunction; Scheduling Order] (https://ecf.dcd.uscourts.gov/doc1/9)",
-      "- 2026-12-03: A request to pause the challenged action right away was filed or decided. [Preliminary Injunction] (https://ecf.dcd.uscourts.gov/doc1/3)",
+      "- 2026-12-03: The court recorded a step on a request to pause the challenged action. [Preliminary Injunction] (https://ecf.dcd.uscourts.gov/doc1/3)",
       "- 2026-12-01: Someone filed the lawsuit. [Complaint] (https://ecf.dcd.uscourts.gov/doc1/1)",
     ].join("\n"),
   );

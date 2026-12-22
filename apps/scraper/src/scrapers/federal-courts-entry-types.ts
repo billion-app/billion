@@ -58,11 +58,15 @@ const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
       "The judge decided whether to pause the challenged action while the case goes on.",
     ),
   ],
+  [
+    /^(emergency )?motion for .*(\btro\b|temporary restraining|preliminary injunction)/,
+    major("One side asked the judge to pause the challenged action."),
+  ],
   // Courts use these bare names for both the request and the order.
   [
     /\btro\b|temporary restraining|preliminary injunction/,
     major(
-      "A request to pause the challenged action right away was filed or decided.",
+      "The court recorded a step on a request to pause the challenged action.",
     ),
   ],
 
