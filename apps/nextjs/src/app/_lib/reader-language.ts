@@ -35,6 +35,10 @@ const copy: Record<string, { es: string; zh: string }> = {
     es: "Los pasos principales hasta ahora",
     zh: "目前为止的主要步骤",
   },
+  "This case has ended. The main steps": {
+    es: "Este caso terminó. Los pasos principales",
+    zh: "此案已结束。主要步骤",
+  },
   "The court's site asks for a PACER account and may charge a small fee.": {
     es: "El sitio del tribunal pide una cuenta de PACER y puede cobrar una pequeña tarifa.",
     zh: "法院网站需要 PACER 账户，并可能收取少量费用。",

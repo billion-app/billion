@@ -72,7 +72,11 @@ export function CourtRecord({
         </p>
       ) : null}
       <h2 className="font-display mb-3 text-[20px] font-bold">
-        {t("The main steps so far")}
+        {t(
+          timeline?.hasEnded
+            ? "This case has ended. The main steps"
+            : "The main steps so far",
+        )}
       </h2>
       <ol className="m-0 list-none space-y-3 p-0">
         {(major.length ? major : steps)
