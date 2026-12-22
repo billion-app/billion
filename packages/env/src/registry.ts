@@ -222,24 +222,6 @@ export const envRegistry = [
     schema: string.min(32, "must be at least 32 characters"),
   }),
   define({
-    key: "AUTH_DISCORD_ID",
-    description: "Discord OAuth application client ID.",
-    group: "Authentication",
-    secret: false,
-    setupUrl: "https://discord.com/developers/applications",
-    requirements: { nextjs: "optional" },
-    schema: string,
-  }),
-  define({
-    key: "AUTH_DISCORD_SECRET",
-    description: "Discord OAuth application client secret.",
-    group: "Authentication",
-    secret: true,
-    setupUrl: "https://discord.com/developers/applications",
-    requirements: { nextjs: "optional" },
-    schema: string,
-  }),
-  define({
     key: "AUTH_PASSKEY_RP_ID",
     description:
       "WebAuthn relying party id that passkeys are bound to for life; setting it turns passkey sign-up and sign-in on. Must match the app's webcredentials Associated Domain.",
@@ -297,7 +279,7 @@ export const envRegistry = [
   define({
     key: "RESEND_API_KEY",
     description:
-      "Full-access Resend key for mailing-list contacts, feedback email and supervisor failure alerts.",
+      "Full-access Resend key for mailing-list contacts, sign-in codes, feedback email and supervisor failure alerts.",
     group: "Email",
     secret: true,
     setupUrl: "https://resend.com/docs/dashboard/api-keys/introduction",
@@ -363,7 +345,7 @@ export const envRegistry = [
   define({
     key: "RESEND_MAILING_LIST_CONFIRMATION_FROM_EMAIL",
     description:
-      "Verified Resend sender for the immediate mailing-list confirmation email.",
+      "Verified Resend sender for the mailing-list confirmation email and the six-digit sign-in and add-email codes. Without it, production offers no email codes.",
     group: "Email",
     secret: false,
     setupUrl: "https://resend.com/docs/dashboard/domains/introduction",

@@ -178,7 +178,7 @@ A bill's reader has a Debate tab between the brief and the original text, with t
 
 ## Authentication
 
-[packages/auth/src/index.ts](../packages/auth/src/index.ts) configures Better Auth with the Drizzle adapter, the OAuth proxy, and the native callback bridge. [providers.ts](../packages/auth/src/providers.ts) decides from the environment which sign-in methods are on: native Sign in with Apple, Discord, and a local-only email and password login. Next.js exposes Better Auth through `/api/auth` and passes the resulting session into the tRPC context.
+[packages/auth/src/index.ts](../packages/auth/src/index.ts) configures Better Auth with the Drizzle adapter, the OAuth proxy, and the native callback bridge. [providers.ts](../packages/auth/src/providers.ts) decides from the environment which sign-in methods are on: passkeys, native Sign in with Apple, six-digit email codes for an account's recovery email, and a local-only email and password login. Next.js exposes Better Auth through `/api/auth` and passes the resulting session into the tRPC context.
 
 Reading never needs an account; writing does. A screen asks for sign-in at the moment someone tries to write:
 

@@ -5,21 +5,21 @@ import { offeredMethods, shownEmail } from "./sign-in-methods";
 
 void test("a passkey comes first, whatever order the server sends", () => {
   assert.deepEqual(
-    offeredMethods(["devPassword", "discord", "apple", "passkey"], {
+    offeredMethods(["devPassword", "email", "apple", "passkey"], {
       apple: true,
       passkey: true,
     }),
-    ["passkey", "apple", "discord", "devPassword"],
+    ["passkey", "apple", "email", "devPassword"],
   );
 });
 
 void test("only methods both the server and this device can do", () => {
   assert.deepEqual(
-    offeredMethods(["passkey", "apple", "discord"], {
+    offeredMethods(["passkey", "apple", "email"], {
       apple: false,
       passkey: false,
     }),
-    ["discord"],
+    ["email"],
   );
   assert.deepEqual(offeredMethods(["apple"], { apple: true, passkey: true }), [
     "apple",

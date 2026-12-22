@@ -9,12 +9,14 @@ import {
   DebatePost,
   DebateScreenshot,
   DebateStep,
+  rateLimit,
   SavedArticle,
   user,
+  verification,
 } from "@acme/db/schema";
 
 void test(
-  "deleting an account erases its words but keeps the replies others wrote",
+  "deleting an account erases its words and email but keeps the replies others wrote",
   { skip: !process.env.DEBATE_TEST_DATABASE_URL },
   async (t) => {
     const databaseUrl = process.env.DEBATE_TEST_DATABASE_URL;
@@ -25,6 +27,7 @@ void test(
     process.env.POSTGRES_URL = target.toString();
     const { db } = await import("@acme/db/client");
     const { initAuth } = await import("@acme/auth");
+    const { emailCodeLimitKey } = await import("@acme/auth/email-code");
 
     const auth = initAuth({
       baseUrl: "http://localhost:3000",
@@ -33,23 +36,24 @@ void test(
       providers: {
         passkey: null,
         apple: null,
-        discord: null,
+        emailCode: () => Promise.resolve(),
         devPasswordLogin: true,
       },
     });
 
     const signUp = async (name: string) => {
+      const email = `${randomUUID()}@example.test`;
       const { headers, response } = await auth.api.signUpEmail({
         body: {
           name,
-          email: `${randomUUID()}@example.test`,
+          email,
           password: "correct horse battery",
         },
         returnHeaders: true,
       });
       const cookie = headers.get("set-cookie")?.split(";")[0];
       assert.ok(cookie);
-      return { id: response.user.id, cookie };
+      return { id: response.user.id, cookie, email };
     };
     const leaving = await signUp("Leaving Person");
     const staying = await signUp("Staying Person");
@@ -140,6 +144,22 @@ void test(
       })),
     );
 
+    await auth.api.sendVerificationOTP({
+      body: { email: leaving.email, type: "sign-in" },
+    });
+    const codeRows = () =>
+      db
+        .select({ id: verification.id })
+        .from(verification)
+        .where(eq(verification.identifier, `sign-in-otp-${leaving.email}`));
+    const sendCount = () =>
+      db
+        .select({ id: rateLimit.id })
+        .from(rateLimit)
+        .where(eq(rateLimit.key, emailCodeLimitKey(leaving.email)));
+    assert.equal((await codeRows()).length, 1);
+    assert.equal((await sendCount()).length, 1);
+
     const result = await auth.api.deleteUser({
       body: {},
       headers: new Headers({ cookie: leaving.cookie }),
@@ -202,6 +222,13 @@ void test(
       await db.select().from(user).where(eq(user.id, leaving.id)),
       [],
     );
+    assert.deepEqual(
+      await db.select().from(user).where(eq(user.email, leaving.email)),
+      [],
+      "the email goes with the account",
+    );
+    assert.deepEqual(await codeRows(), [], "so does a code sent to it");
+    assert.deepEqual(await sendCount(), [], "and its send count");
 
     // A post written while the account is being deleted: its transaction
     // holds a lock on the user row until it commits, mid-deletion.

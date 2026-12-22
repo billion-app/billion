@@ -9,8 +9,8 @@ import { authRouter } from "./auth";
 const KEYS = [
   "NODE_ENV",
   "AUTH_APPLE_BUNDLE_ID",
-  "AUTH_DISCORD_ID",
-  "AUTH_DISCORD_SECRET",
+  "RESEND_API_KEY",
+  "RESEND_MAILING_LIST_CONFIRMATION_FROM_EMAIL",
   "AUTH_DEV_PASSWORD_LOGIN",
 ] as const;
 
@@ -51,23 +51,31 @@ void test("Apple is offered only once its bundle id is set", async () => {
   );
 });
 
-void test("Discord needs both its id and its secret", async () => {
-  assert.deepEqual(await methodsWith({ AUTH_DISCORD_ID: "id" }), []);
+void test("email codes need a Resend key and sender in production", async () => {
   assert.deepEqual(
-    await methodsWith({ AUTH_DISCORD_ID: "id", AUTH_DISCORD_SECRET: "secret" }),
-    ["discord"],
+    await methodsWith({ NODE_ENV: "production", RESEND_API_KEY: "re_key" }),
+    [],
+  );
+  assert.deepEqual(
+    await methodsWith({
+      NODE_ENV: "production",
+      RESEND_API_KEY: "re_key",
+      RESEND_MAILING_LIST_CONFIRMATION_FROM_EMAIL: "Billion <hi@example.com>",
+    }),
+    ["email"],
   );
 });
 
+void test("a dev server prints email codes, and nothing else gets them unasked", async () => {
+  assert.deepEqual(await methodsWith({ NODE_ENV: "development" }), ["email"]);
+  assert.deepEqual(await methodsWith({}), []);
+});
+
 void test("dev email login needs the explicit flag and is refused in production", async () => {
-  assert.deepEqual(await methodsWith({ NODE_ENV: "development" }), []);
-  assert.deepEqual(
-    await methodsWith({
-      NODE_ENV: "development",
-      AUTH_DEV_PASSWORD_LOGIN: "true",
-    }),
-    ["devPassword"],
-  );
+  assert.deepEqual(await methodsWith({}), []);
+  assert.deepEqual(await methodsWith({ AUTH_DEV_PASSWORD_LOGIN: "true" }), [
+    "devPassword",
+  ]);
   const originalError = console.error;
   console.error = () => undefined;
   try {

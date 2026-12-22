@@ -2,7 +2,7 @@
 export const SIGN_IN_ORDER = [
   "passkey",
   "apple",
-  "discord",
+  "email",
   "devPassword",
 ] as const;
 

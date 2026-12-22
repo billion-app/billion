@@ -174,21 +174,6 @@ function displayStatus(
   else log.info(`${suffix} — not configured`);
 }
 
-function extraConsistencyIssues(
-  environment: Record<string, string | undefined>,
-) {
-  const issues: string[] = [];
-  if (
-    Boolean(environment.AUTH_DISCORD_ID) !==
-    Boolean(environment.AUTH_DISCORD_SECRET)
-  ) {
-    issues.push(
-      "AUTH_DISCORD_ID and AUTH_DISCORD_SECRET must be configured together.",
-    );
-  }
-  return issues;
-}
-
 function runDoctor(
   options: CliOptions,
   scraperContracts: readonly ScraperEnvContract[],
@@ -224,10 +209,6 @@ function runDoctor(
       if (!definitionKeys.has(issue.key)) log.error(issue.message);
     }
     if (!result.success) failed = true;
-  }
-  for (const issue of extraConsistencyIssues(environment)) {
-    log.error(issue);
-    failed = true;
   }
   if (failed) {
     outro("Environment needs attention. Values were never printed.");

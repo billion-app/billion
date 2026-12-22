@@ -1,16 +1,20 @@
 import type { db } from "@acme/db/client";
-import { eq, inArray, sql } from "@acme/db";
+import { eq, inArray, like, or, sql } from "@acme/db";
 import {
   BlockedContent,
   CandidateResearchEditor,
   DebatePost,
   DebateStep,
   PushDevice,
+  rateLimit,
   SavedArticle,
   user,
   UserPreference,
   UserSettings,
+  verification,
 } from "@acme/db/schema";
+
+import { emailCodeLimitKey } from "./email-code";
 
 type Database = typeof db;
 
@@ -18,6 +22,7 @@ type Database = typeof db;
  * Erases what a person wrote and saved, and deletes their user row, in one
  * transaction. Rows with a foreign key to the user (sessions, accounts,
  * passkeys, reviews, mind changes, reports, the skills check) go with it by cascade.
+ * Their email goes with the user row; its unused codes and send count go too.
  *
  * A post that someone else has answered, at any depth, stays in the thread
  * as a wordless placeholder with no author, so other people's replies keep
@@ -34,7 +39,10 @@ type Database = typeof db;
  */
 export async function deleteAccount(database: Database, userId: string) {
   await database.transaction(async (tx) => {
-    await tx.execute(sql`select 1 from "user" where id = ${userId} for update`);
+    const locked = await tx.execute<{ email: string }>(
+      sql`select email from "user" where id = ${userId} for update`,
+    );
+    const email = locked.rows[0]?.email;
     const answered = await tx.execute<{ id: string }>(sql`
       with recursive thread as (
         select id as root, id from debate_post where author_id = ${userId}
@@ -80,6 +88,19 @@ export async function deleteAccount(database: Database, userId: string) {
       .update(PushDevice)
       .set({ userId: null })
       .where(eq(PushDevice.userId, userId));
+    if (email) {
+      await tx
+        .delete(verification)
+        .where(
+          or(
+            eq(verification.identifier, `sign-in-otp-${email.toLowerCase()}`),
+            like(verification.identifier, `change-email-otp-${userId}:%`),
+          ),
+        );
+      await tx
+        .delete(rateLimit)
+        .where(eq(rateLimit.key, emailCodeLimitKey(email)));
+    }
     await tx.delete(user).where(eq(user.id, userId));
   });
 }

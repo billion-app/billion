@@ -1,9 +1,10 @@
 /**
  * The sign-in sheet: why we're asking, then only the methods this server
  * accepts (`auth.methods`), passkeys first. A new person can make an account
- * with just a name and a passkey. Cancelling any system sheet is not an error.
+ * with just a name and a passkey, then add an email for recovery. Someone
+ * who lost their passkey signs in with a code sent to that email and adds a
+ * new passkey. Cancelling any system sheet is not an error.
  */
-import type { SFSymbol } from "expo-symbols";
 import { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -12,7 +13,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
 } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
@@ -20,8 +20,6 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import * as Haptics from "expo-haptics";
 import { useNetworkState } from "expo-network";
 import { useNavigation, useRouter } from "expo-router";
-import { SymbolView } from "expo-symbols";
-import { FontAwesome6 } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 
 import { SIGN_UP_NAME_MAX, signUpName } from "@acme/validators";
@@ -38,18 +36,29 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { DigestPalette as P, sf } from "~/styles";
 import { trpc } from "~/utils/api";
 import { authClient } from "~/utils/auth";
-import { passkeysAvailable } from "~/utils/passkey";
+import { addPasskey, passkeysAvailable } from "~/utils/passkey";
 import {
   continueWithPasskey,
   createAccountWithPasskey,
   signInWithApple,
   signInWithDevPassword,
-  signInWithDiscord,
 } from "~/utils/sign-in";
 import { offeredMethods } from "~/utils/sign-in-methods";
+import {
+  controls,
+  Field,
+  Notice,
+  PasskeyGlyph,
+  SecondaryButton,
+  TextButton,
+  WhiteButton,
+} from "./controls";
+import { EmailCodeForm } from "./EmailCodeForm";
 import { useOpenSignInRequest } from "./SignInRequest";
 
-type Method = SignInMethod | "create";
+type Method = SignInMethod | "create" | "newPasskey";
+/** Where the sheet is. Signing in ends it, except after a sign-up or a recovery. */
+type Step = "choose" | "create" | "addEmail" | "recover" | "newPasskey";
 type Failure = Extract<SignInOutcome, { kind: "failed" }>["reason"];
 type Status =
   | { kind: "idle" }
@@ -100,7 +109,7 @@ export function SignInSheet() {
   const methods = useQuery(trpc.auth.methods.queryOptions());
   const appleAvailable = useAppleAvailable();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
-  const [creating, setCreating] = useState(false);
+  const [step, setStep] = useState<Step>("choose");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -110,8 +119,14 @@ export function SignInSheet() {
     passkey: passkeysAvailable(),
   });
   const passkeyOffered = offered.includes("passkey");
+  const emailOffered = offered.includes("email");
   const working = status.kind === "working";
   const nameValid = signUpName.safeParse(name).success;
+
+  const go = (next: Step) => {
+    setStatus({ kind: "idle" });
+    setStep(next);
+  };
 
   const finish = async () => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -127,7 +142,11 @@ export function SignInSheet() {
     if (navigation.isFocused()) router.back();
   };
 
-  const run = async (method: Method, attempt: () => Promise<SignInOutcome>) => {
+  const run = async (
+    method: Method,
+    attempt: () => Promise<SignInOutcome>,
+    then: () => Promise<void> | void = finish,
+  ) => {
     if (status.kind === "working") return;
     setStatus({ kind: "working", method });
     let outcome: SignInOutcome;
@@ -143,7 +162,7 @@ export function SignInSheet() {
       AccessibilityInfo.announceForAccessibility(message);
       return setStatus({ kind: "failed", message });
     }
-    await finish();
+    await then();
   };
 
   // A returning person with a passkey on this device gets iOS's sheet right
@@ -159,9 +178,31 @@ export function SignInSheet() {
       .catch(() => undefined);
   });
 
+  // The account exists now, so whatever they were doing goes ahead even if
+  // they close the sheet instead of adding an email.
   const createAccount = () => {
     if (!nameValid) return;
-    void run("create", () => createAccountWithPasskey(name.trim()));
+    void run(
+      "create",
+      () => createAccountWithPasskey(name.trim()),
+      () => {
+        markSignedIn();
+        if (emailOffered) go("addEmail");
+        else void finish();
+      },
+    );
+  };
+
+  const recovered = () => {
+    markSignedIn();
+    if (passkeysAvailable()) go("newPasskey");
+    else void finish();
+  };
+
+  const addNewPasskey = async (): Promise<SignInOutcome> => {
+    const session = await authClient.getSession();
+    const outcome = await addPasskey(session.data?.user.name ?? "");
+    return outcome.kind === "done" ? { kind: "signedIn" } : outcome;
   };
 
   const busy = (method: Method) =>
@@ -176,7 +217,7 @@ export function SignInSheet() {
     >
       <View style={s.header}>
         <Text style={s.title} accessibilityRole="header">
-          {creating ? t("account.create.title") : t("account.signIn.title")}
+          {t(TITLES[step])}
         </Text>
         <Pressable
           style={s.close}
@@ -188,8 +229,12 @@ export function SignInSheet() {
           <Icon name="close" size={15} color={P.inkOnNight} />
         </Pressable>
       </View>
-      {reason ? <Text style={s.reason}>{reason}</Text> : null}
-      <Text style={s.why}>{t("account.signIn.why")}</Text>
+      {step === "choose" || step === "create" ? (
+        <>
+          {reason ? <Text style={s.reason}>{reason}</Text> : null}
+          <Text style={s.why}>{t("account.signIn.why")}</Text>
+        </>
+      ) : null}
 
       {offline ? (
         <Notice symbol="wifi.slash" text={t("account.signIn.offline")} />
@@ -214,15 +259,55 @@ export function SignInSheet() {
         </Animated.View>
       ) : offered.length === 0 ? (
         <Notice symbol="info.circle" text={t("account.signIn.none")} />
-      ) : creating ? (
+      ) : step === "addEmail" ? (
         <Animated.View entering={appear} style={s.group}>
-          <Text style={s.label}>{t("account.create.nameLabel")}</Text>
-          <TextInput
-            style={s.input}
+          <Text style={s.badge}>{t("account.email.recommended")}</Text>
+          <Text style={s.why}>{t("account.email.addWhy")}</Text>
+          <EmailCodeForm
+            purpose="add"
+            leave={{
+              label: t("account.email.skip"),
+              onPress: () => void finish(),
+            }}
+            onDone={() => void finish()}
+          />
+        </Animated.View>
+      ) : step === "recover" ? (
+        <Animated.View entering={appear} style={s.group}>
+          <Text style={s.why}>{t("account.email.recoverWhy")}</Text>
+          <EmailCodeForm
+            purpose="recover"
+            leave={{
+              label: t("account.create.back"),
+              onPress: () => go("choose"),
+            }}
+            onDone={recovered}
+          />
+        </Animated.View>
+      ) : step === "newPasskey" ? (
+        <Animated.View entering={appear} style={s.group}>
+          <Text style={s.why}>{t("account.newPasskey.why")}</Text>
+          <WhiteButton
+            label={t("account.newPasskey.add")}
+            icon={<PasskeyGlyph />}
+            busy={busy("newPasskey")}
+            disabled={working}
+            onPress={() => void run("newPasskey", addNewPasskey)}
+          />
+          <SecondaryButton
+            label={t("account.newPasskey.later")}
+            disabled={working}
+            onPress={() => void finish()}
+          />
+          <FailedNotice status={status} />
+        </Animated.View>
+      ) : step === "create" ? (
+        <Animated.View entering={appear} style={s.group}>
+          <Text style={controls.label}>{t("account.create.nameLabel")}</Text>
+          <Field
             value={name}
             onChangeText={setName}
             placeholder="Priya Sharma"
-            placeholderTextColor={P.quiet}
             accessibilityLabel={t("account.create.nameLabel")}
             accessibilityHint={t("account.create.nameHint")}
             autoComplete="name"
@@ -235,8 +320,8 @@ export function SignInSheet() {
             autoFocus
             onSubmitEditing={createAccount}
           />
-          <Text style={s.hint}>{t("account.create.nameHint")}</Text>
-          <Text style={s.hint}>{t("account.create.passkeyNote")}</Text>
+          <Text style={controls.hint}>{t("account.create.nameHint")}</Text>
+          <Text style={controls.hint}>{t("account.create.passkeyNote")}</Text>
           <WhiteButton
             label={t("account.create.submit")}
             icon={<PasskeyGlyph />}
@@ -247,10 +332,7 @@ export function SignInSheet() {
           <SecondaryButton
             label={t("account.create.back")}
             disabled={working}
-            onPress={() => {
-              setCreating(false);
-              setStatus({ kind: "idle" });
-            }}
+            onPress={() => go("choose")}
           />
           <FailedNotice status={status} />
         </Animated.View>
@@ -265,16 +347,15 @@ export function SignInSheet() {
                 disabled={working}
                 onPress={() => void run("passkey", () => continueWithPasskey())}
               />
-              <Text style={s.hint}>{t("account.signIn.passkeyExplain")}</Text>
+              <Text style={controls.hint}>
+                {t("account.signIn.passkeyExplain")}
+              </Text>
               <SecondaryButton
                 label={t("account.signIn.create")}
                 disabled={working}
-                onPress={() => {
-                  setCreating(true);
-                  setStatus({ kind: "idle" });
-                }}
+                onPress={() => go("create")}
               />
-              {offered.includes("apple") || offered.includes("discord") ? (
+              {offered.includes("apple") ? (
                 <Text style={s.or}>{t("account.signIn.or")}</Text>
               ) : null}
             </>
@@ -298,31 +379,24 @@ export function SignInSheet() {
               />
             </View>
           ) : null}
-          {offered.includes("discord") ? (
-            <WhiteButton
-              label={t("account.signIn.discord")}
-              icon={
-                <FontAwesome6
-                  name="discord"
-                  iconStyle="brand"
-                  size={18}
-                  color="#000000"
-                />
+          {emailOffered ? (
+            <TextButton
+              label={
+                passkeyOffered
+                  ? t("account.signIn.useEmail")
+                  : t("account.signIn.withEmail")
               }
-              busy={busy("discord")}
               disabled={working}
-              onPress={() => void run("discord", signInWithDiscord)}
+              onPress={() => go("recover")}
             />
           ) : null}
           {offered.includes("devPassword") ? (
             <View style={s.dev}>
               <Text style={s.devHeading}>{t("account.devLogin.heading")}</Text>
-              <TextInput
-                style={s.input}
+              <Field
                 value={email}
                 onChangeText={setEmail}
                 placeholder={t("account.devLogin.email")}
-                placeholderTextColor={P.quiet}
                 accessibilityLabel={t("account.devLogin.email")}
                 autoCapitalize="none"
                 autoComplete="email"
@@ -330,12 +404,10 @@ export function SignInSheet() {
                 textContentType="emailAddress"
                 editable={!working}
               />
-              <TextInput
-                style={s.input}
+              <Field
                 value={password}
                 onChangeText={setPassword}
                 placeholder={t("account.devLogin.password")}
-                placeholderTextColor={P.quiet}
                 accessibilityLabel={t("account.devLogin.password")}
                 secureTextEntry
                 textContentType="password"
@@ -346,7 +418,7 @@ export function SignInSheet() {
                   )
                 }
               />
-              <Text style={s.hint}>{t("account.devLogin.hint")}</Text>
+              <Text style={controls.hint}>{t("account.devLogin.hint")}</Text>
               <WhiteButton
                 label={t("account.devLogin.submit")}
                 busy={busy("devPassword")}
@@ -372,17 +444,13 @@ export function SignInSheet() {
   );
 }
 
-function PasskeyGlyph() {
-  return (
-    <SymbolView
-      name="person.badge.key.fill"
-      size={20}
-      tintColor="#000000"
-      resizeMode="scaleAspectFit"
-      style={s.glyph}
-    />
-  );
-}
+const TITLES = {
+  choose: "account.signIn.title",
+  create: "account.create.title",
+  addEmail: "account.email.addTitle",
+  recover: "account.email.recoverTitle",
+  newPasskey: "account.newPasskey.title",
+} as const satisfies Record<Step, string>;
 
 function FailedNotice({ status }: { status: Status }) {
   if (status.kind !== "failed") return null;
@@ -390,86 +458,6 @@ function FailedNotice({ status }: { status: Status }) {
     <Animated.View entering={appear}>
       <Notice symbol="exclamationmark.circle" text={status.message} />
     </Animated.View>
-  );
-}
-
-function Notice({ symbol, text }: { symbol: SFSymbol; text: string }) {
-  return (
-    <View style={s.notice} accessible accessibilityRole="alert">
-      <SymbolView
-        name={symbol}
-        size={18}
-        tintColor={accent.main}
-        resizeMode="scaleAspectFit"
-        style={s.noticeIcon}
-      />
-      <Text style={s.noticeText}>{text}</Text>
-    </View>
-  );
-}
-
-function WhiteButton({
-  label,
-  icon,
-  busy = false,
-  disabled = false,
-  onPress,
-}: {
-  label: string;
-  icon?: React.ReactNode;
-  busy?: boolean;
-  disabled?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled, busy }}
-      style={({ pressed }) => [
-        s.white,
-        disabled && !busy && s.dimmed,
-        pressed && s.pressed,
-      ]}
-    >
-      {busy ? (
-        <ActivityIndicator color="#000000" />
-      ) : (
-        <>
-          {icon}
-          <Text style={s.whiteLabel}>{label}</Text>
-        </>
-      )}
-    </Pressable>
-  );
-}
-
-function SecondaryButton({
-  label,
-  disabled = false,
-  onPress,
-}: {
-  label: string;
-  disabled?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      style={({ pressed }) => [
-        s.secondary,
-        disabled && s.dimmed,
-        pressed && s.pressed,
-      ]}
-    >
-      <Text style={s.secondaryLabel}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -513,41 +501,18 @@ const s = StyleSheet.create({
   },
   loading: { minHeight: 56, alignItems: "center", justifyContent: "center" },
   group: { gap: 12 },
+  badge: {
+    ...sf.semibold,
+    alignSelf: "flex-start",
+    fontSize: 13,
+    color: accent.main,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    borderRadius: 9999,
+    overflow: "hidden",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
   apple: { height: 52, width: "100%" },
-  white: {
-    minHeight: 52,
-    borderRadius: 14,
-    backgroundColor: "#FFFFFF",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-  },
-  whiteLabel: {
-    ...sf.semibold,
-    fontSize: 17,
-    color: "#000000",
-    textAlign: "center",
-    flexShrink: 1,
-  },
-  glyph: { width: 22, height: 22 },
-  secondary: {
-    minHeight: 52,
-    borderRadius: 14,
-    backgroundColor: "#3A3A3C",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-  },
-  secondaryLabel: {
-    ...sf.semibold,
-    fontSize: 17,
-    color: P.inkOnNight,
-    textAlign: "center",
-  },
   or: {
     ...sf.semibold,
     fontSize: 13,
@@ -557,12 +522,6 @@ const s = StyleSheet.create({
     letterSpacing: 0.4,
     marginTop: 6,
   },
-  label: {
-    ...sf.semibold,
-    fontSize: 15,
-    color: P.inkOnNight,
-  },
-  pressed: { opacity: 0.8, transform: [{ scale: 0.985 }] },
   dimmed: { opacity: 0.45 },
   dev: {
     gap: 10,
@@ -577,29 +536,5 @@ const s = StyleSheet.create({
     color: P.quiet,
     textTransform: "uppercase",
     letterSpacing: 0.4,
-  },
-  input: {
-    ...sf.regular,
-    fontSize: 17,
-    color: P.inkOnNight,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-  },
-  hint: { ...sf.regular, fontSize: 13, lineHeight: 18, color: P.quiet },
-  notice: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
-    paddingVertical: 6,
-  },
-  noticeIcon: { width: 18, height: 18, marginTop: 2 },
-  noticeText: {
-    ...sf.medium,
-    flex: 1,
-    fontSize: 15,
-    lineHeight: 21,
-    color: P.inkOnNight,
   },
 });
