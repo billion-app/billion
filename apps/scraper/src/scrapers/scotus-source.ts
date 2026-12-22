@@ -224,9 +224,9 @@ export function parseGrantedList(text: string, year: number): GrantedCase[] {
     const grantedDate = parseListDate(details[2]);
     const own = body.slice(details.index);
     const closed = CLOSED.test(own);
-    // A rescheduled date follows the original and replaces it.
+    // A rescheduled date or a reargument follows the original and replaces it.
     const argument = [
-      ...own.matchAll(/\bArgument Date: (\d{1,2}\/\d{1,2}\/\d{2})/g),
+      ...own.matchAll(/\b(?:Rea|A)rgument Date: (\d{1,2}\/\d{1,2}\/\d{2})/g),
     ].at(-1);
     for (const entry of group) {
       if (!grantedDate) continue;
