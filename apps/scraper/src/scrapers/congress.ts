@@ -7,7 +7,7 @@ import type { BillRefresh, MeasureId } from "../floor/index.js";
 import type { UpsertOutcome } from "../utils/db/operations.js";
 import type { NewItemLimiter } from "../utils/new-item-limit.js";
 import type { BillData, Scraper } from "../utils/types.js";
-import { fetchBillSource } from "../bill-text/index.js";
+import { resolveBillSource } from "../bill-text/index.js";
 import { floorRecordFor, withFloorActions } from "../floor/index.js";
 import { getItemLimit } from "../utils/concurrency.js";
 import { advancesCursor, cursorHighWaterMark } from "../utils/cursor.js";
@@ -262,10 +262,7 @@ async function fetchActions(
 
 /**
  * One bill as congress.gov publishes it now: detail, CRS summary, the complete
- * newest text and the action record. A chamber's floor log can report a final
- * decision a day before congress.gov lists it, so the decisions the floor
- * ledger holds and congress.gov does not yet are added to the actions, and the
- * status follows the newest of them. Nothing is written.
+ * newest text and the action record. Nothing is written.
  */
 export async function fetchBill(
   congress: number,
@@ -302,19 +299,18 @@ export async function fetchBill(
     : undefined;
 
   const summary = await fetchSummary(congress, billType, billNumber);
-  const source = await fetchBillSource({
-    congress,
-    billType: billType.toLowerCase(),
-    billNumber,
-  });
   const floor = await floorRecordFor({
     congress,
     billType: billType.toLowerCase() as MeasureId["billType"],
     billNumber: Number(billNumber),
   });
-  // No slice of the status: `Bill.status` is text. A 250-char slice into a
-  // varchar(100) column is what made every bill with a long action text fail
-  // to insert.
+  const source = await resolveBillSource(
+    { congress, billType: billType.toLowerCase(), billNumber },
+    {
+      billId: await billIdFor(formattedBillNumber, "congress.gov"),
+      recordText: floor.recordText,
+    },
+  );
   const { actions, status } = withFloorActions(
     {
       actions: await fetchActions(congress, billType, billNumber),
@@ -375,11 +371,6 @@ async function processBill(
   return { outcome, sourceUpdatedAt: data.sourceUpdatedAt ?? undefined, data };
 }
 
-/**
- * Fetch one measure and store it by the same rules as every other run, then
- * report what that left behind. This is how the floor watcher brings a
- * measure in: it never writes a bill itself.
- */
 export async function refreshCongressBill(
   measure: MeasureId,
   newItemLimiter: NewItemLimiter,

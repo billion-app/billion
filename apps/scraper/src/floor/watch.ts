@@ -4,6 +4,7 @@ import type { NewItemLimiter } from "../utils/new-item-limit.js";
 import type { LedgerEntry, PassageFilter } from "./ledger";
 import type { BillRefresh, PassageOutcome } from "./settle";
 import type { FloorPassage, MeasureId } from "./types";
+import { locateRecordTexts } from "../bill-text/index.js";
 import { getItemLimit } from "../utils/concurrency.js";
 import { isNotFound } from "../utils/fetch.js";
 import { createLogger } from "../utils/log.js";
@@ -11,6 +12,7 @@ import { createNewItemLimiter } from "../utils/new-item-limit.js";
 import { parseHouseFloor } from "./house";
 import {
   duePassages,
+  noteRecordSearch,
   passageMatches,
   recordPassages,
   settlePassages,
@@ -19,6 +21,8 @@ import { parseSenateFloor } from "./senate";
 import { outcomeOf } from "./settle";
 import { fetchFloorLog } from "./sources";
 import { measureKey, parseMeasure } from "./types";
+
+const RECORD_RESEARCH_HOURS = 6;
 
 const logger = createLogger("Floor");
 
@@ -32,32 +36,21 @@ const PARSERS: Record<
 > = { House: parseHouseFloor, Senate: parseSenateFloor };
 
 export interface FloorWatchOptions {
-  /** Default: both. */
   chambers?: readonly FloorChamber[];
-  /** One legislative day, YYYY-MM-DD. Default: today and the two days before, Washington time. */
   day?: string;
-  /** Only these measures, as typed: "S.Res. 1011". */
   measures?: readonly string[];
-  /** Read the logs and print what they report. Nothing is stored or fetched from Congress.gov. */
   dry?: boolean;
-  /** Most measures checked against Congress.gov in one run. */
   maxMeasures?: number;
   now?: Date;
 }
 
 export interface FloorWatchDeps {
-  /**
-   * Fetch one measure from Congress.gov and store it by the ordinary rules,
-   * generating only within `limiter`. Throws a 404 `HttpError` for a measure
-   * Congress.gov does not have.
-   */
   refreshBill(
     measure: MeasureId,
     limiter: NewItemLimiter,
   ): Promise<BillRefresh>;
 }
 
-/** The last `count` calendar days in Washington, newest first. */
 export function recentWashingtonDays(now: Date, count: number): string[] {
   const washington = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/New_York",
@@ -95,23 +88,6 @@ type Checked =
   | { found: true; refresh: BillRefresh }
   | { found: false; outcome: Extract<PassageOutcome, "unmatched" | "failed"> };
 
-/**
- * Watch the House and Senate floor logs and bring every measure they decide
- * into Billion the same day.
- *
- * 1. Record the last three days of final decisions in the ledger.
- * 2. Announce: check each due measure that has no bill yet against
- *    Congress.gov, generating nothing. A passed measure is stored with its
- *    floor facts at once; one Congress.gov does not list stays unshown.
- * 3. Explain: refresh the due measures that still lack an explanation, within
- *    the run's generation budget.
- * 4. Settle each row: hand it off once Congress.gov carries the decision and
- *    the text, otherwise check again later, at longer and longer intervals.
- *
- * Every step converges, so a run that dies partway is repeated safely. One
- * chamber's log failing does not stop the other; the run fails only when
- * every log it asked for failed.
- */
 export async function runFloorWatch(
   options: FloorWatchOptions,
   deps: FloorWatchDeps,
@@ -133,8 +109,6 @@ export async function runFloorWatch(
       }
       return measure;
     }),
-    // An explicit day narrows the whole run; the default window does not, so
-    // an older row that is due is still checked.
     days: options.day ? days : undefined,
   };
 
@@ -170,8 +144,6 @@ export async function runFloorWatch(
   const everySourceFailed = failedChambers.length === chambers.length;
 
   if (!options.dry) {
-    // Read the clock again: a row recorded above is due from the moment the
-    // database stored it, which is later than this run's start.
     await checkDuePassages(options.now ?? new Date(), filter, options, deps);
   }
   if (everySourceFailed) {
@@ -218,6 +190,11 @@ async function checkDuePassages(
   };
 
   const results = new Map<Due, Checked>();
+  const outcomeNow = (item: Due): string | null => {
+    const checked = results.get(item);
+    if (!checked) return item.entries[0]?.lastOutcome ?? null;
+    return checked.found ? outcomeOf(checked.refresh) : checked.outcome;
+  };
 
   const unannounced = due.filter(({ entries }) =>
     entries.every((entry) => entry.billId === null),
@@ -231,12 +208,17 @@ async function checkDuePassages(
     ),
   );
 
-  // A measure the first pass left deferred is stored or known but not
-  // explained. Everything it settled for good is left alone.
+  const textFound = await locateTexts(
+    due.filter((item) => outcomeNow(item) === "announced"),
+    now,
+  );
+
   const toExplain = due.filter((item) => {
     const announced = results.get(item);
     return (
-      !announced || (announced.found && announced.refresh.status === "deferred")
+      !announced ||
+      textFound.has(item) ||
+      (announced.found && announced.refresh.status === "deferred")
     );
   });
   const budget = createNewItemLimiter();
@@ -263,4 +245,63 @@ async function checkDuePassages(
   logger.info(
     [...tally].map(([outcome, count]) => `${outcome}: ${count}`).join(", "),
   );
+}
+
+async function locateTexts(
+  withoutText: readonly Due[],
+  now: Date,
+): Promise<Set<Due>> {
+  const searchDue = (entry: LedgerEntry): boolean => {
+    const search = entry.recordSearch;
+    return (
+      search.state === "unsearched" ||
+      (search.state === "absent" &&
+        now.getTime() - search.searchedAt.getTime() >=
+          RECORD_RESEARCH_HOURS * 3_600_000)
+    );
+  };
+  const byDay = new Map<string, { item: Due; entry: LedgerEntry }[]>();
+  for (const item of withoutText) {
+    for (const entry of item.entries.filter(searchDue)) {
+      const day = entry.passage.legislativeDay;
+      byDay.set(day, [...(byDay.get(day) ?? []), { item, entry }]);
+    }
+  }
+
+  const found = new Set<Due>();
+  for (const [day, wanted] of byDay) {
+    try {
+      const pointers = await locateRecordTexts(
+        day,
+        wanted.map(({ entry }) => ({
+          bill: {
+            congress: entry.passage.measure.congress,
+            billType: entry.passage.measure.billType,
+            billNumber: String(entry.passage.measure.billNumber),
+          },
+          chamber: entry.passage.chamber,
+        })),
+      );
+      if (!pointers) {
+        logger.info(`Congressional Record for ${day} is not published yet`);
+        continue;
+      }
+      for (const [index, { item, entry }] of wanted.entries()) {
+        const pointer = pointers[index] ?? null;
+        await noteRecordSearch(entry, pointer, now);
+        if (pointer) {
+          found.add(item);
+          logger.info(
+            `${measureKey(item.measure)}: text found in the Congressional Record (${pointer})`,
+          );
+        }
+      }
+    } catch (error) {
+      logger.warn(
+        `Congressional Record for ${day} could not be searched`,
+        error,
+      );
+    }
+  }
+  return found;
 }

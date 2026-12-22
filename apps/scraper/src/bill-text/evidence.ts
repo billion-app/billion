@@ -1,4 +1,4 @@
-import { NoteFlagSchema } from "@acme/validators";
+import { billTextOrigin, NoteFlagSchema } from "@acme/validators";
 
 import type {
   BillSection,
@@ -337,13 +337,24 @@ export function sectionChars(source: BillSource): number {
   return source.sections.reduce((sum, s) => sum + s.text.length, 0);
 }
 
+function textWording(source: BillSource): { heading: string; kind: string } {
+  return billTextOrigin(source.version.code) === "congressional-record"
+    ? {
+        heading:
+          "TEXT AS PRINTED IN THE CONGRESSIONAL RECORD (official version not yet published)",
+        kind: "text as the Congressional Record printed it",
+      }
+    : { heading: "OFFICIAL BILL TEXT", kind: "official text" };
+}
+
 function composeFull(source: BillSource): WriterInput {
+  const wording = textWording(source);
   const header = bounded(
     "header",
     [
-      "OFFICIAL BILL TEXT",
+      wording.heading,
       versionLine(source),
-      `${source.sections.length} sections, ${sectionChars(source)} characters. The complete official text follows, every section verbatim under its key.`,
+      `${source.sections.length} sections, ${sectionChars(source)} characters. The complete ${wording.kind} follows, every section verbatim under its key.`,
       "",
       "",
     ].join("\n"),
@@ -382,7 +393,7 @@ function coverageHeader(understanding: DigestUnderstanding): string {
   const head = [
     "BILL TEXT COVERAGE",
     versionLine(source),
-    `${source.sections.length} sections, ${sectionChars(source)} characters of official text. The bill is too long to read in one pass, so every section was read separately and the notes below were built from those readings.`,
+    `${source.sections.length} sections, ${sectionChars(source)} characters of ${textWording(source).kind}. The bill is too long to read in one pass, so every section was read separately and the notes below were built from those readings.`,
     `Sections: ${count.analysed} analysed, ${count.structural} structural (tables of contents), ${count.unanalysed} not analysed.`,
     "",
   ].join("\n");
