@@ -34,24 +34,24 @@ void test("smaller steps wait behind a button, counted for its label", () => {
   assert.equal(folded.canToggle, true);
 });
 
-test("showing smaller steps keeps every step in date order", () => {
+void test("showing smaller steps keeps every step in date order", () => {
   assert.deepEqual(courtTimelineView(steps, true).visible, steps);
 });
 
-test("a case with no major step shows its minor steps with no button", () => {
+void test("a case with no major step shows its minor steps with no button", () => {
   const minorOnly = [step("2026-12-20", "minor"), step("2026-12-19", "minor")];
   const view = courtTimelineView(minorOnly, false);
   assert.deepEqual(view.visible, minorOnly);
   assert.equal(view.canToggle, false);
 });
 
-test("a case with only major steps has no button", () => {
+void test("a case with only major steps has no button", () => {
   const view = courtTimelineView([step("2026-12-01", "major")], false);
   assert.equal(view.canToggle, false);
   assert.equal(view.minorCount, 0);
 });
 
-test("the court's own event name shows only when it adds something", () => {
+void test("the court's own event name shows only when it adds something", () => {
   assert.equal(showsRawType(step("2026-12-01", "major")), true);
   assert.equal(
     showsRawType({
