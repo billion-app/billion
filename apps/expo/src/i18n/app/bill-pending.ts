@@ -1,9 +1,5 @@
 import type { Catalog } from "./types";
 
-/**
- * The page for a measure the floor has decided before Billion has explained
- * it. Every sentence states a floor fact or what Billion is still doing.
- */
 export const billPendingStrings = {
   "billPending.title": {
     en: "What Congress did",
@@ -139,6 +135,11 @@ export const billPendingStrings = {
     en: "Text as printed in the Congressional Record, {label}. Congress has not published its official version yet.",
     es: "Texto tal como se imprimió en el Registro del Congreso, {label}. El Congreso aún no ha publicado su versión oficial.",
     zh: "《国会记录》中印出的文本，{label}。国会还没有公布官方版本。",
+  },
+  "billText.caption.congressional-record.bare": {
+    en: "Text as printed in the Congressional Record. Congress has not published its official version yet.",
+    es: "Texto tal como se imprimió en el Registro del Congreso. El Congreso aún no ha publicado su versión oficial.",
+    zh: "《国会记录》中印出的文本。国会还没有公布官方版本。",
   },
   "billText.caption.official": {
     en: "Official text from Congress.gov, {label}.",

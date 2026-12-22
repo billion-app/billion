@@ -102,7 +102,10 @@ void test("the action and captions follow where the text came from", () => {
   assert.equal(billPendingActionKey(null), "billPending.openCongress");
   assert.equal(billPendingActionKey(record), "billPending.readRecord");
   assert.equal(billPendingActionKey(official), "billPending.readOfficial");
-  assert.match(billTextCaption(record, t) ?? "", /not published its official/);
+  assert.equal(
+    billTextCaption(record, t),
+    "Text as printed in the Congressional Record, December 19, 2026, page S6823. Congress has not published its official version yet.",
+  );
   assert.equal(
     billTextCaption(official, t),
     "Official text from Congress.gov, Introduced.",

@@ -1,6 +1,5 @@
 import { actionChamber } from "./bill-status";
 
-/** Version code of a measure text read from the Congressional Record. */
 export const CONGRESSIONAL_RECORD_VERSION_CODE = "crec";
 
 export type BillTextOrigin =
@@ -43,6 +42,10 @@ export function billTextProvenance(version: {
   };
 }
 
+export function recordCitation(label: string): string {
+  return label.replace(/^congressional record,?\s*/i, "").trim();
+}
+
 export type FloorChamber = "House" | "Senate";
 
 export interface ChamberDecision {
@@ -55,7 +58,6 @@ export interface ChamberDecision {
     | "recorded-vote"
     | null;
   tally: { yeas: number; nays: number; roll: number | null } | null;
-  /** Taken up under suspension of the rules, which needs two thirds. */
   suspension: boolean;
 }
 
@@ -65,10 +67,6 @@ interface DecisionRule {
   result: ChamberDecision["result"];
 }
 
-/**
- * Lines that mention an agreed-to or passed outcome without deciding the
- * measure itself. They are checked first so no later rule can claim them.
- */
 const NOT_A_DECISION: readonly RegExp[] = [
   /^(?:motion|cloture|upon reconsideration|amendment|considered|message|received|referred|placed|measure laid|by unanimous consent agreement|nomination|confirmed|committee|senate committee|house committee|the committee)\b/i,
   /\b(?:motion to (?:reconsider|proceed|table|refer|adjourn)|cloture|discharged|withdrawn|reconsider(?:ation)?)\b/i,
@@ -158,14 +156,6 @@ function parseTally(text: string): ChamberDecision["tally"] {
   };
 }
 
-/**
- * Parse one action line into the final decision it records, or null when the
- * line is anything else: a motion to reconsider, cloture, an amendment, a
- * referral or a nomination. The first rule that matches wins.
- *
- * A hint that names the other chamber rejects the line, so a Senate source
- * never yields a House decision.
- */
 export function classifyChamberDecision(
   actionText: string,
   chamberHint?: FloorChamber,
@@ -202,7 +192,6 @@ export interface BillAction {
   text: string;
   type?: string;
   actionCode?: string;
-  /** Present on an action Billion took from a chamber's floor log. */
   source?: "floor-log";
 }
 
@@ -219,11 +208,6 @@ export type BillExplanation =
       awaiting: "text" | "explanation";
     };
 
-/**
- * Whether a bill can show its explanation. A bill is pending when it has
- * neither a brief nor an article and either the floor log touched it or it
- * has no description. Every other bill reads as it did before floor logs.
- */
 export function billExplanation(args: {
   hasBrief: boolean;
   hasArticle: boolean;
@@ -316,16 +300,10 @@ function passageSentences(
 }
 
 export interface PendingPlainLines {
-  /** What the floor did, then the facts that explain how. */
   facts: string[];
-  /** What Billion is still doing about it. */
   waiting: string[];
 }
 
-/**
- * The only words a pending bill shows: floor facts, then what Billion is
- * still doing. It states nothing the floor record does not.
- */
 export function pendingPlainLines(
   explanation: Extract<BillExplanation, { state: "pending" }>,
   billNumber: string,
@@ -345,7 +323,6 @@ export function pendingPlainLines(
   return { facts, waiting };
 }
 
-/** The same words as one paragraph, for builds that predate `explanation`. */
 export function pendingPlainText(
   explanation: Extract<BillExplanation, { state: "pending" }>,
   officialUrl: string | null | undefined,

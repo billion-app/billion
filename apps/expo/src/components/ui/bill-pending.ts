@@ -1,5 +1,5 @@
 import type { BillExplanation, BillTextProvenance } from "@acme/validators";
-import { classifyChamberDecision } from "@acme/validators";
+import { classifyChamberDecision, recordCitation } from "@acme/validators";
 
 import type { AppTranslate } from "~/i18n/app-strings";
 
@@ -7,7 +7,6 @@ export type PendingExplanation = Extract<BillExplanation, { state: "pending" }>;
 
 type Format = (value: string, options?: Intl.DateTimeFormatOptions) => string;
 
-/** The pending explanation a bill carries, if any. Older servers send none. */
 export function pendingExplanation(content: {
   type: string;
   explanation?: BillExplanation | undefined;
@@ -18,13 +17,10 @@ export function pendingExplanation(content: {
 }
 
 export interface BillPendingLines {
-  /** What the floor did, then the facts that explain how. */
   facts: string[];
-  /** What Billion is still doing. */
   waiting: string[];
 }
 
-/** Every sentence is a floor fact or a statement of what Billion is doing. */
 export function billPendingLines(
   explanation: PendingExplanation,
   billNumber: string,
@@ -84,7 +80,6 @@ export function billPendingLines(
   return { facts, waiting };
 }
 
-/** The label on the action that leads from a pending bill to its text. */
 export function billPendingActionKey(
   text: Pick<BillTextProvenance, "origin"> | null | undefined,
 ) {
@@ -99,14 +94,16 @@ export function billPendingActionKey(
   }
 }
 
-/** What the source tab says about where its words came from, if it can. */
 export function billTextCaption(
   text: BillTextProvenance | null | undefined,
   t: AppTranslate,
 ): string | null {
   if (!text) return null;
   if (text.origin === "congressional-record") {
-    return t("billText.caption.congressional-record", { label: text.label });
+    const label = recordCitation(text.label);
+    return label
+      ? t("billText.caption.congressional-record", { label })
+      : t("billText.caption.congressional-record.bare");
   }
   if (text.origin === "official") {
     return t("billText.caption.official", { label: text.label });
@@ -114,7 +111,6 @@ export function billTextCaption(
   return null;
 }
 
-/** A brief written before the official text existed says so in one line. */
 export function briefFromRecordNote(
   text: BillTextProvenance | null | undefined,
   t: AppTranslate,
@@ -124,7 +120,6 @@ export function briefFromRecordNote(
     : null;
 }
 
-/** Marks a timeline step Billion took from a floor log, never from Congress.gov. */
 export function floorLogLabel(
   action: { text: string; source?: string },
   t: AppTranslate,
@@ -136,7 +131,6 @@ export function floorLogLabel(
     : t("billTimeline.floorLog");
 }
 
-/** What Listen says for a pending measure. */
 export function billPendingSpeech(lines: BillPendingLines, t: AppTranslate) {
   return [t("billPending.title"), ...lines.facts, ...lines.waiting];
 }

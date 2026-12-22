@@ -10,6 +10,7 @@ import {
   classifyChamberDecision,
   pendingPlainLines,
   pendingPlainText,
+  recordCitation,
 } from "./bill-floor";
 
 type Row = [
@@ -21,7 +22,6 @@ type Row = [
   suspension: boolean,
 ];
 
-// Every distinct line in the three floor fixtures that decides a measure.
 const FIXTURE_DECISIONS: Row[] = [
   [
     "Passed Senate without amendment by Unanimous Consent.",
@@ -710,4 +710,13 @@ void describe("pendingPlainText", () => {
     const copy = pendingPlainText(pending([]), null, "H.R. 5");
     assert.match(copy, /^H\.R\. 5 is new, and we have no details yet\./);
   });
+});
+
+void test("a Record label gives its date and page without repeating the name", () => {
+  assert.equal(
+    recordCitation("Congressional Record, December 19, 2026, page S6823"),
+    "December 19, 2026, page S6823",
+  );
+  assert.equal(recordCitation("Congressional Record"), "");
+  assert.equal(recordCitation("Introduced in Senate"), "Introduced in Senate");
 });

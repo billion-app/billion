@@ -3,9 +3,12 @@ import type {
   BillTextProvenance,
   PendingPlainLines,
 } from "@acme/validators";
-import { classifyChamberDecision, pendingPlainLines } from "@acme/validators";
+import {
+  classifyChamberDecision,
+  pendingPlainLines,
+  recordCitation,
+} from "@acme/validators";
 
-/** The slice of a bill's reader payload that says what Billion can show. */
 export interface BillTextFacts {
   type: string;
   billNumber?: string;
@@ -13,7 +16,6 @@ export interface BillTextFacts {
   text?: BillTextProvenance | null;
 }
 
-/** Floor facts for a bill the floor decided before Billion explained it. */
 export function pendingBillLines(
   content: BillTextFacts,
 ): PendingPlainLines | null {
@@ -25,17 +27,16 @@ export function pendingBillLines(
   );
 }
 
-/** What the source tab says about where its words came from. */
 export function sourceCaption(
   text: BillTextProvenance | null | undefined,
 ): string | null {
   if (text?.origin === "congressional-record") {
-    return `As printed in the Congressional Record, ${text.label}. Congress has not published its official version yet.`;
+    const citation = recordCitation(text.label);
+    return `As printed in the Congressional Record${citation ? `, ${citation}` : ""}. Congress has not published its official version yet.`;
   }
   return null;
 }
 
-/** The note under a brief that was written before the official text existed. */
 export function briefOriginNote(
   text: BillTextProvenance | null | undefined,
 ): string | null {
@@ -44,7 +45,6 @@ export function briefOriginNote(
     : null;
 }
 
-/** The action that leads from a pending bill to its text. */
 export function pendingActionLabel(
   text: BillTextProvenance | null | undefined,
 ): string {
@@ -56,7 +56,6 @@ export function pendingActionLabel(
     : "Read the text";
 }
 
-/** Marks a timeline step that came from a floor log, not from Congress.gov. */
 export function floorLogLabel(action: {
   text: string;
   source?: string;
