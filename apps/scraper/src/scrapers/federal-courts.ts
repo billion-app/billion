@@ -18,7 +18,7 @@ import { federalCourtsConfig } from "./federal-courts.config.js";
 
 const logger = createLogger("Federal courts");
 
-// Each court is its own host, so this is how many courts are read at once.
+// Each court is its own host, so reading several at once loads no one server.
 const FEED_CONCURRENCY = 6;
 /**
  * A feed covers about 20 hours and the job runs hourly, so a court that fails
@@ -34,8 +34,7 @@ export async function ingestCourtFeeds(
 ): Promise<string[]> {
   const limit = pLimit(FEED_CONCURRENCY);
   const failed: string[] = [];
-  let stored = 0;
-  await Promise.all(
+  const storedByCourt = await Promise.all(
     courts.map((court) =>
       limit(async () => {
         try {
@@ -44,16 +43,18 @@ export async function ingestCourtFeeds(
             logger.warn(
               `${court.code}: skipped ${feed.unreadable} unreadable feed item(s)`,
             );
-          stored += await dependencies.store(feed.items);
+          return await dependencies.store(feed.items);
         } catch (error) {
           failed.push(court.code);
           logger.warn(
             `${court.code}: feed not read (${error instanceof Error ? error.message : String(error)})`,
           );
+          return 0;
         }
       }),
     ),
   );
+  const stored = storedByCourt.reduce((sum, count) => sum + count, 0);
   logger.info(
     `Read ${courts.length - failed.length} of ${courts.length} court feeds; ${stored} new notice(s)`,
   );
@@ -82,8 +83,12 @@ export async function materializeWatchedCases(
       watch.caseNumber,
       await storedFeedItems(watch.courtCode, watch.caseNumber),
     );
-    // Nothing has appeared in the feed since the case was added.
-    if (!data) continue;
+    if (!data) {
+      logger.info(
+        `Watched case ${watch.courtCode} ${watch.caseNumber} has no stored notices yet: the case is quiet, or the feed writes its docket number differently`,
+      );
+      continue;
+    }
     if ((await storedTimeline(court.name, watch.caseNumber)) === data.fullText)
       continue;
     const outcome = await write({ type: "court_case", data });
