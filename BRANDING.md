@@ -44,6 +44,8 @@ This is the single most important design principle in the product. It should inf
 
 Billion presents perspectives from across the political spectrum — deliberately and transparently. We acknowledge that AI-generated content carries inherent bias, and rather than pretending neutrality, we surface multiple viewpoints side by side. The goal is informed citizens, not aligned ones.
 
+On a bill, this both-sides summary is the opening of the bill's Trillion debate, not a separate section. It appears as "Billion's summary" at the top of the reader's Debate tab and pinned above the debate's arguments. It keeps its citations, and it is never a reader's argument: it has no author, votes or replies, and no argument count includes it. Court cases keep it as a section of their brief.
+
 ### Target Audience
 
 American voters — the common people. Not policy wonks, not political junkies, not journalists. The people who *should* be informed about what their government is doing but currently aren't, because the information is buried in legal language and institutional websites nobody visits.

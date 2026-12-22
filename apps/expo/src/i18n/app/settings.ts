@@ -166,14 +166,14 @@ export const settingsStrings = {
     zh: "它会概括官方文本以便阅读，但可能会简化细节。每篇文章都附有原文链接，方便你核实。",
   },
   "help.q3": {
-    en: "How does Dual-Lens stay neutral?",
-    es: "¿Cómo se mantiene neutral la Doble Lente?",
-    zh: "“双重视角”如何保持中立？",
+    en: "How does Billion’s summary of each side stay neutral?",
+    es: "¿Cómo se mantiene neutral el resumen de cada lado de Billion?",
+    zh: "Billion 对双方观点的概括如何保持中立？",
   },
   "help.a3": {
-    en: "We surface arguments from across the spectrum side by side rather than blending them into a single 'neutral' voice.",
-    es: "Mostramos argumentos de todo el espectro uno al lado del otro, en lugar de mezclarlos en una sola voz “neutral”.",
-    zh: "我们并排呈现来自各方的论点，而不是把它们混合成单一的“中立”声音。",
+    en: "We put each side’s strongest case next to the other, with sources, instead of blending them into one “neutral” voice. On a bill, this summary opens the bill’s debate. It is labeled as Billion’s, so nobody mistakes it for a reader’s argument, and it never counts as one.",
+    es: "Ponemos los mejores argumentos de cada lado uno junto al otro, con fuentes, en lugar de mezclarlos en una sola voz “neutral”. En un proyecto de ley, este resumen abre el debate del proyecto. Lleva el nombre de Billion para que nadie lo confunda con el argumento de un lector, y nunca cuenta como uno.",
+    zh: "我们把双方最有力的理由并排列出，并附上来源，而不是把它们混成一个“中立”的声音。在法案页面，这份概括是该法案辩论的开头。它标明出自 Billion，不会被误认为读者的论点，也从不算作论点。",
   },
   "help.q4": {
     en: "How do I change my district?",

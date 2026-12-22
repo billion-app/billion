@@ -556,11 +556,6 @@ export const debateStrings = {
     es: "Mostrar menos",
     zh: "收起",
   },
-  "debate.puzzleLink": {
-    en: "Today’s puzzle: find the missing step",
-    es: "El acertijo de hoy: encuentra el paso que falta",
-    zh: "今日谜题：找出缺失的一步",
-  },
   "debate.addArgument.a11y": {
     en: "Add your own argument",
     es: "Añadir tu propio argumento",

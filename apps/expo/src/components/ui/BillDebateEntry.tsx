@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
+import { SplitMark } from "~/components/debate/kit";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { BillReaderPalette as R, sf, BillReaderType as T } from "~/styles";
 import { trpc } from "~/utils/api";
@@ -9,12 +9,18 @@ import { Icon } from "./Icon";
 import { ReaderPressable } from "./ReaderPressable";
 
 /**
- * Where a bill's reader leads into its debate. Reading the count creates
- * nothing; the debate is made the first time someone opens it.
+ * Where a bill's reader leads into its debate: the end of the brief and the
+ * bill's first screen. It opens the reader's Debate tab. Reading the count
+ * creates nothing.
  */
-export function BillDebateEntry({ billId }: { billId: string }) {
+export function BillDebateEntry({
+  billId,
+  onOpen,
+}: {
+  billId: string;
+  onOpen: () => void;
+}) {
   const { t } = useAppTranslation();
-  const router = useRouter();
   const count = useQuery(trpc.debate.billArguments.queryOptions({ billId }));
   const n = count.data?.argumentCount;
   const empty = n === 0;
@@ -25,9 +31,7 @@ export function BillDebateEntry({ billId }: { billId: string }) {
     <ReaderPressable
       depth="card"
       style={s.card}
-      onPress={() =>
-        router.push({ pathname: "/debate/bill/[billId]", params: { billId } })
-      }
+      onPress={onOpen}
       accessibilityRole="button"
       accessibilityLabel={[
         empty
@@ -54,9 +58,12 @@ export function BillDebateEntry({ billId }: { billId: string }) {
           </Text>
         </>
       ) : null}
+      <View style={s.mark}>
+        <SplitMark />
+      </View>
       <View style={s.action}>
         <Text style={s.actionText}>{action}</Text>
-        <Icon name="arrowRight" size={18} color={R.accent} />
+        <Icon name="arrowRight" size={18} color={R.text} />
       </View>
     </ReaderPressable>
   );
@@ -72,15 +79,15 @@ const s = StyleSheet.create({
     paddingVertical: 16,
     gap: 6,
   },
-  kicker: { ...T.label, ...sf.semibold, color: R.accent },
+  kicker: { ...T.label, ...sf.semibold, color: R.muted },
   count: { ...T.title, color: R.text },
   lead: { ...T.body, ...sf.medium, color: R.text },
+  mark: { marginTop: 6, marginBottom: 4 },
   action: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    marginTop: 6,
     minHeight: 32,
   },
-  actionText: { ...T.action, color: R.accent },
+  actionText: { ...T.action, color: R.text },
 });
