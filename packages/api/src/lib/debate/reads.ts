@@ -66,6 +66,7 @@ import {
   loadSnapshot,
   loadViewer,
   lock,
+  measureRef,
 } from "./store";
 import { debateViews, hasCross } from "./views";
 
@@ -777,6 +778,54 @@ export async function profile(userId: string, viewer: Viewer) {
     },
   };
 }
+
+/**
+ * Where a newcomer can start: the most argued debates, no two on the same
+ * measure, so the list shows different subjects. A tie goes to a measure, the
+ * more concrete question.
+ */
+export async function starterDebates() {
+  await ensureFrameworkDebates();
+  const argumentCount = count(DebatePost.id);
+  const rows = await db
+    .select({ debate: Debate, argumentCount })
+    .from(Debate)
+    .leftJoin(
+      DebatePost,
+      and(
+        eq(DebatePost.debateId, Debate.id),
+        eq(DebatePost.kind, "argument"),
+        isNull(DebatePost.removedAt),
+      ),
+    )
+    .groupBy(Debate.id)
+    .orderBy(
+      desc(argumentCount),
+      desc(sql`${Debate.kind} = 'measure'`),
+      asc(Debate.question),
+    );
+  const subjects = new Set<string>();
+  const top = rows
+    .filter(({ debate }) => {
+      const subject =
+        debate.framework ?? `${debate.electionDate}:${debate.measureNumber}`;
+      if (subjects.has(subject)) return false;
+      subjects.add(subject);
+      return true;
+    })
+    .slice(0, STARTER_DEBATES);
+  return Promise.all(
+    top.map(async ({ debate, argumentCount }) => ({
+      id: debate.id,
+      question: debate.question,
+      framework: debate.framework,
+      measure: await measureRef(debate),
+      argumentCount,
+    })),
+  );
+}
+
+const STARTER_DEBATES = 3;
 
 /** Debates a writer can use as a step; framework debates always exist. */
 export async function searchDebates(q: string) {

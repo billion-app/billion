@@ -859,6 +859,27 @@ void test(
     );
 
     await t.test(
+      "a newcomer is offered the most argued debates, one per measure",
+      async () => {
+        const starters = await reads.starterDebates();
+        assert.equal(starters.length, 3);
+        const counts = starters.map((d) => d.argumentCount);
+        assert.deepEqual(
+          counts,
+          [...counts].sort((a, b) => b - a),
+        );
+        const measures = starters.flatMap((d) =>
+          d.measure ? [d.measure] : [],
+        );
+        assert.deepEqual(
+          measures.map((m) => m.number),
+          ["40"],
+        );
+        assert.ok(measures[0]?.title);
+      },
+    );
+
+    await t.test(
       "a removed argument's words leave every read: why, steps, profiles and quotes",
       async () => {
         const card = await writes.postArgument(

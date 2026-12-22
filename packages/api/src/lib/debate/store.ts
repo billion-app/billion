@@ -103,7 +103,7 @@ export async function loadMeasureGraph(
     : null;
 }
 
-async function measureRef(
+export async function measureRef(
   debate: typeof Debate.$inferSelect,
 ): Promise<MeasureRef | null> {
   if (debate.kind !== "measure" || !debate.measureNumber) return null;
