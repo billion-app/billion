@@ -2,6 +2,7 @@ import type { CaseCandidate } from "../court-scout/candidates.js";
 import type { StructuredLlmCandidate } from "../utils/ai/provider.js";
 import type { ExtractedLead } from "./extract.js";
 import type { UnmatchedLead } from "./lead.js";
+import type { MatchCandidate } from "./match.js";
 import type { NewsArticle } from "./news-feed.js";
 import { aggregateCandidates } from "../court-scout/candidates.js";
 import { wholeNumberSetting } from "../court-scout/run.js";
@@ -14,7 +15,12 @@ import { getLocalStructuredLlm } from "../utils/ai/provider.js";
 import { createLogger } from "../utils/log.js";
 import { confirmMatch } from "./confirm.js";
 import { extractLeads } from "./extract.js";
-import { canMatchACaption, declineKey, FeedCaseIndex } from "./match.js";
+import {
+  canMatchACaption,
+  comparableName,
+  declineKey,
+  FeedCaseIndex,
+} from "./match.js";
 import {
   fetchNewsArticles,
   groupStories,
@@ -220,9 +226,12 @@ export async function matchLeads(options: {
     // new case beside the look-alikes it could not tell apart. It is asked
     // only when the list holds a name it has not turned down.
     const declined = new Set(lead.state.declinedCases);
+    // Declines stored before one-side keys existed hold the full case name.
+    const wasDeclined = (candidate: MatchCandidate) =>
+      declined.has(declineKey(candidate)) ||
+      declined.has(comparableName(candidate.feedCase.caption));
     const candidates = index.candidatesFor(lead.parties);
-    if (candidates.every((candidate) => declined.has(declineKey(candidate))))
-      continue;
+    if (candidates.every(wasDeclined)) continue;
     if (performance.now() - startedAt >= timeBudgetMs) {
       logger.info(
         "Out of time for matching; the remaining leads wait for the next run",
@@ -238,7 +247,7 @@ export async function matchLeads(options: {
     try {
       chosen = await confirmMatch(lead, candidates, models);
       const pick = candidates.find(({ feedCase }) => feedCase === chosen);
-      if (pick && declined.has(declineKey(pick))) {
+      if (pick && wasDeclined(pick)) {
         logger.warn(
           `The model picked ${pick.feedCase.courtCode} ${pick.feedCase.caseNumber} "${pick.feedCase.caption}" for "${lead.headline}", a case name it already turned down for this story; the pick is dropped`,
         );

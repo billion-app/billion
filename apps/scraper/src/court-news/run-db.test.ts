@@ -679,6 +679,11 @@ async function garciaVsDhsFixture(label: string) {
     file: (items: CourtFeedItem[]) => store.storeFeedItems(items),
     match: (at: Date) =>
       matchLeads({ apply: true, now: at, settings: { maxNew: 100 }, models }),
+    setDeclined: (declinedCases: string[]) =>
+      db
+        .update(CourtNewsLead)
+        .set({ declinedCases })
+        .where(like(CourtNewsLead.url, leadUrl)),
     lead: async () =>
       (
         await db
@@ -813,6 +818,31 @@ void test(
         ),
         "a warning names the lead and the case",
       );
+    } finally {
+      await fixture.cleanup();
+    }
+  },
+);
+
+void test(
+  "a case turned down under its full name, as declines were stored before one-side keys, is neither asked about again nor matched",
+  { skip: !fixtureUrl },
+  async () => {
+    const fixture = await garciaVsDhsFixture("legacy-decline");
+    const { start, notice, model } = fixture;
+    try {
+      await fixture.setDeclined([`garcia${fixture.run} v. ice`]);
+      model.pick = picksIce;
+      await fixture.file([notice(1, "ICE", start)]);
+      await fixture.match(start);
+      assert.equal(model.calls, 0);
+
+      const hourTwo = new Date(start.valueOf() + HOUR_MS);
+      await fixture.file([notice(2, "DHS", hourTwo)]);
+      await fixture.match(hourTwo);
+      assert.equal(model.calls, 1);
+      assert.equal((await fixture.lead())?.status, "unmatched");
+      assert.deepEqual(await fixture.newsWatches(), []);
     } finally {
       await fixture.cleanup();
     }
