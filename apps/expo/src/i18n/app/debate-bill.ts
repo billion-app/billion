@@ -88,14 +88,14 @@ export const debateBillStrings = {
     zh: "Billion 的概括",
   },
   "debate.summary.note": {
-    en: "What each side says, written by Billion from the sources listed. It is not a reader’s argument, and nobody votes on it.",
-    es: "Lo que dice cada lado, escrito por Billion a partir de las fuentes indicadas. No es el argumento de un lector y nadie vota sobre él.",
-    zh: "由 Billion 根据所列来源写成，概括双方的说法。这不是读者的论点，也不参与投票。",
+    en: "What each side says, written by Billion from the sources below. It is not a reader’s argument, and nobody votes on it.",
+    es: "Lo que dice cada lado, escrito por Billion a partir de las fuentes de abajo. No es el argumento de un lector y nadie vota sobre él.",
+    zh: "由 Billion 根据下方来源写成，概括双方的说法。这不是读者的论点，也不参与投票。",
   },
   "debate.summary.noteUncited": {
-    en: "What each side says, written by Billion from the bill’s text. It lists no sources yet. It is not a reader’s argument.",
-    es: "Lo que dice cada lado, escrito por Billion a partir del texto del proyecto de ley. Todavía no indica fuentes. No es el argumento de un lector.",
-    zh: "由 Billion 根据法案原文写成，概括双方的说法。目前还没有列出来源。这不是读者的论点。",
+    en: "What each side says, written by Billion from the bill’s text. It lists no sources yet. It is not a reader’s argument, and nobody votes on it.",
+    es: "Lo que dice cada lado, escrito por Billion a partir del texto del proyecto de ley. Todavía no indica fuentes. No es el argumento de un lector y nadie vota sobre él.",
+    zh: "由 Billion 根据法案原文写成，概括双方的说法。目前还没有列出来源。这不是读者的论点，也不参与投票。",
   },
   "debate.summary.more": {
     en: "Every point, with sources",
@@ -111,5 +111,15 @@ export const debateBillStrings = {
     en: "Show less",
     es: "Mostrar menos",
     zh: "收起",
+  },
+  "debate.bill.open": {
+    en: "Read every argument and add yours",
+    es: "Lee todos los argumentos y añade el tuyo",
+    zh: "查看全部论点并发表你的看法",
+  },
+  "debate.bill.openEmpty": {
+    en: "Be the first to argue",
+    es: "Sé el primero en argumentar",
+    zh: "来第一个发表论点",
   },
 } satisfies Catalog;

@@ -76,11 +76,9 @@ export function BillDebateTab({
           >
             {card.side ? (
               <Text style={[s.side, { color: SIDE_COLOR[card.side] }]}>
-                {t(
-                  card.side === "yes"
-                    ? "debate.side.yesBill"
-                    : "debate.side.noBill",
-                )}
+                {card.side === "yes"
+                  ? `${t("debate.tab.yes")} · ${t("debate.side.yesBill")}`
+                  : `${t("debate.tab.no")} · ${t("debate.side.noBill")}`}
               </Text>
             ) : null}
             <Text style={s.body} numberOfLines={4}>
@@ -97,9 +95,7 @@ export function BillDebateTab({
           testID="bill-debate-open"
         >
           <Text style={s.joinText}>
-            {t(
-              n === 0 ? "debate.bill.entry.start" : "debate.bill.entry.join",
-            )}
+            {t(n === 0 ? "debate.bill.openEmpty" : "debate.bill.open")}
           </Text>
           <Icon name="arrowRight" size={18} color={R.text} />
         </ReaderPressable>
