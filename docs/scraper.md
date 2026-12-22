@@ -8,7 +8,7 @@ For setup, bounded examples, active source names, and production builds, use the
 
 ## Scrapers
 
-[The registry](../apps/scraper/src/scrapers.ts) includes White House, Federal Register, Legistar, Congress, SCOTUS, eCourt Records, federal court dockets, Open States, Santa Clara County voter guides, and California candidate statements. SCOTUS reads official Supreme Court opinion and order-opinion indexes and their full PDFs, including published emergency order opinions. It does not depend on CourtListener indexing or authentication. The eCourt Records adapter reads independently hosted Massachusetts criminal docket snapshots and does not treat them as an official live court feed.
+[The registry](../apps/scraper/src/scrapers.ts) includes White House, Federal Register, Legistar, Congress, SCOTUS, eCourt Records, federal court dockets, Open States, Santa Clara County voter guides, and California candidate statements. SCOTUS reads official Supreme Court opinion and order-opinion indexes and their full PDFs, including published emergency order opinions, and the Court's granted and noted lists for cases it has agreed to hear but not yet decided. It does not depend on CourtListener indexing or authentication. The eCourt Records adapter reads independently hosted Massachusetts criminal docket snapshots and does not treat them as an official live court feed.
 
 Federal court dockets follow cases that are still in progress in the district and appeals courts. That source stores filing notices and generates nothing; see [Federal court dockets](#federal-court-dockets).
 

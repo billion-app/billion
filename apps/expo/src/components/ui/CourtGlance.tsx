@@ -24,6 +24,11 @@ const KINDS = [
   { id: "order", icon: "doc", label: "readerUi.courtOrder" },
   { id: "merits_opinion", icon: "scale", label: "readerUi.fullDecision" },
 ] as const;
+const PENDING_KIND = {
+  id: "pending_review",
+  icon: "calendar",
+  label: "readerUi.agreedToHearShort",
+} as const;
 
 /** One part of the case: a plain heading and the words, inside its drawing. */
 function Beat({
@@ -224,24 +229,28 @@ export function CourtGlance({
             {t("courtGlance.kind")}
           </Text>
           <View style={s.kindRow}>
-            {KINDS.map((kind) => {
-              const on = data.proceeding === kind.id;
-              return (
-                <View
-                  key={kind.id}
-                  style={[s.kind, on ? null : s.kindOff]}
-                  accessible
-                  accessibilityLabel={reader(kind.label)}
-                  accessibilityState={{ selected: on }}
-                >
-                  <IconBadge name={kind.icon} size={56} />
-                  <Text style={[s.kindLabel, on && s.kindLabelOn]}>
-                    {reader(kind.label)}
-                  </Text>
-                  <View style={[s.kindMark, on && s.kindMarkOn]} />
-                </View>
-              );
-            })}
+            {(data.pendingReview ? [PENDING_KIND, ...KINDS] : KINDS).map(
+              (kind) => {
+                const on =
+                  (data.pendingReview ? "pending_review" : data.proceeding) ===
+                  kind.id;
+                return (
+                  <View
+                    key={kind.id}
+                    style={[s.kind, on ? null : s.kindOff]}
+                    accessible
+                    accessibilityLabel={reader(kind.label)}
+                    accessibilityState={{ selected: on }}
+                  >
+                    <IconBadge name={kind.icon} size={56} />
+                    <Text style={[s.kindLabel, on && s.kindLabelOn]}>
+                      {reader(kind.label)}
+                    </Text>
+                    <View style={[s.kindMark, on && s.kindMarkOn]} />
+                  </View>
+                );
+              },
+            )}
           </View>
           <Text style={s.words}>{proceeding.detail}</Text>
         </View>

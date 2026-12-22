@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import type { CourtBriefRecord } from "@acme/validators";
 import { prepareReaderTranslation } from "@acme/api/lib/pretranslate-readers";
 import { and, eq } from "@acme/db";
 import { db } from "@acme/db/client";
@@ -454,12 +455,12 @@ async function writeContent(
 
   // Court cards reuse the brief takeaway instead of paying for a separate summary.
   if (input.type === "court_case") shouldGenerateSummary = false;
+  const needsCourtBrief =
+    input.type === "court_case" &&
+    hasUsableText &&
+    !(await hasCurrentCourtBrief(existing?.id, newContentHash));
   const wantsUpfrontGeneration =
-    shouldGenerateSummary ||
-    shouldGenerateArticle ||
-    (input.type === "court_case" &&
-      hasUsableText &&
-      !(await hasCurrentCourtBrief(existing?.id, newContentHash)));
+    shouldGenerateSummary || shouldGenerateArticle || needsCourtBrief;
   const budgetExhausted = wantsUpfrontGeneration && !claimBudget();
   if (budgetExhausted) {
     // An item we have never stored is held back entirely rather than written
@@ -473,6 +474,15 @@ async function writeContent(
       );
       return { status: "deferred", reason: "run budget reached" };
     }
+    // A stored court case is held back too. Readers get its brief only while
+    // the brief matches the stored text, so new text without a new brief would
+    // show them the raw docket until a later run paid for one.
+    if (input.type === "court_case") {
+      logger.info(
+        `${label}: run budget reached — keeping its current explanation, will retry next run`,
+      );
+      return { status: "deferred", reason: "run budget reached" };
+    }
     // An item already in the database is a different case: refreshing its raw
     // fields is an improvement even when we cannot afford to regenerate its
     // derived assets. Do that, but still report the item as unfinished so the
@@ -483,6 +493,33 @@ async function writeContent(
     logger.info(
       `${label}: run budget reached, deferring AI enrichment to a later run`,
     );
+  }
+
+  // A court brief is built before anything is written and commits with the
+  // text it explains, so a failure leaves the stored case and the brief
+  // readers see exactly as they were.
+  let courtBrief: CourtBriefRecord | null = null;
+  if (input.type === "court_case" && needsCourtBrief) {
+    const generate = options?.courtBriefGenerator ?? generateCourtBrief;
+    try {
+      courtBrief = parseCourtBriefRecord(
+        await generate({ data: input.data, contentHash: newContentHash }),
+        newContentHash,
+      );
+    } catch (error) {
+      if (existing && !(error instanceof AIRateLimitError)) throw error;
+      logger.warn(`${label}: court brief generation stopped — ${error}`);
+      return {
+        status: "deferred",
+        reason: existing ? "AI rate limit" : "enrichment did not complete",
+      };
+    }
+    if (!courtBrief) {
+      logger.warn(
+        `${label}: court brief generation failed — not storing it this run`,
+      );
+      return { status: "deferred", reason: "enrichment did not complete" };
+    }
   }
 
   // A generated bill description is part of the bill's minimum usable record,
@@ -643,7 +680,7 @@ async function writeContent(
             court: d.court,
             filedDate: d.filedDate,
             // Changed court text must not keep an explanation of the prior
-            // decision. Clearing it also makes a budget-deferred refresh retry.
+            // decision. The new brief's takeaway replaces it in phase two.
             description:
               d.description ?? (courtSourceChanged ? null : undefined),
             aiGeneratedArticle: courtSourceChanged ? null : undefined,
@@ -656,9 +693,11 @@ async function writeContent(
           },
         })
         .returning({ id: CourtCase.id, thumbnailUrl: CourtCase.thumbnailUrl });
+      if (row && courtBrief)
+        await persistCourtBrief(tx, row.id, newContentHash, courtBrief);
       if (row && courtSourceChanged) {
         // The API serves lenses by ID, so source refresh and invalidation must
-        // commit together even when the generation budget is exhausted.
+        // commit together.
         await tx
           .delete(ContentLens)
           .where(
@@ -713,20 +752,7 @@ async function writeContent(
   // Phase 2: AI enrichment
   try {
     let courtTakeaway: string | undefined;
-    if (input.type === "court_case" && hasUsableText && !budgetExhausted) {
-      const ready = await upsertCourtBrief(
-        {
-          contentId: rowId,
-          contentHash: newContentHash,
-          data: input.data,
-          claimBudget,
-        },
-        options?.courtBriefGenerator,
-      );
-      if (!ready)
-        throw new IncompleteEnrichmentError(
-          `Court brief generation failed for ${label}`,
-        );
+    if (input.type === "court_case" && hasUsableText) {
       const [stored] = await db
         .select()
         .from(ContentBrief)
@@ -1433,23 +1459,32 @@ export async function upsertCourtBrief(
   const generated = await generate(args);
   const brief = parseCourtBriefRecord(generated, args.contentHash);
   if (!brief) return false;
-  await db
+  await persistCourtBrief(db, args.contentId, args.contentHash, brief);
+  return true;
+}
+
+async function persistCourtBrief(
+  executor: DbExecutor,
+  contentId: string,
+  contentHash: string,
+  brief: CourtBriefRecord,
+): Promise<void> {
+  await executor
     .insert(ContentBrief)
     .values({
-      contentId: args.contentId,
+      contentId,
       contentType: "court_case",
-      contentHash: args.contentHash,
+      contentHash,
       brief,
       modelVersion: brief.modelVersion,
     })
     .onConflictDoUpdate({
       target: [ContentBrief.contentType, ContentBrief.contentId],
       set: {
-        contentHash: args.contentHash,
+        contentHash,
         brief,
         modelVersion: brief.modelVersion,
         updatedAt: new Date(),
       },
     });
-  return true;
 }

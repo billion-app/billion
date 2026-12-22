@@ -1,0 +1,3536 @@
+{
+  "CaseNumber": "25-238 ",
+  "bCapitalCase": false,
+  "sJsonCreationDate": "12/21/2026",
+  "sJsonTerm": "2025",
+  "sJsonCaseNumber": "00238",
+  "sJsonCaseType": "Paid",
+  "RelatedCaseNumber": [
+    { "RelatedType": "Vide", "DisplayCaseNumber": "25-566" }
+  ],
+  "PetitionerTitle": "Christopher Khaya, et al., Petitioners",
+  "RespondentTitle": "Cook County, Illinois, et al.",
+  "DocketedDate": "August 29, 2025",
+  "LowerCourt": "United States Court of Appeals for the Seventh Circuit",
+  "LowerCourtCaseNumbers": "(24-1437)",
+  "LowerCourtDecision": "June 2, 2025",
+  "QPLink": "../qp/25-00238qp.pdf",
+  "ProceedingsandOrder": [
+    {
+      "Date": "Aug 27 2025",
+      "Text": "Petition for a writ of certiorari filed. (Response due September 29, 2025)",
+      "Links": [
+        {
+          "Description": "Petition",
+          "File": "25- Petition.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/370875/20250827115014594_25-%20Petition.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25- Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/370875/20250827115023908_25-%20Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25- Affidavit.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/370875/20250827115032457_25-%20Affidavit.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 19 2025",
+      "Text": "Motion to extend the time to file a response from September 29, 2025 to October 29, 2025, submitted to The Clerk.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Viramontes Motion for Extension of Time to Respond To Cert Petition.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/375307/20250919154536884_Viramontes%20Motion%20for%20Extension%20of%20Time%20to%20Respond%20To%20Cert%20Petition.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 22 2025",
+      "Text": "Motion to extend the time to file a response is granted and the time is extended to and including October 29, 2025."
+    },
+    {
+      "Date": "Sep 29 2025",
+      "Text": "Brief amicus curiae of Association of New Jersey Rifle & Pistol Clubs, Inc. filed.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238_Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/378209/20250929155011420_25-238_Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238_Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/378209/20250929155757667_25-238_Proof%20of%20Service.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238_Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/378209/20250929155100471_25-238_Certificate%20of%20Compliance.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 29 2025",
+      "Text": "Brief of respondents Cook County, Illinois, et al. in opposition filed.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/380932/20251029113522580_25-238%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 Word Count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/380932/20251029113529235_25-238%20Word%20Count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/380932/20251029113534911_25-238%20Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Nov 12 2025",
+      "Text": "DISTRIBUTED for Conference of 12/5/2025."
+    },
+    {
+      "Date": "Nov 12 2025",
+      "Text": "Reply of petitioners Cutberto Viramontes, et al. filed.  (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 Reply Brief for Petitioners.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/384238/20251112140438930_25-238%20Reply%20Brief%20for%20Petitioners.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 Affidavit of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/384238/20251112140453696_25-238%20Affidavit%20of%20Service.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/384238/20251112140446577_25-238%20Certificate%20of%20Compliance.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Dec 08 2025",
+      "Text": "DISTRIBUTED for Conference of 12/12/2025."
+    },
+    {
+      "Date": "Jan 05 2026",
+      "Text": "DISTRIBUTED for Conference of 1/9/2026."
+    },
+    {
+      "Date": "Jan 12 2026",
+      "Text": "DISTRIBUTED for Conference of 1/16/2026."
+    },
+    {
+      "Date": "Jan 20 2026",
+      "Text": "DISTRIBUTED for Conference of 1/23/2026."
+    },
+    {
+      "Date": "Feb 13 2026",
+      "Text": "DISTRIBUTED for Conference of 2/20/2026."
+    },
+    {
+      "Date": "Feb 23 2026",
+      "Text": "DISTRIBUTED for Conference of 2/27/2026."
+    },
+    {
+      "Date": "Mar 02 2026",
+      "Text": "DISTRIBUTED for Conference of 3/6/2026."
+    },
+    {
+      "Date": "Mar 16 2026",
+      "Text": "DISTRIBUTED for Conference of 3/20/2026."
+    },
+    {
+      "Date": "Mar 23 2026",
+      "Text": "DISTRIBUTED for Conference of 3/27/2026."
+    },
+    {
+      "Date": "Mar 30 2026",
+      "Text": "DISTRIBUTED for Conference of 4/2/2026."
+    },
+    {
+      "Date": "Apr 13 2026",
+      "Text": "DISTRIBUTED for Conference of 4/17/2026."
+    },
+    {
+      "Date": "Apr 20 2026",
+      "Text": "DISTRIBUTED for Conference of 4/24/2026."
+    },
+    {
+      "Date": "Apr 27 2026",
+      "Text": "DISTRIBUTED for Conference of 5/1/2026."
+    },
+    {
+      "Date": "May 11 2026",
+      "Text": "DISTRIBUTED for Conference of 5/14/2026."
+    },
+    {
+      "Date": "May 18 2026",
+      "Text": "DISTRIBUTED for Conference of 5/21/2026."
+    },
+    {
+      "Date": "May 26 2026",
+      "Text": "DISTRIBUTED for Conference of 5/28/2026."
+    },
+    {
+      "Date": "Jun 01 2026",
+      "Text": "DISTRIBUTED for Conference of 6/4/2026."
+    },
+    {
+      "Date": "Jun 08 2026",
+      "Text": "DISTRIBUTED for Conference of 6/11/2026."
+    },
+    {
+      "Date": "Jun 15 2026",
+      "Text": "DISTRIBUTED for Conference of 6/18/2026."
+    },
+    {
+      "Date": "Jun 22 2026",
+      "Text": "DISTRIBUTED for Conference of 6/25/2026."
+    },
+    {
+      "Date": "Jun 29 2026",
+      "Text": "DISTRIBUTED for Conference of 6/29/2026."
+    },
+    {
+      "Date": "Jun 30 2026",
+      "Text": "Petition GRANTED.  The petition for a writ of certiorari in No. 25-566 is granted as to the question presented by the petition in No. 25-238. The cases are consolidated, and a total of one hour is allotted for oral argument. VIDED."
+    },
+    {
+      "Date": "Jun 30 2026",
+      "Text": "Because the Court has consolidated these cases for briefing and oral argument, future filings and activity in the cases will now be reflected on the docket of No. 25-238.  Subsequent filings in these cases must therefore be submitted through the electronic filing system in No. 25-238.  Each document submitted in connection with one or more of these cases must include on its cover the case number and caption for each case in which the filing is intended to be submitted.  Where a filing is submitted in fewer than all of the cases, the docket entry will reflect the case number(s) in which the filing is submitted; a document filed in all of the consolidated cases will be noted as “VIDED.”"
+    },
+    {
+      "Date": "Jul 14 2026",
+      "Text": "Motion for an extension of time to file the briefs on the merits filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "viramontes - letter re briefing sched vpf.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/416502/20260714181310152_viramontes%20-%20letter%20re%20briefing%20sched%20vpf.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Jul 15 2026",
+      "Text": "Motion to extend the time to file the briefs on the merits granted.  The time to file the joint appendix and petitioners' brief on the merits is extended to and including August 28, 2026.  The time to file respondents' briefs on the merits is extended to and including October 21, 2026.  VIDED."
+    },
+    {
+      "Date": "Aug 27 2026",
+      "Text": "Brief amicus curiae of G. Antaeus B. Edelsohn filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Brief Amicus Curiae of Antaeus E No25-238 and No25-566.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422298/20260827163041120_Brief%20Amicus%20Curiae%20of%20Antaeus%20E%20No25-238%20and%20No25-566.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Certificate of Compliance for Amicus Brief 25-238 and 25-566.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422298/20260827163059466_Certificate%20of%20Compliance%20for%20Amicus%20Brief%2025-238%20and%2025-566.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Certificate of Service - Amicus Brief 25-238 25-566.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422298/20260827163114235_Certificate%20of%20Service%20-%20Amicus%20Brief%2025-238%2025-566.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Aug 28 2026",
+      "Text": "Brief of petitioners Cutberto Viramontes, et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 25-566 Brief of the Petitioners.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422409/20260828162156469_25-238%2025-566%20Brief%20of%20the%20Petitioners.pdf"
+        },
+        {
+          "Description": "Other",
+          "File": "25-238 25-566 Joint Appendix.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422409/20260828162204883_25-238%2025-566%20Joint%20Appendix.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 Word Count Certificate.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422409/20260828162211995_25-238%2025-566%20Word%20Count%20Certificate.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422409/20260828162218897_25-238%2025-566%20Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Aug 28 2026",
+      "Text": "Joint appendix filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 25-566 Joint Appendix.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422420/20260828173706185_25-238%2025-566%20Joint%20Appendix.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Aug 31 2026",
+      "Text": "Brief amicus curiae of Hawaii Rifle Association filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 25-566 Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422599/20260831171431853_25-238%2025-566%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566  Word count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422599/20260831171437185_25-238%2025-566%20%20Word%20count.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 Service affidavit.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422599/20260831171444998_25-238%2025-566%20Service%20affidavit.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Aug 31 2026",
+      "Text": "Brief amicus curiae of National Sheriffs’ Association, et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "NsaViramontes_Amicus Document August 31 2026 EFile.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422598/20260831170220549_NsaViramontes_Amicus%20Document%20August%2031%202026%20EFile.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "NsaViramontes_Amicus Certificate Word Count August 31 2026 EFile.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422598/20260831170229676_NsaViramontes_Amicus%20Certificate%20Word%20Count%20August%2031%202026%20EFile.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "NsaViramontes_Amicus Certificate Service August 31 2026 EFile.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422598/20260831170236223_NsaViramontes_Amicus%20Certificate%20Service%20August%2031%202026%20EFile.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 02 2026",
+      "Text": "Brief amicus curiae of Professor Akhil Reed Amar in support of neither party filed (as to 25-238).",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "260826a AC Brief for efiling.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422739/20260902064845976_260826a%20AC%20Brief%20for%20efiling.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Certificate of Word Count Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422739/20260902064941009_Certificate%20of%20Word%20Count%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Affidavit of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422739/20260902064916948_Affidavit%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 02 2026",
+      "Text": "Brief amicus curiae of Second Amendment Law Center filed. VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 Amicus Brief of Second Amendment Law Center.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422847/20260902173637880_25-238%20Amicus%20Brief%20of%20Second%20Amendment%20Law%20Center.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Certificate of Word Count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422847/20260902173706950_Certificate%20of%20Word%20Count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422847/20260903090557517_25-238%20Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 03 2026",
+      "Text": "Brief amicus curiae of Michigan Coalition for Responsible Gun Owners filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 and 25-566 Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422866/20260903092537745_25-238%20and%2025-566%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 and 25-566 Word Count Certificate.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422866/20260903092545901_25-238%20and%2025-566%20Word%20Count%20Certificate.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 and 25-566 Affidavit.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422866/20260903092555422_25-238%20and%2025-566%20Affidavit.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 03 2026",
+      "Text": "Brief amici curiae of National Association For Gun Rights, Inc., et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238_25-566 Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422885/20260903104625941_25-238_25-566%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238_25-566 Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422885/20260903104707040_25-238_25-566%20Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238_25-566 Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422885/20260903104745675_25-238_25-566%20Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 03 2026",
+      "Text": "Brief amici curiae of Second Amendment Institute, et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "SAI Viramontes MAIN Count E FILE Sept 03 2026.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422927/20260903142007826_SAI%20Viramontes%20MAIN%20Count%20E%20FILE%20Sept%2003%202026.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "SAI Viramontes Cert Word Count E FILE Sept 03 2026.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422927/20260903142034541_SAI%20Viramontes%20Cert%20Word%20Count%20E%20FILE%20Sept%2003%202026.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "SAI Viramontes Cert Svc E FILE Sept 03 2026.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422927/20260903142055692_SAI%20Viramontes%20Cert%20Svc%20E%20FILE%20Sept%2003%202026.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 03 2026",
+      "Text": "Brief amicus curiae of Knox Williams, Senior Fellow for Second Amendment Policy at the America First Policy Institute filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238_25-566_Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422907/20260903124847991_25-238_25-566_Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238_25-566_Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422907/20260903124900808_25-238_25-566_Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238_25-566_Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422907/20260903124916748_25-238_25-566_Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 03 2026",
+      "Text": "Brief amicus curiae of Illinois State Rifle Association filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 and 25-566 Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422989/20260903192402973_25-238%20and%2025-566%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 and 25-566 Word count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422989/20260903192445682_25-238%20and%2025-566%20Word%20count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 and 25-566 Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422989/20260903192457716_25-238%20and%2025-566%20Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 03 2026",
+      "Text": "Brief amici curiae of Second Amendment Defense and Education Coalition, et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 566 Amicus Brief FINAL R.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422981/20260904092824103_25-238%20566%20Amicus%20Brief%20FINAL%20R.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422981/20260904092830490_25-238%2025-566%20COC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422981/20260904092837405_25-238%2025-566%20COS.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "SET FOR ARGUMENT on Wednesday, December 2, 2026.  VIDED."
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of U.S. Senator Ted Cruz, et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 25-566 Cruz et al Amici Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423203/20260904202955516_25-238%2025-566%20Cruz%20et%20al%20Amici%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 COC Schaerr Jaffe.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423203/20260904203054779_25-238%2025-566%20COC%20Schaerr%20Jaffe.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 COS Schaerr Jaffe.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423203/20260904203106103_25-238%2025-566%20COS%20Schaerr%20Jaffe.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of Peace Officers Research Association of California, et al. filed (as to 25-238).",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238acPeaceOfficersResearchAssociation.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423144/20260904144157000_25-238acPeaceOfficersResearchAssociation.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Word Count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423144/20260904144214243_Word%20Count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423144/20260904144206497_COS.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amicus curiae of United States Conference of Catholic Bishops in support of neither party filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238_25-566 tsac UnitedStatesConferenceOfCatholicBishops.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423066/20260904120755267_25-238_25-566%20tsac%20UnitedStatesConferenceOfCatholicBishops.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238_25-566 Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423066/20260904120806212_25-238_25-566%20Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238-25-566 Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423066/20260904120827454_25-238-25-566%20Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amicus curiae of NRA Civil Rights Defense Fund filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 tsac NRA Civil Rights Defense.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423157/20260904145554916_25-238%20tsac%20NRA%20Civil%20Rights%20Defense.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 tsac NRA Civil Rights Defense COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423157/20260904145619852_25-238%20tsac%20NRA%20Civil%20Rights%20Defense%20COC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 tsac NRA Civil Rights Defense COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423157/20260904145641437_25-238%20tsac%20NRA%20Civil%20Rights%20Defense%20COS.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of Ballistic Experts and Second Amendment Law Professors filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 25-566  Amici Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423114/20260904133206350_25-238%2025-566%20%20Amici%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 Word Count Cert.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423114/20260904133216591_25-238%2025-566%20Word%20Count%20Cert.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423114/20260904133232705_25-238%2025-566%20Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of California Rifle & Pistol Association, Incorporated, et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "2026-09-04 Viramontes_Grant Amicus Brief re CRPA.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423130/20260904140014849_2026-09-04%20Viramontes_Grant%20Amicus%20Brief%20re%20CRPA.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 Certificate of Compliance Michel Associates PC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423130/20260904140050894_25-238%2025-566%20Certificate%20of%20Compliance%20Michel%20Associates%20PC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 Certificate of Service Michel Associates PC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423130/20260904140114676_25-238%2025-566%20Certificate%20of%20Service%20Michel%20Associates%20PC.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of Minnesota Gun Owners Law Center, et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Viramontes_Amicus_Word.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423188/20260904164550101_Viramontes_Amicus_Word.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "viramontes COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423188/20260904164617151_viramontes%20COC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Viramontes COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423188/20260904164610614_Viramontes%20COS.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amicus curiae of Hawaii Firearms Coalition filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-566 Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422957/20260903160437731_25-566%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-566 Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422957/20260903160457194_25-566%20Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-566 Affidavit.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/422957/20260903160506122_25-566%20Affidavit.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amicus curiae of National Shooting Sports Foundation, Inc. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 and 25-566-NSSF Viramontes Amicus Brief Final.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423143/20260904144104474_25-238%20and%2025-566-NSSF%20Viramontes%20Amicus%20Brief%20Final.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 and 25-566-Word Count Cert.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423143/20260904144110609_25-238%20and%2025-566-Word%20Count%20Cert.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 and 25-566-Affidavit of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423143/20260904144118077_25-238%20and%2025-566-Affidavit%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of Members of Congress, et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 Amicus Brief of The American Center for Law and Justice.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423118/20260904134859717_25-238%20Amicus%20Brief%20of%20The%20American%20Center%20for%20Law%20and%20Justice.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Certificate of Word Count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423118/20260904134907548_Certificate%20of%20Word%20Count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423118/20260904134915389_Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of California Gun Rights Foundation, et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "2026-09-04 Viramontes Use of Force Amicus Brief - FILE.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423148/20260904144423534_2026-09-04%20Viramontes%20Use%20of%20Force%20Amicus%20Brief%20-%20FILE.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "2026-09-03 Viramontes Certificate of Compliance 121250 - FILE.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423148/20260904144452193_2026-09-03%20Viramontes%20Certificate%20of%20Compliance%20121250%20-%20FILE.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "2026-09-04 Viramontes Affidavit of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423148/20260904144458275_2026-09-04%20Viramontes%20Affidavit%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of New York State Rifle & Pistol Association, Inc., et. al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 and 25-566_Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423061/20260904115629193_25-238%20and%2025-566_Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 and 25-566_Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423061/20260904115637681_25-238%20and%2025-566_Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 and 25-566_Affidavit of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423061/20260904115645188_25-238%20and%2025-566_Affidavit%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of National African American Gun Association, et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "RC Viramontes Amicus Brief Final.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423068/20260904120813885_RC%20Viramontes%20Amicus%20Brief%20Final.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "USSC word count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423068/20260904120824534_USSC%20word%20count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Affidavit of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423068/20260904120834757_Affidavit%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of Association of New Jersey Rifle & Pistol Clubs, Inc., et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238_25-566_ Amicus Brief - Association of New Jersey Rifle and Pistol Clubs.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423164/20260904150521837_25-238_25-566_%20Amicus%20Brief%20-%20Association%20of%20New%20Jersey%20Rifle%20and%20Pistol%20Clubs.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "ANJRPC Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423164/20260904150558661_ANJRPC%20Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "ANJRPC Affidavit of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423164/20260904150632683_ANJRPC%20Affidavit%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of American Firearms Association, et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 25-566acAmericanFirearmsAssociation.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423039/20260904112142245_25-238%2025-566acAmericanFirearmsAssociation.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 COS Barr Klein PLLC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423039/20260904112233632_25-238%2025-566%20COS%20Barr%20Klein%20PLLC.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 COC Barr Klein PLLC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423039/20260904112244211_25-238%2025-566%20COC%20Barr%20Klein%20PLLC.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amicus curiae of Javier Herrera, M.D. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "2026.09.04 Herrera Amicus.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423154/20260904145540364_2026.09.04%20Herrera%20Amicus.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 COC Consovoy McCarthy PLLC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423154/20260904145624492_25-238%2025-566%20COC%20Consovoy%20McCarthy%20PLLC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 COS Consovoy McCarthy PLLC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423154/20260904145617732_25-238%2025-566%20COS%20Consovoy%20McCarthy%20PLLC.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of Gun Owners of America, Inc., et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Viramontes Amicus final.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423106/20260904132250217_Viramontes%20Amicus%20final.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 and 25-566 Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423106/20260904133210761_25-238%20and%2025-566%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 and 25-566 Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423106/20260904133223722_25-238%20and%2025-566%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of National Rifle Association of America, et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238_ 25-566 - NRA - Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423023/20260904105631201_25-238_%2025-566%20-%20NRA%20-%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238_25-566 - NRA - Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423023/20260904105701633_25-238_25-566%20-%20NRA%20-%20Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238_25-566 - NRA - Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423023/20260904105728832_25-238_25-566%20-%20NRA%20-%20Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of Professor Gary Kleck, et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "2026-09-04 Viramontes Magazine Brief - FILE.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423153/20260904145215329_2026-09-04%20Viramontes%20Magazine%20Brief%20-%20FILE.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "2026-09-04 Viramontes Certificate of Compliance 121251.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423153/20260904145226563_2026-09-04%20Viramontes%20Certificate%20of%20Compliance%20121251.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "2026-09-04 Viramontes Affidavit of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423153/20260904145237279_2026-09-04%20Viramontes%20Affidavit%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of U.S. Sportsmen’s Alliance Foundation, et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 25-566 Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423176/20260904154217388_25-238%2025-566%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 Word Count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423176/20260904154226304_25-238%2025-566%20Word%20Count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 Service Affidavit.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423176/20260904154235651_25-238%2025-566%20Service%20Affidavit.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amicus curiae of the United States filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238GovtAmicusBr.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423192/20260904171730387_25-238GovtAmicusBr.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "revised certificate. 25.238 and 25.566.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423192/20260904171804604_revised%20certificate.%2025.238%20and%2025.566.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amicus curiae of The Buckeye Institute filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "The Buckeye Institute Amicus Brief in Viramontes v. Cook County and Grant v. Higgins.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423005/20260904093254863_The%20Buckeye%20Institute%20Amicus%20Brief%20in%20Viramontes%20v.%20Cook%20County%20and%20Grant%20v.%20Higgins.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "USSC word count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423005/20260904093304689_USSC%20word%20count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Affidavit of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423005/20260904093327723_Affidavit%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of Professor William English, et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 - 25-566 - Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423045/20260904113410386_25-238%20-%2025-566%20-%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 - 25-566 - Word Count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423045/20260904113424889_25-238%20-%2025-566%20-%20Word%20Count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 - 25-566 - Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423045/20260904113431569_25-238%20-%2025-566%20-%20Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of Knife Rights, Inc., et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238_25-566_Amicus brief - Knife Rights.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423168/20260904151230436_25-238_25-566_Amicus%20brief%20-%20Knife%20Rights.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Knife Rights Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423168/20260904151256682_Knife%20Rights%20Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Knife Rights Affidavit of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423168/20260904151328787_Knife%20Rights%20Affidavit%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of Dr. Angus McClellan, et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238_25-566 Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423054/20260904114643291_25-238_25-566%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238_25-566 Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423054/20260904114655158_25-238_25-566%20Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238_25-566 Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423054/20260904114708574_25-238_25-566%20Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of Advancing American Freedom, et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "2026 09 04 AAF AR-15 gun cases 132445_tst amicus brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423058/20260904115152959_2026%2009%2004%20AAF%20AR-15%20gun%20cases%20132445_tst%20amicus%20brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "2026 09 04 AAF AR-15 gun cases 132445_tst word count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423058/20260904115208519_2026%2009%2004%20AAF%20AR-15%20gun%20cases%20132445_tst%20word%20count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "2026 09 04 AAF AR-15 gun cases 132445_tst service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423058/20260904115226389_2026%2009%2004%20AAF%20AR-15%20gun%20cases%20132445_tst%20service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of Tennessee, et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 25-566 Amici Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423107/20260904132345610_25-238%2025-566%20Amici%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 Word Count Cert.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423107/20260904132356282_25-238%2025-566%20Word%20Count%20Cert.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423107/20260904132407735_25-238%2025-566%20Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of Palmetto State Armory, LLC, et al. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 and 25-566_Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423125/20260904135746985_25-238%20and%2025-566_Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 and 25-566_Certificate of Word Count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423125/20260904135752109_25-238%20and%2025-566_Certificate%20of%20Word%20Count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 and 25-566_Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423125/20260904135757113_25-238%20and%2025-566_Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amicus curiae of Landmark Legal Foundation filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 25-566 Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423180/20260904155844207_25-238%2025-566%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 Certificate of Word Count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423180/20260904155859875_25-238%2025-566%20Certificate%20of%20Word%20Count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 Proof of Service Affidavit.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423180/20260904155910652_25-238%2025-566%20Proof%20of%20Service%20Affidavit.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Amicus brief of Rocky Mountain Gun Owners not accepted for filing. (To be corrected - September 10, 2026)"
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amicus curiae of Rocky Mountain Gun Owners filed. (Corrected) VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238_25-566 Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423798/20260910144825002_25-238_25-566%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238_25-566 Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423798/20260910144836148_25-238_25-566%20Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238_25-566 Affidavit of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423798/20260910144850250_25-238_25-566%20Affidavit%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amicus curiae of Cato Institute filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Viramontes_Final.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423129/20260904135611871_Viramontes_Final.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Viramontes_Cert Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423129/20260904135617335_Viramontes_Cert%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Viramontes_Affidavit of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423129/20260904135621663_Viramontes_Affidavit%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amicus curiae of Commonwealth Second Amendment, Inc. filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Comm2a_Amicus Document September 4 2026 EFile.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423206/20260904214714216_Comm2a_Amicus%20Document%20September%204%202026%20EFile.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Comm2a_Amicus Certificate Word Count September 4 2026 EFile.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423206/20260904214726179_Comm2a_Amicus%20Certificate%20Word%20Count%20September%204%202026%20EFile.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Comm2a_Amicus Certificate Service September 4 2026 EFile.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423206/20260904214750597_Comm2a_Amicus%20Certificate%20Service%20September%204%202026%20EFile.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Amicus brief of Huang Tiange and Corey Biazzo not accepted for filing. (To be corrected - September 11, 2026)"
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of Huang Tiange, et al. filed. (Corrected) VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Tiange Biazzo Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423991/20260911181743263_Tiange%20Biazzo%20Brief.pdf"
+        },
+        {
+          "Description": "Main Document",
+          "File": "Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423991/20260911181753047_Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 04 2026",
+      "Text": "Brief amici curiae of Eleven State-Based Firearms Advocacy Organizations filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Viramontes v.1.0 formatted for filing.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423070/20260904121338665_Viramontes%20v.1.0%20formatted%20for%20filing.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Viramontes cert compliance for filing.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423070/20260904121431869_Viramontes%20cert%20compliance%20for%20filing.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "121283_Aff. Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423070/20260904121815553_121283_Aff.%20Brief.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 09 2026",
+      "Text": "Motion of the Solicitor General for leave to participate in oral argument as amicus curiae and for divided argument filed.  VIDED.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 Viramontes Divided Argument Motion.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423604/20260909144515105_25-238%20Viramontes%20Divided%20Argument%20Motion.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "revised. certificate. mot. div. argument. 25-238.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/423604/20260909145603749_revised.%20certificate.%20mot.%20div.%20argument.%2025-238.pdf"
+        }
+      ]
+    },
+    { "Date": "Sep 18 2026", "Text": "CIRCULATED" },
+    {
+      "Date": "Sep 18 2026",
+      "Text": "Record requested from the United States Court of Appeals for the Seventh Circuit."
+    },
+    {
+      "Date": "Sep 21 2026",
+      "Text": "Record received from the United States Court of Appeals for the Seventh Circuit. The record is electronic and is available on PACER."
+    },
+    {
+      "Date": "Oct 21 2026",
+      "Text": "Brief of Ronnell Higgins, in his Official Capacity as Commissioner of Connecticut Department of Emergency Services and Public Protection, et al. not accepted for filing. (To be corrected - October 26, 2026)"
+    },
+    {
+      "Date": "Oct 21 2026",
+      "Text": "Brief of respondents Ronnell Higgins, in his Official Capacity as Commissioner of Connecticut Department of Emergency Services and Public Protection, et al. filed. (Corrected) VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Grant v. Higgins - Connecticut Response Brief - CORRECTED.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430313/20261027093044577_Grant%20v.%20Higgins%20-%20Connecticut%20Response%20Brief%20-%20CORRECTED.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Grant v. Higgins - Corrected Certificate of Word Count - 10.27.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430313/20261027093101598_Grant%20v.%20Higgins%20-%20Corrected%20Certificate%20of%20Word%20Count%20-%2010.27.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Grant v. Higgins - Corrected Certificate of Service - 10.27.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430313/20261027093115011_Grant%20v.%20Higgins%20-%20Corrected%20Certificate%20of%20Service%20-%2010.27.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 21 2026",
+      "Text": "Brief of Cook County, et al. not accepted for filing. (To be corrected -  October 26, 2026)"
+    },
+    {
+      "Date": "Oct 21 2026",
+      "Text": "Brief of respondents Cook County, Illinois, et al. filed. (Corrected) VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 - 25-566 - Corrected Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430811/20261027153149791_25-238%20-%2025-566%20-%20Corrected%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 - 25-566 - Word Count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430811/20261027153412292_25-238%20-%2025-566%20-%20Word%20Count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 - 25-566 - Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430811/20261027153439749_25-238%20-%2025-566%20-%20Proof%20of%20Service.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 - 25-566 - Proof of Service of Corrected Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430811/20261027153439667_25-238%20-%2025-566%20-%20Proof%20of%20Service%20of%20Corrected%20Brief.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 26 2026",
+      "Text": "Brief amicus curiae of David A. Robinson filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Amicus Brief of David A. Robinson 10-22-26.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430635/20261026122748540_Amicus%20Brief%20of%20David%20A.%20Robinson%2010-22-26.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Certificate of Compliance 10-26-26.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430635/20261026122841205_Certificate%20of%20Compliance%2010-26-26.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Certificate of Service 10-26-26.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430635/20261026122909573_Certificate%20of%20Service%2010-26-26.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 27 2026",
+      "Text": "Brief amicus curiae of \"CRIME\", an Unregistered Group filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 25-566 Amicus Brief Appendix.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430826/20261027162526635_25-238%2025-566%20Amicus%20Brief%20Appendix.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430826/20261027162535117_25-238%2025-566%20Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 Affidavit of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430826/20261027162544531_25-238%2025-566%20Affidavit%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of Social Science Scholars filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Viramontes - Social Science Scholars Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431025/20261028154208791_Viramontes%20-%20Social%20Science%20Scholars%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "COC - Viramontes - Social Science Scholars.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431025/20261028154226910_COC%20-%20Viramontes%20-%20Social%20Science%20Scholars.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "COS - Viramontes - Social Science Scholars.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431025/20261028154236693_COS%20-%20Viramontes%20-%20Social%20Science%20Scholars.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amicus curiae of Brady Center to Prevent Gun Violence filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "BRADY Combined Final PDF.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431020/20261028154506704_BRADY%20Combined%20Final%20PDF.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Brady Amicus - COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431020/20261028154519598_Brady%20Amicus%20-%20COC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Brady Amicus - COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431020/20261028154529706_Brady%20Amicus%20-%20COS.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of Fifty-Six Veterans of the United States Armed Forces filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Fifty-Six Veterans SCOTUS Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431075/20261028172052130_Fifty-Six%20Veterans%20SCOTUS%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Certificate of Word Count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431075/20261028172146667_Certificate%20of%20Word%20Count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Affidavit of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431075/20261028172214364_Affidavit%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of Massachusetts, et al. filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238-25-566acMassachusettsNewJersey16OtherStatesAndTheDistrictOfColumbia.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430938/20261028131127974_25-238-25-566acMassachusettsNewJersey16OtherStatesAndTheDistrictOfColumbia.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 COC OAG NJ.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430938/20261028131222604_25-238%2025-566%20COC%20OAG%20NJ.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 COS OAG NJ.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430938/20261028131214468_25-238%2025-566%20COS%20OAG%20NJ.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amicus curiae of New York City Police Department filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Viramontes v. Cook County_NYPD Amicus Brief_Final.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430948/20261028134355493_Viramontes%20v.%20Cook%20County_NYPD%20Amicus%20Brief_Final.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430948/20261028134408862_25-238%2025-566%20COC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430948/20261028134436263_25-238%2025-566%20COS.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of Historians filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "2026.10.27 Viramontes Historians Brief final filed.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430889/20261028112653690_2026.10.27%20Viramontes%20Historians%20Brief%20final%20filed.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238  25-566 COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430889/20261028112701876_25-238%20%2025-566%20COC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238  25-566 COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430889/20261028112713206_25-238%20%2025-566%20COS.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amicus curiae of Howard University School of Law Civil Rights Clinic filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "HUSL Amicus Brief Draft Viramontes v. Cook County_10.28.2026 11.30am.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431031/20261028154625999_HUSL%20Amicus%20Brief%20Draft%20Viramontes%20v.%20Cook%20County_10.28.2026%2011.30am.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431031/20261028154703792_25-238%2025-566%20COC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431031/20261028154655820_25-238%2025-566%20COS.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amicus curiae of Sandy Hook Promise filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "2026.10.28 - SHP Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430944/20261028133406566_2026.10.28%20-%20SHP%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 COC Simpson Thatcher Bartlett.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430944/20261028133443973_25-238%2025-566%20COC%20Simpson%20Thatcher%20Bartlett.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 COS Simpson Thatcher Bartlett.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430944/20261028133436595_25-238%2025-566%20COS%20Simpson%20Thatcher%20Bartlett.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amicus curiae of Annunciation Light Alliance filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "ALA Amicus.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431034/20261028154730066_ALA%20Amicus.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "COC - ALA Amicus.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431034/20261028154743001_COC%20-%20ALA%20Amicus.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "COS - ALA Amicus.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431034/20261028154753712_COS%20-%20ALA%20Amicus.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amicus curiae of Virginia filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Amicus Brief of The Commonwealth of Virginia.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430868/20261028101708906_Amicus%20Brief%20of%20The%20Commonwealth%20of%20Virginia.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Viramontes  Cert of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430868/20261028101718318_Viramontes%20%20Cert%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Certificate of Service  Viramontes.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430868/20261028101728678_Certificate%20of%20Service%20%20Viramontes.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amicus curiae of Connecticut Against Gun Violence filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Viramontes v. Grant CAGV Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431019/20261028154240553_Viramontes%20v.%20Grant%20CAGV%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Amicus Brief - Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431019/20261028154347015_Amicus%20Brief%20-%20Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Amicus Brief - Certificate of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431019/20261028154358012_Amicus%20Brief%20-%20Certificate%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amicus curiae of Global Action On Gun Violence filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-388-25-566acGlobalActionOnGunViolence.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431014/20261028153431612_25-388-25-566acGlobalActionOnGunViolence.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 COC Katten Muchin Rosenman.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431014/20261028153505299_25-238%2025-566%20COC%20Katten%20Muchin%20Rosenman.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 COS Katten Muchin Rosenman.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431014/20261028153456978_25-238%2025-566%20COS%20Katten%20Muchin%20Rosenman.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of American Academy of Pediatrics, et al. filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 25-566 Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430929/20261028124550447_25-238%2025-566%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430929/20261028124559642_25-238%2025-566%20COC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 Affidavit.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430929/20261028124607418_25-238%2025-566%20Affidavit.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of City of Chicago, et al. filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Viramontes v. Cook County 25-238 Brief of Amici Curiae City of Chicago et al.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431005/20261028152719363_Viramontes%20v.%20Cook%20County%2025-238%20Brief%20of%20Amici%20Curiae%20City%20of%20Chicago%20et%20al.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 City of Chicago COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431005/20261028152757086_25-238%2025-566%20City%20of%20Chicago%20COC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 City of Chicago COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431005/20261028152809955_25-238%2025-566%20City%20of%20Chicago%20COS.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of Luke Smith Morgan, et al. filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Nos. 25-238 25-566 Morgan and Charles Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431059/20261028163838414_Nos.%2025-238%2025-566%20Morgan%20and%20Charles%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 COC Ropes Gray.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431059/20261028163917746_25-238%2025-566%20COC%20Ropes%20Gray.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 COS Ropes Gray.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431059/20261028163944159_25-238%2025-566%20COS%20Ropes%20Gray.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of Survivors of Highland Park Parade and Route 91 Harvest Festival Mass Shootings filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 25-566 Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431083/20261028174804280_25-238%2025-566%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 Word count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431083/20261028174818731_25-238%2025-566%20Word%20count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 Service affidavit.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431083/20261028174828460_25-238%2025-566%20Service%20affidavit.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amicus curiae of Giffords Law Center to Prevent Gun Violence filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 - FINAL Giffords Amicus Brief 10-28 rtf.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430899/20261028115520509_25-238%20-%20FINAL%20Giffords%20Amicus%20Brief%2010-28%20rtf.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 - FINAL Giffords Amicus Brief 10-28 rtf COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430899/20261028115528568_25-238%20-%20FINAL%20Giffords%20Amicus%20Brief%2010-28%20rtf%20COC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 - FINAL Giffords Amicus Brief 10-28 rtf COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430899/20261028115534991_25-238%20-%20FINAL%20Giffords%20Amicus%20Brief%2010-28%20rtf%20COS.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amicus curiae of Prosecutors Against Gun Violence filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Viramontes Grant Amicus Brief for PAGV.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431061/20261028164104871_Viramontes%20Grant%20Amicus%20Brief%20for%20PAGV.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Viramontes Grant Certificate of Compliance for PAGV.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431061/20261028164111334_Viramontes%20Grant%20Certificate%20of%20Compliance%20for%20PAGV.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Viramontes Grant Certificate of Service for PAGV.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431061/20261028164118052_Viramontes%20Grant%20Certificate%20of%20Service%20for%20PAGV.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amicus curiae of International Association of Chiefs of Police filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Intl Assn of Chiefs of Police.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430887/20261028112426601_Intl%20Assn%20of%20Chiefs%20of%20Police.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "CERTIFICATE OF WORD COUNT IACP.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430887/20261028112504474_CERTIFICATE%20OF%20WORD%20COUNT%20IACP.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "CERTIFICATE OF SERVICE IACP.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430887/20261028112513947_CERTIFICATE%20OF%20SERVICE%20IACP.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of American Federation of Teachers, et al. filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 25-566 Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431047/20261028160848661_25-238%2025-566%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 Word count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431047/20261028160858499_25-238%2025-566%20Word%20count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 Affidavit.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431047/20261028160906636_25-238%2025-566%20Affidavit.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amicus curiae of American Enlightenment Project filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "BRIEF FOR AMICUS AMERICAN ENLIGHTENMENT PROJECT.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431091/20261028210339166_BRIEF%20FOR%20AMICUS%20AMERICAN%20ENLIGHTENMENT%20PROJECT.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Cert of Compliance - 10.28.26.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431091/20261028210800951_Cert%20of%20Compliance%20-%2010.28.26.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Certificate of Service - 10.28.26.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431091/20261028210815826_Certificate%20of%20Service%20-%2010.28.26.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amicus curiae of Professor Joseph Blocher filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 25-566 bsac Professor Blocher.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430949/20261028134214797_25-238%2025-566%20bsac%20Professor%20Blocher.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430949/20261028134322481_25-238%2025-566%20COC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430949/20261028134337155_25-238%2025-566%20COS.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amicus curiae of Everytown for Gun Safety filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "2026-10-28 Everytown Viramontes-Grant Br.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430913/20261028121833839_2026-10-28%20Everytown%20Viramontes-Grant%20Br.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 COC Everytown Law.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430913/20261028121932741_25-238%2025-566%20COC%20Everytown%20Law.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 COS Everytown Law.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430913/20261028122012069_25-238%2025-566%20COS%20Everytown%20Law.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amicus curiae of Governors Safer Communities Initiative filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "2026 10 28 Viramontes Grant Nos 25 238 25 566 GovAct Amicus.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430901/20261028121208195_2026%2010%2028%20Viramontes%20Grant%20Nos%2025%20238%2025%20566%20GovAct%20Amicus.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25238 25566 COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430901/20261028121459251_25238%2025566%20COC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25238 25566 COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430901/20261028121506349_25238%2025566%20COS.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of Former U.S. Representative Peter King, et al. filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 25-566 Amicus Brief of Former U.S. Representatives ISO Respondents.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431041/20261028160300856_25-238%2025-566%20Amicus%20Brief%20of%20Former%20U.S.%20Representatives%20ISO%20Respondents.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431041/20261028160328984_25-238%2025-566%20COC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431041/20261028160341064_25-238%2025-566%20COS.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of Stated Clerk of the General Assembly of the Presbyterian Church (U.S.A), et al. filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Amicus Brief of Religious Stakeholders ISO Respondents.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430945/20261028133511868_Amicus%20Brief%20of%20Religious%20Stakeholders%20ISO%20Respondents.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430945/20261028133541409_Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Certificate of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430945/20261028133554508_Certificate%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of Major Cities Chiefs Association, et al. filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238-25-566 MCCA-PERF-USCM Amici Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430936/20261028125618354_25-238-25-566%20MCCA-PERF-USCM%20Amici%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238-25-566 COC Georgetown Law.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430936/20261028125634147_25-238-25-566%20COC%20Georgetown%20Law.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238-25-566 COS Georgetown Law.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430936/20261028125645673_25-238-25-566%20COS%20Georgetown%20Law.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of Public-Health Organizations, Researchers, Lawyers, and Professionals filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238  25-566 consol Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431068/20261028170537082_25-238%20%2025-566%20consol%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 COC Mayer Brown.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431068/20261028170550227_25-238%2025-566%20COC%20Mayer%20Brown.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 COS Mayer Brown.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431068/20261028170600710_25-238%2025-566%20COS%20Mayer%20Brown.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of Associations of Teachers, School Nurses, and School Psychologists filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "261026a AC for efiling.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430921/20261028122915445_261026a%20AC%20for%20efiling.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "261026 Certificate of Word Count Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430921/20261028122928226_261026%20Certificate%20of%20Word%20Count%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "261026 Affidavit of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430921/20261028122938984_261026%20Affidavit%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of Experts in Ballistics, et al. filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 bsac Experts.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431095/20261029161656388_25-238%20bsac%20Experts.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431095/20261028235553130_Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431095/20261028235559673_Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of Alliance for Gun Responsibility, et al.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 25-566 Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430955/20261028135628755_25-238%2025-566%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 Word count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430955/20261028135642764_25-238%2025-566%20Word%20count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 Affidavit.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430955/20261028135657708_25-238%2025-566%20Affidavit.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of Former Major City Police Chiefs filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Viramontes v. Cook County --Police Chiefs Amicus In Support of Respondents.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431017/20261028154145887_Viramontes%20v.%20Cook%20County%20--Police%20Chiefs%20Amicus%20In%20Support%20of%20Respondents.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "Police Chiefs Amicus Brief_Certificate of Word Count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431017/20261028154349392_Police%20Chiefs%20Amicus%20Brief_Certificate%20of%20Word%20Count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Police Chiefs Amicus Brief_Certificate of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431017/20261028154409275_Police%20Chiefs%20Amicus%20Brief_Certificate%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amicus curiae of Americans Against Gun Violence filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 25-566 Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430966/20261028140806677_25-238%2025-566%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 Word Count Cert.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430966/20261028140823058_25-238%2025-566%20Word%20Count%20Cert.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/430966/20261028140842502_25-238%2025-566%20Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of Carlee Soto Parisi, et al. filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 and 25-566 Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431057/20261028163158205_25-238%20and%2025-566%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 and 25-566 Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431057/20261028163204037_25-238%20and%2025-566%20Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 and 25-566 Affidavit of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431057/20261028163210311_25-238%20and%2025-566%20Affidavit%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of National League of Cities, et al. filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 and 25-566 Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431063/20261028164121332_25-238%20and%2025-566%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 and 25-566 Certificate.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431063/20261028164126195_25-238%20and%2025-566%20Certificate.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 and 25-566 Affidavit.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431063/20261028164133066_25-238%20and%2025-566%20Affidavit.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of United States Senator Richard J. Durbin, et al. filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 and 25-566 Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431073/20261028173800503_25-238%20and%2025-566%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 and 25-566 Certificate of Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431073/20261028173806319_25-238%20and%2025-566%20Certificate%20of%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 and 25-566 Affidavit of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431073/20261028173811888_25-238%20and%2025-566%20Affidavit%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of Marketing Expert Aimee Dinnin Huff, et al. filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "Redacted Marketing Experts Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431054/20261103111624216_Redacted%20Marketing%20Experts%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25238 25566 COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431054/20261028163040122_25238%2025566%20COS.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25238 25566 COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431054/20261028163101559_25238%2025566%20COC.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of Survivors and Family Members of Victims of The Parkland Shooting filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "2026.10.28 - Viramontes v. Cook County Amicus Brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431043/20261028160936942_2026.10.28%20-%20Viramontes%20v.%20Cook%20County%20Amicus%20Brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431043/20261028161005432_25-238%2025-566%20COC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431043/20261028161045430_25-238%2025-566%20COS.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of The Violence Policy Center, et al. filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "261028a AC for efiling.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431001/20261028153813412_261028a%20AC%20for%20efiling.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "261028 Certificate of Word Count Compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431001/20261028153821813_261028%20Certificate%20of%20Word%20Count%20Compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "261028 Affidavit of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431001/20261028153829574_261028%20Affidavit%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 28 2026",
+      "Text": "Brief amici curiae of Survivors of Assault Weapon Shootings filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 25-566 Cutberto Viramontes et al v Cook County Illinois et al Amicus Brief of Survivors of Assault Weapon Shootings in Support of Respondents.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431026/20261028154110627_25-238%2025-566%20Cutberto%20Viramontes%20et%20al%20v%20Cook%20County%20Illinois%20et%20al%20Amicus%20Brief%20of%20Survivors%20of%20Assault%20Weapon%20Shootings%20in%20Support%20of%20Respondents.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 Cutberto Viramontes et al v Cook County  Illinois  et al certificate of word count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431026/20261028154123098_25-238%2025-566%20Cutberto%20Viramontes%20et%20al%20v%20Cook%20County%20%20Illinois%20%20et%20al%20certificate%20of%20word%20count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25 238  25-566 Cutberto Viramontes et al v Cook County Illinois et al proof of service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431026/20261028154136373_25%20238%20%2025-566%20Cutberto%20Viramontes%20et%20al%20v%20Cook%20County%20Illinois%20et%20al%20proof%20of%20service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Oct 29 2026",
+      "Text": "Motion of petitioner Cutberto Viramontes for his dismissal from the case pursuant to Rule 46.2 filed.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "vf R.46 Dismissal Motion re Viramontes vf.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431213/20261029164648469_vf%20R.46%20Dismissal%20Motion%20re%20Viramontes%20vf.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "R.46 Dismissal Motion re Viramontes COS vf.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431213/20261029164656542_R.46%20Dismissal%20Motion%20re%20Viramontes%20COS%20vf.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Nov 05 2026",
+      "Text": "Suggestion of mootness filed by respondents Cook County, et al.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 Suggestion of Mootness.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431997/20261105164932316_25-238%20Suggestion%20of%20Mootness.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 Service Affidavit.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431997/20261105164943867_25-238%20Service%20Affidavit.pdf"
+        },
+        {
+          "Description": "Other",
+          "File": "25-238 Word Count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/431997/20261105164956337_25-238%20Word%20Count.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Nov 09 2026",
+      "Text": "Motion of the Solicitor General for leave to participate in oral argument as amicus curiae and for divided argument GRANTED.  VIDED.  (Distributed)"
+    },
+    {
+      "Date": "Nov 11 2026",
+      "Text": "Response to suggestion of mootness filed by petitioners.  (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 Viramontes - Response re Mootness.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/432504/20261111164605649_25-238%20Viramontes%20-%20Response%20re%20Mootness.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 Affidavit.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/432504/20261111164618220_25-238%20Affidavit.pdf"
+        },
+        {
+          "Description": "Other",
+          "File": "25-238 Word count certificate.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/432504/20261111164626321_25-238%20Word%20count%20certificate.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Nov 13 2026",
+      "Text": "Reply on the suggestion of mootness filed.  (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 Reply.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/432732/20261113162153358_25-238%20Reply.pdf"
+        },
+        {
+          "Description": "Other",
+          "File": "25-238 Word Count Cert.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/432732/20261113162206547_25-238%20Word%20Count%20Cert.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 Proof of Service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/432732/20261113162221925_25-238%20Proof%20of%20Service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Nov 20 2026",
+      "Text": "Reply of petitioners Cutberto Viramontes, et al. filed.  VIDED. (Distributed)",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-238 25-566 Petr Reply.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/433443/20261120143714665_25-238%2025-566%20Petr%20Reply.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "25-238 25-566 Word count.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/433443/20261120143723487_25-238%2025-566%20Word%20count.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-238 25-566 Service affidavit.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-238/433443/20261120143730287_25-238%2025-566%20Service%20affidavit.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Nov 23 2026",
+      "Text": "Case dismissed under Rule 46.2 only as to petitioner Cutberto Viramontes."
+    },
+    {
+      "Date": "Nov 24 2026",
+      "Text": "Respondents' request that the Court dismiss the case as moot is deferred pending oral argument.  See Acheson Hotels, LLC v. Laufer, 601 U. S. 1, 4 (2023)."
+    },
+    {
+      "Date": "Dec 02 2026",
+      "Text": "Argued. For petitioners: Peter A. Patterson, Washington, D. C.; and D. John Sauer, Solicitor General, Department of Justice, Washington, D. C. (for United States, as amicus curiae.)  For respondents: Elizabeth B. Prelogar, Washington, D. C.  VIDED"
+    }
+  ],
+  "AttorneyHeaderPetitioner": "Attorneys for Petitioners",
+  "Petitioner": [
+    {
+      "Attorney": "David H. Thompson",
+      "IsCounselofRecord": true,
+      "Title": "Cooper & Kirk, PLLC",
+      "PrisonerId": null,
+      "Phone": "202-220-9600",
+      "Address": "1523 New Hampshire Avenue, N.W.",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20036",
+      "Email": "DTHOMPSON@COOPERKIRK.COM",
+      "PartyName": "Cutberto Viramontes, et al."
+    }
+  ],
+  "AttorneyHeaderRespondent": "Attorneys for Respondents",
+  "Respondent": [
+    {
+      "Attorney": "Eileen M. O'Neill-Burke",
+      "IsCounselofRecord": true,
+      "Title": "Cook County State's Attorneys Office",
+      "PrisonerId": null,
+      "Phone": "312-603-6934",
+      "Address": "500 Richard J. Daley Center",
+      "City": "Chicago",
+      "State": "IL",
+      "Zip": "60602",
+      "Email": "eileen.burke@cookcountysao.org",
+      "PartyName": "Cook County, et al."
+    },
+    {
+      "Attorney": "Elizabeth Barchas Prelogar",
+      "IsCounselofRecord": true,
+      "Title": "Cooley LLP",
+      "PrisonerId": null,
+      "Phone": "(202) 776-2076",
+      "Address": "1299 Pennsylvania Ave",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20004",
+      "Email": "eprelogar@cooley.com",
+      "PartyName": "Ronnell Higgins, in his Official Capacity as Commissioner of Connecticut Dept. of Emergency Services and Public Protection, et al."
+    },
+    {
+      "Attorney": "Yvette Colette Loizon",
+      "IsCounselofRecord": false,
+      "Title": "Cook County State's Attorney's Office",
+      "PrisonerId": null,
+      "Phone": "7735071176",
+      "Address": "69 West Washington Street, 32 Floor",
+      "City": "Chicago",
+      "State": "IL",
+      "Zip": "60602",
+      "Email": "yvette.loizon@cookcountysao.org",
+      "PartyName": "Cook County, et al."
+    },
+    {
+      "Attorney": "Jessica Megan Scheller",
+      "IsCounselofRecord": false,
+      "Title": "Office of the Cook County State's Attorney",
+      "PrisonerId": null,
+      "Phone": "3126036934",
+      "Address": "500 Richard J. Daley Center Place, 5th Floor",
+      "City": "Chicago",
+      "State": "IL",
+      "Zip": "60602",
+      "Email": "jessica.scheller@cookcountysao.org",
+      "PartyName": "Cook County, et al."
+    },
+    {
+      "Attorney": "Michael Kenneth Skold",
+      "IsCounselofRecord": false,
+      "Title": "Connecticut Office of the Attorney General",
+      "PrisonerId": null,
+      "Phone": "(860) 808-5316",
+      "Address": "165 Capitol Avenue",
+      "City": "Hartford",
+      "State": "CT",
+      "Zip": "06106",
+      "Email": "MICHAEL.SKOLD@CT.GOV",
+      "PartyName": "Ronnell Higgins, in his Official Capacity as Commissioner of Connecticut Dept. of Emergency Services and Public Protection, et al."
+    }
+  ],
+  "AttorneyHeaderOther": "Other",
+  "Other": [
+    {
+      "Attorney": "H. Christopher Bartolomucci",
+      "IsCounselofRecord": true,
+      "Title": "Schaerr | Jaffe LLP",
+      "PrisonerId": null,
+      "Phone": "202-787-1060",
+      "Address": "1717 K Street NW\r\nSuite 900",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20006",
+      "Email": "CBARTOLOMUCCI@SCHAERR-JAFFE.COM",
+      "PartyName": "U.S. Senators Ted Cruz, Jim Justice, Mike Lee, Cynthia Lummis, and Jim Risch and State Legislators Rob Sampson and Troy Stubbs"
+    },
+    {
+      "Attorney": "Alan Alexander Beck",
+      "IsCounselofRecord": true,
+      "Title": "Law Offices of Alan Beck",
+      "PrisonerId": null,
+      "Phone": "6199059105",
+      "Address": "2692 Harcourt Drive",
+      "City": "San Diego",
+      "State": "CA",
+      "Zip": "92122",
+      "Email": "ALAN.ALEXANDER.BECK@GMAIL.COM",
+      "PartyName": "Hawaii Rifle Association"
+    },
+    {
+      "Attorney": "Bradley Alan Benbrook",
+      "IsCounselofRecord": true,
+      "Title": "Benbrook Law Group",
+      "PrisonerId": null,
+      "Phone": "9164474900",
+      "Address": "701 University Avenue, Suite 106",
+      "City": "Sacramento",
+      "State": "CA",
+      "Zip": "95825",
+      "Email": "brad@benbrooklawgroup.com",
+      "PartyName": "Professor Gary Kleck and FPC Action Foundation"
+    },
+    {
+      "Attorney": "Corey John Biazzo",
+      "IsCounselofRecord": true,
+      "Title": "Biazzo Law PLLC",
+      "PrisonerId": null,
+      "Phone": "7032975777",
+      "Address": "9801 Lakeview Lane",
+      "City": "Parkland",
+      "State": "FL",
+      "Zip": "33076",
+      "Email": "corey@biazzolaw.com",
+      "PartyName": "Huang Tiange and Corey Biazzo"
+    },
+    {
+      "Attorney": "Thomas Mark Bondy",
+      "IsCounselofRecord": true,
+      "Title": "Orrick, Herrington & Sutcliffe LLP",
+      "PrisonerId": null,
+      "Phone": "202-339-8406",
+      "Address": "2100 Pennsylvania Ave. NW",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20037",
+      "Email": "TBONDY@ORRICK.COM",
+      "PartyName": "Associations of Teachers, School Nurses, and School Psychologists"
+    },
+    {
+      "Attorney": "Tillman J. Breckenridge",
+      "IsCounselofRecord": true,
+      "Title": "Office of the Attorney General of Virginia",
+      "PrisonerId": null,
+      "Phone": "8047867704",
+      "Address": "202 North 9th Street",
+      "City": "Richmond",
+      "State": "VA",
+      "Zip": "23219",
+      "Email": "tbreckenridge@oag.state.va.us",
+      "PartyName": "Commonwealth of Virginia"
+    },
+    {
+      "Attorney": "Jeremy Joseph Broggi",
+      "IsCounselofRecord": true,
+      "Title": "Wiley Rein LLP",
+      "PrisonerId": null,
+      "Phone": "(202) 719-7000",
+      "Address": "2050 M Street NW",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20036",
+      "Email": "JBROGGI@WILEY.LAW",
+      "PartyName": "Palmetto State Armory, LLC and The Firearms Regulatory Accountability Coalition, Inc."
+    },
+    {
+      "Attorney": "Trevor Caldwell Burrus",
+      "IsCounselofRecord": true,
+      "Title": "Trevor Burrus",
+      "PrisonerId": null,
+      "Phone": "720-231-4899",
+      "Address": "2301 S. June St.",
+      "City": "Arlington",
+      "State": "VA",
+      "Zip": "22202",
+      "Email": "trevorburrus@gmail.com",
+      "PartyName": "Eleven state-based firearms advocacy organizations"
+    },
+    {
+      "Attorney": "Angela Cai",
+      "IsCounselofRecord": true,
+      "Title": "Platkin LLP",
+      "PrisonerId": null,
+      "Phone": "9735611952",
+      "Address": "1 Gateway Center, Suite 1150",
+      "City": "Newark",
+      "State": "NJ",
+      "Zip": "07102",
+      "Email": "acai@platkinllp.com",
+      "PartyName": "Historians"
+    },
+    {
+      "Attorney": "Janet Rhiannon Carter",
+      "IsCounselofRecord": true,
+      "Title": "Everytown Law",
+      "PrisonerId": null,
+      "Phone": "646-324-8174",
+      "Address": "450 Lexington Avenue, P.O. Box 4184",
+      "City": "New York",
+      "State": "NY",
+      "Zip": "10163",
+      "Email": "jcarter@everytown.org",
+      "PartyName": "Everytown for Gun Safety"
+    },
+    {
+      "Attorney": "Matthew P. Cavedon",
+      "IsCounselofRecord": true,
+      "Title": "Cato Institute",
+      "PrisonerId": null,
+      "Phone": "706-309-2859",
+      "Address": "1000 Massachusetts Ave. NW",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20001",
+      "Email": "mcavedon@cato.org",
+      "PartyName": "Cato Institute"
+    },
+    {
+      "Attorney": "Gregory Charles Champagne",
+      "IsCounselofRecord": true,
+      "Title": "St. Charles Parish Sheriff's Office",
+      "PrisonerId": null,
+      "Phone": "(985) 783-2883",
+      "Address": "260 Judge Edward Dufresne Parkway",
+      "City": "Luling",
+      "State": "LA",
+      "Zip": "70070",
+      "Email": "SheriffGC@stcharlessheriff.org",
+      "PartyName": "National Sheriffs’ Association and Western States Sheriffs’ Association"
+    },
+    {
+      "Attorney": "Madeline Ward Clark",
+      "IsCounselofRecord": true,
+      "Title": "Office of Tennessee Attorney General",
+      "PrisonerId": null,
+      "Phone": "615-253-0144",
+      "Address": "John Sevier Building\r\n500 Dr. Martin L. King Jr. Blvd.",
+      "City": "Nashville",
+      "State": "TN",
+      "Zip": "37243",
+      "Email": "madeline.clark@ag.tn.gov",
+      "PartyName": "TENNESSEE, KANSAS, AND 25 OTHER STATES"
+    },
+    {
+      "Attorney": "Christopher Arne Cole",
+      "IsCounselofRecord": true,
+      "Title": "Katten Muchin Rosenman LLP",
+      "PrisonerId": null,
+      "Phone": "(202) 625-3550",
+      "Address": "1919 Pennsylvania Ave., NW, Suite 800",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20006",
+      "Email": "chris.cole@katten.com",
+      "PartyName": "Global Action On Gun Violence"
+    },
+    {
+      "Attorney": "Lee Ross Crain",
+      "IsCounselofRecord": true,
+      "Title": "Gibson, Dunn & Crutcher",
+      "PrisonerId": null,
+      "Phone": "212-351-4000",
+      "Address": "200 Park Avenue, 47th Floor",
+      "City": "New York City",
+      "State": "NY",
+      "Zip": "10166",
+      "Email": "lcrain@gibsondunn.com",
+      "PartyName": "Connecticut Against Gun Violence"
+    },
+    {
+      "Attorney": "Kenneth T. Cuccinelli II",
+      "IsCounselofRecord": true,
+      "Title": "Kenneth T. Cuccinelli, II, Attorney at Law, PLLC",
+      "PrisonerId": null,
+      "Phone": "8042862550",
+      "Address": "10007 N. Harris Farm Road",
+      "City": "Spotsylvania",
+      "State": "VA",
+      "Zip": "22553",
+      "Email": "ktc21968@gmail.com",
+      "PartyName": "National Association For Gun Rights, Inc. And Texas Gun Rights, Inc."
+    },
+    {
+      "Attorney": "Kenneth T. Cuccinelli II",
+      "IsCounselofRecord": true,
+      "Title": "Kenneth T. Cuccinelli, II, Attorney at Law, PLLC",
+      "PrisonerId": null,
+      "Phone": "8042862550",
+      "Address": "10007 N. Harris Farm Road",
+      "City": "Spotsylvania",
+      "State": "VA",
+      "Zip": "22553",
+      "Email": "ktc21968@gmail.com",
+      "PartyName": "New York State Rifle & Pistol Association, Inc., et. al."
+    },
+    {
+      "Attorney": "Richard Paul Dearing",
+      "IsCounselofRecord": true,
+      "Title": "New York City Law Department",
+      "PrisonerId": null,
+      "Phone": "2123562500",
+      "Address": "100 Church Street",
+      "City": "New York",
+      "State": "NY",
+      "Zip": "10007",
+      "Email": "RDEARING@LAW.NYC.GOV",
+      "PartyName": "New York City Police Department"
+    },
+    {
+      "Attorney": "Michael John Dell",
+      "IsCounselofRecord": true,
+      "Title": "Herbert Smith Freehills Kramer (US) LLP",
+      "PrisonerId": null,
+      "Phone": "212-715-9129",
+      "Address": "1177 Avenue of the Americas",
+      "City": "New York",
+      "State": "NY",
+      "Zip": "10036",
+      "Email": "michael.dell@hsfkramer.com",
+      "PartyName": "American Academy of Pediatrics, American College of Physicians, National Medical Association, Connecticut State Medical Society, Connecticut Chapter, American Academy of Pediatrics, and Illinois Chapter, American Academy of Pediatrics"
+    },
+    {
+      "Attorney": "Gilbert Charles Dickey",
+      "IsCounselofRecord": true,
+      "Title": "Consovoy McCarthy, PLLC",
+      "PrisonerId": null,
+      "Phone": "(703) 243-9423",
+      "Address": "1600 Wilson Boulevard\r\nSuite 700",
+      "City": "Arlington",
+      "State": "VA",
+      "Zip": "22209",
+      "Email": "gilbert@consovoymccarthy.com",
+      "PartyName": "Javier Herrera, M.D."
+    },
+    {
+      "Attorney": "Christopher A. Duggan",
+      "IsCounselofRecord": true,
+      "Title": "Smith, Duggan, Cornell & Gollub, LLP",
+      "PrisonerId": null,
+      "Phone": "617-228-4444",
+      "Address": "55 Old Bedford Road",
+      "City": "Lincoln",
+      "State": "MA",
+      "Zip": "01773",
+      "Email": "Chris.Duggan@SmithDuggan.com",
+      "PartyName": "Professor Akhil Reed Amar, Sterling Professor of Law and Political Science, Yale University and Yale University School of Law"
+    },
+    {
+      "Attorney": "P. Benjamin DeWitt Duke",
+      "IsCounselofRecord": true,
+      "Title": "Covington & Burling",
+      "PrisonerId": null,
+      "Phone": "212 8411072",
+      "Address": "30 Hudson Yards",
+      "City": "New York",
+      "State": "NY",
+      "Zip": "10001",
+      "Email": "pbduke@cov.com",
+      "PartyName": "Former U.S. Representatives Peter King and Christopher Shays"
+    },
+    {
+      "Attorney": "Steven W. Dulan",
+      "IsCounselofRecord": true,
+      "Title": "The Law Offices of Steven W. Dulan, PLC",
+      "PrisonerId": null,
+      "Phone": "517-332-3149",
+      "Address": "5311 Park Lake Road",
+      "City": "East Lansing",
+      "State": "MI",
+      "Zip": "48823",
+      "Email": "swdulan@stevenwdulan.com",
+      "PartyName": "Michigan Coalition for Responsible Gun Owners"
+    },
+    {
+      "Attorney": "Stephen Michael Duvernay",
+      "IsCounselofRecord": true,
+      "Title": "Benbrook Law Group",
+      "PrisonerId": null,
+      "Phone": "9164474900",
+      "Address": "701 University Avenue, Suite 106",
+      "City": "Sacramento",
+      "State": "CA",
+      "Zip": "95825",
+      "Email": "steve@benbrooklawgroup.com",
+      "PartyName": "California Gun Rights Foundation, Danielle Jaymes, and Use of Force Experts"
+    },
+    {
+      "Attorney": "Gabriel Antaeus Bolinsky Edelsohn",
+      "IsCounselofRecord": true,
+      "Title": "Law Office of G. Antaeus B. Edelsohn, Esq.",
+      "PrisonerId": null,
+      "Phone": "2027701655",
+      "Address": "460 Center Street, Unit 6045",
+      "City": "Moraga",
+      "State": "CA",
+      "Zip": "94570",
+      "Email": "Antaeus.Edelsohn.Law@gmail.com",
+      "PartyName": "G. Antaeus B. Edelsohn"
+    },
+    {
+      "Attorney": "Mark Christopher Fleming",
+      "IsCounselofRecord": true,
+      "Title": "WilmerHale",
+      "PrisonerId": null,
+      "Phone": "6175266000",
+      "Address": "60 State Street",
+      "City": "Boston",
+      "State": "MA",
+      "Zip": "02109",
+      "Email": "MARK.FLEMING@WILMERHALE.COM",
+      "PartyName": "United States Conference of Catholic Bishops"
+    },
+    {
+      "Attorney": "Charles Randall Flores",
+      "IsCounselofRecord": true,
+      "Title": "Flores Law PLLC",
+      "PrisonerId": null,
+      "Phone": "713-364-6640",
+      "Address": "917 Franklin Street\r\nSuite 600",
+      "City": "Houston",
+      "State": "TX",
+      "Zip": "77002",
+      "Email": "chad@chadflores.law",
+      "PartyName": "Dr. Angus McClellan and Organizations Upholding the Second Amendment's 1791 Meaning"
+    },
+    {
+      "Attorney": "Charles Randall Flores",
+      "IsCounselofRecord": true,
+      "Title": "Flores Law PLLC",
+      "PrisonerId": null,
+      "Phone": "713-364-6640",
+      "Address": "917 Franklin Street\r\nSuite 600",
+      "City": "Houston",
+      "State": "TX",
+      "Zip": "77002",
+      "Email": "chad@chadflores.law",
+      "PartyName": "Professor William English & the Center for Human Liberty"
+    },
+    {
+      "Attorney": "Matthew Conrad Forys",
+      "IsCounselofRecord": true,
+      "Title": "Landmark Legal Foundation",
+      "PrisonerId": null,
+      "Phone": "703-554-6100",
+      "Address": "19415 Deerfield Avenue, Suite 312",
+      "City": "Leesburg",
+      "State": "VA",
+      "Zip": "20176",
+      "Email": "MATT@LANDMARKLEGAL.ORG",
+      "PartyName": "Landmark Legal Foundation"
+    },
+    {
+      "Attorney": "Noel John Francisco",
+      "IsCounselofRecord": true,
+      "Title": "Jones Day",
+      "PrisonerId": null,
+      "Phone": "(202) 879-3939",
+      "Address": "51 Louisiana Avenue, NW",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20001",
+      "Email": "NJFRANCISCO@JONESDAY.COM",
+      "PartyName": "NRA Civil Rights Defense Fund"
+    },
+    {
+      "Attorney": "David Morris Gossett",
+      "IsCounselofRecord": true,
+      "Title": "Davis Wright Tremaine LLP",
+      "PrisonerId": null,
+      "Phone": "202-973-4216",
+      "Address": "1301 K Street NW\r\nSuite 500 East",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20005",
+      "Email": "davidgossett@dwt.com",
+      "PartyName": "The Violence Policy Center; Lake County State’s Attorney’s Office; City of Highland Park, IL; The Alvin H. Baum Family Fund; The Illinois Alliance to Prevent Gun Violence; Kids Above All; and The RIFL Coalition"
+    },
+    {
+      "Attorney": "John David Graubert",
+      "IsCounselofRecord": true,
+      "Title": "Covington & Burling LLP",
+      "PrisonerId": null,
+      "Phone": "2026626000",
+      "Address": "One CityCenter\r\n850 Tenth St. NW",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20001-4956",
+      "Email": "jgraubert@cov.com",
+      "PartyName": "Aimee Dinnin Huff and Harold Falber"
+    },
+    {
+      "Attorney": "Joseph Gary Samuel Greenlee",
+      "IsCounselofRecord": true,
+      "Title": "NRA-ILA",
+      "PrisonerId": null,
+      "Phone": "(703) 267-1161",
+      "Address": "11250 Waples Mill Road",
+      "City": "Fairfax",
+      "State": "VA",
+      "Zip": "22030",
+      "Email": "jgreenlee@nrahq.org",
+      "PartyName": "National Rifle Association of America, American Suppressor Association, Independence Institute"
+    },
+    {
+      "Attorney": "Jonathan D. Hacker",
+      "IsCounselofRecord": true,
+      "Title": "O'Melveny & Myers LLP",
+      "PrisonerId": null,
+      "Phone": "202-383-5300",
+      "Address": "1625 Eye Street, N.W.",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20006",
+      "Email": "JHACKER@OMM.COM",
+      "PartyName": "ANNUNCIATION LIGHT ALLIANCE"
+    },
+    {
+      "Attorney": "Stephen Porter Halbrook",
+      "IsCounselofRecord": true,
+      "Title": "Stephen P. Halbrook, PH.D.Attorney at Law",
+      "PrisonerId": null,
+      "Phone": "703-352-7276",
+      "Address": "3925 Chain Bridge Road\r\nSuite 403",
+      "City": "Fairfax",
+      "State": "VA",
+      "Zip": "22030",
+      "Email": "protell@aol.com",
+      "PartyName": "Second Amendment Law Center"
+    },
+    {
+      "Attorney": "Sundeep Subramanian Iyer",
+      "IsCounselofRecord": true,
+      "Title": "Office of the New Jersey Attorney General",
+      "PrisonerId": null,
+      "Phone": "(862) 350-5800",
+      "Address": "25 Market Street\r\nP.O. Box 112",
+      "City": "Trenton",
+      "State": "NJ",
+      "Zip": "08625",
+      "Email": "sundeep.iyer@njoag.gov",
+      "PartyName": "Massachusetts, New Jersey, 16 Other States, and the District of Columbia"
+    },
+    {
+      "Attorney": "Michael Thomas Jean",
+      "IsCounselofRecord": true,
+      "Title": "U.S. Sportsmen's Alliance Foundation",
+      "PrisonerId": null,
+      "Phone": "2485089765",
+      "Address": "801 Kingsmill Parkway",
+      "City": "Columbus",
+      "State": "OH",
+      "Zip": "43229",
+      "Email": "mjean@sportsmensalliance.org",
+      "PartyName": "The U.S. Sportsmen’s Alliance Foundation and Safari Club International"
+    },
+    {
+      "Attorney": "David D. Jensen",
+      "IsCounselofRecord": true,
+      "Title": "David Jensen PLLC",
+      "PrisonerId": null,
+      "Phone": "212-380-6615",
+      "Address": "33 Henry Street",
+      "City": "Beacon",
+      "State": "NY",
+      "Zip": "12508",
+      "Email": "david@djensenpllc.com",
+      "PartyName": "Commonwealth Second Amendment, Inc."
+    },
+    {
+      "Attorney": "Myriam Zreczny Kasper",
+      "IsCounselofRecord": true,
+      "Title": "City of Chicago Department of Law",
+      "PrisonerId": null,
+      "Phone": "312-744-3564",
+      "Address": "2 N. LaSalle Street\r\nSuite 580",
+      "City": "Chicago",
+      "State": "IL",
+      "Zip": "60602",
+      "Email": "MYRIAM.KASPER@CITYOFCHICAGO.ORG",
+      "PartyName": "CITY OF CHICAGO AND 23 OTHER CITIES AND COUNTIES"
+    },
+    {
+      "Attorney": "Donald E. J. Kilmer Jr.",
+      "IsCounselofRecord": true,
+      "Title": "Law Offices of Donald Kilmer, APC",
+      "PrisonerId": null,
+      "Phone": "(408) 348-6068",
+      "Address": "14085 Silver Ridge Road",
+      "City": "Caldwell",
+      "State": "ID",
+      "Zip": "83607",
+      "Email": "don@dklawoffice.com",
+      "PartyName": "Second Amendment Defense and Education Coalition, Aurora Sportsmen's Club"
+    },
+    {
+      "Attorney": "Stephen Ralph Klein",
+      "IsCounselofRecord": true,
+      "Title": "Barr & Klein PLLC",
+      "PrisonerId": null,
+      "Phone": "202-804-6676",
+      "Address": "1629 K St NW Ste 300",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20006",
+      "Email": "steve@barrklein.com",
+      "PartyName": "American Firearms Association, Illinois Firearms Association, Connecticut Firearms Association, New York State Firearms Association, Pennsylvania Firearms Association, Minnesota Gun Rights, Michigan Firearms Association, And Wisconsin Firearms Coalition"
+    },
+    {
+      "Attorney": "John J. Korzen",
+      "IsCounselofRecord": true,
+      "Title": "Wake Forest University School of Law",
+      "PrisonerId": null,
+      "Phone": "3367585832",
+      "Address": "PO Box 7206",
+      "City": "Winston-Salem",
+      "State": "NC",
+      "Zip": "27109",
+      "Email": "korzenjj@wfu.edu",
+      "PartyName": "National League of Cities and International Municipal Lawyers Association"
+    },
+    {
+      "Attorney": "Paul Robert Koster",
+      "IsCounselofRecord": true,
+      "Title": "Emory Law School Supreme Court Advocacy Program",
+      "PrisonerId": null,
+      "Phone": "4047273957",
+      "Address": "1301 Clifton Road NE",
+      "City": "Atlanta",
+      "State": "GA",
+      "Zip": "30322",
+      "Email": "PAUL.KOSTER@EMORY.EDU",
+      "PartyName": "American Federation of Teachers and Campaign to Keep Guns Off Campus"
+    },
+    {
+      "Attorney": "Matthew Michael Larosiere",
+      "IsCounselofRecord": true,
+      "Title": "The Law Office of Matthew Larosiere",
+      "PrisonerId": null,
+      "Phone": "5614527575",
+      "Address": "6964 Houlton Circle",
+      "City": "Lake Worth",
+      "State": "FL",
+      "Zip": "33467",
+      "Email": "larosieremm@gmail.com",
+      "PartyName": "MINNESOTA GUN OWNERS LAW CENTER, MINNESOTA GUN OWNERS CAUCUS, AND COLORADO STATE SHOOTING ASSOCIATION"
+    },
+    {
+      "Attorney": "Robert W. Ludwig",
+      "IsCounselofRecord": true,
+      "Title": "Ludwig & Robinson PLLC",
+      "PrisonerId": null,
+      "Phone": "2022897603",
+      "Address": "5335 Wisconsin Ave NW\r\nSuite 440",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20015",
+      "Email": "rludwig@ludwigrobinson.com",
+      "PartyName": "American Enlightenment Project"
+    },
+    {
+      "Attorney": "Adam S. Lurie",
+      "IsCounselofRecord": true,
+      "Title": "Linklaters, LLP",
+      "PrisonerId": null,
+      "Phone": "202-654-9200",
+      "Address": "601 13th St., Suite 400 South",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20005",
+      "Email": "adam.lurie@linklaters.com",
+      "PartyName": "United States Senators Richard J. Durbin, Richard Blumenthal, Adam Schiff, Representatives Jamie Raskin, Lucy McBath, and Other Members of Congress"
+    },
+    {
+      "Attorney": "George Lester Lyon Jr.",
+      "IsCounselofRecord": true,
+      "Title": "Arsenal Attorneys",
+      "PrisonerId": null,
+      "Phone": "2026690442",
+      "Address": "4000 Legato Road, 11th Floor",
+      "City": "Fairfax",
+      "State": "VA",
+      "Zip": "22033",
+      "Email": "gll@arsenalattorneys.com",
+      "PartyName": "Second Amendment Institute, et al."
+    },
+    {
+      "Attorney": "Janice Marie Mac Avoy",
+      "IsCounselofRecord": true,
+      "Title": "Fried, Frank, Harris, Shriver & Jacobson LLP",
+      "PrisonerId": null,
+      "Phone": "212-859-8182",
+      "Address": "One New York Plaza",
+      "City": "New York",
+      "State": "NY",
+      "Zip": "10004",
+      "Email": "JANICE.MACAVOY@FRIEDFRANK.COM",
+      "PartyName": "Survivors of Assault Weapon Shootings"
+    },
+    {
+      "Attorney": "Allison Okiyo Watkins Mallick",
+      "IsCounselofRecord": true,
+      "Title": "Baker Botts L.L.P.",
+      "PrisonerId": null,
+      "Phone": "(415) 291-6269",
+      "Address": "101 California Street\r\nSuite 3200",
+      "City": "San Francisco",
+      "State": "CA",
+      "Zip": "94111",
+      "Email": "allison.mallick@bakerbotts.com",
+      "PartyName": "Fifty-Six Veterans of the United States Armed Forces"
+    },
+    {
+      "Attorney": "Aaron Robert Marcu",
+      "IsCounselofRecord": true,
+      "Title": "Freshfields US LLP",
+      "PrisonerId": null,
+      "Phone": "212-277-4000",
+      "Address": "3 World Trade Center\r\n175 Greenwich Street, 51st Floor",
+      "City": "New York",
+      "State": "NY",
+      "Zip": "10007",
+      "Email": "aaron.marcu@freshfields.com",
+      "PartyName": "Experts in Ballistics, Trauma Medicine, Public Health, and Firearms History and Law"
+    },
+    {
+      "Attorney": "Sean Marotta",
+      "IsCounselofRecord": true,
+      "Title": "Hogan Lovells Cadwalader US LLP",
+      "PrisonerId": null,
+      "Phone": "2026375600",
+      "Address": "555 Thirteenth Street, N.W.",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20004",
+      "Email": "sean.marotta@hlc.com",
+      "PartyName": "Survivors and Family Members of Victims of The Parkland Shooting"
+    },
+    {
+      "Attorney": "David Emilio Mastagni",
+      "IsCounselofRecord": true,
+      "Title": "Mastagni Holstedt, APC",
+      "PrisonerId": null,
+      "Phone": "(916) 446-4692",
+      "Address": "1912 I Street",
+      "City": "Sacramento",
+      "State": "CA",
+      "Zip": "95811",
+      "Email": "davidm@mastagni.com",
+      "PartyName": "Peace Officers Research Association Of California, California Association Of Highway Patrolmen, And The Crime Prevention Research Center"
+    },
+    {
+      "Attorney": "Mary B. McCord",
+      "IsCounselofRecord": true,
+      "Title": "Institute for Constitutional Advocacy & Protection",
+      "PrisonerId": null,
+      "Phone": "202-661-6607",
+      "Address": "600 New Jersey Ave NW",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20001",
+      "Email": "mbm7@georgetown.edu",
+      "PartyName": "Major Cities Chiefs Association, Police Executive Research Forum, and United States Conference of Mayors"
+    },
+    {
+      "Attorney": "C. D. Michel",
+      "IsCounselofRecord": true,
+      "Title": "Michel & Associates, P.C.",
+      "PrisonerId": null,
+      "Phone": "(562) 216-4444",
+      "Address": "180 East Ocean Blvd.\r\nSuite 200",
+      "City": "Long Beach",
+      "State": "CA",
+      "Zip": "90802",
+      "Email": "CMICHEL@MICHELLAWYERS.COM",
+      "PartyName": "California Rifle & Pistol Association, Incorporated, Federal Firearms Licensees of Illinois, Virginia Duncan, Richard Lewis, Patrick Lovette, David Marguglio, Christopher Waddell, Steven Rupp, Steven Dember, Cheryl Johnson, Michael Jones, Christopher Seifert, Alfonso Valencia, & Troy Willis Coalition"
+    },
+    {
+      "Attorney": "Benjamin Charles Mizer",
+      "IsCounselofRecord": true,
+      "Title": "Arnold & Porter",
+      "PrisonerId": null,
+      "Phone": "2029426106",
+      "Address": "601 Massachusetts Ave. NW",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20001",
+      "Email": "Benjamin.mizer@arnoldporter.com",
+      "PartyName": "Giffords Law Center to Prevent Gun Violence"
+    },
+    {
+      "Attorney": "Erin E. Murphy",
+      "IsCounselofRecord": true,
+      "Title": "Clement & Murphy, PLLC",
+      "PrisonerId": null,
+      "Phone": "(202) 742-8900",
+      "Address": "706 Duke Street",
+      "City": "Alexandria",
+      "State": "VA",
+      "Zip": "22314",
+      "Email": "ERIN.MURPHY@CLEMENTMURPHY.COM",
+      "PartyName": "National Shooting Sports Foundation, Inc."
+    },
+    {
+      "Attorney": "Donald Sean Nation",
+      "IsCounselofRecord": true,
+      "Title": "Melito Law Firm",
+      "PrisonerId": null,
+      "Phone": "4045387552",
+      "Address": "3625 Hopi Drive",
+      "City": "Sedalia",
+      "State": "CO",
+      "Zip": "80135",
+      "Email": "dsnation@gmail.com",
+      "PartyName": "Rocky Mountain Gun Owners"
+    },
+    {
+      "Attorney": "Kevin Gerard O'Grady",
+      "IsCounselofRecord": true,
+      "Title": "The Law Office of Kevin O'Grady, LLC",
+      "PrisonerId": null,
+      "Phone": "808-521-3367",
+      "Address": "1164 Bishop Street\r\nSuite 1605",
+      "City": "Honolulu",
+      "State": "HI",
+      "Zip": "96813",
+      "Email": "Kevin@kevinogradylaw.com",
+      "PartyName": "Hawaii Firearms Coalition"
+    },
+    {
+      "Attorney": "Robert Jeffrey Olson",
+      "IsCounselofRecord": true,
+      "Title": "William J. Olson P.C.",
+      "PrisonerId": null,
+      "Phone": "703-356-5070",
+      "Address": "370 Maple Avenue West, Suite 4",
+      "City": "Vienna",
+      "State": "VA",
+      "Zip": "22180-5615",
+      "Email": "wjo@mindspring.com",
+      "PartyName": "Gun Owners of America, Inc., Gun Owners Foundation, Gun Owners of California, Inc., Tennessee Firearms Association, Tennessee Firearms Foundation, Virginia Citizens Defense League, Virginia Citizens Defense Foundation, Coalition of New Jersey Firearm Owners, Grass Roots North Carolina, Heller Foundation, America's Future, Citizens United, Citizens United Foundation, DownsizeDC.org, Downsize DC Foundation, U.S. Constitutional Rights Legal Defense Fund, Conservative Legal Defense and Education Fund, B&T USA, Century Arms, CANiK, and Fostech"
+    },
+    {
+      "Attorney": "Carter G. Phillips",
+      "IsCounselofRecord": true,
+      "Title": "Sidley Austin LLP",
+      "PrisonerId": null,
+      "Phone": "+1 202 736 8000",
+      "Address": "1501 K Street, N.W.",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20005",
+      "Email": "CPHILLIPS@SIDLEY.COM",
+      "PartyName": "Brady Center to Prevent Gun Violence"
+    },
+    {
+      "Attorney": "Joshua Polster",
+      "IsCounselofRecord": true,
+      "Title": "Simpson Thacher & Bartlett LLP",
+      "PrisonerId": null,
+      "Phone": "(212) 455-2000",
+      "Address": "425 Lexington Avenue",
+      "City": "New York",
+      "State": "NY",
+      "Zip": "10017",
+      "Email": "joshua.polster@stblaw.com",
+      "PartyName": "Sandy Hook Promise"
+    },
+    {
+      "Attorney": "Lee S. Richards III",
+      "IsCounselofRecord": true,
+      "Title": "Ashurst Perkins Coie US LLP",
+      "PrisonerId": null,
+      "Phone": "212-262-6900",
+      "Address": "1155 Avenue of the Americas\r\n22nd Floor",
+      "City": "New York",
+      "State": "NY",
+      "Zip": "10036",
+      "Email": "leerichards@perkinscoie.com",
+      "PartyName": "Former Major City Police Chiefs"
+    },
+    {
+      "Attorney": "David Alan Robinson",
+      "IsCounselofRecord": true,
+      "Title": "David A. Robinson. Attomey at Law",
+      "PrisonerId": null,
+      "Phone": "2032144078",
+      "Address": "P.O. Box 32",
+      "City": "North Haven",
+      "State": "CT",
+      "Zip": "06473",
+      "Email": "davidr225@comcast.net",
+      "PartyName": "David A. Robinson"
+    },
+    {
+      "Attorney": "Charles Rothfeld",
+      "IsCounselofRecord": true,
+      "Title": "Mayer Brown LLP",
+      "PrisonerId": null,
+      "Phone": "202-263-3000",
+      "Address": "1999 K St NW",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20006",
+      "Email": "crothfeld@mayerbrown.com",
+      "PartyName": "Public-Health Organizations, Researchers, Lawyers, and Professionals"
+    },
+    {
+      "Attorney": "Carmenella Athena Roussos",
+      "IsCounselofRecord": true,
+      "Title": "C. Athena Roussos, Attorney at Law",
+      "PrisonerId": null,
+      "Phone": "9165091444",
+      "Address": "9630 Bruceville Road\r\nSuite 106-386",
+      "City": "Elk Grove",
+      "State": "CA",
+      "Zip": "95757",
+      "Email": "athena@athenaroussoslaw.com",
+      "PartyName": "Americans Against Gun Violence"
+    },
+    {
+      "Attorney": "Matthew David Rowen",
+      "IsCounselofRecord": true,
+      "Title": "Clement & Murphy, PLLC",
+      "PrisonerId": null,
+      "Phone": "(202) 742-8900",
+      "Address": "706 Duke Street",
+      "City": "Alexandria",
+      "State": "VA",
+      "Zip": "22314",
+      "Email": "matthew.rowen@clementmurphy.com",
+      "PartyName": "National African American Gun Association, Asian Pacific American Gun Owners Association, The Liberal Gun Club, and Operation Blazing Sword - Pink Pistols"
+    },
+    {
+      "Attorney": "D. John Sauer",
+      "IsCounselofRecord": true,
+      "Title": "Solicitor General",
+      "PrisonerId": null,
+      "Phone": "202-514-2217",
+      "Address": "United States Department of Justice\r\n950 Pennsylvania Avenue, NW",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20530-0001",
+      "Email": "SUPREMECTBRIEFS@USDOJ.GOV",
+      "PartyName": "the United States"
+    },
+    {
+      "Attorney": "Andrew H. Schapiro",
+      "IsCounselofRecord": true,
+      "Title": "Quinn Emanuel Urquhart & Sullivan, LLP",
+      "PrisonerId": null,
+      "Phone": "312-705-7400",
+      "Address": "191 North Wacker Drive\r\nSuite 2700",
+      "City": "Chicago",
+      "State": "IL",
+      "Zip": "60606",
+      "Email": "ANDREWSCHAPIRO@QUINNEMANUEL.COM",
+      "PartyName": "Survivors of Highland Park Parade and Route 91 Harvest Festival Mass Shootings"
+    },
+    {
+      "Attorney": "Daniel L. Schmutter",
+      "IsCounselofRecord": true,
+      "Title": "Hartman & Winnicki, P.C.",
+      "PrisonerId": null,
+      "Phone": "201-967-8040",
+      "Address": "74 Passaic Street",
+      "City": "Ridgewood",
+      "State": "NJ",
+      "Zip": "07450",
+      "Email": "dschmutter@hartmanwinnicki.com",
+      "PartyName": "Association of New Jersey Rifle & Pistol Clubs, Inc."
+    },
+    {
+      "Attorney": "Daniel L. Schmutter",
+      "IsCounselofRecord": true,
+      "Title": "Hartman & Winnicki, P.C.",
+      "PrisonerId": null,
+      "Phone": "201-967-8040",
+      "Address": "74 Passaic Street",
+      "City": "Ridgewood",
+      "State": "NJ",
+      "Zip": "07450",
+      "Email": "dschmutter@hartmanwinnicki.com",
+      "PartyName": "Association of New Jersey Rifle & Pistol Clubs, Inc.; Gun Owners' Action League, Inc.; New Jersey Firearms Owners Syndicate"
+    },
+    {
+      "Attorney": "Daniel L. Schmutter",
+      "IsCounselofRecord": true,
+      "Title": "Hartman & Winnicki, P.C.",
+      "PrisonerId": null,
+      "Phone": "201-967-8040",
+      "Address": "74 Passaic Street",
+      "City": "Ridgewood",
+      "State": "NJ",
+      "Zip": "07450",
+      "Email": "dschmutter@hartmanwinnicki.com",
+      "PartyName": "Knife Rights, Inc. and The Knife Rights Foundation, Inc."
+    },
+    {
+      "Attorney": "Jay Alan Sekulow",
+      "IsCounselofRecord": true,
+      "Title": "American Center for Law and Justice",
+      "PrisonerId": null,
+      "Phone": "2025468890",
+      "Address": "201 Maryland Avenue, N.E.",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20002",
+      "Email": "sekulow@aclj.org",
+      "PartyName": "Members of Congress and American Center for Law & Justice"
+    },
+    {
+      "Attorney": "David G. Sigale",
+      "IsCounselofRecord": true,
+      "Title": "Law Firm of David G. Sigale, P.C.",
+      "PrisonerId": null,
+      "Phone": "16304524547",
+      "Address": "55 West 22nd Street\r\nSuite 230",
+      "City": "Lombard",
+      "State": "IL",
+      "Zip": "60148",
+      "Email": "dsigale@sigalelaw.com",
+      "PartyName": "Illinois State Rifle Association"
+    },
+    {
+      "Attorney": "Ian Simmons",
+      "IsCounselofRecord": true,
+      "Title": "O'Melveny & Myers LLP",
+      "PrisonerId": null,
+      "Phone": "202-383-5106",
+      "Address": "1625 Eye St., NW",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20006-4001",
+      "Email": "ISIMMONS@OMM.COM",
+      "PartyName": "Social Science Scholars Supporting Respondents"
+    },
+    {
+      "Attorney": "Robert Andrew Skinner",
+      "IsCounselofRecord": true,
+      "Title": "Ropes & Gray LLP",
+      "PrisonerId": null,
+      "Phone": "617-951-7000",
+      "Address": "800 Boylston Street",
+      "City": "Boston",
+      "State": "MA",
+      "Zip": "02199",
+      "Email": "robert.skinner@ropesgray.com",
+      "PartyName": "Luke Smith Morgan and Jacob D. Charles"
+    },
+    {
+      "Attorney": "Alinor Clemans Sterling",
+      "IsCounselofRecord": true,
+      "Title": "Koskoff, Koskoff & Bieder, P.C.",
+      "PrisonerId": null,
+      "Phone": "203-336-4421",
+      "Address": "350 Fairfield Avenue",
+      "City": "Bridgeport",
+      "State": "CT",
+      "Zip": "06604",
+      "Email": "asterling@koskoff.com",
+      "PartyName": "Carlee Soto Parisi, Jillian Soto-Marino, Carlos Mathew Soto, Donna Soto, Jacqueline Barden, Mark Barden, Jennifer Hensel, Alissa Parker, Robert Parker, Ian Hockley, Nicole Hockley, David Wheeler, and Francine Wheeler"
+    },
+    {
+      "Attorney": "Roger Ian Teich",
+      "IsCounselofRecord": true,
+      "Title": "Law Office of Roger Ian Teich",
+      "PrisonerId": null,
+      "Phone": "14159480045",
+      "Address": "337 Liberty Street",
+      "City": "San Francisco",
+      "State": "CA",
+      "Zip": "94114",
+      "Email": "rteich@juno.com",
+      "PartyName": "\"CRIME\", an Unregistered Group"
+    },
+    {
+      "Attorney": "Alisa Tiwari",
+      "IsCounselofRecord": true,
+      "Title": "Cohen Milstein Sellers and Toll LLP",
+      "PrisonerId": null,
+      "Phone": "(202) 408-4600",
+      "Address": "1100 New York Ave., N.W.",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20005",
+      "Email": "atiwari@cohenmilstein.com",
+      "PartyName": "Howard University School of Law Civil Rights Clinic"
+    },
+    {
+      "Attorney": "Jeffrey S. Trachtman",
+      "IsCounselofRecord": true,
+      "Title": "Herbert Smith Freehills Kramer (US) LLP",
+      "PrisonerId": null,
+      "Phone": "(212) 715-9175",
+      "Address": "1177 Avenue of the Americas",
+      "City": "New York",
+      "State": "NY",
+      "Zip": "10036",
+      "Email": "Jeffrey.Trachtman@hsfkramer.com",
+      "PartyName": "Stated Clerk of the General Assembly of the Presbyterian Church (U.S.A.); Presiding Bishop and President of the House of Deputies of the Episcopal Church; Evangelical Lutheran Church in America; General Board of Church and Society of the United Methodist Church; Union for Reform Judaism; Central Conference of American Rabbis; Women of Reform Judaism; Men of Reform Judaism; Sisters of Mercy of the Americas Justice Team; Sisters of St. Joseph of Carondelet; General Synod of the United Church of Christ; Unitarian Universalist Association; Alliance of Baptists; Reconstructionist Rabbinical Association; American Ethical Union; and Nearly 150 Individual Bishops, Conference Ministers, Clergy, and Other Faith Leaders"
+    },
+    {
+      "Attorney": "David Christian Tryon",
+      "IsCounselofRecord": true,
+      "Title": "The Buckeye Institute",
+      "PrisonerId": null,
+      "Phone": "(614) 224-4422",
+      "Address": "88 East Broad Street, Suite 1300",
+      "City": "Columbus",
+      "State": "OH",
+      "Zip": "43215",
+      "Email": "d.tryon@buckeyeinstitute.org",
+      "PartyName": "The Buckeye Institute"
+    },
+    {
+      "Attorney": "Donald B. Verrilli Jr.",
+      "IsCounselofRecord": true,
+      "Title": "Munger, Tolles & Olson LLP",
+      "PrisonerId": null,
+      "Phone": "202-220-1100",
+      "Address": "601 Massachusetts Avenue, NW\r\nSuite 500E",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20001-5369",
+      "Email": "DONALD.VERRILLI@MTO.COM",
+      "PartyName": "Professor Joseph Blocher"
+    },
+    {
+      "Attorney": "E. Gregory Wallace",
+      "IsCounselofRecord": true,
+      "Title": "Campbell University School of Law",
+      "PrisonerId": null,
+      "Phone": "919-696-3057",
+      "Address": "225 Hillsborough Street",
+      "City": "Raleigh",
+      "State": "NC",
+      "Zip": "27603",
+      "Email": "wallaceg@campbell.edu",
+      "PartyName": "Ballistic Experts and Second Amendment Law Professors"
+    },
+    {
+      "Attorney": "Nicholas Jeffrey Wanic",
+      "IsCounselofRecord": true,
+      "Title": "America First Policy Institute",
+      "PrisonerId": null,
+      "Phone": "813-962-8882",
+      "Address": "1455 Pennsylvania Avenue NW, Suite 255",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20004",
+      "Email": "nwanic@americafirstpolicy.com",
+      "PartyName": "Knox Williams, Senior Fellow for Second Amendment Policy at the America First Policy Institute"
+    },
+    {
+      "Attorney": "John Marc Wheat",
+      "IsCounselofRecord": true,
+      "Title": "Advancing American Freedom, Inc.",
+      "PrisonerId": null,
+      "Phone": "(202) 780-4848",
+      "Address": "801 Pennsylvania Ave., NW\r\nSuite 930",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20004-2729",
+      "Email": "MWHEAT@ADVANCINGAMERICANFREEDOM.COM",
+      "PartyName": "Advancing American Freedom"
+    },
+    {
+      "Attorney": "Stephen Kent Wirth",
+      "IsCounselofRecord": true,
+      "Title": "Jacobson Lawyers Group PLLC",
+      "PrisonerId": null,
+      "Phone": "(406) 407-6051",
+      "Address": "5100 Wisconsin Avenue NW, Suite 301",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20016",
+      "Email": "stephen@jacobsonlawyersgroup.com",
+      "PartyName": "Governors Safer Communities Initiative"
+    },
+    {
+      "Attorney": "Jacqueline Cynthia Wolff",
+      "IsCounselofRecord": true,
+      "Title": "Manatt, Phelps & Phillips, LLP",
+      "PrisonerId": null,
+      "Phone": "(212) 790-4500",
+      "Address": "7 Times Square",
+      "City": "New York",
+      "State": "NY",
+      "Zip": "10036",
+      "Email": "JWolff@manatt.com",
+      "PartyName": "Alliance for Gun Responsibility, et al."
+    },
+    {
+      "Attorney": "Steven Chiajon Wu",
+      "IsCounselofRecord": true,
+      "Title": "New York County District Attorney's Office",
+      "PrisonerId": null,
+      "Phone": "212-335-9326",
+      "Address": "1 Hogan Place",
+      "City": "New York",
+      "State": "NY",
+      "Zip": "10013",
+      "Email": "WUS@DANY.NYC.GOV",
+      "PartyName": "Prosecutors Against Gun Violence"
+    },
+    {
+      "Attorney": "David Jacob Zimmer",
+      "IsCounselofRecord": true,
+      "Title": "Zimmer, Citron & Clarke LLP",
+      "PrisonerId": null,
+      "Phone": "6176769421",
+      "Address": "711 Atlantic Ave., 6th Floor",
+      "City": "Boston",
+      "State": "MA",
+      "Zip": "02111",
+      "Email": "david@zimmercitronclarke.com",
+      "PartyName": "International Association of Chiefs of Police"
+    },
+    {
+      "Attorney": "David Benjamin Kopel",
+      "IsCounselofRecord": false,
+      "Title": "Independence Institute",
+      "PrisonerId": null,
+      "Phone": "3032796536",
+      "Address": "727 East 16th Avenue",
+      "City": "Denver",
+      "State": "CO",
+      "Zip": "80203",
+      "Email": "david@i2i.org",
+      "PartyName": "National Rifle Association, American Suppressor Association, Independence Institute"
+    }
+  ]
+}
