@@ -72,6 +72,7 @@ const DROPPED = major("The side that sued dropped the case.");
 const DROPPED_WHOLE = major("The side that sued dropped the case.");
 const FINAL = major("The court gave its final decision.");
 const REOPENED = major("The court reopened the case.");
+const PART_REOPENED = major("The court brought part of the case back.");
 const SOME_DROPPED = major(
   "Some claims or parties were dropped from the case.",
 );
@@ -96,6 +97,7 @@ const SENT_TO_AGENCY = major(
  * of them, and a criminal judgment decides one defendant.
  */
 const MEMBER_DISMISSED = minor("One of the cases grouped here was dismissed.");
+const MEMBER_REOPENED = minor("One of the cases grouped here was reopened.");
 const IN_GROUPED_DOCKET: ReadonlyMap<EntryClass, EntryClass> = new Map([
   ...[
     ENDED,
@@ -107,6 +109,7 @@ const IN_GROUPED_DOCKET: ReadonlyMap<EntryClass, EntryClass> = new Map([
     DISMISSED_PART,
   ].map((step) => [step, MEMBER_DISMISSED] as const),
   [FINAL, minor("The court decided one of the cases grouped here.")],
+  ...[REOPENED, PART_REOPENED].map((step) => [step, MEMBER_REOPENED] as const),
 ]);
 const WITH_SEVERAL_PARTIES: Record<
   Exclude<CaseContext["docket"], "grouped">,
@@ -119,10 +122,13 @@ const WITH_SEVERAL_PARTIES: Record<
       major("The court sentenced or decided one person's part of the case."),
     ],
     [ENDED, ONE_PERSON_CLOSED],
+    [REOPENED, major("The court reopened one person's part of the case.")],
   ]),
   // An appeals court ends an appeal as a whole.
   appeal: new Map(),
 };
+
+const UNDOES_ENDING = String.raw`(?!.*\b(and dismissing|hearing)\b)((clerk'?s )?order )?(vacating|granting\b.*\bmotion (to|for) (vacate|set aside))\b.*\b(dismiss\w*|judgment)\b`;
 
 /**
  * Court event names in the order they are tested; the first match wins, so a
@@ -165,6 +171,10 @@ const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
   [
     /order on .*(extension|extend|continue)/,
     minor("The judge decided whether to give one side more time."),
+  ],
+  [
+    /order on .*\b(vacate|set aside|reconsider\w*|alter|amend)\b.*\b(dismiss\w*|judgment)/,
+    major("The judge decided whether to change an earlier decision."),
   ],
   [
     /order on .*dismiss\w* (indictment|information)/,
@@ -265,8 +275,18 @@ const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
     /^(magistrate judge'?s? )?(report|findings) (and|&) recommendation.*dismiss/,
     minor("A magistrate judge advised the judge how to rule."),
   ],
+  // Undoing an ending. An order that also dismisses ends the case again, and
+  // one that vacates a hearing about a dismissal undoes nothing.
   [
-    /^((clerk'?s )?order )?vacating\b.*\b(dismiss\w*|judgment)\b|\b(judgment|dismissal) (is )?vacated\b/,
+    new RegExp(
+      String.raw`^(?=.*(\bas to\b|\bin part\b|\bpart(y|ies)\b|\bcounts?\b|\bdefendants?\b))${UNDOES_ENDING}`,
+    ),
+    PART_REOPENED,
+  ],
+  [
+    new RegExp(
+      String.raw`^${UNDOES_ENDING}|\b(judgment|dismissal) (is )?vacated\b`,
+    ),
     REOPENED,
   ],
   [
@@ -292,7 +312,7 @@ const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
     major("The court closed the case for now."),
   ],
   [
-    /^(?!.*proposed).*((?<!non-)dispositive (clerk )?order|order (of dismissal|dismissing (pro se |the )?case)|^dismissing case|and dismissing (the )?case|dismiss\w* on settlement|case termination|^dismissal (order|- case|\(60-day\))|^closed dismissed|^(civil |criminal )?case (terminated|closed)\b)/,
+    /^(?!.*proposed).*((?<!non-)dispositive (clerk )?order|order (of dismissal|dismissing (pro se |the )?case)|^dismissing case|and dismissing (the )?case|dismiss\w* on settlement|case termination|^dismissal (order|- case|\(60-day\))|^closed dismissed|^(civil |criminal )?case (terminated|closed)\b|^order terminating (the )?case\b)/,
     ENDED,
   ],
   [/order reopening case|case reopened/, REOPENED],
