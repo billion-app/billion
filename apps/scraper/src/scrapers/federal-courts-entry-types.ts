@@ -14,36 +14,59 @@ const NOISE: EntryClass = {
 };
 
 /**
+ * Clerk and lawyer housekeeping that stays out even when its name says "order"
+ * or "judgment": a transcript order is a purchase, and an order admitting an
+ * out-of-state lawyer changes nothing a reader follows.
+ */
+const HOUSEKEEPING: readonly RegExp[] = [
+  /^(util [-_] )?(\d+ )?(set|reset|clear|terminate|add and terminate)\b.*\b(deadlines?|hearings?|motions?|flags|judges|attorneys|parties)\b/,
+  /pro hac vice|withdraw(al)? (as|of) (attorney|counsel)|enroll as counsel/,
+  /transcript|courtroom decorum|interested persons order/,
+  /^(order )?referr\w* (case |motion )?to (us |u\.s\. )?magistrate(?!.*settle)/,
+  /^(order receipt|mail order)|^proposed (order|summons)\b|^cja\b/,
+  /judgment returned/,
+];
+
+/**
+ * A name with one of these words can record a decision, so the broad patterns
+ * in CLERK_NOISE never drop it. The feeds reach back about 20 hours and a
+ * dropped notice is never seen again; a stored one costs a row.
+ */
+const DECISION_WORDS =
+  /\b(orders?|judgments?|verdicts?|rulings?|opinions?|stay(ed)?|pleas?|sentenc\w*|dismiss\w*|recommendations?)\b/;
+
+const CLERK_NOISE: readonly RegExp[] = [
+  /^util\b|^auto docketing|^common prompts/,
+  /^terminate (civil )?case|terminate merged defendant/,
+  /(notice|entry|waiver|withdrawal) of (attorney )?appearance/,
+  /attorney appearance|withdraw as attorney/,
+  /(notice|certificate) (of|to|by) .*counsel|^(appoint|appointment of) counsel/,
+  /summons|certificate(?! of appealability)|proof of service|service by mail|waiver of service/,
+  /\bmail|receipt|filing fee|cover sheet/,
+  /change of address|pro se portal|disclosure statement|interested/,
+  /case assigned|reassign|referring case|referral judge/,
+  /consent\w*\b.*magistrate|availability .*magistrate|magistrate judge (notice of )?availability|(assignment|reference|referred) to (a |us |u\.s\. )?magistrate/,
+  /add and terminate judges|case association|mdl member case/,
+  /interpreter|remark|notice to counsel/,
+  /manual filing|lodgment/,
+  /^appear|add and terminate|digital audio|docket annotation/,
+  /assignment|calendar entry|(return|notice) of service/,
+];
+
+/**
  * Court event names in the order they are tested; the first match wins, so a
  * narrow name ("Order on Motion for Extension of Time") sits above the broad
  * one it would otherwise fall into ("Order on Motion"). Courts name their own
  * events, which is why these are patterns and not a list of exact names.
  *
  * CM/ECF names a request by what it asks for: a motion to dismiss is filed as
- * "Dismiss", and the ruling on it as "Order on Motion to Dismiss".
+ * "Dismiss", and the ruling on it as "Order on Motion to Dismiss". So a name
+ * that mentions an outcome is a request unless it reads as the court's entry,
+ * and a label never states an outcome the name does not.
  */
 const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
-  // Clerk bookkeeping and lawyer housekeeping.
-  [/^util\b|^auto docketing|^\d+ - /, NOISE],
-  [/\b(set|reset|terminate)\b.*\b(deadlines?|hearings?|motions?)\b/, NOISE],
-  [/terminate (civil )?case|terminate merged defendant/, NOISE],
-  [/(notice|entry|waiver|withdrawal) of (attorney )?appearance/, NOISE],
-  [/attorney appearance|pro hac vice|withdraw as attorney|counsel/, NOISE],
-  [
-    /summons|certificate|proof of service|service by mail|waiver of service/,
-    NOISE,
-  ],
-  [/\bmail|receipt|filing fee|cover sheet/, NOISE],
-  [/change of address|pro se portal|disclosure statement|interested/, NOISE],
-  [
-    /case assigned|reassign|referring case|referral judge|magistrate judge/,
-    NOISE,
-  ],
-  [/add and terminate judges|case association|mdl member case/, NOISE],
-  [/transcript|interpreter|courtroom decorum|remark|notice to counsel/, NOISE],
-  [/proposed (order|summons)|manual filing|lodgment/, NOISE],
-  [/^appear|add and terminate|digital audio|docket annotation/, NOISE],
-  [/assignment|calendar entry|^cja\b|(return|notice) of service/, NOISE],
+  // A notice that a filing broke a rule names the filing it faults.
+  [/deficien|rejection of/, minor("The court told a lawyer to fix a filing.")],
 
   // Requests for an urgent or early pause.
   [
@@ -70,13 +93,64 @@ const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
     ),
   ],
 
-  // Rulings that can end or reshape the case.
+  // Rulings on requests.
+  [
+    /order on .*(extension|extend|continue)/,
+    minor("The judge decided whether to give one side more time."),
+  ],
   [
     /order on .*dismiss/,
     major("The judge decided whether to end the case early."),
   ],
   [
-    /order (of dismissal|dismissing case)|case termination|dispositive/,
+    /order on .*partial summary judgment/,
+    major(
+      "The judge decided whether part of the case can end without a trial.",
+    ),
+  ],
+  [
+    /order on .*(summary judgment|judgment on the pleadings)/,
+    major("The judge decided whether the case can end without a trial."),
+  ],
+  [
+    /order on .*default judgment/,
+    major(
+      "The judge decided whether one side wins because the other did not respond.",
+    ),
+  ],
+  [
+    /order on .*stay/,
+    major("The judge decided whether to put the case or a ruling on hold."),
+  ],
+  [
+    /order on .*acquittal/,
+    major("The judge decided whether to find the person not guilty."),
+  ],
+  [
+    /order on .*habeas corpus(?! ad)/,
+    major("The judge decided whether to order a person's release."),
+  ],
+  [
+    /order (on|adopting|accepting|rejecting|regarding) .*recommendation/,
+    minor("The judge decided whether to follow a magistrate judge's advice."),
+  ],
+  [/^order on /, minor("The judge ruled on a request from one side.")],
+
+  // Filings that argue about an outcome without being one.
+  [/^reply/, minor("One side answered the other side's arguments.")],
+  [
+    /opposition/,
+    minor("One side told the judge why a request should be denied."),
+  ],
+  [/^response/, minor("One side responded to a request or an order.")],
+  [
+    /^(appeal|objection)s?\b.*\bmag(istrate|\.)/,
+    minor("One side asked the judge to overrule a magistrate judge."),
+  ],
+  [/^objection/, minor("One side objected to a filing or a decision.")],
+  [/^notice of intent/, minor("One side told the court what it plans to do.")],
+  [
+    /^(?!.*proposed).*((?<!non-)dispositive (clerk )?order|order (of dismissal|dismissing case)|case termination)/,
     major("The court ended the case."),
   ],
   [
@@ -84,13 +158,16 @@ const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
     major("The side that sued dropped the case."),
   ],
   [
-    /order on .*summary judgment/,
-    major("The judge decided whether the case can end without a trial."),
+    /^(?!.*proposed)stipulation and order/,
+    minor("The judge approved something both sides agreed on."),
   ],
+  [/stipulation/, minor("Both sides told the judge they agree on something.")],
   [
-    /order on .*stay/,
-    major("The judge decided whether to put the case or a ruling on hold."),
+    /^(?!order).*\bproposed\b/,
+    minor("One side sent the judge a draft to consider."),
   ],
+
+  // Rulings that can end or reshape the case.
   [/verdict/, major("The trial ended with a verdict.")],
   [
     /^notice of appeal|^appeal\b/,
@@ -101,16 +178,41 @@ const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
     major("The appeals court sent its final decision to the lower court."),
   ],
   [/opinion/, major("The court explained a decision in writing.")],
-  [/judgment returned/, NOISE],
   [
-    /^summary judgment/,
-    minor("One side asked the judge to decide the case without a trial."),
+    /^remand(ed)?( case)? to state court/,
+    major("The court sent the case back to a state court."),
   ],
   [
-    /^default judgment/,
+    /^remand(ed)?( case)? to (the )?(us |u\.s\. )?agency/,
+    major("The court sent the matter back to the government agency."),
+  ],
+  [
+    /^(partial )?summary judgment/,
+    minor(
+      "One side asked the judge to decide all or part of the case without a trial.",
+    ),
+  ],
+  [
+    /^((request|application|motion) for (entry of )?)?default judgment/,
     minor("One side asked to win because the other side did not respond."),
   ],
-  [/judgment/, major("The court gave its final decision.")],
+  [
+    /^judgment (on the pleadings|as a matter of law)/,
+    minor("One side asked the judge to rule for it now."),
+  ],
+  [
+    /^(alter|amend|correct|set aside|vacate)\b.*judgment/,
+    minor("One side asked the judge to change a decision."),
+  ],
+  [
+    /^enforce\b.*judgment/,
+    minor("One side asked the judge to enforce a decision."),
+  ],
+  [
+    /^((amended|clerk'?s|closed|consent|final|revocation|usca) )?(order ?(and|\/) ?|entry of )?judgment\b/,
+    major("The court gave its final decision."),
+  ],
+  // Any other name that mentions a judgment falls through to its own words.
 
   // How a case starts.
   [/^answer\b/, minor("The side being sued answered the lawsuit.")],
@@ -120,7 +222,7 @@ const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
   ],
   [/^complaint/, major("Someone filed the lawsuit.")],
   [
-    /^petition for writ of habeas corpus/,
+    /^(?!order).*petition\b.*habeas corpus(?! ad)/,
     major("A person being held asked the court to order their release."),
   ],
   [
@@ -135,24 +237,29 @@ const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
     /plea/,
     minor("The person charged and prosecutors took a step toward a plea."),
   ],
+  [
+    /^sentencing held/,
+    minor("The court held the hearing to decide a punishment."),
+  ],
   [/sentenc/, minor("The court took a step toward deciding a punishment.")],
 
-  // Rulings on routine requests, above the broad "order on motion".
-  [
-    /order on .*(extension|extend|continue)/,
-    minor("The judge decided whether to give one side more time."),
-  ],
-  [/order on /, minor("The judge ruled on a request from one side.")],
+  // Other orders, above the broad "order".
+  [/case stayed/, minor("The court marked the case as on hold.")],
+  [/reassign/, minor("The case moved to a different judge or court.")],
   [/order to show cause/, minor("The judge told one side to explain itself.")],
   [
     /scheduling|briefing order/,
     minor("The court set dates for the next steps."),
   ],
+  [
+    /(report|findings) (and|&) recommendation/,
+    minor("A magistrate judge advised the judge how to rule."),
+  ],
   [/order/, minor("The court issued an order.")],
   [/ruling/, minor("The court issued a ruling.")],
 
   // Requests and arguments.
-  [/^dismiss/, minor("One side asked the judge to end the case early.")],
+  [/^dismiss\b/, minor("One side asked the judge to end the case early.")],
   [
     /^stay\b/,
     minor("One side asked the judge to put the case or a ruling on hold."),
@@ -161,12 +268,6 @@ const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
     /extension of time|extend|^continue/,
     minor("One side asked for more time."),
   ],
-  [/^reply/, minor("One side answered the other side's arguments.")],
-  [
-    /opposition/,
-    minor("One side told the judge why a request should be denied."),
-  ],
-  [/^response/, minor("One side responded to a request or an order.")],
   [
     /status report/,
     minor("The two sides told the judge where the case stands."),
@@ -178,11 +279,6 @@ const ENTRY_TYPES: readonly (readonly [RegExp, EntryClass])[] = [
   [
     /declaration|affidavit/,
     minor("Someone gave the court a sworn written statement."),
-  ],
-  [/stipulation/, minor("Both sides told the judge they agree on something.")],
-  [
-    /report and recommendation|findings and recommendation/,
-    minor("A magistrate judge advised the judge how to rule."),
   ],
   [/sealed/, minor("A document was filed that the public cannot read.")],
   [
@@ -213,11 +309,15 @@ const RANK: Record<EntrySignificance, number> = {
   noise: 2,
 };
 
-/** Courts decorate event names: ".Order", "~Util - Set Deadlines", "- Order". */
+/**
+ * Courts decorate event names: ".Order", "~Util - Set Deadlines", "- Order",
+ * and in some courts a menu number, "2 - Minute Order".
+ */
 function eventName(entryType: string): string {
   return entryType
     .toLowerCase()
     .replace(/^[^a-z0-9]+/, "")
+    .replace(/^\d+ ?- ?/, "")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -225,6 +325,12 @@ function eventName(entryType: string): string {
 /** An event no pattern knows is kept and shown under the court's own name. */
 export function classifyEntryType(entryType: string): EntryClass {
   const name = eventName(entryType);
+  if (HOUSEKEEPING.some((pattern) => pattern.test(name))) return NOISE;
+  if (
+    !DECISION_WORDS.test(name) &&
+    CLERK_NOISE.some((pattern) => pattern.test(name))
+  )
+    return NOISE;
   for (const [pattern, entryClass] of ENTRY_TYPES) {
     if (pattern.test(name)) return entryClass;
   }
@@ -240,5 +346,6 @@ export function bySignificance(left: string, right: string): number {
 }
 
 export const ENTRY_CLASSES: readonly EntryClass[] = [
+  NOISE,
   ...new Set(ENTRY_TYPES.map(([, entryClass]) => entryClass)),
 ];
