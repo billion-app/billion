@@ -58,6 +58,7 @@ import {
   isUsableDualLens,
   needsBillSummaryRegeneration,
 } from "../ai/text-generation.js";
+import { billHashFields, factsOnlyBill } from "../bill-announcement.js";
 import { clampBillDescription } from "../bill-description.js";
 import { createContentHash } from "../hash.js";
 import { createLogger } from "../log.js";
@@ -202,14 +203,7 @@ function sourceTextOf(input: ContentData): string | null | undefined {
 function hashFields(input: ContentData): string {
   switch (input.type) {
     case "bill":
-      return JSON.stringify({
-        title: input.data.title,
-        description: input.data.description,
-        status: input.data.status,
-        summary: input.data.summary,
-        // The text's own hash stands in for megabytes of text.
-        textHash: input.data.source?.textHash,
-      });
+      return billHashFields(input.data);
     case "government_content":
       return JSON.stringify({
         title: input.data.title,
@@ -442,6 +436,14 @@ async function writeContent(
   // have — always for a reason a later run can resolve.
   let deferredReason: string | undefined;
 
+  // A bill a chamber has passed is news the day it passes. When it cannot be
+  // stored complete it is stored with its official facts alone, and the
+  // outcome stays what it was, so a deferred bill is still retried.
+  const announceIfPassed = async (): Promise<string | undefined> =>
+    !existing && input.type === "bill" && !sourceDescription
+      ? announcePassedBill(input.data, label)
+      : undefined;
+
   let budgetSlotTaken = false;
   const claimBudget = (): boolean => {
     if (!options?.newItemLimiter) return true;
@@ -469,9 +471,11 @@ async function writeContent(
     // it — so "enrich it on a later run" never happens. Not storing it costs
     // us the item until the next run and nothing more.
     if (!existing) {
-      logger.info(
-        `${label}: run budget reached before it could be enriched — not storing it, will retry next run`,
-      );
+      if (!(await announceIfPassed())) {
+        logger.info(
+          `${label}: run budget reached before it could be enriched — not storing it, will retry next run`,
+        );
+      }
       return { status: "deferred", reason: "run budget reached" };
     }
     // A stored court case is held back too. Readers get its brief only while
@@ -528,6 +532,10 @@ async function writeContent(
   let preGeneratedDescription: string | undefined;
   if (!existing && input.type === "bill" && !sourceDescription) {
     if (!hasSummarySource) {
+      const announcedId = await announceIfPassed();
+      if (announcedId) {
+        return { status: "written", id: announcedId, created: true };
+      }
       // Permanent as far as this run can tell: congress.gov has published
       // neither text nor a CRS summary, so there is nothing to summarise and
       // nothing a retry would change until the bill itself is updated — which
@@ -535,26 +543,33 @@ async function writeContent(
       logger.warn(`${label}: no text or summary published yet, skipping`);
       return { status: "skipped", reason: "no summary source published" };
     }
-    // The CRS summary when there is one, otherwise the bill itself.
-    let summarySource: string | Grounding | undefined =
-      input.data.summary ?? undefined;
-    if (!summarySource) {
-      const understanding = await understand();
-      if (understanding.status === "incomplete") {
-        const reason = analysisDeferral(understanding);
-        logger.warn(`${label}: ${reason} — not storing it this run`);
-        return { status: "deferred", reason };
+    try {
+      // The CRS summary when there is one, otherwise the bill itself.
+      let summarySource: string | Grounding | undefined =
+        input.data.summary ?? undefined;
+      if (!summarySource) {
+        const understanding = await understand();
+        if (understanding.status === "incomplete") {
+          const reason = analysisDeferral(understanding);
+          if (!(await announceIfPassed())) {
+            logger.warn(`${label}: ${reason} — not storing it this run`);
+          }
+          return { status: "deferred", reason };
+        }
+        summarySource = groundingFor(understanding);
       }
-      summarySource = groundingFor(understanding);
-    }
-    logger.start(`Generating required AI summary for ${label}`);
-    preGeneratedDescription = await generateAISummary(title, summarySource, {
-      billNumber: input.data.billNumber,
-      status: input.data.status,
-      actions: input.data.actions,
-    });
-    if (!preGeneratedDescription.trim()) {
-      throw new Error(`AI returned an empty required summary for ${label}`);
+      logger.start(`Generating required AI summary for ${label}`);
+      preGeneratedDescription = await generateAISummary(title, summarySource, {
+        billNumber: input.data.billNumber,
+        status: input.data.status,
+        actions: input.data.actions,
+      });
+      if (!preGeneratedDescription.trim()) {
+        throw new Error(`AI returned an empty required summary for ${label}`);
+      }
+    } catch (error) {
+      await announceIfPassed();
+      throw error;
     }
     shouldGenerateSummary = false;
   }
@@ -571,19 +586,27 @@ async function writeContent(
   // The id is minted here rather than by the database so the brief can
   // reference the bill before it exists, and both rows land in one transaction.
   if (!existing && input.type === "bill" && !budgetExhausted) {
-    const assembled = await assembleNewBill({
-      data: input.data,
-      contentHash: newContentHash,
-      description: preGeneratedDescription,
-      label,
-      claimBudget,
-      understand,
-    });
+    let assembled: AssembleResult;
+    try {
+      assembled = await assembleNewBill({
+        data: input.data,
+        contentHash: newContentHash,
+        description: preGeneratedDescription,
+        label,
+        claimBudget,
+        understand,
+      });
+    } catch (error) {
+      await announceIfPassed();
+      throw error;
+    }
 
     if (assembled.status !== "ready") {
       // Nothing was written, so there is nothing to roll back. The bill keeps
       // its place in the feed and the next run tries the whole thing again.
-      logger.warn(`${label}: ${assembled.reason} — not storing it this run`);
+      if (!(await announceIfPassed())) {
+        logger.warn(`${label}: ${assembled.reason} — not storing it this run`);
+      }
       tickProgress({ newEntries: 0, unchanged: 0, changed: 0 });
       return { status: "deferred", reason: assembled.reason };
     }
@@ -1088,6 +1111,48 @@ export async function upsertContentLens(args: {
 
   logger.success(`Cached dual-lens for ${contentId}`);
   return true;
+}
+
+/**
+ * Store a bill a chamber has passed with its official facts alone: no text, no
+ * description and no brief. The reader shows such a row as passed and awaiting
+ * its explanation. Returns the row's id, or undefined for a bill no chamber
+ * has passed.
+ *
+ * Storing it twice changes nothing: a second caller keeps the first row.
+ */
+async function announcePassedBill(
+  data: BillData,
+  label: string,
+): Promise<string | undefined> {
+  const announcement = factsOnlyBill(data);
+  if (!announcement) return undefined;
+  const [inserted] = await db
+    .insert(Bill)
+    .values({
+      ...announcement.row,
+      contentHash: announcement.contentHash,
+      versions: [],
+    })
+    .onConflictDoNothing({ target: [Bill.billNumber, Bill.sourceWebsite] })
+    .returning({ id: Bill.id });
+  if (inserted) {
+    incrementNewEntries();
+    tickProgress({ newEntries: 1, unchanged: 0, changed: 0 });
+    logger.success(`${label} announced as passed, explanation to follow`);
+    return inserted.id;
+  }
+  const [stored] = await db
+    .select({ id: Bill.id })
+    .from(Bill)
+    .where(
+      and(
+        eq(Bill.billNumber, data.billNumber),
+        eq(Bill.sourceWebsite, data.sourceWebsite),
+      ),
+    )
+    .limit(1);
+  return stored?.id;
 }
 
 type AssembleResult =
