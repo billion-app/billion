@@ -1,4 +1,3 @@
-/** Billion's fallacy flags: the names, the composer's flag and reason, and the folded flag under a post. */
 import type { Fallacy } from "@acme/validators";
 
 import type { Catalog } from "./types";
@@ -55,75 +54,133 @@ export const debateFlagStrings = {
     zh: "诉诸嘲笑",
   },
 
-  "debate.flag.never": {
-    en: "Billion checks reasoning, never sides.",
-    es: "Billion revisa el razonamiento, nunca el bando.",
-    zh: "Billion 只检查推理，从不站队。",
+  "debate.flag.answer": {
+    en: "Answer",
+    es: "Responder",
+    zh: "回应",
   },
-  "debate.flag.checking": {
-    en: "Checking your edit…",
-    es: "Revisando tu cambio…",
-    zh: "正在检查你的修改…",
+  "debate.flag.answerA11y": {
+    en: "Answer the {name} flag",
+    es: "Responder a la marca de {name}",
+    zh: "回应“{name}”标记",
+  },
+  "debate.flag.answeredCount": {
+    en: {
+      one: "{count} answered · Review",
+      other: "{count} answered · Review",
+    },
+    es: {
+      one: "{count} respondida · Revisar",
+      other: "{count} respondidas · Revisar",
+    },
+    zh: { one: "已回应 {count} 条 · 查看", other: "已回应 {count} 条 · 查看" },
+  },
+  "debate.flag.nOfM": {
+    en: "{n} of {total}",
+    es: "{n} de {total}",
+    zh: "第 {n} 条，共 {total} 条",
+  },
+  "debate.flag.placeholder": {
+    en: "Why is this fine? Readers will see it.",
+    es: "¿Por qué está bien? Los lectores lo verán.",
+    zh: "为什么这样没问题？读者会看到。",
+  },
+  "debate.flag.fieldA11y": {
+    en: "Your answer to the {name} flag. Readers will see it.",
+    es: "Tu respuesta a la marca de {name}. Los lectores la verán.",
+    zh: "你对“{name}”标记的回应，读者会看到。",
+  },
+  "debate.flag.tooShort": {
+    en: "Say a little more so readers can follow.",
+    es: "Explica un poco más para que los lectores te entiendan.",
+    zh: "再多说几句，让读者看得懂。",
   },
   "debate.flag.edit": {
-    en: "Edit my words",
-    es: "Editar mis palabras",
-    zh: "修改我的话",
+    en: "Edit these words",
+    es: "Editar estas palabras",
+    zh: "修改这几个字",
   },
-  "debate.flag.answer": {
-    en: "Say why it’s wrong",
-    es: "Decir por qué está mal",
-    zh: "说明为什么不对",
+  "debate.flag.next": {
+    en: "Next problem ›",
+    es: "Siguiente problema ›",
+    zh: "下一个问题 ›",
   },
-  "debate.flag.reasonLabel": {
-    en: "Why is Billion’s flag wrong?",
-    es: "¿Por qué se equivoca la marca de Billion?",
-    zh: "为什么 Billion 的标记不对？",
+  "debate.flag.done": {
+    en: "Done",
+    es: "Listo",
+    zh: "完成",
   },
-  "debate.flag.reasonPlaceholder": {
-    en: "One sentence is enough",
-    es: "Basta con una frase",
-    zh: "一句话就够了",
+  "debate.flag.cancel": {
+    en: "Cancel",
+    es: "Cancelar",
+    zh: "取消",
   },
-  "debate.flag.reasonHint": {
-    en: "Readers will see Billion’s flag and your answer, folded under your post.",
-    es: "Los lectores verán la marca de Billion y tu respuesta, plegadas bajo tu publicación.",
-    zh: "读者会在你的发言下看到 Billion 的标记和你的回答，默认折叠。",
+  "debate.flag.cancelA11y": {
+    en: "Drops this answer and goes back to the list of problems",
+    es: "Descarta esta respuesta y vuelve a la lista de problemas",
+    zh: "放弃这条回应，回到问题列表",
   },
-  "debate.flag.composeA11y": {
-    en: "Billion flagged this: {name}. {line}",
-    es: "Billion marcó esto: {name}. {line}",
-    zh: "Billion 标记了这条：{name}。{line}",
+  "debate.flag.left": {
+    en: { one: "{count} left", other: "{count} left" },
+    es: { one: "falta {count}", other: "faltan {count}" },
+    zh: { one: "还剩 {count} 个", other: "还剩 {count} 个" },
   },
-  "debate.flag.row": {
-    en: "Billion flagged: {name}",
-    es: "Billion marcó: {name}",
-    zh: "Billion 标记：{name}",
+  "debate.flag.postLeftA11y": {
+    en: {
+      one: "Post. {count} problem left to fix or answer",
+      other: "Post. {count} problems left to fix or answer",
+    },
+    es: {
+      one: "Publicar. Falta {count} problema por corregir o responder",
+      other: "Publicar. Faltan {count} problemas por corregir o responder",
+    },
+    zh: {
+      one: "发布。还有 {count} 个问题需要修改或回应",
+      other: "发布。还有 {count} 个问题需要修改或回应",
+    },
   },
-  "debate.flag.answerBy": {
-    en: "{name} answered",
-    es: "{name} respondió",
-    zh: "{name} 的回答",
+  "debate.flag.postLeftHint": {
+    en: "Opens the first problem",
+    es: "Abre el primer problema",
+    zh: "打开第一个问题",
   },
-  "debate.flag.youAnswered": {
-    en: "You answered",
-    es: "Respondiste",
-    zh: "你的回答",
+  "debate.flag.fold": {
+    en: {
+      one: "Billion flagged {count} · {name} answered",
+      other: "Billion flagged {count} · {name} answered",
+    },
+    es: {
+      one: "Billion marcó {count} · {name} respondió",
+      other: "Billion marcó {count} · {name} respondió",
+    },
+    zh: {
+      one: "Billion 标记了 {count} 处 · {name} 已回应",
+      other: "Billion 标记了 {count} 处 · {name} 已回应",
+    },
   },
-  "debate.flag.showA11y": {
-    en: "Show Billion’s flag and the answer",
-    es: "Mostrar la marca de Billion y la respuesta",
-    zh: "显示 Billion 的标记和回答",
+  "debate.flag.foldYou": {
+    en: {
+      one: "Billion flagged {count} · You answered",
+      other: "Billion flagged {count} · You answered",
+    },
+    es: {
+      one: "Billion marcó {count} · Respondiste",
+      other: "Billion marcó {count} · Respondiste",
+    },
+    zh: {
+      one: "Billion 标记了 {count} 处 · 你已回应",
+      other: "Billion 标记了 {count} 处 · 你已回应",
+    },
   },
-  "debate.flag.hideA11y": {
-    en: "Hide Billion’s flag and the answer",
-    es: "Ocultar la marca de Billion y la respuesta",
-    zh: "隐藏 Billion 的标记和回答",
+  "debate.flag.said": {
+    en: "{name}:",
+    es: "{name}:",
+    zh: "{name}：",
   },
   "debate.problem.flagged": {
-    en: "Billion flagged this. Edit it, or say why the flag is wrong.",
-    es: "Billion marcó esto. Edítalo o di por qué la marca está mal.",
-    zh: "Billion 标记了这条。请修改，或说明为什么标记不对。",
+    en: "Billion found a problem. Edit those words, or answer it.",
+    es: "Billion encontró un problema. Edita esas palabras o respóndelo.",
+    zh: "Billion 发现了问题。请修改那几个字，或回应它。",
   },
   "debate.problem.checkCap": {
     en: "Billion can’t check any more new posts from you this hour. Try again later.",

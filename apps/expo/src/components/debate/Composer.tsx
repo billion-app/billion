@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -36,6 +43,7 @@ import {
 import type { ComposerTarget, Verdict } from "./model/composer";
 import type { QuoteRange } from "./model/quote-words";
 import type { useSideLabel } from "./Post";
+import type { Squiggle, SquiggleTone } from "./Squiggle";
 import type { SegmentOption } from "./ui";
 import {
   isLockedVerb,
@@ -49,7 +57,7 @@ import {
   QUOTE_SOURCE_ROUTE,
   useEvidenceDraft,
 } from "./evidence";
-import { FlagCard } from "./Flag";
+import { AnswerCard, ProblemNotes } from "./Flag";
 import { Face } from "./karma/parts";
 import {
   D,
@@ -66,13 +74,13 @@ import {
   argumentInput,
   canPost,
   composerReducer,
-  currentFlag,
   draftOf,
   hasDraft,
   initialComposer,
+  openCard,
   respondInput,
   shownFailure,
-  shownFlag,
+  shownProblems,
   stepTexts,
   wantsCheck,
 } from "./model/composer";
@@ -80,6 +88,7 @@ import { debateProblem, problemCopy } from "./model/problems";
 import { defaultQuote } from "./model/quote-words";
 import { VERB_NAME, VERB_PAST } from "./Post";
 import { QuoteSelector } from "./QuoteSelector";
+import { useSquiggles } from "./Squiggle";
 import { StepEditor } from "./StepEditor";
 import { StepNumber } from "./Steps";
 import { markStepActivity, toast } from "./store";
@@ -105,6 +114,7 @@ const settle = LinearTransition.duration(DURATION.enter)
   .reduceMotion(ReduceMotion.System);
 
 const SUGGEST_AFTER_MS = 900;
+const INPUT_PAD_TOP = 5;
 
 const PLACEHOLDER = {
   challenge: "debate.compose.placeholder.challenge",
@@ -138,7 +148,7 @@ function askCheck(draft: CheckedDraft, forDraft: string): Promise<Verdict> {
     quote,
     targetText,
   } = draft;
-  const unchecked = { forDraft, flag: null, moveToStepId: null };
+  const unchecked = { forDraft, problems: [], moveToStepId: null };
   if (!debateId) return Promise.resolve(unchecked);
   return trpcClient.debate.suggest
     .mutate({
@@ -156,7 +166,7 @@ function askCheck(draft: CheckedDraft, forDraft: string): Promise<Verdict> {
     })
     .then((result) => ({
       forDraft,
-      flag: result.flag,
+      problems: result.problems,
       moveToStepId: result.moveToStepId,
     }))
     .catch(() => unchecked);
@@ -189,6 +199,13 @@ export function Composer({
   const [pickingVerb, setPickingVerb] = useState(false);
   const afterSent = useRef<{ movedTo: number; stepId: string } | null>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const scrollLayout = useRef({
+    view: 0,
+    draft: 0,
+    main: 0,
+    notes: 0,
+    notesHeight: 0,
+  });
   const bodyRef = useRef<TextInput>(null);
   const source = useEvidenceDraft(draftKey);
   const viewer = useQuery(trpc.debate.viewer.queryOptions()).data;
@@ -419,8 +436,44 @@ export function Composer({
   const suggestionStep = state.suggestion
     ? steps.data?.steps.find((s) => s.id === state.suggestion?.moveToStepId)
     : undefined;
-  const flag = currentFlag(state);
-  const flagShown = shownFlag(state);
+  const problems = shownProblems(state);
+  const open = problems.filter((p) => !p.answered);
+  const card = openCard(state);
+  const squiggles = problems.flatMap((p) => {
+    if (!p.bodyRange) return [];
+    const tone: SquiggleTone =
+      p.key === card?.problem.key ? "lit" : p.answered ? "answered" : "open";
+    return [{ ...p.bodyRange, tone }];
+  });
+  const blocked = open.length > 0 && !sending;
+  const flagged = problems.length > 0;
+  const cardKey = card?.problem.key;
+  const revealing = flagged || !!cardKey;
+  const reveal = useCallback(() => {
+    const { view, draft, main, notes, notesHeight } = scrollLayout.current;
+    const top = draft + main + notes;
+    const fit = top + notesHeight + 12 - view;
+    const y = Math.min(top - 8, Math.max(draft - 8, fit));
+    scrollRef.current?.scrollTo({ y: Math.max(0, y) });
+  }, []);
+  useEffect(() => {
+    if (!revealing) return;
+    // After the new card lays out and takes focus, which scrolls on its own.
+    const timer = setTimeout(reveal, 120);
+    return () => clearTimeout(timer);
+  }, [revealing, cardKey, reveal]);
+  const openFirst = () => {
+    const [first] = open;
+    if (!first) return;
+    haptic.warning();
+    dispatch({ type: "answerOpened", key: first.key });
+  };
+  const editWords = () => {
+    const range = card?.problem.bodyRange;
+    dispatch({ type: "answerKeptForEdit" });
+    bodyRef.current?.focus();
+    if (range) bodyRef.current?.setSelection(range.start, range.end);
+  };
 
   return (
     // The sheet reaches the bottom of the screen, so the keyboard covers
@@ -449,24 +502,49 @@ export function Composer({
           {title}
         </Text>
         <View style={[styles.topSide, { alignItems: "flex-end" }]}>
-          <PressScale
-            onPress={() => void post()}
-            disabled={!ready}
-            style={[styles.post, !ready && !sending && styles.postOff]}
-            accessibilityRole="button"
-            accessibilityLabel={
-              sending ? t("debate.compose.posting") : t("debate.compose.post")
-            }
-            accessibilityState={{ disabled: !ready, busy: sending }}
-          >
-            {sending ? (
-              <ActivityIndicator color="#000" size="small" />
-            ) : (
-              <Text style={styles.postText} maxFontSizeMultiplier={1.3}>
-                {t("debate.compose.post")}
+          {blocked ? (
+            <PressScale
+              onPress={openFirst}
+              style={[styles.post, styles.postBlocked]}
+              accessibilityRole="button"
+              accessibilityLabel={t("debate.flag.postLeftA11y", {
+                count: open.length,
+              })}
+              accessibilityHint={t("debate.flag.postLeftHint")}
+              accessibilityState={{ disabled: true }}
+              testID="debate-post-blocked"
+            >
+              <Text
+                style={styles.postBlockedText}
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.3}
+              >
+                {t("debate.compose.post")} ·{" "}
+                <Text style={styles.postLeft}>
+                  {t("debate.flag.left", { count: open.length })}
+                </Text>
               </Text>
-            )}
-          </PressScale>
+            </PressScale>
+          ) : (
+            <PressScale
+              onPress={() => void post()}
+              disabled={!ready}
+              style={[styles.post, !ready && !sending && styles.postOff]}
+              accessibilityRole="button"
+              accessibilityLabel={
+                sending ? t("debate.compose.posting") : t("debate.compose.post")
+              }
+              accessibilityState={{ disabled: !ready, busy: sending }}
+            >
+              {sending ? (
+                <ActivityIndicator color="#000" size="small" />
+              ) : (
+                <Text style={styles.postText} maxFontSizeMultiplier={1.3}>
+                  {t("debate.compose.post")}
+                </Text>
+              )}
+            </PressScale>
+          )}
         </View>
       </View>
       <View style={styles.hair} />
@@ -474,6 +552,12 @@ export function Composer({
       <View style={styles.body}>
         <ScrollView
           ref={scrollRef}
+          onLayout={(event) => {
+            const { height } = event.nativeEvent.layout;
+            if (height === scrollLayout.current.view) return;
+            scrollLayout.current.view = height;
+            if (revealing) reveal();
+          }}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: 32 }}
         >
@@ -557,27 +641,47 @@ export function Composer({
             />
           )}
 
-          <View style={styles.threadRow}>
+          <View
+            style={styles.threadRow}
+            onLayout={(event) => {
+              scrollLayout.current.draft = event.nativeEvent.layout.y;
+            }}
+          >
             <View style={styles.rail}>
               {viewer?.signedIn ? (
                 <Face name={viewer.name} mascot={viewer.mascot} size={36} />
               ) : null}
             </View>
-            <View style={styles.threadMain}>
-              <TextInput
-                ref={bodyRef}
-                value={state.body}
-                onChangeText={(text) => dispatch({ type: "typed", body: text })}
-                placeholder={t(PLACEHOLDER[state.verb])}
-                placeholderTextColor={D.faint}
-                multiline
-                autoFocus
-                maxLength={MAX_POST_CHARS}
-                editable={!sending}
-                selectionColor={D.accent}
-                style={styles.input}
-                accessibilityLabel={t(PLACEHOLDER[state.verb])}
-              />
+            <View
+              style={styles.threadMain}
+              onLayout={(event) => {
+                scrollLayout.current.main = event.nativeEvent.layout.y;
+              }}
+            >
+              <View>
+                {squiggles.length ? (
+                  <DraftMirror text={state.body} squiggles={squiggles} />
+                ) : null}
+                <TextInput
+                  ref={bodyRef}
+                  value={state.body}
+                  onChangeText={(text) =>
+                    dispatch({ type: "typed", body: text })
+                  }
+                  placeholder={t(PLACEHOLDER[state.verb])}
+                  placeholderTextColor={D.faint}
+                  multiline
+                  autoFocus
+                  maxLength={MAX_POST_CHARS}
+                  editable={!sending}
+                  selectionColor={D.accent}
+                  style={[
+                    styles.input,
+                    problems.length > 0 && styles.inputShort,
+                  ]}
+                  accessibilityLabel={t(PLACEHOLDER[state.verb])}
+                />
+              </View>
               {state.body.length > MAX_POST_CHARS - 200 ? (
                 <Text style={styles.counter}>
                   {t("debate.compose.left", {
@@ -585,6 +689,37 @@ export function Composer({
                   })}
                 </Text>
               ) : null}
+              <View
+                onLayout={({ nativeEvent: { layout } }) => {
+                  scrollLayout.current.notes = layout.y;
+                  scrollLayout.current.notesHeight = layout.height;
+                }}
+              >
+                {card ? (
+                  <AnswerCard
+                    problem={card.problem}
+                    index={card.index}
+                    total={card.total}
+                    answer={card.answer}
+                    hasNext={!!card.next}
+                    editable={!sending}
+                    onType={(answer) =>
+                      dispatch({ type: "answerTyped", answer })
+                    }
+                    onEdit={editWords}
+                    onNext={() => dispatch({ type: "answerNext" })}
+                    onCancel={() => dispatch({ type: "answerCancelled" })}
+                  />
+                ) : problems.length ? (
+                  <ProblemNotes
+                    open={open}
+                    answered={problems.filter((p) => p.answered)}
+                    onAnswer={(p) =>
+                      dispatch({ type: "answerOpened", key: p.key })
+                    }
+                  />
+                ) : null}
+              </View>
             </View>
           </View>
 
@@ -647,20 +782,7 @@ export function Composer({
         />
       </View>
 
-      {flagShown ? (
-        <FlagCard
-          flag={flagShown}
-          stale={!flag}
-          reason={state.reason}
-          editable={!sending}
-          onEdit={() => {
-            dispatch({ type: "reasonClosed" });
-            bodyRef.current?.focus();
-          }}
-          onAnswer={() => dispatch({ type: "reasonOpened" })}
-          onReason={(reason) => dispatch({ type: "reasonTyped", reason })}
-        />
-      ) : suggestionStep && suggestionStep.id !== stepId ? (
+      {suggestionStep && suggestionStep.id !== stepId ? (
         <Animated.View
           entering={appear}
           exiting={leave}
@@ -771,6 +893,32 @@ export function Composer({
         )}
       </View>
     </Animated.View>
+  );
+}
+
+function DraftMirror({
+  text,
+  squiggles,
+}: {
+  text: string;
+  squiggles: Squiggle[];
+}) {
+  const { onTextLayout, overlay } = useSquiggles(
+    text,
+    squiggles,
+    styles.inputText,
+  );
+  return (
+    <View style={styles.mirror} pointerEvents="none">
+      <Text
+        style={[styles.inputText, styles.mirrorText]}
+        onTextLayout={onTextLayout}
+        accessible={false}
+      >
+        {text}
+      </Text>
+      {overlay}
+    </View>
   );
 }
 
@@ -941,7 +1089,7 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingBottom: 12,
   },
-  topSide: { width: 90 },
+  topSide: { minWidth: 90 },
   cancel: { color: D.text, fontSize: 16 },
   title: {
     flex: 1,
@@ -960,6 +1108,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   postOff: { opacity: 0.35 },
+  postBlocked: {
+    backgroundColor: "#262628",
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: "#48484C",
+  },
+  postBlockedText: { color: "#7C7C82", fontSize: 15, fontWeight: "600" },
+  postLeft: { color: "#C0904A" },
   postText: { color: "#000", fontSize: 15, fontWeight: "700" },
   hair: { height: StyleSheet.hairlineWidth, backgroundColor: D.hair },
   threadRow: {
@@ -1005,14 +1161,26 @@ const styles = StyleSheet.create({
   saidText: { color: D.muted, fontSize: 14, lineHeight: 20 },
   theirWords: { color: D.text, fontSize: 15, lineHeight: 21 },
   problem: { color: D.muted, fontSize: 14 },
+  inputText: { color: D.text, fontSize: 16, lineHeight: 22 },
   input: {
     minHeight: 120,
     marginTop: 6,
+    // iOS gives a multiline input this top padding unless it is set; set, the
+    // squiggle layer behind it can match.
+    paddingTop: INPUT_PAD_TOP,
     color: D.text,
     fontSize: 16,
     lineHeight: 22,
     textAlignVertical: "top",
   },
+  inputShort: { minHeight: 44 },
+  mirror: {
+    position: "absolute",
+    top: 6 + INPUT_PAD_TOP,
+    left: 0,
+    right: 0,
+  },
+  mirrorText: { color: "transparent" },
   counter: {
     color: D.muted,
     fontSize: 12,

@@ -1,10 +1,11 @@
+import { useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
 import type { RouterOutputs } from "~/utils/api";
 import { SourceEvidence } from "~/components/debate/evidence";
-import { FlagNote } from "~/components/debate/Flag";
+import { FlagFold, flagSquiggles } from "~/components/debate/Flag";
 import { SYMBOL } from "~/components/debate/kit";
 import { isAccessibilitySize } from "~/components/debate/model/text-size";
 import {
@@ -149,6 +150,7 @@ function PostHeader({
   const mine = post.author.kind === "person" && post.author.isYou;
   const canStep = post.kind === "argument" && !post.removed;
   const dimmed = post.closed;
+  const [flagsOpen, setFlagsOpen] = useState(false);
   return (
     <View>
       <View style={dimmed ? styles.dim : undefined}>
@@ -159,6 +161,9 @@ function PostHeader({
           body={post.body}
           removed={post.removed}
           flash={flash}
+          squiggles={
+            flagsOpen ? flagSquiggles(post.body, post.flags) : undefined
+          }
           aside={
             post.removed ? null : (
               <MoreButton postId={post.id} mine={mine} name={name} />
@@ -175,8 +180,13 @@ function PostHeader({
         >
           {post.source ? <SourceEvidence source={post.source} /> : null}
           {post.framework ? <FrameworkTag framework={post.framework} /> : null}
-          {post.flag ? (
-            <FlagNote flag={post.flag} author={post.author} />
+          {post.flags.length ? (
+            <FlagFold
+              flags={post.flags}
+              author={post.author}
+              open={flagsOpen}
+              onToggle={() => setFlagsOpen((was) => !was)}
+            />
           ) : null}
           {canStep &&
           (post.stepCount > 0 ||

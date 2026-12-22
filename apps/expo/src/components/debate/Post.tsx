@@ -13,6 +13,7 @@ import { useRouter } from "expo-router";
 
 import type { PostKind, Resolution, Side } from "@acme/validators";
 
+import type { Squiggle } from "./Squiggle";
 import type { Author } from "./ui";
 import type { AppStringKey } from "~/i18n/app-strings";
 import type { RouterOutputs } from "~/utils/api";
@@ -21,7 +22,7 @@ import { personName } from "~/components/skills-check/navigation";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useWriteGate } from "./actions";
 import { SourceEvidence } from "./evidence";
-import { FlagNote } from "./Flag";
+import { FlagFold, flagSquiggles } from "./Flag";
 import {
   AFTER_SHEET_MS,
   D,
@@ -41,6 +42,7 @@ import { clampForMore } from "./model/format";
 import { shownSignals } from "./model/quiet";
 import { isAccessibilitySize } from "./model/text-size";
 import { MoveRow, Rail, ReplyMove, rowStyles, Thumbs } from "./Row";
+import { SquiggledText } from "./Squiggle";
 import {
   AgeText,
   Avatar,
@@ -147,18 +149,29 @@ export function PostBody({
   large,
   flash,
   quoted,
+  squiggles,
 }: {
   text: string;
   lines?: number;
   large?: boolean;
   flash?: WordsFlash | null;
   quoted?: boolean;
+  squiggles?: Squiggle[];
 }) {
   const { t } = useAppTranslation();
   const [open, setOpen] = useState(false);
   // The words that fit with "… more" on the last line, once laid out.
   const [clamped, setClamped] = useState<string | null>(null);
   const style = [styles.body, large && styles.bodyLarge];
+  if (squiggles?.length && !quoted)
+    return (
+      <SquiggledText
+        text={text}
+        squiggles={squiggles}
+        style={style}
+        maxFontSizeMultiplier={BODY_MAX_SCALE}
+      />
+    );
   if (!lines)
     return (
       <FlashText
@@ -685,6 +698,7 @@ export function ReplyRow({
   const isYou = reply.author.kind === "person" && reply.author.isYou;
   const small = depth === 1;
   const live = !reply.removed && !reply.closed;
+  const [flagsOpen, setFlagsOpen] = useState(false);
   return (
     <View style={[rowStyles.post, small && styles.replyNested]}>
       <Rail author={reply.author} size={small ? 28 : 36} dim={reply.closed} />
@@ -729,14 +743,25 @@ export function ReplyRow({
           {reply.removed ? (
             <RemovedBody />
           ) : (
-            <PostBody text={reply.body} flash={flash} />
+            <PostBody
+              text={reply.body}
+              flash={flash}
+              squiggles={
+                flagsOpen ? flagSquiggles(reply.body, reply.flags) : undefined
+              }
+            />
           )}
           {reply.source ? <SourceEvidence source={reply.source} /> : null}
           {reply.framework ? (
             <FrameworkTag framework={reply.framework} />
           ) : null}
-          {reply.flag ? (
-            <FlagNote flag={reply.flag} author={reply.author} />
+          {reply.flags.length ? (
+            <FlagFold
+              flags={reply.flags}
+              author={reply.author}
+              open={flagsOpen}
+              onToggle={() => setFlagsOpen((was) => !was)}
+            />
           ) : null}
         </View>
         <SignalLines postId={reply.id} signals={reply.signals} />
@@ -796,12 +821,14 @@ export function ArgumentHead({
   flash,
   aside,
   before,
+  squiggles,
 }: {
   author: Author;
   side: Side | null;
   measure: Measure | null;
   body: string;
   removed: boolean;
+  squiggles?: Squiggle[];
   children?: ReactNode;
   large?: boolean;
   lines?: number;
@@ -834,6 +861,7 @@ export function ArgumentHead({
             lines={lines}
             flash={flash}
             quoted={author.kind === "official"}
+            squiggles={squiggles}
           />
         )}
       </View>

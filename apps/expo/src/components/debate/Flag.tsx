@@ -1,213 +1,377 @@
-import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 
-import type { Fallacy, PostFlag } from "@acme/validators";
-import { MAX_NOTE_CHARS } from "@acme/validators";
+import type { FlagProblem, PostFlag } from "@acme/validators";
+import { MAX_NOTE_CHARS, MIN_FLAG_REASON_CHARS } from "@acme/validators";
 
+import type { ShownProblem } from "./model/composer";
+import type { Squiggle } from "./Squiggle";
 import type { Author } from "./ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { FALLACY_NAME } from "~/i18n/app/debate-flags";
 import { D, DebateSymbol, fadeIn, haptic, SYMBOL } from "./kit";
-import { M, Pill, useAuthorName } from "./ui";
+import { Avatar, Pill, useAuthorName } from "./ui";
 
-const FLAG_SYMBOL = "flag";
+const MARK = "exclamationmark.circle.fill";
 
-/** Billion's flag on the draft, docked above the toolbar. */
-export function FlagCard({
-  flag,
-  stale,
-  reason,
-  editable,
-  onEdit,
+function Mark({ size = 15 }: { size?: number }) {
+  return <DebateSymbol name={MARK} size={size} color={D.owed} />;
+}
+
+export function flagSquiggles(
+  text: string,
+  flags: Pick<FlagProblem, "words">[],
+): Squiggle[] {
+  return flags.flatMap(({ words }) => {
+    const start = words ? text.indexOf(words) : -1;
+    return start >= 0 ? [{ start, end: start + words.length }] : [];
+  });
+}
+
+function ProblemName({ problem }: { problem: FlagProblem }) {
+  const { t } = useAppTranslation();
+  return (
+    <Text style={styles.nameLine} maxFontSizeMultiplier={1.6}>
+      <Text style={styles.name}>{t(FALLACY_NAME[problem.fallacy])}</Text>
+      {problem.words ? (
+        <Text style={styles.words}>
+          {"  ·  "}“{problem.words}”
+        </Text>
+      ) : null}
+    </Text>
+  );
+}
+
+export function ProblemNotes({
+  open,
+  answered,
   onAnswer,
-  onReason,
 }: {
-  flag: { fallacy: Fallacy; line: string };
-  stale: boolean;
-  reason: string | null;
-  editable: boolean;
-  onEdit: () => void;
-  onAnswer: () => void;
-  onReason: (reason: string) => void;
+  open: ShownProblem[];
+  answered: ShownProblem[];
+  onAnswer: (problem: ShownProblem) => void;
 }) {
   const { t } = useAppTranslation();
-  const name = t(FALLACY_NAME[flag.fallacy]);
+  return (
+    <View style={styles.notes} accessibilityLiveRegion="polite">
+      {open.map((problem) => (
+        <Animated.View
+          key={problem.key}
+          entering={fadeIn}
+          style={[styles.note, problem.stale && styles.stale]}
+          testID="debate-flag-note"
+        >
+          <View style={styles.markColumn}>
+            <Mark />
+          </View>
+          <View style={styles.noteMain}>
+            <ProblemName problem={problem} />
+            <Text style={styles.line} maxFontSizeMultiplier={1.6}>
+              {problem.line}
+            </Text>
+            <Pill
+              label={t("debate.flag.answer")}
+              accessibilityLabel={t("debate.flag.answerA11y", {
+                name: t(FALLACY_NAME[problem.fallacy]),
+              })}
+              onPress={() => {
+                haptic.tap();
+                onAnswer(problem);
+              }}
+              style={styles.answerButton}
+            />
+          </View>
+        </Animated.View>
+      ))}
+      {answered.length ? (
+        <Pressable
+          onPress={() => {
+            haptic.tap();
+            const [first] = answered;
+            if (first) onAnswer(first);
+          }}
+          style={({ pressed }) => [
+            styles.answeredRow,
+            pressed && styles.pressed,
+          ]}
+          accessibilityRole="button"
+          testID="debate-flag-answered"
+        >
+          <DebateSymbol name="checkmark.circle" size={14} color={D.secondary} />
+          <Text style={styles.answeredText} maxFontSizeMultiplier={1.6}>
+            {t("debate.flag.answeredCount", { count: answered.length })}
+          </Text>
+          <DebateSymbol name={SYMBOL.chevron} size={12} color={D.secondary} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+export function AnswerCard({
+  problem,
+  index,
+  total,
+  answer,
+  hasNext,
+  editable,
+  onType,
+  onEdit,
+  onNext,
+  onCancel,
+}: {
+  problem: ShownProblem;
+  index: number;
+  total: number;
+  answer: string;
+  hasNext: boolean;
+  editable: boolean;
+  onType: (answer: string) => void;
+  onEdit: () => void;
+  onNext: () => void;
+  onCancel: () => void;
+}) {
+  const { t } = useAppTranslation();
+  const short =
+    answer.trim().length > 0 && answer.trim().length < MIN_FLAG_REASON_CHARS;
   return (
     <Animated.View
       entering={fadeIn}
       style={styles.card}
-      accessibilityLiveRegion="polite"
       testID="debate-flag-card"
     >
-      <View
-        style={stale && styles.stale}
-        accessible
-        accessibilityLabel={t("debate.flag.composeA11y", {
-          name,
-          line: flag.line,
-        })}
-      >
-        <View style={styles.nameRow}>
-          <DebateSymbol name={FLAG_SYMBOL} size={13} color={D.owed} />
-          <Text style={styles.name} maxFontSizeMultiplier={1.6}>
-            {name}
-          </Text>
+      <View style={styles.cardHead}>
+        <View style={styles.markColumn}>
+          <Mark />
         </View>
-        <Text style={styles.line} maxFontSizeMultiplier={1.6}>
-          {capitalized(flag.line)}
+        <View style={styles.noteMain}>
+          <Text
+            style={[styles.nameLine, styles.name]}
+            maxFontSizeMultiplier={1.6}
+          >
+            {t(FALLACY_NAME[problem.fallacy])}
+          </Text>
+          {problem.words ? (
+            <Text
+              style={[styles.nameLine, styles.words]}
+              maxFontSizeMultiplier={1.6}
+            >
+              “{problem.words}”
+            </Text>
+          ) : null}
+        </View>
+        <Text style={styles.count} maxFontSizeMultiplier={1.4}>
+          {t("debate.flag.nOfM", {
+            n: String(index + 1),
+            total: String(total),
+          })}
         </Text>
       </View>
-      {stale ? (
-        <Text style={styles.note}>{t("debate.flag.checking")}</Text>
-      ) : reason === null ? (
-        <>
-          <View style={styles.actions}>
-            <Pill
-              label={t("debate.flag.edit")}
-              onPress={() => {
-                haptic.tap();
-                onEdit();
-              }}
-            />
-            <Pill
-              label={t("debate.flag.answer")}
-              onPress={() => {
-                haptic.tap();
-                onAnswer();
-              }}
-            />
-          </View>
-          <Text style={styles.note}>{t("debate.flag.never")}</Text>
-        </>
-      ) : (
-        <Animated.View entering={fadeIn} style={styles.reason}>
-          <Text style={styles.reasonLabel}>{t("debate.flag.reasonLabel")}</Text>
-          <TextInput
-            value={reason}
-            onChangeText={onReason}
-            placeholder={t("debate.flag.reasonPlaceholder")}
-            placeholderTextColor={D.faint}
-            multiline
-            autoFocus
-            maxLength={MAX_NOTE_CHARS}
-            editable={editable}
-            selectionColor={D.accent}
-            style={styles.reasonInput}
-            accessibilityLabel={t("debate.flag.reasonLabel")}
-            testID="debate-flag-reason"
-          />
-          <Text style={styles.note}>{t("debate.flag.reasonHint")}</Text>
-        </Animated.View>
-      )}
+      <Text style={[styles.line, styles.cardLine]} maxFontSizeMultiplier={1.6}>
+        {problem.line}
+      </Text>
+      <TextInput
+        value={answer}
+        onChangeText={onType}
+        placeholder={t("debate.flag.placeholder")}
+        placeholderTextColor={D.faint}
+        multiline
+        autoFocus
+        maxLength={MAX_NOTE_CHARS}
+        editable={editable}
+        selectionColor={D.accent}
+        style={styles.field}
+        accessibilityLabel={t("debate.flag.fieldA11y", {
+          name: t(FALLACY_NAME[problem.fallacy]),
+        })}
+        testID="debate-flag-answer"
+      />
+      {short ? (
+        <Text style={styles.hint}>{t("debate.flag.tooShort")}</Text>
+      ) : null}
+      <View style={styles.cardActions}>
+        <Pill
+          label={t("debate.flag.edit")}
+          onPress={() => {
+            haptic.tap();
+            onEdit();
+          }}
+        />
+        <Pill
+          label={t(hasNext ? "debate.flag.next" : "debate.flag.done")}
+          onPress={() => {
+            haptic.tap();
+            onNext();
+          }}
+          style={styles.push}
+        />
+      </View>
+      <Pressable
+        onPress={onCancel}
+        style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}
+        accessibilityRole="button"
+        accessibilityHint={t("debate.flag.cancelA11y")}
+        testID="debate-flag-cancel"
+      >
+        <Text style={styles.cancelText} maxFontSizeMultiplier={1.4}>
+          {t("debate.flag.cancel")}
+        </Text>
+      </Pressable>
     </Animated.View>
   );
 }
 
-/** Under a post sent past a flag: Billion's line and the writer's reason, so a reader judges both. */
-export function FlagNote({ flag, author }: { flag: PostFlag; author: Author }) {
+export function FlagFold({
+  flags,
+  author,
+  open,
+  onToggle,
+}: {
+  flags: PostFlag[];
+  author: Author;
+  open: boolean;
+  onToggle: () => void;
+}) {
   const { t } = useAppTranslation();
   const authorName = useAuthorName();
-  const [open, setOpen] = useState(false);
   const yours = author.kind === "person" && author.isYou;
+  const name = authorName(author);
+  const summary = t(
+    yours ? "debate.flag.foldYou" : "debate.flag.fold",
+    yours ? { count: flags.length } : { count: flags.length, name },
+  );
   return (
-    <View style={styles.note_}>
+    <View style={styles.fold}>
       <Pressable
         onPress={() => {
           haptic.tap();
-          setOpen((was) => !was);
+          onToggle();
         }}
-        hitSlop={{ top: 8, bottom: 8 }}
-        style={({ pressed }) => [styles.noteRow, pressed && { opacity: 0.6 }]}
+        hitSlop={{ top: 10, bottom: 10 }}
+        style={({ pressed }) => [styles.foldRow, pressed && styles.pressed]}
         accessibilityRole="button"
+        accessibilityLabel={summary}
         accessibilityState={{ expanded: open }}
-        accessibilityHint={t(
-          open ? "debate.flag.hideA11y" : "debate.flag.showA11y",
-        )}
-        testID="debate-flag-note"
+        testID="debate-flag-fold"
       >
-        <DebateSymbol name={FLAG_SYMBOL} size={12} color={D.secondary} />
-        <Text style={styles.noteText} maxFontSizeMultiplier={1.8}>
-          {t("debate.flag.row", { name: t(FALLACY_NAME[flag.fallacy]) })}
+        <Mark size={13} />
+        <Text
+          style={[styles.foldText, open && { color: D.text }]}
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.8}
+        >
+          {summary}
         </Text>
         <DebateSymbol
           name={SYMBOL.chevron}
           size={10}
-          color={D.secondary}
+          color={open ? D.text : D.secondary}
           weight="semibold"
           style={open ? styles.chevronOpen : undefined}
         />
       </Pressable>
       {open ? (
-        <Animated.View entering={fadeIn} style={styles.opened}>
-          <Text style={styles.openLine} maxFontSizeMultiplier={1.8}>
-            {capitalized(flag.line)}
-          </Text>
-          <Text style={styles.answerBy}>
-            {yours
-              ? t("debate.flag.youAnswered")
-              : t("debate.flag.answerBy", { name: authorName(author) })}
-          </Text>
-          <View style={styles.answer}>
-            <Text style={styles.answerText} maxFontSizeMultiplier={1.8}>
-              {flag.reason}
-            </Text>
-          </View>
+        <Animated.View entering={fadeIn} style={styles.flagList}>
+          {flags.map((flag) => (
+            <View key={`${flag.fallacy}:${flag.words}`} style={styles.flag}>
+              <ProblemName problem={flag} />
+              <Text style={styles.line} maxFontSizeMultiplier={1.8}>
+                {flag.line}
+              </Text>
+              <View style={styles.reply}>
+                <Avatar author={author} size={18} />
+                <Text style={styles.replyText} maxFontSizeMultiplier={1.8}>
+                  <Text style={styles.replyName}>
+                    {t("debate.flag.said", { name })}
+                  </Text>{" "}
+                  {flag.reason}
+                </Text>
+              </View>
+            </View>
+          ))}
         </Animated.View>
       ) : null}
     </View>
   );
 }
 
-const capitalized = (line: string) =>
-  line.charAt(0).toLocaleUpperCase() + line.slice(1);
-
 const styles = StyleSheet.create({
-  card: {
-    gap: 8,
-    paddingHorizontal: M,
-    paddingVertical: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: D.hair,
-    backgroundColor: D.sheet,
+  notes: { gap: 16, marginTop: 10 },
+  note: { flexDirection: "row", gap: 8 },
+  stale: { opacity: 0.45 },
+  markColumn: { paddingTop: 2 },
+  noteMain: { flex: 1, minWidth: 0, gap: 3 },
+  nameLine: { fontSize: 14, lineHeight: 19 },
+  name: { color: D.owed, fontWeight: "700" },
+  words: { color: D.muted, fontWeight: "400" },
+  line: { color: D.soft, fontSize: 14, lineHeight: 20 },
+  answerButton: { marginTop: 6, minHeight: 44, minWidth: 88 },
+  answeredRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 44,
+    alignSelf: "flex-start",
   },
-  stale: { opacity: 0.5 },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  name: { color: D.owed, fontSize: 14, fontWeight: "600" },
-  line: { color: D.text, fontSize: 15, lineHeight: 21, marginTop: 2 },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  note: { color: D.muted, fontSize: 12, lineHeight: 16 },
-  reason: { gap: 6 },
-  reasonLabel: { color: D.soft, fontSize: 13, fontWeight: "500" },
-  reasonInput: {
-    color: D.text,
-    fontSize: 15,
-    lineHeight: 20,
+  answeredText: { color: D.secondary, fontSize: 14 },
+  pressed: { opacity: 0.6 },
+  card: {
+    marginTop: 12,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: D.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: D.edge,
+  },
+  cardHead: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  count: { color: D.muted, fontSize: 13, paddingTop: 1 },
+  cardLine: { marginTop: 6 },
+  field: {
+    marginTop: 10,
     minHeight: 44,
     maxHeight: 110,
     paddingHorizontal: 12,
-    paddingTop: 10,
-    paddingBottom: 10,
-    borderRadius: 12,
-    backgroundColor: D.card,
+    paddingTop: 11,
+    paddingBottom: 11,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#48484A",
+    color: D.text,
+    fontSize: 15,
+    lineHeight: 20,
     textAlignVertical: "top",
   },
-  note_: { marginTop: 8 },
-  noteRow: {
+  hint: { color: D.muted, fontSize: 12, marginTop: 6 },
+  cardActions: { flexDirection: "row", gap: 8, marginTop: 10 },
+  push: { marginLeft: "auto" },
+  cancel: {
+    alignSelf: "center",
+    minHeight: 44,
+    paddingHorizontal: 16,
+    justifyContent: "center",
+    marginBottom: -8,
+  },
+  cancelText: { color: D.secondary, fontSize: 15 },
+  fold: { marginTop: 10 },
+  foldRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
     alignSelf: "flex-start",
+    maxWidth: "100%",
   },
-  noteText: { color: D.secondary, fontSize: 13 },
+  foldText: { color: D.secondary, fontSize: 13, flexShrink: 1 },
   chevronOpen: { transform: [{ rotate: "90deg" }] },
-  opened: { marginTop: 6, gap: 4 },
-  openLine: { color: D.text, fontSize: 14, lineHeight: 20 },
-  answerBy: { color: D.soft, fontSize: 13, marginTop: 4 },
-  answer: {
-    borderLeftWidth: 1.5,
-    borderLeftColor: D.edge,
-    paddingLeft: 10,
+  flagList: {
+    marginTop: 10,
+    marginLeft: 6,
+    paddingLeft: 12,
+    borderLeftWidth: 2,
+    borderLeftColor: "#3A3A3E",
+    gap: 14,
   },
-  answerText: { color: D.text, fontSize: 14, lineHeight: 20 },
+  flag: { gap: 3 },
+  reply: { flexDirection: "row", gap: 7, marginTop: 4 },
+  replyText: { flex: 1, color: D.text, fontSize: 14, lineHeight: 20 },
+  replyName: { color: D.muted },
 });

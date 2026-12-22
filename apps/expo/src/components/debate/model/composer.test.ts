@@ -6,11 +6,13 @@ import {
   argumentInput,
   canPost,
   composerReducer,
-  currentFlag,
   draftOf,
   hasDraft,
   initialComposer,
+  openCard,
+  openProblems,
   respondInput,
+  shownProblems,
 } from "./composer";
 import { defaultQuote } from "./quote-words";
 
@@ -77,7 +79,7 @@ void test("a closed step suggestion stays closed, and a stale one never shows", 
   });
   const verdict = (forDraft: string) => ({
     forDraft,
-    flag: null,
+    problems: [],
     moveToStepId: STEP,
   });
   const stale = run(typed, {
@@ -105,10 +107,19 @@ void test("a closed step suggestion stays closed, and a stale one never shows", 
 
 const COUNTY =
   "Last year most local tax measures in my county passed with over 60%.";
-const FLAG = {
+const HASTY = {
   fallacy: "hasty_generalization" as const,
-  line: "one county in one year can't show what most cities do.",
+  words: "in my county",
+  line: "One county in one year doesn't show what most places do.",
 };
+const OFF_POINT = {
+  fallacy: "missing_the_point" as const,
+  words: "over 60%",
+  line: "60% is inside Devon's 55–66% range, so it supports Devon's point.",
+};
+const COUNTY_REASON = "My county's votes were a statewide sample.";
+const RANGE_REASON = "I'm showing they pass. Devon says they'd fail.";
+
 const flagged = () => {
   const drafted = run(
     response(),
@@ -117,64 +128,165 @@ const flagged = () => {
   );
   return run(drafted, {
     type: "checked",
-    verdict: { forDraft: draftOf(drafted), flag: FLAG, moveToStepId: null },
+    verdict: {
+      forDraft: draftOf(drafted),
+      problems: [HASTY, OFF_POINT],
+      moveToStepId: null,
+    },
   });
 };
 
-void test("a flagged draft can't post until the writer gives a reason", () => {
+const answer = (key: string, text: string): ComposerAction[] => [
+  { type: "answerOpened", key },
+  { type: "answerTyped", answer: text },
+  { type: "answerNext" },
+];
+
+void test("each problem points at its words, and Post waits on an answer to every one", () => {
   const state = flagged();
-  assert.equal(canPost(state), false);
-  const opened = run(state, { type: "reasonOpened" });
-  assert.equal(
-    canPost(run(opened, { type: "reasonTyped", reason: "No." })),
-    false,
+  const shown = shownProblems(state);
+  assert.deepEqual(
+    shown.map((p) => COUNTY.slice(p.bodyRange?.start, p.bodyRange?.end)),
+    ["in my county", "over 60%"],
   );
-  const answered = run(opened, {
-    type: "reasonTyped",
-    reason: "  It is the biggest county in the state.  ",
-  });
-  assert.equal(canPost(answered), true);
-  assert.deepEqual(respondInput(answered, TARGET, null)?.flagReason, {
-    fallacy: "hasty_generalization",
-    reason: "It is the biggest county in the state.",
-  });
+  assert.equal(canPost(state), false);
+  assert.equal(openProblems(state).length, 2);
+
+  const [hasty, offPoint] = shown.map((p) => p.key);
+  assert.ok(hasty && offPoint);
+  const one = run(state, ...answer(hasty, COUNTY_REASON));
+  assert.equal(openProblems(one).length, 1, "an answered note leaves the list");
+  assert.equal(canPost(one), false);
+  assert.equal(
+    openProblems(run(one, ...answer(offPoint, "No."))).length,
+    1,
+    "a few letters are not an answer",
+  );
+
+  const both = run(one, ...answer(offPoint, `  ${RANGE_REASON}  `));
+  assert.equal(canPost(both), true);
+  assert.deepEqual(respondInput(both, TARGET, null)?.flagAnswers, [
+    { ...pick(HASTY), reason: COUNTY_REASON },
+    { ...pick(OFF_POINT), reason: RANGE_REASON },
+  ]);
 });
 
-void test("an edit lifts the flag until Billion checks the new words", () => {
-  const edited = run(
-    flagged(),
-    { type: "reasonOpened" },
-    { type: "reasonTyped", reason: "It is the biggest county in the state." },
-    { type: "typed", body: "Statewide, most passed with over two-thirds." },
+const pick = ({ fallacy, words }: typeof HASTY | typeof OFF_POINT) => ({
+  fallacy,
+  words,
+});
+
+void test("the Answer card steps to the next open problem, and Cancel puts the answer back", () => {
+  const state = flagged();
+  const [hasty, offPoint] = shownProblems(state).map((p) => p.key);
+  assert.ok(hasty && offPoint);
+  const opened = run(state, { type: "answerOpened", key: hasty });
+  assert.deepEqual(
+    (({ index, total, next }) => ({ index, total, next: next?.key }))(
+      openCard(opened) ?? { index: -1, total: 0, next: null },
+    ),
+    { index: 0, total: 2, next: offPoint },
   );
-  assert.equal(canPost(edited), true, "the server checks it on Post");
+
+  const stepped = run(
+    opened,
+    { type: "answerTyped", answer: COUNTY_REASON },
+    { type: "answerNext" },
+  );
+  assert.equal(openCard(stepped)?.problem.key, offPoint);
+  assert.equal(openCard(stepped)?.next, null, "nothing open after the last");
+
+  const cancelled = run(
+    stepped,
+    { type: "answerTyped", answer: RANGE_REASON },
+    { type: "answerCancelled" },
+  );
+  assert.equal(cancelled.card, null, "Cancel goes back to the notes");
+  assert.equal(openProblems(cancelled).length, 1, "and drops what it typed");
+
+  const reopened = run(cancelled, { type: "answerOpened", key: hasty });
+  assert.equal(openCard(reopened)?.answer, COUNTY_REASON);
   assert.equal(
-    respondInput(edited, TARGET, null)?.flagReason,
-    undefined,
-    "a reason for the old words is not sent with the new ones",
+    run(
+      reopened,
+      { type: "answerTyped", answer: "" },
+      { type: "answerCancelled" },
+    ).answers[hasty],
+    COUNTY_REASON,
+    "Cancel keeps the answer the card opened with",
   );
-  const cleared = run(edited, {
-    type: "checked",
-    verdict: { forDraft: draftOf(edited), flag: null, moveToStepId: null },
+});
+
+void test("an edit keeps waiting problems whose words survive, and answers carry over by words", () => {
+  const [hasty] = shownProblems(flagged()).map((p) => p.key);
+  assert.ok(hasty);
+  const edited = run(flagged(), ...answer(hasty, COUNTY_REASON), {
+    type: "typed",
+    body: "Last year most local tax measures in my county passed with more than two-thirds.",
   });
-  assert.equal(cleared.flag, null);
-  assert.equal(canPost(cleared), true);
+  assert.deepEqual(
+    shownProblems(edited).map((p) => [p.fallacy, p.stale]),
+    [["hasty_generalization", true]],
+    "the 60% problem went with its words",
+  );
+  assert.equal(
+    canPost(edited),
+    true,
+    "the server checks the new words on Post",
+  );
+  assert.deepEqual(respondInput(edited, TARGET, null)?.flagAnswers, [
+    { ...pick(HASTY), reason: COUNTY_REASON },
+  ]);
+
+  const rechecked = run(edited, {
+    type: "checked",
+    verdict: {
+      forDraft: draftOf(edited),
+      problems: [HASTY],
+      moveToStepId: null,
+    },
+  });
+  assert.deepEqual(
+    shownProblems(rechecked).map((p) => [p.stale, p.answered]),
+    [[false, true]],
+    "the same problem keeps its answer after the re-check",
+  );
+
+  const cleared = run(rechecked, {
+    type: "checked",
+    verdict: { forDraft: draftOf(rechecked), problems: [], moveToStepId: null },
+  });
+  assert.deepEqual(shownProblems(cleared), []);
+  assert.equal(
+    respondInput(cleared, TARGET, null)?.flagAnswers,
+    undefined,
+    "a fixed problem sends no answer",
+  );
 });
 
 void test("a verdict for other quoted words or another kind is not this draft's", () => {
-  const state = flagged();
-  const requoted = run(state, {
+  const requoted = run(flagged(), {
     type: "quoted",
     quote: { start: 0, end: 9 },
   });
-  assert.equal(currentFlag(requoted), null, "the old flag waits on a re-check");
-  assert.equal(canPost(requoted), true);
+  assert.ok(
+    shownProblems(requoted).every((p) => p.stale),
+    "the old problems wait on a re-check",
+  );
   const before = run(response(), { type: "typed", body: COUNTY });
   const late = run(run(before, { type: "verbChosen", verb: "back_up" }), {
     type: "checked",
-    verdict: { forDraft: draftOf(before), flag: FLAG, moveToStepId: null },
+    verdict: {
+      forDraft: draftOf(before),
+      problems: [HASTY],
+      moveToStepId: null,
+    },
   });
-  assert.equal(late.flag, null, "a check sent for the challenge is dropped");
+  assert.deepEqual(
+    shownProblems(late),
+    [],
+    "a check sent for the challenge is dropped",
+  );
 });
 
 void test("moving to a step retargets the draft and keeps what was written", () => {
@@ -187,7 +299,11 @@ void test("moving to a step retargets the draft and keeps what was written", () 
     drafted,
     {
       type: "checked",
-      verdict: { forDraft: draftOf(drafted), flag: null, moveToStepId: STEP },
+      verdict: {
+        forDraft: draftOf(drafted),
+        problems: [],
+        moveToStepId: STEP,
+      },
     },
     { type: "movedToStep", stepId: STEP, quote: { start: 0, end: 8 } },
   );

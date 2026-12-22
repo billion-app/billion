@@ -7,8 +7,8 @@
  */
 import type {
   ArgumentInput,
-  Fallacy,
-  FlagReason,
+  FlagAnswer,
+  FlagProblem,
   Framework,
   RespondInput,
   ResponseVerb,
@@ -16,7 +16,7 @@ import type {
   SourceQuoteInput,
 } from "@acme/validators";
 import {
-  flagReasonSchema,
+  flagAnswerSchema,
   isCheckedKind,
   MAX_POST_CHARS,
   MAX_STEPS,
@@ -42,12 +42,18 @@ export type ComposerTarget =
   /** Answering a request for proof of your own post: the ask is the target. */
   | { mode: "proof"; debateId: string; postId: string };
 
-/** Billion's flag on one exact draft. */
-export interface Flag {
-  /** `draftOf` the draft it was given for. */
+export interface Checked {
   forDraft: string;
-  fallacy: Fallacy;
-  line: string;
+  problems: FlagProblem[];
+}
+
+export type ProblemKey = string;
+export const problemKey = (p: Pick<FlagProblem, "fallacy" | "words">) =>
+  `${p.fallacy}:${p.words}`;
+
+export interface AnswerCard {
+  key: ProblemKey;
+  answerAtOpen: string;
 }
 
 /** A better step for the draft: advice the writer may close. */
@@ -57,7 +63,7 @@ export interface Suggestion {
 
 export interface Verdict {
   forDraft: string;
-  flag: { fallacy: Fallacy; line: string } | null;
+  problems: FlagProblem[];
   moveToStepId: string | null;
 }
 
@@ -77,9 +83,9 @@ export interface ComposerState {
   side: Side | null;
   framework: Framework | null;
   steps: StepDraft[];
-  flag: Flag | null;
-  /** The writer's answer to the flag; null until they choose to give one. */
-  reason: string | null;
+  checked: Checked | null;
+  answers: Record<ProblemKey, string>;
+  card: AnswerCard | null;
   suggestion: Suggestion | null;
   /** Steps the writer was offered and closed; they don't come back for this draft. */
   dismissed: string[];
@@ -97,9 +103,11 @@ export type ComposerAction =
   /** Billion's verdict; dropped if the writer has typed since. */
   | { type: "checked"; verdict: Verdict }
   | { type: "suggestionClosed" }
-  | { type: "reasonOpened" }
-  | { type: "reasonTyped"; reason: string }
-  | { type: "reasonClosed" }
+  | { type: "answerOpened"; key: ProblemKey }
+  | { type: "answerTyped"; answer: string }
+  | { type: "answerNext" }
+  | { type: "answerCancelled" }
+  | { type: "answerKeptForEdit" }
   | { type: "movedToStep"; stepId: string; quote: QuoteRange }
   | { type: "sendStarted" }
   | { type: "sendFailed"; problem: DebateProblem }
@@ -122,8 +130,9 @@ export function initialComposer(
     side: null,
     framework: null,
     steps: [],
-    flag: null,
-    reason: null,
+    checked: null,
+    answers: {},
+    card: null,
     suggestion: null,
     dismissed: [],
     send: { status: "editing" },
@@ -149,7 +158,7 @@ export function composerReducer(
       return { ...state, quote: action.quote };
     case "verbChosen":
       return state.target.mode === "response" && state.verb !== action.verb
-        ? { ...state, verb: action.verb, flag: null, suggestion: null }
+        ? { ...state, verb: action.verb, checked: null, suggestion: null }
         : state;
     case "sideChosen":
       return { ...state, side: action.side };
@@ -170,9 +179,7 @@ export function composerReducer(
       const move = verdict.moveToStepId;
       return {
         ...state,
-        flag: verdict.flag
-          ? { forDraft: verdict.forDraft, ...verdict.flag }
-          : null,
+        checked: { forDraft: verdict.forDraft, problems: verdict.problems },
         suggestion:
           move && !state.dismissed.includes(move)
             ? { moveToStepId: move }
@@ -187,19 +194,51 @@ export function composerReducer(
             dismissed: [...state.dismissed, state.suggestion.moveToStepId],
           }
         : state;
-    case "reasonOpened":
-      return { ...state, reason: state.reason ?? "" };
-    case "reasonTyped":
-      return { ...state, reason: action.reason, send: editing };
-    case "reasonClosed":
-      return { ...state, reason: null };
+    case "answerOpened":
+      return {
+        ...state,
+        card: {
+          key: action.key,
+          answerAtOpen: state.answers[action.key] ?? "",
+        },
+      };
+    case "answerTyped":
+      return state.card
+        ? {
+            ...state,
+            answers: { ...state.answers, [state.card.key]: action.answer },
+            send: editing,
+          }
+        : state;
+    case "answerNext": {
+      const next = openCard(state)?.next;
+      return {
+        ...state,
+        card: next
+          ? { key: next.key, answerAtOpen: state.answers[next.key] ?? "" }
+          : null,
+      };
+    }
+    case "answerCancelled":
+      return state.card
+        ? {
+            ...state,
+            answers: {
+              ...state.answers,
+              [state.card.key]: state.card.answerAtOpen,
+            },
+            card: null,
+          }
+        : state;
+    case "answerKeptForEdit":
+      return { ...state, card: null };
     case "movedToStep":
       return state.target.mode === "response"
         ? {
             ...state,
             target: { ...state.target, stepId: action.stepId },
             quote: action.quote,
-            flag: null,
+            checked: null,
             suggestion: null,
           }
         : state;
@@ -238,21 +277,6 @@ export function draftOf(state: ComposerState): string {
   ]);
 }
 
-/** The flag on the draft as it stands now; an edit leaves it waiting on a re-check. */
-export function currentFlag(state: ComposerState): Flag | null {
-  return state.flag?.forDraft === draftOf(state) ? state.flag : null;
-}
-
-export function flagReason(state: ComposerState): FlagReason | null {
-  const flag = currentFlag(state);
-  if (!flag || state.reason === null) return null;
-  const parsed = flagReasonSchema.safeParse({
-    fallacy: flag.fallacy,
-    reason: state.reason,
-  });
-  return parsed.success ? parsed.data : null;
-}
-
 /** Shorter drafts aren't sent for a check. */
 export const MIN_CHECKED_CHARS = 12;
 
@@ -262,21 +286,62 @@ export function wantsCheck(state: ComposerState): boolean {
   );
 }
 
-/**
- * The flag to show: the current one, or an edited draft's old flag, dimmed
- * until the re-check answers. Words too short to check have nothing to wait for.
- */
-export function shownFlag(state: ComposerState): Flag | null {
-  if (currentFlag(state)) return state.flag;
-  return state.flag && wantsCheck(state) ? state.flag : null;
+export interface ShownProblem extends FlagProblem {
+  key: ProblemKey;
+  bodyRange: { start: number; end: number } | null;
+  answered: boolean;
+  stale: boolean;
 }
 
-/** A refused flagged draft shows its flag card instead of a second message. */
+const answerOk = (answer: string | undefined) =>
+  answer !== undefined &&
+  flagAnswerSchema.shape.reason.safeParse(answer).success;
+
+export function shownProblems(state: ComposerState): ShownProblem[] {
+  const { checked } = state;
+  if (!checked) return [];
+  const stale = checked.forDraft !== draftOf(state);
+  if (stale && !wantsCheck(state)) return [];
+  const texts = [state.body, ...stepTexts(state.steps)];
+  return checked.problems
+    .filter((p) => !stale || texts.some((text) => text.includes(p.words)))
+    .map((p) => {
+      const key = problemKey(p);
+      const start = state.body.indexOf(p.words);
+      return {
+        ...p,
+        key,
+        bodyRange: start >= 0 ? { start, end: start + p.words.length } : null,
+        answered: answerOk(state.answers[key]),
+        stale,
+      };
+    });
+}
+
+export const openProblems = (state: ComposerState) =>
+  shownProblems(state).filter((p) => !p.answered);
+
+export function openCard(state: ComposerState) {
+  if (!state.card) return null;
+  const shown = shownProblems(state);
+  const index = shown.findIndex((p) => p.key === state.card?.key);
+  const problem = shown[index];
+  if (!problem) return null;
+  const after = [...shown.slice(index + 1), ...shown.slice(0, index)];
+  return {
+    problem,
+    index,
+    total: shown.length,
+    answer: state.answers[problem.key] ?? "",
+    next: after.find((p) => !p.answered) ?? null,
+  };
+}
+
 export function shownFailure(state: ComposerState): DebateProblem | null {
   if (state.send.status !== "failed") return null;
   const { problem } = state.send;
   const flagged = problem.kind === "rule" && problem.code === "FLAGGED";
-  return flagged && state.flag ? null : problem;
+  return flagged && shownProblems(state).length ? null : problem;
 }
 
 export function canPost(state: ComposerState): boolean {
@@ -286,7 +351,7 @@ export function canPost(state: ComposerState): boolean {
     !fits(state.body)
   )
     return false;
-  if (currentFlag(state) && !flagReason(state)) return false;
+  if (openProblems(state).length) return false;
   if (state.target.mode === "argument") return state.steps.every(stepReady);
   return state.quote !== null && state.quote.end > state.quote.start;
 }
@@ -313,13 +378,24 @@ export function respondInput(
     quote: quotedWords(targetText, quote),
     body: state.body.trim(),
     ...(source ? { source } : {}),
-    ...withReason(state),
+    ...withAnswers(state),
   };
 }
 
-const withReason = (state: ComposerState) => {
-  const reason = flagReason(state);
-  return reason ? { flagReason: reason } : {};
+export function flagAnswers(state: ComposerState): FlagAnswer[] {
+  return shownProblems(state).flatMap((p) => {
+    const parsed = flagAnswerSchema.safeParse({
+      fallacy: p.fallacy,
+      words: p.words,
+      reason: state.answers[p.key],
+    });
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
+const withAnswers = (state: ComposerState) => {
+  const answers = flagAnswers(state);
+  return answers.length ? { flagAnswers: answers } : {};
 };
 
 export function argumentInput(
@@ -342,6 +418,6 @@ export function argumentInput(
     ),
     ...(source ? { source } : {}),
     ...(state.framework ? { framework: state.framework } : {}),
-    ...withReason(state),
+    ...withAnswers(state),
   };
 }
