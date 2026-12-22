@@ -22,6 +22,7 @@ import {
 } from "@acme/db";
 import { db } from "@acme/db/client";
 import {
+  Bill,
   Debate,
   DebateAiUsage,
   DebateMindChange,
@@ -55,8 +56,10 @@ import {
 import { debateError } from "./rules";
 import {
   argumentCounts,
+  billRefColumns,
   checkPassedAt,
   debateIdOfPost,
+  ensureBillDebate,
   ensureFrameworkDebates,
   ensureMeasureDebate,
   loadMeasureGraph,
@@ -144,6 +147,56 @@ export async function forCrux(
     .limit(1);
   if (!existing) throw debateError("NOT_FOUND");
   return getDebate(existing.id, viewer, input.limit);
+}
+
+/** A bill's debate, created on first open, so every bill has one. */
+export async function forBill(
+  input: { billId: string; limit?: number },
+  viewer: Viewer,
+) {
+  const id = await ensureBillDebate(input.billId);
+  if (!id) throw debateError("NOT_FOUND");
+  return getDebate(id, viewer, input.limit);
+}
+
+/** What a bill's reader shows before opening its debate; reading creates nothing. */
+export async function billArguments(billId: string) {
+  const [debate] = await db
+    .select({ id: Debate.id })
+    .from(Debate)
+    .where(eq(Debate.billId, billId));
+  const counts = debate ? await argumentCounts([debate.id]) : null;
+  return { argumentCount: (debate && counts?.get(debate.id)) ?? 0 };
+}
+
+/** Bill debates that have arguments, the most recently argued first. */
+export async function billDebates(input: { cursor: number; limit: number }) {
+  const lastPostAt = sql<Date>`max(${DebatePost.createdAt})`;
+  const argumentCount = sql<number>`(count(*) filter (where ${DebatePost.kind} = 'argument'))::int`;
+  const rows = await db
+    .select({
+      id: Debate.id,
+      question: Debate.question,
+      bill: billRefColumns,
+      argumentCount,
+      lastPostAt,
+    })
+    .from(Debate)
+    .innerJoin(Bill, eq(Bill.id, Debate.billId))
+    .innerJoin(
+      DebatePost,
+      and(eq(DebatePost.debateId, Debate.id), isNull(DebatePost.removedAt)),
+    )
+    .where(eq(Debate.kind, "bill"))
+    .groupBy(Debate.id, Bill.id)
+    .having(sql`${argumentCount} > 0`)
+    .orderBy(desc(lastPostAt), asc(Debate.id))
+    .limit(input.limit + 1)
+    .offset(input.cursor);
+  return {
+    items: rows.slice(0, input.limit),
+    nextCursor: rows.length > input.limit ? input.cursor + input.limit : null,
+  };
 }
 
 export async function forFramework(

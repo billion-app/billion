@@ -1,0 +1,5 @@
+ALTER TABLE "debate" DROP CONSTRAINT "debate_anchor";--> statement-breakpoint
+ALTER TABLE "debate" ADD COLUMN "bill_id" uuid;--> statement-breakpoint
+ALTER TABLE "debate" ADD CONSTRAINT "debate_bill_id_bill_id_fk" FOREIGN KEY ("bill_id") REFERENCES "public"."bill"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "debate_bill_unique" ON "debate" USING btree ("bill_id");--> statement-breakpoint
+ALTER TABLE "debate" ADD CONSTRAINT "debate_anchor" CHECK (("debate"."kind" = 'measure' and "debate"."crux_id" is not null and "debate"."framework" is null and "debate"."bill_id" is null) or ("debate"."kind" = 'framework' and "debate"."framework" is not null and "debate"."crux_id" is null and "debate"."bill_id" is null) or ("debate"."kind" = 'bill' and "debate"."bill_id" is not null and "debate"."crux_id" is null and "debate"."framework" is null));

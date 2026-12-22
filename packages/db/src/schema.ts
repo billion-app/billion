@@ -1718,18 +1718,19 @@ export const CaliforniaResearchArtifact = pgTable(
  * Karma is never stored: it is derived from mind changes, reviews and
  * answered obligations, so its rules can change without a backfill. */
 
-/** One question people argue. A measure's disputed question, or a framework's own debate. */
+/** One question people argue: a measure's disputed question, a framework's own debate, or whether a bill is a good idea. */
 export const Debate = pgTable(
   "debate",
   (t) => ({
     id: t.uuid().primaryKey().defaultRandom(),
-    kind: t.text().$type<"measure" | "framework">().notNull(),
+    kind: t.text().$type<"measure" | "framework" | "bill">().notNull(),
     question: t.text().notNull(),
     electionDate: t.text(),
     measureNumber: t.text(),
     /** The disputed-question node in the measure's Trillion graph. */
     cruxId: t.text(),
     framework: t.text().$type<Framework>(),
+    billId: t.uuid().references(() => Bill.id, { onDelete: "cascade" }),
     createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
   }),
   (table) => [
@@ -1739,9 +1740,10 @@ export const Debate = pgTable(
       table.cruxId,
     ),
     uniqueIndex("debate_framework_unique").on(table.framework),
+    uniqueIndex("debate_bill_unique").on(table.billId),
     check(
       "debate_anchor",
-      sql`(${table.kind} = 'measure' and ${table.cruxId} is not null and ${table.framework} is null) or (${table.kind} = 'framework' and ${table.framework} is not null and ${table.cruxId} is null)`,
+      sql`(${table.kind} = 'measure' and ${table.cruxId} is not null and ${table.framework} is null and ${table.billId} is null) or (${table.kind} = 'framework' and ${table.framework} is not null and ${table.cruxId} is null and ${table.billId} is null) or (${table.kind} = 'bill' and ${table.billId} is not null and ${table.cruxId} is null and ${table.framework} is null)`,
     ),
   ],
 ).enableRLS();

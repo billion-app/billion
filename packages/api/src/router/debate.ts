@@ -75,6 +75,26 @@ export const debateRouter = {
     )
     .query(async ({ ctx, input }) => reads.forCrux(input, await viewerOf(ctx))),
 
+  /** A bill's debate, created on first open. Yes argues for the bill. */
+  forBill: publicProcedure
+    .input(z.object({ billId: z.uuid(), limit }))
+    .query(async ({ ctx, input }) => reads.forBill(input, await viewerOf(ctx))),
+
+  /** The argument count a bill's reader shows; creates nothing. */
+  billArguments: publicProcedure
+    .input(z.object({ billId: z.uuid() }))
+    .query(({ input }) => reads.billArguments(input.billId)),
+
+  /** Bill debates with arguments, most recently argued first, for a list of debates. */
+  billDebates: publicProcedure
+    .input(
+      z.object({
+        cursor: z.number().int().min(0).default(0),
+        limit: z.number().int().min(1).max(50).default(20),
+      }),
+    )
+    .query(({ input }) => reads.billDebates(input)),
+
   forFramework: publicProcedure
     .input(z.object({ framework: z.enum(FRAMEWORKS), limit }))
     .query(async ({ ctx, input }) =>

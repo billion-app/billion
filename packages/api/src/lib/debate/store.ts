@@ -2,6 +2,7 @@ import type { Framework, TrillionGraph } from "@acme/validators";
 import { and, asc, count, eq, gt, inArray, isNull, sql } from "@acme/db";
 import { db } from "@acme/db/client";
 import {
+  Bill,
   Debate,
   DebateAiUsage,
   DebateMindChange,
@@ -21,7 +22,14 @@ import {
 } from "@acme/validators";
 
 import type { OfficialArgument } from "./official";
-import type { DebateSnapshot, MeasureRef, Person, Viewer } from "./views";
+import type {
+  BillRef,
+  DebateSnapshot,
+  MeasureRef,
+  Person,
+  Viewer,
+} from "./views";
+import { CURRENT_BILL_HEADLINE } from "../bill-headline";
 import { getCachedTrillionGraph, getCaliforniaGuide } from "../civic";
 import { gatedTrillionGraph } from "../trillion";
 import { askProofLeft } from "./rules";
@@ -112,6 +120,23 @@ async function measureRef(
   };
 }
 
+export const billRefColumns = {
+  id: Bill.id,
+  number: Bill.billNumber,
+  title: sql<string>`coalesce(${CURRENT_BILL_HEADLINE}, ${Bill.title})`,
+};
+
+async function billRef(
+  debate: typeof Debate.$inferSelect,
+): Promise<BillRef | null> {
+  if (!debate.billId) return null;
+  const [bill] = await db
+    .select(billRefColumns)
+    .from(Bill)
+    .where(eq(Bill.id, debate.billId));
+  return bill ?? null;
+}
+
 export async function loadPeople(ids: Iterable<string>) {
   const wanted = [...new Set(ids)];
   if (!wanted.length) return new Map<string, Person>();
@@ -181,7 +206,7 @@ export async function loadSnapshot(
     .orderBy(asc(DebatePost.createdAt), asc(DebatePost.id));
   const postIds = posts.map((p) => p.id);
   const any = postIds.length > 0;
-  const [steps, mindChanges, reviews, measure] = await Promise.all([
+  const [steps, mindChanges, reviews, measure, bill] = await Promise.all([
     any
       ? db.select().from(DebateStep).where(inArray(DebateStep.postId, postIds))
       : [],
@@ -198,6 +223,7 @@ export async function loadSnapshot(
           .where(inArray(DebateReview.postId, postIds))
       : [],
     measureRef(debate),
+    billRef(debate),
   ]);
   const linkedIds = [
     ...new Set(
@@ -221,6 +247,7 @@ export async function loadSnapshot(
   return {
     debate,
     measure,
+    bill,
     posts,
     steps,
     people,
@@ -332,6 +359,33 @@ export async function ensureMeasureDebate(
       });
   }
   return debate.id;
+}
+
+/**
+ * The debate on whether a bill is a good idea, created on first open. It
+ * starts empty: the brief's pros and cons are Billion's generated summary,
+ * so they are never posted as anyone's argument. Null when the bill does
+ * not exist.
+ */
+export async function ensureBillDebate(billId: string): Promise<string | null> {
+  const [bill] = await db
+    .select({ number: Bill.billNumber })
+    .from(Bill)
+    .where(eq(Bill.id, billId));
+  if (!bill) return null;
+  await db
+    .insert(Debate)
+    .values({
+      kind: "bill",
+      billId,
+      question: `Is ${bill.number} a good idea?`,
+    })
+    .onConflictDoNothing({ target: Debate.billId });
+  const [debate] = await db
+    .select({ id: Debate.id })
+    .from(Debate)
+    .where(eq(Debate.billId, billId));
+  return debate?.id ?? null;
 }
 
 /** Every framework's own debate, created on first need. */

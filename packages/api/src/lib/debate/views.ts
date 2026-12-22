@@ -34,6 +34,7 @@ import { isOwed } from "./rules";
 export interface DebateSnapshot {
   debate: typeof Debate.$inferSelect;
   measure: MeasureRef | null;
+  bill: BillRef | null;
   /** Oldest first. */
   posts: PostRow[];
   steps: StepRow[];
@@ -61,6 +62,14 @@ export interface MeasureRef {
   /** The same words in sentence case, when the guide has them. */
   displayTitle: string | null;
   electionDate: string;
+}
+/** The bill a bill debate argues about. Yes argues for it. */
+export interface BillRef {
+  id: string;
+  /** "H.R. 1234" */
+  number: string;
+  /** The plain headline when it is current, else the official title. */
+  title: string;
 }
 export interface LinkedDebate {
   id: string;
@@ -141,10 +150,11 @@ export interface DebateSummary {
   id: string;
   question: string;
   measure: MeasureRef | null;
+  bill: BillRef | null;
 }
 
 export interface DebateView extends DebateSummary {
-  kind: "measure" | "framework";
+  kind: (typeof Debate.$inferSelect)["kind"];
   framework: Framework | null;
   /** The first `limit` arguments in reading order; see `more`. */
   arguments: ArgumentCard[];
@@ -538,6 +548,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
     id: snapshot.debate.id,
     question: snapshot.debate.question,
     measure: snapshot.measure,
+    bill: snapshot.bill,
   };
 
   return {
