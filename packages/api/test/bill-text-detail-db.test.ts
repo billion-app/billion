@@ -26,6 +26,8 @@ void test(
       await db.insert(Bill).values({
         id,
         title: "Example Act",
+        description:
+          "A described bill, so it reads as it did before floor logs.",
         billNumber: `H.R. ${id}`,
         sourceWebsite: "congress.gov",
         fullText,

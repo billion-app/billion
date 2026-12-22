@@ -18,7 +18,13 @@ import {
   CourtCase,
   GovernmentContent,
 } from "@acme/db/schema";
-import { parseBillBriefRecord, parseCourtBriefRecord } from "@acme/validators";
+import {
+  billExplanation,
+  billTextProvenance,
+  parseBillBriefRecord,
+  parseCourtBriefRecord,
+  pendingPlainText,
+} from "@acme/validators";
 
 import type { ContentJurisdiction } from "./content-jurisdiction";
 import { billIntroductionDate, toBillTimelineActions } from "./bill-actions";
@@ -97,6 +103,21 @@ export function officialTextUrl(billUrl: string): string {
   return host === "congress.gov" || host.endsWith(".congress.gov")
     ? `${billUrl.replace(/\/+$/, "")}/text`
     : billUrl;
+}
+
+async function billTextSource(textVersionId: string | null) {
+  if (!textVersionId) return null;
+  const [version] = await db
+    .select({
+      code: BillTextVersion.code,
+      label: BillTextVersion.label,
+      url: BillTextVersion.url,
+      versionDate: BillTextVersion.versionDate,
+    })
+    .from(BillTextVersion)
+    .where(eq(BillTextVersion.id, textVersionId))
+    .limit(1);
+  return version ? billTextProvenance(version) : null;
 }
 
 /** A bill's text as the reader receives it: whole, or the notice above. */
@@ -359,18 +380,29 @@ export async function loadContentDetail(input: {
     // The people export is a network fetch, so run it alongside the other
     // per-bill lookups and treat a miss as "no headshot" rather than an
     // error — the card falls back to initials.
-    const [official, lensData, brief, originalContent] = await Promise.all([
-      !input.translationOnly && sponsorIdentity && jurisdiction === "federal"
-        ? getFederalOfficialByName(
-            sponsorIdentity.name,
-            b.chamber,
-            sponsorIdentity.state,
-          ).catch(() => undefined)
-        : undefined,
-      getLensData(b.id, "bill"),
-      getBrief(b.id, "bill", input.translationOnly),
-      billOriginalContent(b),
-    ]);
+    const [official, lensData, brief, originalContent, text] =
+      await Promise.all([
+        !input.translationOnly && sponsorIdentity && jurisdiction === "federal"
+          ? getFederalOfficialByName(
+              sponsorIdentity.name,
+              b.chamber,
+              sponsorIdentity.state,
+            ).catch(() => undefined)
+          : undefined,
+        getLensData(b.id, "bill"),
+        getBrief(b.id, "bill", input.translationOnly),
+        billOriginalContent(b),
+        billTextSource(b.textVersionId),
+      ]);
+    const timelineActions = toBillTimelineActions(b.actions ?? []);
+    const explanation = billExplanation({
+      hasBrief: !!brief,
+      hasArticle: !!b.aiGeneratedArticle,
+      description: billDescription(b.description, b.summary),
+      actions: timelineActions,
+      text: b.fullText,
+    });
+    const pending = explanation.state === "pending";
     const sponsor = sponsorIdentity
       ? {
           ...sponsorIdentity,
@@ -399,7 +431,7 @@ export async function loadContentDetail(input: {
         updatedAt: b.updatedAt ?? b.createdAt,
         description: billDescription(b.description, b.summary),
         type: "bill" as const,
-        isAIGenerated: !!b.aiGeneratedArticle,
+        isAIGenerated: !pending && !!b.aiGeneratedArticle,
         thumbnailUrl: b.thumbnailUrl ?? undefined,
         billNumber: b.billNumber,
         jurisdiction,
@@ -410,11 +442,14 @@ export async function loadContentDetail(input: {
         ),
         sourceLabel: officialSourceLabel(jurisdiction, b.sourceWebsite),
         sponsor,
-        articleContent:
-          b.aiGeneratedArticle ?? originalContent ?? "No content available",
+        articleContent: pending
+          ? pendingPlainText(explanation, b.url, b.billNumber)
+          : (b.aiGeneratedArticle ?? originalContent ?? "No content available"),
         originalContent: originalContent ?? "Full text not available",
         url: b.url,
-        actions: toBillTimelineActions(b.actions ?? []),
+        actions: timelineActions,
+        text,
+        explanation,
         status: projectBillStatus(b),
         lensData,
         // Most briefs predate their own headline and would lead the page with
