@@ -579,7 +579,8 @@ async function readGrantedLists(
 
 /**
  * Returns null for a decided docket unless `keepDecided`: a stored pending row
- * must learn its outcome, but an unstored decided case has nothing to show.
+ * or a queued retry must learn its outcome and get its brief, but a decided
+ * case that was never shown has nothing to show.
  */
 async function readPendingCase(
   granted: GrantedCase,
@@ -754,7 +755,6 @@ export async function collectScotusCases(
   // slot. A list failure must not hide rulings already stored above. Without
   // every index, a ruled case could pass for pending and overwrite its ruling.
   if (indexesRead) {
-    const stored = new Set(storedPending);
     const revisit = new Set([
       ...storedPending,
       ...retries.flatMap((retry) =>
@@ -797,7 +797,7 @@ export async function collectScotusCases(
       await deliver({ kind: "pending", caseNumber: item.docket }, async () => {
         const pending = await readPendingCase(
           item,
-          stored.has(item.docket),
+          revisit.has(item.docket),
           fetchSource,
           readPdf,
         );

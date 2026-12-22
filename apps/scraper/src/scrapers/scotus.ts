@@ -1,5 +1,6 @@
 import type { CourtCaseData, Scraper } from "../utils/types.js";
 import type { ScotusItem } from "./scotus-source.js";
+import { SCOTUS_DOCKET_DECIDED_STATUS } from "../utils/court-identity.js";
 import { storedPendingScotusDockets } from "../utils/db/helpers.js";
 import { setExpectedTotal } from "../utils/db/metrics.js";
 import { upsertContent } from "../utils/db/operations.js";
@@ -59,7 +60,13 @@ export async function runScotus(
         if (outcome.status === "deferred") {
           if (outcome.reason !== "run budget reached")
             throw new Error(outcome.reason);
-          await dependencies.record(key, itemKey, outcome.reason);
+          // An open grant comes back through the list or the stored rows; a
+          // ruling or a decided docket comes back only through its retry.
+          if (
+            item.kind === "opinion" ||
+            data.status === SCOTUS_DOCKET_DECIDED_STATUS
+          )
+            await dependencies.record(key, itemKey, outcome.reason);
         } else {
           await dependencies.clear(key, itemKey);
           // The row now holds the newest record for this docket, which
