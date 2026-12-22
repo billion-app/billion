@@ -325,6 +325,11 @@ void test(
           await as(priya),
         );
         assert.equal(answer.target.isRoot, false);
+        const answeredAt = (
+          await reads.viewerSummary({ id: priya, name: "Priya Sharma" })
+        ).lastActiveAt;
+        assert.ok(answeredAt, "answering counts as taking part");
+        assert.ok(Date.now() - new Date(answeredAt).getTime() < 60_000);
         const thread = await reads.thread(priyaPost, await as(priya));
         assert.equal(
           thread.replies.find((r) => r.id === challenge.id)?.resolution,
