@@ -176,6 +176,17 @@ void test(
       );
       assert.ok(row.lastPostAt instanceof Date);
 
+      const starters = await signedOut.debate.starters();
+      assert.equal(
+        starters.find((item) => item.id === debateId)?.bill?.number,
+        bill.number,
+        "a newcomer can start in an argued bill debate",
+      );
+      assert.ok(
+        !starters.some((item) => item.bill?.id === plain.id),
+        "a bill nobody has argued about is not offered",
+      );
+
       const paged: string[] = [];
       let cursor: string | undefined;
       do {

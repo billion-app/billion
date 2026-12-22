@@ -31,7 +31,12 @@ export function DebatePickStep({
 }) {
   const { t } = useAppTranslation();
   const loaded = typeof debates === "string" ? null : debates;
-  const onMeasures = loaded?.some((debate) => debate.measure);
+  const dek = [
+    loaded?.some((debate) => debate.measure) && t("onboarding.pickDek"),
+    loaded?.some((debate) => debate.bill) && t("onboarding.pickDekBill"),
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <ScrollView
@@ -41,9 +46,7 @@ export function DebatePickStep({
       <Text style={[step.headline, s.headline]} accessibilityRole="header">
         {t("onboarding.pickTitle")}
       </Text>
-      {onMeasures ? (
-        <Text style={step.dek}>{t("onboarding.pickDek")}</Text>
-      ) : null}
+      {dek ? <Text style={step.dek}>{dek}</Text> : null}
 
       <View style={s.list}>
         {loaded ? (
@@ -86,14 +89,17 @@ function Debate({
   onPress: () => void;
 }) {
   const { t } = useAppTranslation();
-  const { measure, framework } = debate;
+  const { measure, bill, framework } = debate;
+  const question = bill ? t("debate.bill.question") : debate.question;
   const context = measure
     ? `${t("debate.question.measureTitle", { number: measure.number })} · ${
         measure.displayTitle ?? measure.title
       }`
-    : framework
-      ? t(FRAMEWORK_NAME[framework])
-      : null;
+    : bill
+      ? `${bill.number} · ${bill.title}`
+      : framework
+        ? t(FRAMEWORK_NAME[framework])
+        : null;
   const count = t("debate.compose.steps.args", { count: debate.argumentCount });
   return (
     <TouchableOpacity
@@ -101,9 +107,7 @@ function Debate({
       activeOpacity={0.7}
       onPress={onPress}
       {...choiceA11y("radio", selected)}
-      accessibilityLabel={[context, debate.question, count]
-        .filter(Boolean)
-        .join(". ")}
+      accessibilityLabel={[context, question, count].filter(Boolean).join(". ")}
       testID={`onboarding-debate-${debate.id}`}
     >
       <View style={s.copy}>
@@ -112,7 +116,7 @@ function Debate({
             {context}
           </Text>
         ) : null}
-        <Text style={s.question}>{debate.question}</Text>
+        <Text style={s.question}>{question}</Text>
         <Text style={s.count}>{count}</Text>
       </View>
       <View style={[s.box, selected && s.boxOn]}>

@@ -92,6 +92,11 @@ export const onboardingStrings = {
     es: "Empezar a leer",
     zh: "开始看",
   },
+  "onboarding.pickDekBill": {
+    en: "A “bill” is an idea for a new law.",
+    es: "Un “proyecto de ley” es una idea para una ley nueva.",
+    zh: "“法案”是一项还在讨论中的新法律提议。",
+  },
   "onboarding.pickError": {
     en: "The debates didn’t load. You can still start reading.",
     es: "No se cargaron los debates. Puedes empezar a leer igual.",

@@ -18,6 +18,8 @@ import {
   ilike,
   inArray,
   isNull,
+  ne,
+  or,
   sql,
 } from "@acme/db";
 import { db } from "@acme/db/client";
@@ -56,6 +58,7 @@ import {
 import { debateError } from "./rules";
 import {
   argumentCounts,
+  billRef,
   billRefColumns,
   checkPassedAt,
   debateIdOfPost,
@@ -780,7 +783,11 @@ export async function profile(userId: string, viewer: Viewer) {
 }
 
 function subjectKey(debate: typeof Debate.$inferSelect) {
-  return debate.framework ?? `${debate.electionDate}:${debate.measureNumber}`;
+  return (
+    debate.billId ??
+    debate.framework ??
+    `${debate.electionDate}:${debate.measureNumber}`
+  );
 }
 
 export async function starterDebates() {
@@ -799,6 +806,8 @@ export async function starterDebates() {
       ),
     )
     .groupBy(Debate.id)
+    // Opening any bill creates its debate, so an empty one is not a choice.
+    .having(or(ne(Debate.kind, "bill"), gt(argumentCount, 0)))
     .orderBy(desc(argumentCount), measureFirst, asc(Debate.question));
   const subjects = new Set<string>();
   const top = rows
@@ -815,6 +824,7 @@ export async function starterDebates() {
       question: debate.question,
       framework: debate.framework,
       measure: await measureRef(debate),
+      bill: await billRef(debate),
       argumentCount,
     })),
   );
