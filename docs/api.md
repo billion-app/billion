@@ -121,7 +121,15 @@ Billion checks a draft's reasoning before it posts, the way a linter checks code
 
 The prompts live in `ai.ts`. Change `CHECK_VERSION` in `draft-check.ts` when a prompt or model change alters what a verdict means, so stored verdicts are not reused. To see how a prompt behaves on the local model, run the labelled cases in [debate-check-eval.ts](../packages/api/src/cli/debate-check-eval.ts) with `DEBATE_LOCAL_LLM_BASE_URL` set (see the [launch guide](launch.md#local-model-for-debate-advice-and-grading)).
 
-`debate.topics` lists debates to join, for the Debates tab and the Feed ([topics.ts](../packages/api/src/lib/debate/topics.ts)). It merges the bill and measure debates that have a visible argument with the lead question of each published measure graph, newest post first, at most 40. A posted debate replaces the published question it came from. It is public, and it never creates a debate row.
+`debate.topics` lists debates to join, for the Debates tab and the Feed ([topics.ts](../packages/api/src/lib/debate/topics.ts)). It merges the bill and measure debates that have a visible post with the lead question of each published measure graph, newest post first, at most 40. A posted debate replaces the published question it came from. It is public, and it never creates a debate row.
+
+## Billion's posts in bill debates
+
+Every bill debate opens with Billion's post for each side the bill's `content_lens` row argues: Yes reads the proponents (`left`), No the opponents (`right`). They are `debate_post` rows with `billion_lens` set and no author (migration 0051), so readers reply to them, Agree or Disagree, challenge them and say they changed their mind like on any post. `ensureBillDebate` in [store.ts](../packages/api/src/lib/debate/store.ts) writes them when the debate is opened, and the migration wrote them for debates opened before it. Both are idempotent through the `debate_post_billion_unique` index.
+
+- **Their words are never stored.** `body` stays empty. The snapshot reads the lens on every load, so a regenerated lens changes the post and its replies stay under it. When the lens no longer argues a side, that post reads as removed, and it stays in place only if someone answered it. The app shows the words in the reader's language from the same lens it reads for the bill. A quote in a reply may come from the English summary or any stored translation of it (`billionPostWordings`).
+- **They don't make a debate look argued.** Argument counts, `billArguments`, `billDebates`, `topics`, `starters`, `searchDebates` and a debate's totals leave Billion's posts out, and the minds-changed total leaves out mind changes on them. A reply to Billion's post is a person arguing, so it counts and lists the debate. Karma never sees them, because they have no author.
+- **They can't be reported.** `debate.report` refuses them with `NOT_REPORTABLE`, and the app's ··· menu leaves Report out. Readers challenge or flag a wrong point, and a wrong summary is fixed by regenerating the lens. Replies to them are people's words and are reported as usual.
 
 A reader's chosen picture is `debate_profile.mascot`; null means the one their name draws. `debate.map` returns every post in a debate for the map screen.
 

@@ -51,7 +51,7 @@ import {
   overLimit,
   responseProblem,
 } from "./rules";
-import { lock, recentAsks, trySpendAiCall } from "./store";
+import { billionPostWordings, lock, recentAsks, trySpendAiCall } from "./store";
 
 type Writer = Viewer & { userId: string };
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -265,7 +265,14 @@ export async function respond(
     },
   });
   if (problem) throw debateError(problem);
-  if (!quoteMatches(step ? step.text : target.body, input.quote))
+  // Billion's post is read in the reader's language, so its quoted words
+  // may come from any wording of it.
+  const quotable = step
+    ? [step.text]
+    : target.billionLens && views.summary.bill
+      ? await billionPostWordings(views.summary.bill.id, target.billionLens)
+      : [target.body];
+  if (!quotable.some((text) => quoteMatches(text, input.quote)))
     throw debateError("QUOTE_MISMATCH");
   await precheck(
     writer,
@@ -490,6 +497,9 @@ export async function report(
   writer: Writer,
 ) {
   const { post } = await viewsOfPost(input.postId, writer);
+  // Billion's summary is not a person's words to report: readers challenge
+  // or flag it instead, and a wrong summary is fixed by regenerating it.
+  if (post.billionLens) throw debateError("NOT_REPORTABLE");
   await db.transaction(async (tx) => {
     await lock(tx, `debate-report:${writer.userId}`);
     const [hour, day] = await Promise.all(

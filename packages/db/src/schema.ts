@@ -15,6 +15,7 @@ import { z } from "zod/v4";
 
 import type {
   BillBriefRecord,
+  BillionLens,
   CandidateBrief,
   CandidateRaceManifest,
   CandidateResearchCollectionDocument,
@@ -1775,6 +1776,12 @@ export const DebatePost = pgTable(
     official: t.jsonb().$type<DebateOfficialAuthor>(),
     /** The graph node an official argument came from; makes seeding idempotent. */
     officialNodeId: t.text(),
+    /**
+     * Set on Billion's post for one side of a bill: the side of the bill's
+     * `content_lens` row it shows. Its words are read from that row on every
+     * read, in the reader's language, so `body` stays empty.
+     */
+    billionLens: t.text().$type<BillionLens>(),
     parentId: t
       .uuid()
       .references((): AnyPgColumn => DebatePost.id, { onDelete: "cascade" }),
@@ -1815,9 +1822,13 @@ export const DebatePost = pgTable(
       table.debateId,
       table.officialNodeId,
     ),
+    uniqueIndex("debate_post_billion_unique").on(
+      table.debateId,
+      table.billionLens,
+    ),
     check(
       "debate_post_shape",
-      sql`(${table.kind} = 'argument') = (${table.parentId} is null) and not (${table.authorId} is not null and ${table.official} is not null) and (${table.authorId} is not null or ${table.official} is not null or ${table.removedAt} is not null)`,
+      sql`(${table.kind} = 'argument') = (${table.parentId} is null) and num_nonnulls(${table.authorId}, ${table.official}, ${table.billionLens}) <= 1 and (${table.authorId} is not null or ${table.official} is not null or ${table.billionLens} is not null or ${table.removedAt} is not null) and (${table.billionLens} is null or ${table.kind} = 'argument')`,
     ),
   ],
 ).enableRLS();

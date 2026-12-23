@@ -84,9 +84,13 @@ export interface Viewer {
   askProofLeft: number | null;
 }
 
-/** A deleted account's placeholder posts show as removed, from nobody. */
+/**
+ * A deleted account's placeholder posts show as removed, from nobody.
+ * Billion's posts summarize a bill's sides from cited sources.
+ */
 export type AuthorView =
   | { kind: "official"; name: string; via: string; url: string }
+  | { kind: "billion" }
   | { kind: "deleted" }
   | {
       kind: "person";
@@ -163,7 +167,8 @@ export interface DebateView extends DebateSummary {
   /**
    * Visible arguments and every visible response under them, and every time
    * someone said a post here changed their mind. Mind changes on a removed
-   * or held post leave the count with the post. A label: nothing orders by it.
+   * or held post leave the count with the post. Billion's posts and mind
+   * changes on them are left out. A label: nothing orders by it.
    */
   totals: { arguments: number; posts: number; mindChanges: number };
   viewer: {
@@ -273,7 +278,11 @@ export function trimAtWord(text: string, max = MAP_BODY_MAX): string {
 }
 
 function authorName(author: AuthorView): string {
-  return author.kind === "deleted" ? "Deleted account" : author.name;
+  return author.kind === "deleted"
+    ? "Deleted account"
+    : author.kind === "billion"
+      ? "Billion"
+      : author.name;
 }
 
 export function hasCross(checks: Partial<Record<ReviewCheck, boolean | null>>) {
@@ -332,9 +341,12 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
     walk(id);
     return out.sort(oldestFirst);
   };
-  // A post held for review reads as removed until a moderator decides.
+  // A post held for review reads as removed until a moderator decides, and
+  // Billion's post reads as removed once its side of the lens is gone.
   const removed = (post: PostRow) =>
-    post.removedAt !== null || post.heldAt !== null;
+    post.removedAt !== null ||
+    post.heldAt !== null ||
+    (post.billionLens !== null && post.body === "");
   const closed = (post: PostRow): boolean => {
     const seen = new Set<string>();
     let at: PostRow | undefined = post;
@@ -373,12 +385,15 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
   const quoteOf = (post: PostRow) => {
     const target = post.parentId ? posts.get(post.parentId) : undefined;
     const targetGone =
-      !target || removed(target) || (!target.authorId && !target.official);
+      !target ||
+      removed(target) ||
+      (!target.authorId && !target.official && !target.billionLens);
     return removed(post) || targetGone ? null : post.quote;
   };
 
   const author = (post: PostRow): AuthorView => {
     if (post.official) return { kind: "official", ...post.official };
+    if (post.billionLens) return { kind: "billion" };
     if (!post.authorId) return { kind: "deleted" };
     const id = post.authorId;
     const person = snapshot.people.get(id);
@@ -463,8 +478,11 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       conceded: concession(post),
       closed: isClosed,
       repliers: repliersUnder(under),
+      // Nobody answers for an official guide or for Billion.
       openChallenges:
-        isClosed || post.official ? 0 : open(["challenge", "condition"]),
+        isClosed || post.official || post.billionLens
+          ? 0
+          : open(["challenge", "condition"]),
       proofAsked: open(["ask_proof"]) > 0,
       viewer: { position: positionOf(post) },
       createdAt: post.createdAt,
@@ -613,6 +631,9 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       const shown = snapshot.posts
         .filter((p) => p.kind === "argument" && visible(p))
         .sort(oldestFirst);
+      // Billion's posts lead, Yes before No, and are never counted: they
+      // summarize the bill, so they don't make a debate look argued.
+      const byBillion = (p: PostRow) => p.billionLens !== null;
       // Official arguments alternate Yes and No, so neither side's voter
       // guide fills the top of the list.
       const turn = new Map<string, number>();
@@ -627,6 +648,8 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
         p.side === "yes" ? 0 : p.side === "no" ? 1 : 2;
       const args = shown.sort(
         (a, b) =>
+          Number(byBillion(b)) - Number(byBillion(a)) ||
+          (byBillion(a) && byBillion(b) ? sideOrder(a) - sideOrder(b) : 0) ||
           Number(a.official === null) - Number(b.official === null) ||
           (turn.get(a.id) ?? 0) - (turn.get(b.id) ?? 0) ||
           (a.official && b.official ? sideOrder(a) - sideOrder(b) : 0) ||
@@ -639,11 +662,12 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
         arguments: args.slice(0, limit).map(card),
         more: Math.max(0, args.length - limit),
         totals: {
-          arguments: args.length,
-          posts: snapshot.posts.filter(visible).length,
+          arguments: args.filter((p) => !byBillion(p)).length,
+          posts: snapshot.posts.filter((p) => visible(p) && !byBillion(p))
+            .length,
           mindChanges: snapshot.mindChanges.filter((m) => {
             const post = posts.get(m.postId);
-            return post !== undefined && !removed(post);
+            return post !== undefined && !removed(post) && !byBillion(post);
           }).length,
         },
         viewer: {
