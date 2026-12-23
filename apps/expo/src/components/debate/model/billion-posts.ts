@@ -30,16 +30,20 @@ export interface BillionText {
   body: string;
 }
 
-const toPoint = (point: LensPoint | string): BillionPoint => {
+// Stored JSON from older generators may lack a side, hold bare strings, or
+// leave out a point's text or sources; the server reads it the same way.
+const toPoint = (point: LensPoint | string): BillionPoint[] => {
   if (typeof point === "string")
-    return { text: point, example: null, sourceIds: [] };
+    return [{ text: point, example: null, sourceIds: [] }];
+  if (typeof point.text !== "string") return [];
   const example =
     typeof point.example === "string"
       ? { fact: point.example, relevance: null }
       : point.example
         ? { fact: point.example.fact, relevance: point.example.relevance }
         : null;
-  return { text: point.text, example, sourceIds: point.sourceIds };
+  const sourceIds = Array.isArray(point.sourceIds) ? point.sourceIds : [];
+  return [{ text: point.text, example, sourceIds }];
 };
 
 /** Billion's words for `side`; null when the lens argues nothing for it. */
@@ -47,7 +51,14 @@ export function billionText(
   lens: LensData | null | undefined,
   side: Side,
 ): BillionText | null {
-  const points = (lens?.[BILLION_LENS[side]].points ?? []).map(toPoint);
+  const half: { points?: unknown } | undefined = lens?.[BILLION_LENS[side]];
+  const points = Array.isArray(half?.points)
+    ? (half.points as unknown[]).flatMap((p) =>
+        typeof p === "string" || (typeof p === "object" && p !== null)
+          ? toPoint(p as LensPoint | string)
+          : [],
+      )
+    : [];
   if (!lens || !points.length) return null;
   const cites = new Set(points.flatMap((p) => p.sourceIds));
   const all = lens.sources ?? [];

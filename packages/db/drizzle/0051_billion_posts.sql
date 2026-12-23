@@ -9,6 +9,7 @@ FROM "debate"
 JOIN "content_lens" ON "content_lens"."content_type" = 'bill' AND "content_lens"."content_id" = "debate"."bill_id"
 CROSS JOIN (VALUES ('left', 'yes'), ('right', 'no')) AS "sides" ("lens", "side")
 WHERE "debate"."kind" = 'bill'
-  AND jsonb_typeof("content_lens"."lens_data" -> "sides"."lens" -> 'points') = 'array'
-  AND jsonb_array_length("content_lens"."lens_data" -> "sides"."lens" -> 'points') > 0
+  AND CASE WHEN jsonb_typeof("content_lens"."lens_data" -> "sides"."lens" -> 'points') = 'array'
+    THEN jsonb_array_length("content_lens"."lens_data" -> "sides"."lens" -> 'points') > 0
+    ELSE false END
 ON CONFLICT DO NOTHING;

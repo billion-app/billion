@@ -38,7 +38,10 @@ export default function MindRoute() {
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [note, setNote] = useState("");
   const choices = useMemo(
-    () => (post && body !== undefined ? mindChoices(body, post.source) : []),
+    () =>
+      post && body !== undefined
+        ? mindChoices(body, post.source, post.author.kind === "billion")
+        : [],
     [post, body],
   );
   const parts = chosenParts(choices, chosen);

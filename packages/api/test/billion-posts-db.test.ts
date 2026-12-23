@@ -232,6 +232,14 @@ void test(
       );
       assert.equal(changed.viewer.position, true);
       assert.equal(changed.viewer.mindChanged, true);
+      // One part per point, so a part names the same words in any language.
+      await assert.rejects(
+        writes.changeMind(
+          { postId: yes.id, parts: [{ type: "sentence", index: 2 }] },
+          sam,
+        ),
+        (e: Error) => e.message === "PART_MISSING",
+      );
       await writes.changeMind(
         { postId: challenge.id, parts: [{ type: "sentence", index: 0 }] },
         sam,
@@ -313,6 +321,10 @@ void test(
           after.arguments.find((a) => a.id === no.id),
           undefined,
           "a side the lens no longer argues, with no replies, is gone",
+        );
+        await assert.rejects(
+          writes.position({ postId: no.id, holds: true }, rosa),
+          (e: Error) => e.message === "TARGET_REMOVED",
         );
       },
     );

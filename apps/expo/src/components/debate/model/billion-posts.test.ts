@@ -82,3 +82,16 @@ test("a side with no points, or no lens, has no words", () => {
   );
   assert.equal(billionText(null, "yes"), null);
 });
+
+test("old summaries missing a side or a point's text don't break the post", () => {
+  const old = {
+    framing: "left_right",
+    left: { stance: "", points: ["A bare point.", { sourceIds: [1] }] },
+    sources: [],
+  } as unknown as LensData;
+  assert.deepEqual(
+    billionText(old, "yes")?.points.map((p) => p.text),
+    ["A bare point."],
+  );
+  assert.equal(billionText(old, "no"), null);
+});

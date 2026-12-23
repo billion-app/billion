@@ -1,10 +1,10 @@
 /**
  * The parts of a post a reader can say changed their mind: each sentence, and
- * the quoted source. Sentence indexes come from `splitSentences`, the same
- * split the server stores, so a part names the same words for everyone.
+ * the quoted source. Indexes come from `mindSentences`, the same split the
+ * server stores, so a part names the same words for everyone.
  */
 import type { MindPart } from "@acme/validators";
-import { splitSentences } from "@acme/validators";
+import { mindSentences } from "@acme/validators";
 
 export interface MindChoice {
   key: string;
@@ -17,8 +17,9 @@ export interface MindChoice {
 export function mindChoices(
   body: string,
   source: { text: string; label: string } | null,
+  byBillion = false,
 ): MindChoice[] {
-  const sentences = splitSentences(body).map(
+  const sentences = mindSentences(body, byBillion).map(
     (text, index): MindChoice => ({
       key: `s${index}`,
       part: { type: "sentence", index },

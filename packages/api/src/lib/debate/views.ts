@@ -20,10 +20,10 @@ import type {
 } from "@acme/validators";
 import {
   CONCEDABLE_KINDS,
+  mindSentences,
   publicName,
   quoteMatches,
   REVIEW_CHECKS,
-  splitSentences,
 } from "@acme/validators";
 
 import type { Held } from "./positions";
@@ -737,7 +737,9 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
 
     why(post: PostRow): WhyView {
       const gone = removed(post);
-      const sentences = gone ? [] : splitSentences(post.body);
+      const sentences = gone
+        ? []
+        : mindSentences(post.body, !!post.billionLens);
       const challengers = new Set(
         (children.get(post.id) ?? [])
           .filter((c) => c.kind === "challenge" && !removed(c))

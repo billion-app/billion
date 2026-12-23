@@ -599,7 +599,12 @@ export async function karmaFacts(userId: string): Promise<KarmaFact[]> {
         .select({ debateId: DebatePost.debateId })
         .from(DebateMindChange)
         .innerJoin(DebatePost, eq(DebatePost.id, DebateMindChange.postId))
-        .where(eq(DebateMindChange.userId, userId)),
+        .where(
+          and(
+            eq(DebateMindChange.userId, userId),
+            isNull(DebatePost.billionLens),
+          ),
+        ),
       db
         .select({
           reviewerId: DebateReview.reviewerId,
@@ -788,6 +793,7 @@ export async function profile(userId: string, viewer: Viewer) {
             and(
               eq(DebateMindChange.userId, userId),
               isNull(DebatePost.removedAt),
+              isNull(DebatePost.billionLens),
             ),
           )
           .orderBy(desc(DebateMindChange.createdAt))

@@ -80,6 +80,15 @@ export function billionPostBody(points: readonly { text: string }[]): string {
 }
 
 /**
+ * The parts a reader can say changed their mind, by index. On Billion's post
+ * each point is one part: points line up in every language and sentences
+ * don't, so an index means the same words whatever language it was read in.
+ */
+export function mindSentences(body: string, byBillion: boolean): string[] {
+  return byBillion ? body.split("\n\n").filter(Boolean) : splitSentences(body);
+}
+
+/**
  * Ways of reasoning about right and wrong, each with its own debate where
  * disagreement with the framework itself happens once.
  */

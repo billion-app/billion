@@ -23,9 +23,9 @@ import {
 import {
   CONCEDABLE_KINDS,
   isCheckedKind,
+  mindSentences,
   OBLIGATING_KINDS,
   quoteMatches,
-  splitSentences,
 } from "@acme/validators";
 
 import type { AdvisoryModel, CheckDraft } from "./ai";
@@ -259,7 +259,7 @@ export async function respond(
     target: {
       kind: target.kind,
       authorId: target.authorId,
-      removed: target.removedAt !== null,
+      removed: gone(target),
       closed: views.closed(target),
       parentAuthorId: parent?.authorId ?? null,
     },
@@ -412,11 +412,19 @@ export async function concede(input: { requestId: string }, writer: Writer) {
   return after.views.reply(after.post, after.views.rootOf(request.id));
 }
 
+/** Removed, or Billion's post whose side the bill's summary no longer argues. */
+const gone = (post: {
+  removedAt: Date | null;
+  billionLens: string | null;
+  body: string;
+}) =>
+  post.removedAt !== null || (post.billionLens !== null && post.body === "");
+
 function partsExist(
   parts: readonly MindPart[],
-  post: { body: string; source: unknown },
+  post: { body: string; source: unknown; billionLens: string | null },
 ) {
-  const sentences = splitSentences(post.body).length;
+  const sentences = mindSentences(post.body, !!post.billionLens).length;
   return parts.every((p) =>
     p.type === "source" ? post.source !== null : p.index < sentences,
   );
@@ -427,7 +435,7 @@ export async function changeMind(
   writer: Writer,
 ) {
   const { post } = await viewsOfPost(input.postId, writer);
-  if (post.removedAt) throw debateError("TARGET_REMOVED");
+  if (gone(post)) throw debateError("TARGET_REMOVED");
   if (post.authorId === writer.userId) throw debateError("OWN_POST");
   if (!partsExist(input.parts, post)) throw debateError("PART_MISSING");
   const values = {
@@ -452,7 +460,7 @@ export async function review(
 ) {
   if (!writer.checkPassed) throw debateError("CHECK_REQUIRED");
   const { post } = await viewsOfPost(input.postId, writer);
-  if (post.removedAt) throw debateError("TARGET_REMOVED");
+  if (gone(post)) throw debateError("TARGET_REMOVED");
   if (post.authorId === writer.userId) throw debateError("OWN_POST");
   const now = new Date();
   const [challenged] = await db
@@ -556,7 +564,7 @@ export async function position(
   advisory: AdvisoryModel | null = null,
 ) {
   const { post } = await viewsOfPost(input.postId, writer);
-  if (post.removedAt) throw debateError("TARGET_REMOVED");
+  if (gone(post)) throw debateError("TARGET_REMOVED");
   if (post.authorId === writer.userId) throw debateError("OWN_POST");
   if (input.holds === null)
     await db
