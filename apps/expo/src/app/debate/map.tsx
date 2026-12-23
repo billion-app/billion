@@ -17,6 +17,7 @@ import Svg, { Circle, G, Path, Text as SvgText } from "react-native-svg";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
+import { useShownBody } from "~/components/debate/BillionPost";
 import { Glyph } from "~/components/debate/glyphs";
 import { D } from "~/components/debate/kit";
 import { MascotAt, mascotColor } from "~/components/debate/Mascot";
@@ -51,6 +52,12 @@ export default function MapRoute() {
   const at = new Map(drawing.nodes.map((node) => [node.id, node]));
   const byId = new Map(posts.map((post) => [post.id, post]));
   const chosen = picked ? byId.get(picked) : undefined;
+  // Billion's words are read in the reader's language from its bill.
+  const about = useQuery({
+    ...trpc.debate.get.queryOptions({ id: debateId }),
+    enabled: chosen?.author.kind === "billion",
+  });
+  const chosenBody = useShownBody(chosen, about.data?.bill?.id);
   const scale = Math.max(0.72, Math.min(1, width / drawing.width));
 
   const open = (postId: string) => {
@@ -250,8 +257,8 @@ export default function MapRoute() {
                   </>
                 ) : null}
               </Text>
-              <Text style={styles.peekBody}>
-                {chosen.removed ? t("debate.map.gone") : chosen.body}
+              <Text style={styles.peekBody} numberOfLines={4}>
+                {chosen.removed ? t("debate.map.gone") : chosenBody}
               </Text>
               <Pressable
                 onPress={() => open(chosen.id)}

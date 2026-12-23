@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
 import type { RouterOutputs } from "~/utils/api";
+import { useShownBody } from "~/components/debate/BillionPost";
 import { SourceEvidence } from "~/components/debate/evidence";
 import { FlagFold, flagSquiggles } from "~/components/debate/Flag";
 import { SYMBOL } from "~/components/debate/kit";
@@ -81,6 +82,7 @@ export default function PostThreadRoute() {
   const post = thread?.post;
   const mine = post?.author.kind === "person" && post.author.isYou;
   const about = thread?.debate;
+  const body = useShownBody(post, about?.bill?.id);
   return (
     <ThreadScreen
       // A new postId is a new thread: drop the reply the bar was aimed at.
@@ -119,7 +121,7 @@ export default function PostThreadRoute() {
                 id: post.id,
                 author: post.author,
                 name: names(post).bar,
-                body: post.body,
+                body: body ?? post.body,
               },
             }
           : null
@@ -166,14 +168,24 @@ function PostHeader({
           }
           aside={
             post.removed ? null : (
-              <MoreButton postId={post.id} mine={mine} name={name} />
+              <MoreButton
+                postId={post.id}
+                mine={mine}
+                name={name}
+                reportable={post.author.kind !== "billion"}
+              />
             )
           }
           before={
             post.kind !== "argument" ? (
               <View style={{ marginTop: 2 }}>
                 <VerbPast kind={post.kind} />
-                {post.quote ? <QuoteBar text={post.quote.text} /> : null}
+                {post.quote ? (
+                  <QuoteBar
+                    text={post.quote.text}
+                    reworded={post.quote.reworded}
+                  />
+                ) : null}
               </View>
             ) : null
           }

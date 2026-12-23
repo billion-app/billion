@@ -1,17 +1,11 @@
 /**
- * Billion's summary of what each side of a bill says. It opens the bill's
- * debate and is never a reader's argument: it has no author, votes or
- * replies, and no argument count includes it.
+ * Where Billion's summary of a bill's two sides lives. With a lens that
+ * argues either side, it opens the bill's debate as Billion's posts, so the
+ * older article's own "The Debate" section leaves the reader. Without one,
+ * that section stays in the article.
  */
 import type { LensData } from "./DualLens";
 import type { LegacyBillLayout } from "./legacy-bill-sections";
-import { splitLegacyBillArticle } from "./legacy-bill-sections";
-
-export type BillionSummary =
-  /** The cited both-sides summary from `content_lens`. */
-  | { kind: "lens"; lens: LensData }
-  /** The older article's own "The Debate" section: generated, with no sources. */
-  | { kind: "article"; paragraphs: string[] };
 
 const DEBATE_HEADING = /^the debate$/i;
 
@@ -34,34 +28,14 @@ export function debateSectionIndex(
     : headingIndex(shown);
 }
 
-const hasPoints = (lens: LensData) =>
-  lens.left.points.length > 0 || lens.right.points.length > 0;
-
-/**
- * The lens wins because it cites its sources. Without one, the article's
- * debate section stands in. Neither present means no summary.
- */
-export function billionSummary({
-  lens,
-  article,
-  translatedArticle,
-}: {
-  lens: LensData | null | undefined;
-  article: string | null | undefined;
-  translatedArticle?: string | null;
-}): BillionSummary | null {
-  if (lens && hasPoints(lens)) return { kind: "lens", lens };
-  const original = splitLegacyBillArticle(article ?? "");
-  const shown = translatedArticle
-    ? splitLegacyBillArticle(translatedArticle)
-    : original;
-  const section = shown?.rest[debateSectionIndex(shown, original)];
-  return section?.paragraphs.length
-    ? { kind: "article", paragraphs: section.paragraphs }
-    : null;
+/** True when the lens argues either side, so Billion's posts open the debate. */
+export function lensArgues(lens: LensData | null | undefined): boolean {
+  return (
+    !!lens && (lens.left.points.length > 0 || lens.right.points.length > 0)
+  );
 }
 
-/** The legacy layout without the section that now opens the debate. */
+/** The legacy layout without the section that Billion's posts replace. */
 export function withoutDebateSection(
   layout: LegacyBillLayout,
   index: number,

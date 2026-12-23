@@ -177,9 +177,11 @@ export async function billArguments(billId: string) {
 export const BILL_DEBATES_CURSOR = /^(.+)\|([0-9a-f-]{36})$/;
 
 /**
- * Bill debates that have arguments, the most recently argued first. Pages by
- * keyset, so a debate that moves to the top between pages is not shown twice
- * and none is skipped.
+ * Bill debates someone has posted in, the most recently argued first.
+ * Billion's posts open every bill debate, so they never list one, count as
+ * an argument or move it up; a reply to them does. Pages by keyset, so a
+ * debate that moves to the top between pages is not shown twice and none is
+ * skipped.
  */
 export async function billDebates(input: { cursor?: string; limit: number }) {
   const lastPost = sql`max(${DebatePost.createdAt})`;
@@ -201,6 +203,7 @@ export async function billDebates(input: { cursor?: string; limit: number }) {
       DebatePost,
       and(
         eq(DebatePost.debateId, Debate.id),
+        isNull(DebatePost.billionLens),
         isNull(DebatePost.removedAt),
         isNull(DebatePost.heldAt),
       ),
@@ -208,12 +211,9 @@ export async function billDebates(input: { cursor?: string; limit: number }) {
     .where(eq(Debate.kind, "bill"))
     .groupBy(Debate.id, Bill.id)
     .having(
-      and(
-        sql`${argumentCount} > 0`,
-        after
-          ? sql`(${lastPost}, ${Debate.id}) < (${after[1]}::timestamptz, ${after[2]}::uuid)`
-          : undefined,
-      ),
+      after
+        ? sql`(${lastPost}, ${Debate.id}) < (${after[1]}::timestamptz, ${after[2]}::uuid)`
+        : undefined,
     )
     .orderBy(desc(lastPost), desc(Debate.id))
     .limit(input.limit + 1);
@@ -599,7 +599,12 @@ export async function karmaFacts(userId: string): Promise<KarmaFact[]> {
         .select({ debateId: DebatePost.debateId })
         .from(DebateMindChange)
         .innerJoin(DebatePost, eq(DebatePost.id, DebateMindChange.postId))
-        .where(eq(DebateMindChange.userId, userId)),
+        .where(
+          and(
+            eq(DebateMindChange.userId, userId),
+            isNull(DebatePost.billionLens),
+          ),
+        ),
       db
         .select({
           reviewerId: DebateReview.reviewerId,
@@ -788,6 +793,7 @@ export async function profile(userId: string, viewer: Viewer) {
             and(
               eq(DebateMindChange.userId, userId),
               isNull(DebatePost.removedAt),
+              isNull(DebatePost.billionLens),
             ),
           )
           .orderBy(desc(DebateMindChange.createdAt))
@@ -827,7 +833,8 @@ function subjectKey(debate: typeof Debate.$inferSelect) {
 
 export async function starterDebates() {
   await ensureFrameworkDebates();
-  const argumentCount = count(DebatePost.id);
+  const argumentCount = sql<number>`(count(${DebatePost.id}) filter (where ${DebatePost.kind} = 'argument'))::int`;
+  const postCount = count(DebatePost.id);
   const measureFirst = desc(sql`${Debate.kind} = 'measure'`);
   const rows = await db
     .select({ debate: Debate, argumentCount })
@@ -836,13 +843,14 @@ export async function starterDebates() {
       DebatePost,
       and(
         eq(DebatePost.debateId, Debate.id),
-        eq(DebatePost.kind, "argument"),
+        isNull(DebatePost.billionLens),
         isNull(DebatePost.removedAt),
       ),
     )
     .groupBy(Debate.id)
-    // Opening any bill creates its debate, so an empty one is not a choice.
-    .having(or(ne(Debate.kind, "bill"), gt(argumentCount, 0)))
+    // Opening any bill creates its debate with Billion's posts, so one
+    // nobody has posted in is not a choice.
+    .having(or(ne(Debate.kind, "bill"), gt(postCount, 0)))
     .orderBy(desc(argumentCount), measureFirst, asc(Debate.question));
   const subjects = new Set<string>();
   const top = rows
@@ -877,9 +885,9 @@ export async function searchDebates(q: string) {
     .where(
       and(
         ilike(Debate.question, pattern),
-        // Every bill has a debate once someone opens it; an empty one is not
-        // worth citing yet.
-        sql`(${Debate.kind} <> 'bill' or exists (select 1 from ${DebatePost} where ${DebatePost.debateId} = ${Debate.id} and ${DebatePost.kind} = 'argument' and ${DebatePost.removedAt} is null))`,
+        // Every bill has a debate, opened by Billion's posts, once someone
+        // opens it; one nobody has posted in is not worth citing yet.
+        sql`(${Debate.kind} <> 'bill' or exists (select 1 from ${DebatePost} where ${DebatePost.debateId} = ${Debate.id} and ${DebatePost.billionLens} is null and ${DebatePost.removedAt} is null))`,
       ),
     )
     .orderBy(desc(sql`${Debate.kind} = 'framework'`), asc(Debate.question))

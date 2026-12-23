@@ -3,8 +3,8 @@ import test from "node:test";
 
 import type { LensData } from "./DualLens";
 import {
-  billionSummary,
   debateSectionIndex,
+  lensArgues,
   withoutDebateSection,
 } from "./billion-summary";
 import { splitLegacyBillArticle } from "./legacy-bill-sections";
@@ -21,43 +21,13 @@ const lens: LensData = {
   sources: [{ id: 1, title: "Report", url: "https://example.org" }],
 };
 
-test("a cited lens is the summary even when the article has a debate", () => {
-  assert.deepEqual(billionSummary({ lens, article }), { kind: "lens", lens });
-});
-
-test("without a lens the article's debate section is the summary", () => {
-  assert.deepEqual(billionSummary({ lens: null, article }), {
-    kind: "article",
-    paragraphs: ["Supporters argue it is overdue.", "Critics question the cost."],
-  });
-});
-
-test("a lens with no points on either side does not count", () => {
-  const empty = {
-    ...lens,
-    left: { stance: "Proponents argue", points: [] },
-  };
-  assert.equal(billionSummary({ lens: empty, article })?.kind, "article");
-});
-
-test("a translation is read at the English section's place", () => {
-  const translated =
-    "## Qué significa\nIntro.\n\n## Resumen\nQué hace.\n\n## El debate\nLos partidarios dicen que llega tarde.";
-  assert.deepEqual(
-    billionSummary({ lens: null, article, translatedArticle: translated }),
-    {
-      kind: "article",
-      paragraphs: ["Los partidarios dicen que llega tarde."],
-    },
-  );
-});
-
-test("no lens and no debate section means no summary", () => {
+test("a lens argues when either side has a point", () => {
+  assert.equal(lensArgues(lens), true);
   assert.equal(
-    billionSummary({ lens: null, article: "## Overview\nOnly this." }),
-    null,
+    lensArgues({ ...lens, left: { stance: "Proponents argue", points: [] } }),
+    false,
   );
-  assert.equal(billionSummary({ lens: null, article: null }), null);
+  assert.equal(lensArgues(null), false);
 });
 
 test("the legacy layout drops the section that opens the debate", () => {

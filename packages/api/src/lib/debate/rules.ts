@@ -39,6 +39,7 @@ const DEBATE_ERRORS = {
   POST_LIMIT: "TOO_MANY_REQUESTS",
   REPORT_LIMIT: "TOO_MANY_REQUESTS",
   NOT_MODERATOR: "FORBIDDEN",
+  NOT_REPORTABLE: "BAD_REQUEST",
 } as const satisfies Record<string, TRPC_ERROR_CODE_KEY>;
 export type DebateErrorCode = keyof typeof DEBATE_ERRORS;
 

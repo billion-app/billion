@@ -1,8 +1,15 @@
-import type { Framework, TrillionGraph } from "@acme/validators";
+import type {
+  BillionLens,
+  Framework,
+  Side,
+  TrillionGraph,
+} from "@acme/validators";
 import { and, asc, count, eq, gt, inArray, isNull, sql } from "@acme/db";
 import { db } from "@acme/db/client";
 import {
   Bill,
+  ContentLens,
+  ContentTranslation,
   Debate,
   DebateAiUsage,
   DebateMindChange,
@@ -14,10 +21,13 @@ import {
   user,
 } from "@acme/db/schema";
 import {
+  BILLION_LENS,
+  billionPostBody,
   DebateMascotSchema,
   FRAMEWORK_DEBATES,
   FRAMEWORKS,
   keepsOfficialWording,
+  SIDES,
   splitOfficialTitle,
 } from "@acme/validators";
 
@@ -31,6 +41,7 @@ import type {
 } from "./views";
 import { CURRENT_BILL_HEADLINE } from "../bill-headline";
 import { getCachedTrillionGraph, getCaliforniaGuide } from "../civic";
+import { applySegments } from "../content-translation";
 import { gatedTrillionGraph } from "../trillion";
 import { askProofLeft } from "./rules";
 
@@ -173,7 +184,7 @@ async function loadPositions(userId: string | null, postIds: string[]) {
   return new Map(rows.map((r) => [r.postId, r.holds]));
 }
 
-/** Arguments per debate, for debates shown as steps or search results. */
+/** People's and official arguments per debate, for debates shown as steps or search results. Billion's posts are not counted. */
 export async function argumentCounts(debateIds: string[]) {
   if (!debateIds.length) return new Map<string, number>();
   const rows = await db
@@ -183,6 +194,7 @@ export async function argumentCounts(debateIds: string[]) {
       and(
         inArray(DebatePost.debateId, debateIds),
         eq(DebatePost.kind, "argument"),
+        isNull(DebatePost.billionLens),
         isNull(DebatePost.removedAt),
         isNull(DebatePost.heldAt),
       ),
@@ -200,11 +212,20 @@ export async function loadSnapshot(
     .from(Debate)
     .where(eq(Debate.id, debateId));
   if (!debate) return null;
-  const posts = await db
+  const stored = await db
     .select()
     .from(DebatePost)
     .where(eq(DebatePost.debateId, debateId))
     .orderBy(asc(DebatePost.createdAt), asc(DebatePost.id));
+  const billionWordings =
+    debate.billId && stored.some((p) => p.billionLens)
+      ? await billionPostWordings(debate.billId)
+      : undefined;
+  const posts = stored.map((p) =>
+    p.billionLens
+      ? { ...p, body: billionWordings?.[p.billionLens][0] ?? "" }
+      : p,
+  );
   const postIds = posts.map((p) => p.id);
   const any = postIds.length > 0;
   const [steps, mindChanges, reviews, measure, bill] = await Promise.all([
@@ -255,6 +276,7 @@ export async function loadSnapshot(
     mindChanges,
     reviews,
     positions,
+    billionWordings,
     linked: new Map(
       linkedRows.map((d) => [
         d.id,
@@ -362,11 +384,113 @@ export async function ensureMeasureDebate(
   return debate.id;
 }
 
+type LensData = (typeof ContentLens.$inferSelect)["lensData"];
+
+/** The bill's both-sides summary, which Billion's posts are read from. */
+async function billLens(billId: string): Promise<LensData | null> {
+  const [row] = await db
+    .select({ lensData: ContentLens.lensData })
+    .from(ContentLens)
+    .where(
+      and(
+        eq(ContentLens.contentType, "bill"),
+        eq(ContentLens.contentId, billId),
+      ),
+    );
+  return row?.lensData ?? null;
+}
+
+function lensPoints(lens: LensData | null, side: BillionLens) {
+  // Stored JSON from older generators may lack a side or hold bare strings.
+  const half: { points?: unknown } | undefined = lens?.[side];
+  const points = half?.points;
+  return Array.isArray(points)
+    ? points.flatMap((p: unknown) =>
+        typeof p === "string"
+          ? [{ text: p }]
+          : typeof p === "object" &&
+              p &&
+              "text" in p &&
+              typeof p.text === "string"
+            ? [{ text: p.text }]
+            : [],
+      )
+    : [];
+}
+
+/**
+ * Every wording of Billion's posts that a reader may have read and quoted,
+ * per side: the English summary first, then each stored translation of it.
+ */
+async function billionPostWordings(
+  billId: string,
+): Promise<Record<BillionLens, string[]>> {
+  const [lens, translations] = await Promise.all([
+    billLens(billId),
+    db
+      .select({ payload: ContentTranslation.payload })
+      .from(ContentTranslation)
+      .where(
+        and(
+          eq(ContentTranslation.contentType, "bill"),
+          eq(ContentTranslation.contentId, billId),
+        ),
+      ),
+  ]);
+  const lenses = lens
+    ? [
+        lens,
+        ...translations.map(({ payload }) =>
+          applySegments(lens, stringRecord(payload), "lensData"),
+        ),
+      ]
+    : [];
+  const wordings = (side: BillionLens) =>
+    lenses.map((l) => billionPostBody(lensPoints(l, side))).filter(Boolean);
+  return { left: wordings("left"), right: wordings("right") };
+}
+
+const stringRecord = (value: unknown): Record<string, string> =>
+  typeof value === "object" && value !== null
+    ? Object.fromEntries(
+        Object.entries(value).filter(
+          (entry): entry is [string, string] => typeof entry[1] === "string",
+        ),
+      )
+    : {};
+
+/**
+ * Billion's post for each side the bill's lens argues, written once per
+ * debate. Its words are never copied: they are read from the lens, so a
+ * regenerated lens changes the post and its replies stay under it.
+ */
+async function ensureBillionPosts(debateId: string, billId: string) {
+  const lens = await billLens(billId);
+  const sides = SIDES.filter(
+    (side: Side) =>
+      billionPostBody(lensPoints(lens, BILLION_LENS[side])) !== "",
+  );
+  if (!sides.length) return;
+  await db
+    .insert(DebatePost)
+    .values(
+      sides.map((side) => ({
+        debateId,
+        kind: "argument" as const,
+        billionLens: BILLION_LENS[side],
+        side,
+        body: "",
+      })),
+    )
+    .onConflictDoNothing({
+      target: [DebatePost.debateId, DebatePost.billionLens],
+    });
+}
+
 /**
  * The debate on whether a bill is a good idea, created on first open. It
- * starts empty: the brief's pros and cons are Billion's generated summary,
- * so they are never posted as anyone's argument. Null when the bill does
- * not exist.
+ * opens with Billion's post for each side the bill's lens argues, and no
+ * reader's argument. Null when the bill does not exist.
  */
 export async function ensureBillDebate(billId: string): Promise<string | null> {
   const [bill] = await db
@@ -386,7 +510,9 @@ export async function ensureBillDebate(billId: string): Promise<string | null> {
     .select({ id: Debate.id })
     .from(Debate)
     .where(eq(Debate.billId, billId));
-  return debate?.id ?? null;
+  if (!debate) return null;
+  await ensureBillionPosts(debate.id, billId);
+  return debate.id;
 }
 
 /** Every framework's own debate, created on first need. */

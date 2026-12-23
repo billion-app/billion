@@ -114,12 +114,11 @@ drift into argument, and the argument layer keeps its own provenance.
 
 On a bill, the app shows that lens as Billion's two posts at the start of the
 bill's debate, one for each side, in the reader's Debate tab and in the debate
-itself ([billion-posts.ts](../apps/expo/src/components/debate/model/billion-posts.ts)).
-They are built from the lens on every read and never stored as posts. A bill
-with no lens row falls back to the older article's "The Debate" section, shown
-as one Billion post on neither side and labelled as listing no sources; the
-reader then leaves that section out of the article. Neither is ever generated
-on demand.
+itself. The posts are stored so readers can answer them, but their words are
+read from the lens on every load, so a regenerated lens changes them
+([api.md](api.md#billions-posts-in-bill-debates)). A bill with no lens row has
+no Billion posts and keeps the older article's "The Debate" section in the
+reader. The lens is never generated on demand.
 
 ## The pipeline
 
