@@ -209,3 +209,55 @@ export function fixtureModel(
     }),
   });
 }
+
+// A real granted case from the Court's questions-presented sheet, before any argument or ruling.
+export const pending: CourtBriefInput = {
+  contentHash: "c".repeat(64),
+  data: {
+    caseNumber: "25-170",
+    title: "Suncor Energy (U.S.A.) Inc. v. Commissioners of Boulder County",
+    court: "Supreme Court of the United States",
+    filedDate: new Date("2026-02-23"),
+    status: "Granted",
+    url: "https://www.supremecourt.gov/docket/docketfiles/html/public/25-170.html",
+    fullText: readFileSync(
+      new URL(
+        "../../../scrapers/fixtures/scotus/qp-25-170.txt",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  },
+};
+export const pendingOutput: CourtBrief = {
+  takeaway: point(
+    "The Supreme Court will decide whether federal law stops people from using state law to sue over climate damage.",
+  ),
+  action: {
+    ...point(
+      "The Court agreed to hear a case from Colorado about climate-change lawsuits.",
+    ),
+    quote: {
+      text: "Whether federal law precludes state-law claims seeking relief for injuries allegedly caused by the effects of interstate and international greenhouse-gas emissions on the global climate.",
+      documentId: "document-1",
+      locator: null,
+    },
+  },
+  posture:
+    "The Court has agreed to review the case. It has not yet decided the question.",
+  questions: [
+    point(
+      "Does federal law stop state-law claims over injuries that greenhouse-gas emissions allegedly caused through the global climate?",
+    ),
+    point(
+      "Does the Court have the power to hear this case at all? The Court added this question itself.",
+    ),
+  ],
+  reasoning: [],
+  effects: [],
+  opinions: [],
+  unknowns: [
+    "The Court has not decided the case, so the source does not say how it will rule.",
+  ],
+  terms: [],
+};

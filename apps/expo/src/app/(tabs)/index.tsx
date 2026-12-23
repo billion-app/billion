@@ -16,6 +16,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { ContentItem } from "~/utils/content";
 import type { FeaturedBillItem } from "~/utils/featured-bills";
 import { CardTranslationNotice } from "~/components/CardTranslationNotice";
+import { DesignWelcome } from "~/components/DesignWelcome";
 import { EmptySearchMark } from "~/components/digest/CraftMarks";
 import { DigestHome } from "~/components/DigestHome";
 import { ProfileMarkButton } from "~/components/DigestProfileMark";
@@ -731,5 +732,10 @@ const s = StyleSheet.create({
 });
 
 export default function BrowseScreen() {
-  return <DigestHome />;
+  return (
+    <>
+      <DigestHome />
+      <DesignWelcome />
+    </>
+  );
 }

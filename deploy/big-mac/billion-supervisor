@@ -67,6 +67,12 @@ fi
 
 mkdir -p "$state_dir"
 
+# Failing-job alerts go through the host's failure investigator, but only once
+# it is installed; otherwise the supervisor emails them directly.
+if [[ "$service" == supervisor && -e "$HOME/Library/LaunchAgents/com.billion.failure-investigator.plist" ]]; then
+  env_args+=(--env SUPERVISOR_FAILURE_INVESTIGATOR=1)
+fi
+
 # A leftover container from a hard kill would block the name. Removing it is
 # safe: job state lives in the mounted volume, not in the container.
 docker rm -f "$container" >/dev/null 2>&1 || true

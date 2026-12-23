@@ -1,0 +1,1 @@
+ALTER TABLE "court_case" ADD COLUMN "timeline" jsonb;

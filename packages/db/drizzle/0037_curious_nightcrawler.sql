@@ -1,0 +1,1 @@
+ALTER TABLE "court_feed_entry" ADD COLUMN "defendant" smallint;

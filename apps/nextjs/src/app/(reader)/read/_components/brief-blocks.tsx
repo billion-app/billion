@@ -161,7 +161,11 @@ function Hook({ brief, accent }: { brief: Brief; accent: string }) {
           className="rounded-full border px-2 py-[3px] font-sans text-[9px] font-semibold tracking-[0.09em]"
           style={{ borderColor: `${accent}66`, color: accent }}
         >
-          {brief.legalStatus === "enacted" ? "LAW" : "PROPOSAL"}
+          {
+            { enacted: "LAW", adopted: "ADOPTED", proposed: "PROPOSAL" }[
+              brief.legalStatus
+            ]
+          }
         </span>
       </div>
       <p className="font-sans text-[15.5px] leading-[24px] text-white md:text-[16.5px] md:leading-[26px]">

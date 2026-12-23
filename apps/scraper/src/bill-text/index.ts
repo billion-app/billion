@@ -5,8 +5,11 @@
 export type * from "./types";
 export type { BillPlan, UnderstandDeps } from "./understand";
 export type { StoredBill } from "./stored";
+export type { RecordTarget, RecordTextPointer } from "./record";
 export { parseFlatText } from "./parse";
 export { fetchBillSource } from "./fetch";
+export { locateRecordTexts, restoreRecordTextPointer } from "./record";
+export { resolveBillSource } from "./resolve";
 export {
   billIdentity,
   loadBillSource,
@@ -23,6 +26,7 @@ export {
   understandBill,
 } from "./understand";
 export {
+  clip,
   composeWriterInput,
   findUnsupportedAbsenceClaims,
   groundingFor,

@@ -39,6 +39,7 @@ import { BillChangeExplorer } from "./BillChangeExplorer";
 import { BillChangeMap } from "./BillChangeMap";
 import { BillFactFigure } from "./BillFactFigure";
 import { Icon } from "./Icon";
+import { LEGAL_STATUS_COPY } from "./legal-status-copy";
 import { Swash } from "./marks";
 import { readerLayout, ReaderReveal } from "./ReaderMotion";
 import { ReaderPressable } from "./ReaderPressable";
@@ -53,7 +54,7 @@ export function BillOverview({
   imageSource,
   imageCredit,
   onRead,
-  onDetails,
+  byline,
   onOriginal,
   onViewSource,
   onJump,
@@ -70,7 +71,8 @@ export function BillOverview({
   /** Shown on the picture only when Billion generated it. */
   imageCredit?: string;
   onRead: () => void;
-  onDetails: () => void;
+  /** Dates and sponsor, shown under the opening so every reader sees them. */
+  byline?: ReactNode;
   onOriginal: () => void;
   onViewSource: (quote: BriefQuote) => void;
   onJump?: (y: number, animated: boolean) => void;
@@ -107,9 +109,7 @@ export function BillOverview({
     title: officialTitle,
     description: data.summary,
   });
-  const state = t(
-    data.legalStatus === "enacted" ? "readerUi.law" : "readerUi.proposedNotLaw",
-  );
+  const state = t(LEGAL_STATUS_COPY[data.legalStatus].standing);
   const markdownStyles = getMarkdownStyles({
     ...darkTheme,
     foreground: R.text,
@@ -146,18 +146,18 @@ export function BillOverview({
         }
       />
       {hasDeck && data.summary ? (
-        <ReaderText
-          text={data.summary}
-          terms={data.terms}
-          style={s.deck}
-          emphasize={false}
-        />
+        <ReaderText text={data.summary} terms={data.terms} style={s.deck} />
       ) : null}
       {data.writtenBeforeLaw ? (
         <Text style={s.beforeLaw} testID="overview-written-before-law">
           {t("readerUi.writtenBeforeLaw")}
         </Text>
+      ) : data.writtenBeforeAdoption ? (
+        <Text style={s.beforeLaw} testID="overview-written-before-adoption">
+          {t("readerUi.writtenBeforeAdoption")}
+        </Text>
       ) : null}
+      {byline ? <View style={s.byline}>{byline}</View> : null}
       <View style={s.readerTools}>
         <Text style={[s.attribution, { marginTop: 0 }]}>
           {t("readerUi.billionAi")}
@@ -196,11 +196,7 @@ export function BillOverview({
                   accessibilityRole="header"
                   testID="overview-main-change"
                 >
-                  {t(
-                    data.legalStatus === "enacted"
-                      ? "readerUi.underLaw"
-                      : "readerUi.ifPasses",
-                  )}
+                  {t(LEGAL_STATUS_COPY[data.legalStatus].after)}
                 </Text>
                 <Swash />
               </View>
@@ -374,16 +370,6 @@ export function BillOverview({
             testID="overview-full-brief"
           >
             <Text style={s.supportingLink}>{t("readerUi.fullBrief")}</Text>
-            <Icon name="arrowRight" size={18} color={R.secondary} />
-          </ReaderPressable>
-          <ReaderPressable
-            style={s.indexRow}
-            onPress={onDetails}
-            accessibilityRole="button"
-            accessibilityLabel={t("readerUi.billDetails")}
-            testID="overview-bill-details"
-          >
-            <Text style={s.supportingLink}>{t("readerUi.billDetails")}</Text>
             <Icon name="arrowRight" size={18} color={R.secondary} />
           </ReaderPressable>
         </View>
@@ -608,6 +594,7 @@ export function BillOverview({
 
 const s = StyleSheet.create({
   root: { paddingTop: 0 },
+  byline: { marginTop: 12 },
   readerTools: {
     flexDirection: "row",
     flexWrap: "wrap",

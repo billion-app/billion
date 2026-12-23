@@ -53,6 +53,14 @@ const positiveNumber = string.refine(
   (value) => Number.isFinite(Number(value)) && Number(value) >= 0,
   "must be a non-negative number",
 );
+const wholeNumber = (min: number, max: number) =>
+  string.refine(
+    (value) =>
+      Number.isInteger(Number(value)) &&
+      Number(value) >= min &&
+      Number(value) <= max,
+    `must be a whole number from ${min} to ${max}`,
+  );
 const positiveInteger = string.refine(
   (value) => Number.isInteger(Number(value)) && Number(value) > 0,
   "must be a positive integer",
@@ -123,6 +131,11 @@ const scraperSourceLimitDefinitions = [
   ["FEDERALREGISTER_MAX_ITEMS", "Federal Register documents per run.", "20"],
   ["CONGRESS_MAX_ITEMS", "Congress.gov bills per run.", "100"],
   [
+    "CONGRESS_FLOOR_MAX_ITEMS",
+    "Floor-reported measures checked against Congress.gov per run.",
+    "40",
+  ],
+  [
     "SCOTUS_MAX_ITEMS",
     "Recent Supreme Court published decisions per run.",
     "20",
@@ -131,6 +144,11 @@ const scraperSourceLimitDefinitions = [
     "ECOURT_RECORDS_MAX_ITEMS",
     "Indexed Massachusetts criminal docket pages per run (1–20).",
     "5",
+  ],
+  [
+    "FEDERAL_COURTS_MAX_ITEMS",
+    "Federal court RSS feeds read per run, most important courts first (default: every registered court).",
+    "86",
   ],
   ["SCC_CVIG_MAX_ITEMS", "Santa Clara voter-guide PDFs per run.", "10"],
   ["CA_SOS_MAX_ITEMS", "California SOS office pages per run.", "9"],
@@ -848,6 +866,46 @@ export const envRegistry = [
     defaultValue: "10",
     requirements: { scraper: "optional" },
     schema: positiveNumber,
+  }),
+  define({
+    key: "COURT_WATCH_SCOUT_MIN_SCORE",
+    description:
+      "Lowest public-interest score (0-100) at which the court-watch scout starts following a federal case.",
+    group: "Scraper operations",
+    secret: false,
+    defaultValue: "60",
+    requirements: { scraper: "optional" },
+    schema: wholeNumber(0, 100),
+  }),
+  define({
+    key: "COURT_WATCH_SCOUT_MAX_NEW",
+    description:
+      "Most federal cases the court-watch scout starts following per UTC day; keeps the watchlist small.",
+    group: "Scraper operations",
+    secret: false,
+    defaultValue: "5",
+    requirements: { scraper: "optional" },
+    schema: wholeNumber(1, 100),
+  }),
+  define({
+    key: "COURT_NEWS_LEADS_MAX_NEW",
+    description:
+      "Most federal cases found through news stories that start being followed per UTC day.",
+    group: "Scraper operations",
+    secret: false,
+    defaultValue: "10",
+    requirements: { scraper: "optional" },
+    schema: wholeNumber(1, 100),
+  }),
+  define({
+    key: "BILL_NEWS_SCOUT_MAX_NEW",
+    description:
+      "Most bills found through news stories that the weekly scout adds per run.",
+    group: "Scraper operations",
+    secret: false,
+    defaultValue: "10",
+    requirements: { scraper: "optional" },
+    schema: wholeNumber(1, 100),
   }),
   define({
     key: "LEGISTAR_PAST_DAYS",

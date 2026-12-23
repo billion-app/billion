@@ -7,11 +7,17 @@ const timelineActionSchema = z.object({
   date: nonblank,
   text: nonblank,
   type: z.string().optional(),
+  source: z.string().optional(),
 });
 
-export type BillTimelineAction = z.infer<typeof timelineActionSchema>;
+export type BillTimelineAction = Omit<
+  z.infer<typeof timelineActionSchema>,
+  "source"
+> & { source?: "floor-log" };
 
-function visibleActionKey(action: BillTimelineAction): string {
+function visibleActionKey(
+  action: z.infer<typeof timelineActionSchema>,
+): string {
   const date = action.date.trim();
   const text = action.text.trim().replace(/\s+/g, " ").toLocaleLowerCase();
   return `${date}\u0000${text}`;
@@ -32,7 +38,14 @@ export function toBillTimelineActions(
     const key = visibleActionKey(action);
     if (seen.has(key)) return [];
     seen.add(key);
-    return [{ date: action.date, text: action.text, type: action.type }];
+    return [
+      {
+        date: action.date,
+        text: action.text,
+        type: action.type,
+        ...(action.source === "floor-log" ? { source: action.source } : {}),
+      },
+    ];
   });
 }
 

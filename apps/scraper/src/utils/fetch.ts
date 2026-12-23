@@ -2,6 +2,20 @@ import { createLogger } from "./log.js";
 
 const logger = createLogger("fetch");
 
+/** A response the server answered with a failure status, after any retries. */
+export class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    url: string,
+  ) {
+    super(`HTTP ${status}: ${url}`);
+    this.name = "HttpError";
+  }
+}
+
+export const isNotFound = (error: unknown): boolean =>
+  error instanceof HttpError && error.status === 404;
+
 export interface FetchWithRetryOptions extends RequestInit {
   maxRetries?: number;
   timeoutMs?: number;
@@ -132,7 +146,7 @@ export async function fetchWithRetry(
         continue;
       }
 
-      throw new Error(`HTTP ${res.status}: ${url}`);
+      throw new HttpError(res.status, url);
     } catch (err: unknown) {
       if (fetchOptions.signal?.aborted) throw err;
       if (controller.signal.aborted) {

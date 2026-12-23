@@ -564,6 +564,7 @@ void test(
                 id,
                 billNumber: `TEST ${id}`,
                 title: "Recently introduced bill",
+                description: "A plain explanation.",
                 url: `https://example.com/${id}`,
                 sourceWebsite: "congress.gov",
                 createdAt: ingestedAt,
@@ -924,7 +925,7 @@ void test(
       await t.test("concurrent enqueuers record a bill move once", async () => {
         await db
           .update(Bill)
-          .set({ lastActionAt: new Date("2026-01-03") })
+          .set({ lastActionAt: new Date("2026-01-03"), status: "Passed House" })
           .where(eq(Bill.id, billId));
         const runs = await Promise.all([
           enqueueFollowMoves(),
@@ -936,6 +937,127 @@ void test(
         );
         assert.equal((await drainOutbox()).sent, 1);
       });
+      await t.test(
+        "a floor passage pushes once, even when the record moves a day later",
+        async () => {
+          const floorBill = randomUUID();
+          const floorToken = `ExpoPushToken[${randomUUID()}]`;
+          let floorDeviceId: string | undefined;
+          try {
+            await db.insert(Bill).values({
+              id: floorBill,
+              billNumber: "S.Res. 1011",
+              title: "Floor passage fixture",
+              url: `https://example.com/${floorBill}`,
+              sourceWebsite: "congress.gov",
+              lastActionAt: new Date("2026-12-19T00:00:00Z"),
+              status: "Introduced in Senate",
+            });
+            const { deviceId: floorDevice } = await caller.sync({
+              token: floorToken,
+              platform: "ios",
+              timezone: "UTC",
+              prefs: { ...prefs, quietHours: false },
+              followIds: [floorBill],
+            });
+            floorDeviceId = floorDevice;
+            const now = new Date("2026-12-20T12:00:00Z");
+            const move = (lastActionAt: string, status: string) =>
+              db
+                .update(Bill)
+                .set({ lastActionAt: new Date(lastActionAt), status })
+                .where(eq(Bill.id, floorBill));
+            const followed = () =>
+              db
+                .select()
+                .from(DeviceFollow)
+                .where(eq(DeviceFollow.deviceId, floorDevice));
+            const pushes = async () =>
+              (
+                await db
+                  .select()
+                  .from(NotificationOutbox)
+                  .where(eq(NotificationOutbox.contentId, floorBill))
+              ).filter((row) => row.deviceId === floorDevice);
+            await enqueueFollowMoves(now);
+            const baseline = (await pushes()).length;
+
+            await move("2026-12-19T23:00:00Z", "Agreed to in Senate");
+            assert.equal((await enqueueFollowMoves(now)).enqueued, 1);
+            await move("2026-12-20T00:00:00Z", "Agreed to in Senate");
+            assert.equal((await enqueueFollowMoves(now)).enqueued, 0);
+            assert.equal((await pushes()).length, baseline + 1);
+            assert.equal(
+              (await followed())[0]?.lastNotifiedActionAt?.toISOString(),
+              "2026-12-20T00:00:00.000Z",
+            );
+
+            await move("2026-12-21T00:00:00Z", "Became Public Law");
+            assert.equal((await enqueueFollowMoves(now)).enqueued, 1);
+            assert.equal((await pushes()).length, baseline + 2);
+          } finally {
+            if (floorDeviceId)
+              await db
+                .delete(PushDevice)
+                .where(eq(PushDevice.id, floorDeviceId));
+            await db.delete(Bill).where(eq(Bill.id, floorBill));
+          }
+        },
+      );
+      await t.test(
+        "a facts-only bill is not broadcast until its explanation exists",
+        async () => {
+          const factsBill = randomUUID();
+          const factsToken = `ExpoPushToken[${randomUUID()}]`;
+          let factsDeviceId: string | undefined;
+          try {
+            const { deviceId: factsDevice } = await caller.sync({
+              token: factsToken,
+              platform: "ios",
+              timezone: "UTC",
+              prefs: { ...prefs, following: false, newBills: true },
+              followIds: [],
+            });
+            factsDeviceId = factsDevice;
+            const subscribed = Date.now();
+            const now = new Date(subscribed + 60_000);
+            const day = new Date(subscribed);
+            day.setUTCHours(0, 0, 0, 0);
+            await db.insert(Bill).values({
+              id: factsBill,
+              billNumber: "S.Res. 1012",
+              title: "Facts-only fixture",
+              url: `https://example.com/${factsBill}`,
+              sourceWebsite: "congress.gov",
+              introducedDate: day,
+              createdAt: new Date(subscribed + 1000),
+            });
+            const forDevice = async () =>
+              (
+                await db
+                  .select()
+                  .from(NotificationOutbox)
+                  .where(eq(NotificationOutbox.contentId, factsBill))
+              ).filter((row) => row.deviceId === factsDevice);
+            await enqueueNewBills(now);
+            assert.equal((await forDevice()).length, 0);
+            await db
+              .update(Bill)
+              .set({ description: "A plain explanation." })
+              .where(eq(Bill.id, factsBill));
+            await enqueueNewBills(now);
+            assert.equal((await forDevice()).length, 1);
+            await enqueueNewBills(now);
+            assert.equal((await forDevice()).length, 1);
+          } finally {
+            if (factsDeviceId)
+              await db
+                .delete(PushDevice)
+                .where(eq(PushDevice.id, factsDeviceId));
+            await db.delete(Bill).where(eq(Bill.id, factsBill));
+          }
+        },
+      );
       await t.test(
         "an hourly drain skips a test send already in flight",
         async () => {

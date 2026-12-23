@@ -1,9 +1,114 @@
 {
-  "id": "3cc0866c-8648-4489-a47e-c0178b10411e",
-  "prevId": "083a3bd4-7a76-49b7-a7e0-33e0fe6c5551",
+  "id": "81285cf2-5377-4be5-9f09-aeeaba0df6e7",
+  "prevId": "fb796985-e055-4ebe-952c-82b5fe966dc5",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
+    "public.account": {
+      "name": "account",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "access_token": {
+          "name": "access_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refresh_token": {
+          "name": "refresh_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id_token": {
+          "name": "id_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "access_token_expires_at": {
+          "name": "access_token_expires_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refresh_token_expires_at": {
+          "name": "refresh_token_expires_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "password": {
+          "name": "password",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "account_user_id_user_id_fk": {
+          "name": "account_user_id_user_id_fk",
+          "tableFrom": "account",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.bill": {
       "name": "bill",
       "schema": "",
@@ -212,8 +317,12 @@
           "name": "bill_text_version_id_bill_text_version_id_fk",
           "tableFrom": "bill",
           "tableTo": "bill_text_version",
-          "columnsFrom": ["text_version_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "text_version_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -223,7 +332,10 @@
         "bill_billNumber_sourceWebsite_unique": {
           "name": "bill_billNumber_sourceWebsite_unique",
           "nullsNotDistinct": false,
-          "columns": ["bill_number", "source_website"]
+          "columns": [
+            "bill_number",
+            "source_website"
+          ]
         }
       },
       "policies": {},
@@ -396,8 +508,12 @@
           "name": "bill_interest_bill_id_bill_id_fk",
           "tableFrom": "bill_interest",
           "tableTo": "bill",
-          "columnsFrom": ["bill_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "bill_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -498,8 +614,12 @@
           "name": "bill_text_section_version_id_bill_text_version_id_fk",
           "tableFrom": "bill_text_section",
           "tableTo": "bill_text_version",
-          "columnsFrom": ["version_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "version_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -507,14 +627,20 @@
       "compositePrimaryKeys": {
         "bill_text_section_version_id_ordinal_pk": {
           "name": "bill_text_section_version_id_ordinal_pk",
-          "columns": ["version_id", "ordinal"]
+          "columns": [
+            "version_id",
+            "ordinal"
+          ]
         }
       },
       "uniqueConstraints": {
         "bill_text_section_versionId_key_unique": {
           "name": "bill_text_section_versionId_key_unique",
           "nullsNotDistinct": false,
-          "columns": ["version_id", "key"]
+          "columns": [
+            "version_id",
+            "key"
+          ]
         }
       },
       "policies": {},
@@ -600,8 +726,12 @@
           "name": "bill_text_version_bill_id_bill_id_fk",
           "tableFrom": "bill_text_version",
           "tableTo": "bill",
-          "columnsFrom": ["bill_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "bill_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -611,7 +741,10 @@
         "bill_text_version_billId_code_unique": {
           "name": "bill_text_version_billId_code_unique",
           "nullsNotDistinct": false,
-          "columns": ["bill_id", "code"]
+          "columns": [
+            "bill_id",
+            "code"
+          ]
         }
       },
       "policies": {},
@@ -678,7 +811,11 @@
         "blocked_content_userId_name_type_unique": {
           "name": "blocked_content_userId_name_type_unique",
           "nullsNotDistinct": false,
-          "columns": ["user_id", "name", "type"]
+          "columns": [
+            "user_id",
+            "name",
+            "type"
+          ]
         }
       },
       "policies": {},
@@ -780,8 +917,12 @@
           "name": "brief_change_image_content_brief_id_content_brief_id_fk",
           "tableFrom": "brief_change_image",
           "tableTo": "content_brief",
-          "columnsFrom": ["content_brief_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "content_brief_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -791,7 +932,10 @@
         "brief_change_image_contentBriefId_changeIndex_unique": {
           "name": "brief_change_image_contentBriefId_changeIndex_unique",
           "nullsNotDistinct": false,
-          "columns": ["content_brief_id", "change_index"]
+          "columns": [
+            "content_brief_id",
+            "change_index"
+          ]
         }
       },
       "policies": {},
@@ -913,8 +1057,12 @@
           "name": "california_race_work_snapshot_id_california_roster_id_fk",
           "tableFrom": "california_race_work",
           "tableTo": "california_roster",
-          "columnsFrom": ["snapshot_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "snapshot_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1035,167 +1183,6 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.candidate_brief_review_event": {
-      "name": "candidate_brief_review_event",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "revision_id": {
-          "name": "revision_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "actor_id": {
-          "name": "actor_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "action": {
-          "name": "action",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "policy_version": {
-          "name": "policy_version",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "attestation": {
-          "name": "attestation",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "candidate_brief_review_event_revision_id_candidate_brief_revision_id_fk": {
-          "name": "candidate_brief_review_event_revision_id_candidate_brief_revision_id_fk",
-          "tableFrom": "candidate_brief_review_event",
-          "tableTo": "candidate_brief_revision",
-          "columnsFrom": ["revision_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": true
-    },
-    "public.candidate_brief_revision": {
-      "name": "candidate_brief_revision",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "identity_key": {
-          "name": "identity_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "revision_digest": {
-          "name": "revision_digest",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "document": {
-          "name": "document",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "candidate_brief_revision_revisionDigest_unique": {
-          "name": "candidate_brief_revision_revisionDigest_unique",
-          "nullsNotDistinct": false,
-          "columns": ["revision_digest"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": true
-    },
-    "public.candidate_race_release": {
-      "name": "candidate_race_release",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "document": {
-          "name": "document",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "revoked_reason": {
-          "name": "revoked_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": true
-    },
     "public.candidate": {
       "name": "candidate",
       "schema": "",
@@ -1293,6 +1280,173 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
+    },
+    "public.candidate_brief_review_event": {
+      "name": "candidate_brief_review_event",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "revision_id": {
+          "name": "revision_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "policy_version": {
+          "name": "policy_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attestation": {
+          "name": "attestation",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "candidate_brief_review_event_revision_id_candidate_brief_revision_id_fk": {
+          "name": "candidate_brief_review_event_revision_id_candidate_brief_revision_id_fk",
+          "tableFrom": "candidate_brief_review_event",
+          "tableTo": "candidate_brief_revision",
+          "columnsFrom": [
+            "revision_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.candidate_brief_revision": {
+      "name": "candidate_brief_revision",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "identity_key": {
+          "name": "identity_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revision_digest": {
+          "name": "revision_digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "document": {
+          "name": "document",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "candidate_brief_revision_revisionDigest_unique": {
+          "name": "candidate_brief_revision_revisionDigest_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "revision_digest"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.candidate_race_release": {
+      "name": "candidate_race_release",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "document": {
+          "name": "document",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revoked_reason": {
+          "name": "revoked_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
     },
     "public.candidate_research_collection": {
       "name": "candidate_research_collection",
@@ -1542,7 +1696,11 @@
         "civic_api_cache_addressHash_endpoint_params_unique": {
           "name": "civic_api_cache_addressHash_endpoint_params_unique",
           "nullsNotDistinct": false,
-          "columns": ["address_hash", "endpoint", "params"]
+          "columns": [
+            "address_hash",
+            "endpoint",
+            "params"
+          ]
         }
       },
       "policies": {},
@@ -1627,7 +1785,10 @@
         "content_brief_contentType_contentId_unique": {
           "name": "content_brief_contentType_contentId_unique",
           "nullsNotDistinct": false,
-          "columns": ["content_type", "content_id"]
+          "columns": [
+            "content_type",
+            "content_id"
+          ]
         }
       },
       "policies": {},
@@ -1730,7 +1891,10 @@
         "content_image_content_type_content_id_unique": {
           "name": "content_image_content_type_content_id_unique",
           "nullsNotDistinct": false,
-          "columns": ["content_type", "content_id"]
+          "columns": [
+            "content_type",
+            "content_id"
+          ]
         }
       },
       "policies": {},
@@ -1847,7 +2011,10 @@
         "content_image_review_content_type_content_id_unique": {
           "name": "content_image_review_content_type_content_id_unique",
           "nullsNotDistinct": false,
-          "columns": ["content_type", "content_id"]
+          "columns": [
+            "content_type",
+            "content_id"
+          ]
         }
       },
       "policies": {},
@@ -1932,7 +2099,10 @@
         "content_lens_contentType_contentId_unique": {
           "name": "content_lens_contentType_contentId_unique",
           "nullsNotDistinct": false,
-          "columns": ["content_type", "content_id"]
+          "columns": [
+            "content_type",
+            "content_id"
+          ]
         }
       },
       "policies": {},
@@ -2007,7 +2177,10 @@
         "content_translation_contentId_language_unique": {
           "name": "content_translation_contentId_language_unique",
           "nullsNotDistinct": false,
-          "columns": ["content_id", "language"]
+          "columns": [
+            "content_id",
+            "language"
+          ]
         }
       },
       "policies": {},
@@ -2106,7 +2279,10 @@
         "content_translation_request_contentId_language_unique": {
           "name": "content_translation_request_contentId_language_unique",
           "nullsNotDistinct": false,
-          "columns": ["content_id", "language"]
+          "columns": [
+            "content_id",
+            "language"
+          ]
         }
       },
       "policies": {},
@@ -2338,6 +2514,19 @@
           "primaryKey": false,
           "notNull": true
         },
+        "source_kind": {
+          "name": "source_kind",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'document'"
+        },
+        "timeline": {
+          "name": "timeline",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "content_hash": {
           "name": "content_hash",
           "type": "varchar(64)",
@@ -2415,9 +2604,370 @@
         "court_case_caseNumber_court_unique": {
           "name": "court_case_caseNumber_court_unique",
           "nullsNotDistinct": false,
-          "columns": ["case_number", "court"]
+          "columns": [
+            "case_number",
+            "court"
+          ]
         }
       },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.court_feed_entry": {
+      "name": "court_feed_entry",
+      "schema": "",
+      "columns": {
+        "guid": {
+          "name": "guid",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entry_type": {
+          "name": "entry_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "court_code": {
+          "name": "court_code",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "case_number": {
+          "name": "case_number",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "caption": {
+          "name": "caption",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "document_url": {
+          "name": "document_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "docket_url": {
+          "name": "docket_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "defendant": {
+          "name": "defendant",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "published_at": {
+          "name": "published_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fetched_at": {
+          "name": "fetched_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "court_feed_entry_case_idx": {
+          "name": "court_feed_entry_case_idx",
+          "columns": [
+            {
+              "expression": "court_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "case_number",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "published_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "court_feed_entry_published_idx": {
+          "name": "court_feed_entry_published_idx",
+          "columns": [
+            {
+              "expression": "published_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "court_feed_entry_guid_entry_type_pk": {
+          "name": "court_feed_entry_guid_entry_type_pk",
+          "columns": [
+            "guid",
+            "entry_type"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.court_news_lead": {
+      "name": "court_news_lead",
+      "schema": "",
+      "columns": {
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "headline": {
+          "name": "headline",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "outlet": {
+          "name": "outlet",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "published_at": {
+          "name": "published_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "also_reported_by": {
+          "name": "also_reported_by",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "parties": {
+          "name": "parties",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "topic": {
+          "name": "topic",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "model_version": {
+          "name": "model_version",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'unmatched'"
+        },
+        "declined_cases": {
+          "name": "declined_cases",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "matched_court_code": {
+          "name": "matched_court_code",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "matched_case_number": {
+          "name": "matched_case_number",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "matched_at": {
+          "name": "matched_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "court_news_lead_status_idx": {
+          "name": "court_news_lead_status_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "court_news_lead_matched_case_idx": {
+          "name": "court_news_lead_matched_case_idx",
+          "columns": [
+            {
+              "expression": "matched_court_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "matched_case_number",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "court_news_lead_matched_has_case": {
+          "name": "court_news_lead_matched_has_case",
+          "value": "(\"court_news_lead\".\"status\" = 'matched') = (\"court_news_lead\".\"matched_court_code\" is not null)\n        and (\"court_news_lead\".\"status\" = 'matched') = (\"court_news_lead\".\"matched_case_number\" is not null)\n        and (\"court_news_lead\".\"status\" = 'matched') = (\"court_news_lead\".\"matched_at\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.court_watch": {
+      "name": "court_watch",
+      "schema": "",
+      "columns": {
+        "court_code": {
+          "name": "court_code",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "case_number": {
+          "name": "case_number",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "caption": {
+          "name": "caption",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "added_by": {
+          "name": "added_by",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "scout_added_at": {
+          "name": "scout_added_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "court_watch_court_code_case_number_pk": {
+          "name": "court_watch_court_code_case_number_pk",
+          "columns": [
+            "court_code",
+            "case_number"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -2466,12 +3016,6 @@
         "framework": {
           "name": "framework",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "bill_id": {
-          "name": "bill_id",
-          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
@@ -2525,41 +3069,16 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "debate_bill_unique": {
-          "name": "debate_bill_unique",
-          "columns": [
-            {
-              "expression": "bill_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
-      "foreignKeys": {
-        "debate_bill_id_bill_id_fk": {
-          "name": "debate_bill_id_bill_id_fk",
-          "tableFrom": "debate",
-          "tableTo": "bill",
-          "columnsFrom": ["bill_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
         "debate_anchor": {
           "name": "debate_anchor",
-          "value": "(\"debate\".\"kind\" = 'measure' and \"debate\".\"crux_id\" is not null and \"debate\".\"framework\" is null and \"debate\".\"bill_id\" is null) or (\"debate\".\"kind\" = 'framework' and \"debate\".\"framework\" is not null and \"debate\".\"crux_id\" is null and \"debate\".\"bill_id\" is null) or (\"debate\".\"kind\" = 'bill' and \"debate\".\"bill_id\" is not null and \"debate\".\"crux_id\" is null and \"debate\".\"framework\" is null)"
+          "value": "(\"debate\".\"kind\" = 'measure' and \"debate\".\"crux_id\" is not null and \"debate\".\"framework\" is null) or (\"debate\".\"kind\" = 'framework' and \"debate\".\"framework\" is not null and \"debate\".\"crux_id\" is null)"
         }
       },
       "isRLSEnabled": true
@@ -2629,73 +3148,17 @@
           "name": "debate_ai_usage_user_id_user_id_fk",
           "tableFrom": "debate_ai_usage",
           "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": true
-    },
-    "public.debate_draft_check": {
-      "name": "debate_draft_check",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "draft_hash": {
-          "name": "draft_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "problems": {
-          "name": "problems",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "move_to_step": {
-          "name": "move_to_step",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "checked_at": {
-          "name": "checked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "debate_draft_check_user_id_user_id_fk": {
-          "name": "debate_draft_check_user_id_user_id_fk",
-          "tableFrom": "debate_draft_check",
-          "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "debate_draft_check_user_id_draft_hash_pk": {
-          "name": "debate_draft_check_user_id_draft_hash_pk",
-          "columns": ["user_id", "draft_hash"]
-        }
-      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -2793,8 +3256,12 @@
           "name": "debate_mind_change_user_id_user_id_fk",
           "tableFrom": "debate_mind_change",
           "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2802,133 +3269,17 @@
           "name": "debate_mind_change_post_id_debate_post_id_fk",
           "tableFrom": "debate_mind_change",
           "tableTo": "debate_post",
-          "columnsFrom": ["post_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": true
-    },
-    "public.debate_moderator": {
-      "name": "debate_moderator",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "granted_by": {
-          "name": "granted_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "debate_moderator_user_id_user_id_fk": {
-          "name": "debate_moderator_user_id_user_id_fk",
-          "tableFrom": "debate_moderator",
-          "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": true
-    },
-    "public.debate_position": {
-      "name": "debate_position",
-      "schema": "",
-      "columns": {
-        "post_id": {
-          "name": "post_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "holds": {
-          "name": "holds",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "debate_position_user_idx": {
-          "name": "debate_position_user_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
+          "columnsFrom": [
+            "post_id"
           ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "debate_position_post_id_debate_post_id_fk": {
-          "name": "debate_position_post_id_debate_post_id_fk",
-          "tableFrom": "debate_position",
-          "tableTo": "debate_post",
-          "columnsFrom": ["post_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "debate_position_user_id_user_id_fk": {
-          "name": "debate_position_user_id_user_id_fk",
-          "tableFrom": "debate_position",
-          "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {
-        "debate_position_post_id_user_id_pk": {
-          "name": "debate_position_post_id_user_id_pk",
-          "columns": ["post_id", "user_id"]
-        }
-      },
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -2975,12 +3326,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "billion_lens": {
-          "name": "billion_lens",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "parent_id": {
           "name": "parent_id",
           "type": "uuid",
@@ -3023,25 +3368,11 @@
           "primaryKey": false,
           "notNull": false
         },
-        "flags": {
-          "name": "flags",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
         "resolution": {
           "name": "resolution",
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "conceded_checked": {
-          "name": "conceded_checked",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "resolved_at": {
           "name": "resolved_at",
@@ -3051,18 +3382,6 @@
         },
         "removed_at": {
           "name": "removed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "removed_by": {
-          "name": "removed_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "held_at": {
-          "name": "held_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -3166,27 +3485,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "debate_post_billion_unique": {
-          "name": "debate_post_billion_unique",
-          "columns": [
-            {
-              "expression": "debate_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "billion_lens",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -3194,8 +3492,12 @@
           "name": "debate_post_debate_id_debate_id_fk",
           "tableFrom": "debate_post",
           "tableTo": "debate",
-          "columnsFrom": ["debate_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "debate_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3203,8 +3505,12 @@
           "name": "debate_post_author_id_user_id_fk",
           "tableFrom": "debate_post",
           "tableTo": "user",
-          "columnsFrom": ["author_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "author_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -3212,8 +3518,12 @@
           "name": "debate_post_parent_id_debate_post_id_fk",
           "tableFrom": "debate_post",
           "tableTo": "debate_post",
-          "columnsFrom": ["parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3221,8 +3531,12 @@
           "name": "debate_post_step_id_debate_step_id_fk",
           "tableFrom": "debate_post",
           "tableTo": "debate_step",
-          "columnsFrom": ["step_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "step_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3233,7 +3547,7 @@
       "checkConstraints": {
         "debate_post_shape": {
           "name": "debate_post_shape",
-          "value": "(\"debate_post\".\"kind\" = 'argument') = (\"debate_post\".\"parent_id\" is null) and num_nonnulls(\"debate_post\".\"author_id\", \"debate_post\".\"official\", \"debate_post\".\"billion_lens\") <= 1 and (\"debate_post\".\"author_id\" is not null or \"debate_post\".\"official\" is not null or \"debate_post\".\"billion_lens\" is not null or \"debate_post\".\"removed_at\" is not null) and (\"debate_post\".\"billion_lens\" is null or \"debate_post\".\"kind\" = 'argument')"
+          "value": "(\"debate_post\".\"kind\" = 'argument') = (\"debate_post\".\"parent_id\" is null) and not (\"debate_post\".\"author_id\" is not null and \"debate_post\".\"official\" is not null) and (\"debate_post\".\"author_id\" is not null or \"debate_post\".\"official\" is not null or \"debate_post\".\"removed_at\" is not null)"
         }
       },
       "isRLSEnabled": true
@@ -3260,12 +3574,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "mascot": {
-          "name": "mascot",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp with time zone",
@@ -3280,8 +3588,12 @@
           "name": "debate_profile_user_id_user_id_fk",
           "tableFrom": "debate_profile",
           "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3327,24 +3639,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "resolved_at": {
-          "name": "resolved_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "resolved_by": {
-          "name": "resolved_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "outcome": {
-          "name": "outcome",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -3374,48 +3668,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "debate_report_open_idx": {
-          "name": "debate_report_open_idx",
-          "columns": [
-            {
-              "expression": "resolved_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "debate_report_reporter_idx": {
-          "name": "debate_report_reporter_idx",
-          "columns": [
-            {
-              "expression": "reporter_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -3423,8 +3675,12 @@
           "name": "debate_report_reporter_id_user_id_fk",
           "tableFrom": "debate_report",
           "tableTo": "user",
-          "columnsFrom": ["reporter_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "reporter_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3432,8 +3688,12 @@
           "name": "debate_report_post_id_debate_post_id_fk",
           "tableFrom": "debate_report",
           "tableTo": "debate_post",
-          "columnsFrom": ["post_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "post_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3530,8 +3790,12 @@
           "name": "debate_review_reviewer_id_user_id_fk",
           "tableFrom": "debate_review",
           "tableTo": "user",
-          "columnsFrom": ["reviewer_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "reviewer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3539,8 +3803,12 @@
           "name": "debate_review_post_id_debate_post_id_fk",
           "tableFrom": "debate_review",
           "tableTo": "debate_post",
-          "columnsFrom": ["post_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "post_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3622,8 +3890,12 @@
           "name": "debate_screenshot_owner_id_user_id_fk",
           "tableFrom": "debate_screenshot",
           "tableTo": "user",
-          "columnsFrom": ["owner_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3819,8 +4091,12 @@
           "name": "debate_step_post_id_debate_post_id_fk",
           "tableFrom": "debate_step",
           "tableTo": "debate_post",
-          "columnsFrom": ["post_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "post_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3828,8 +4104,12 @@
           "name": "debate_step_linked_debate_id_debate_id_fk",
           "tableFrom": "debate_step",
           "tableTo": "debate",
-          "columnsFrom": ["linked_debate_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "linked_debate_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3926,8 +4206,12 @@
           "name": "device_follow_device_id_push_device_id_fk",
           "tableFrom": "device_follow",
           "tableTo": "push_device",
-          "columnsFrom": ["device_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "device_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3937,7 +4221,10 @@
         "device_follow_device_id_content_id_unique": {
           "name": "device_follow_device_id_content_id_unique",
           "nullsNotDistinct": false,
-          "columns": ["device_id", "content_id"]
+          "columns": [
+            "device_id",
+            "content_id"
+          ]
         }
       },
       "policies": {},
@@ -4019,7 +4306,10 @@
         "election_externalId_source_unique": {
           "name": "election_externalId_source_unique",
           "nullsNotDistinct": false,
-          "columns": ["external_id", "source"]
+          "columns": [
+            "external_id",
+            "source"
+          ]
         }
       },
       "policies": {},
@@ -4117,14 +4407,234 @@
           "name": "featured_bill_bill_id_bill_id_fk",
           "tableFrom": "featured_bill",
           "tableTo": "bill",
-          "columnsFrom": ["bill_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "bill_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.floor_passage": {
+      "name": "floor_passage",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "chamber": {
+          "name": "chamber",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "congress": {
+          "name": "congress",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bill_type": {
+          "name": "bill_type",
+          "type": "varchar(12)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bill_number": {
+          "name": "bill_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "legislative_day": {
+          "name": "legislative_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "result": {
+          "name": "result",
+          "type": "varchar(8)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action_text": {
+          "name": "action_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action_date": {
+          "name": "action_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_url": {
+          "name": "source_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "first_seen_at": {
+          "name": "first_seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "record_text": {
+          "name": "record_text",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "record_searched_at": {
+          "name": "record_searched_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bill_id": {
+          "name": "bill_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "checks": {
+          "name": "checks",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "next_check_at": {
+          "name": "next_check_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "last_outcome": {
+          "name": "last_outcome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "handed_off_at": {
+          "name": "handed_off_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "floor_passage_due_idx": {
+          "name": "floor_passage_due_idx",
+          "columns": [
+            {
+              "expression": "handed_off_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "next_check_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "floor_passage_bill_idx": {
+          "name": "floor_passage_bill_idx",
+          "columns": [
+            {
+              "expression": "bill_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "floor_passage_measure_idx": {
+          "name": "floor_passage_measure_idx",
+          "columns": [
+            {
+              "expression": "congress",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "bill_type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "bill_number",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "floor_passage_bill_id_bill_id_fk": {
+          "name": "floor_passage_bill_id_bill_id_fk",
+          "tableFrom": "floor_passage",
+          "tableTo": "bill",
+          "columnsFrom": [
+            "bill_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "floor_passage_event_key": {
+          "name": "floor_passage_event_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "chamber",
+            "congress",
+            "bill_type",
+            "bill_number",
+            "legislative_day",
+            "result"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -4295,17 +4805,23 @@
         "government_content_url_unique": {
           "name": "government_content_url_unique",
           "nullsNotDistinct": false,
-          "columns": ["url"]
+          "columns": [
+            "url"
+          ]
         },
         "government_content_federalRegisterUrl_unique": {
           "name": "government_content_federalRegisterUrl_unique",
           "nullsNotDistinct": false,
-          "columns": ["federal_register_url"]
+          "columns": [
+            "federal_register_url"
+          ]
         },
         "government_content_federalRegisterDocumentNumber_unique": {
           "name": "government_content_federalRegisterDocumentNumber_unique",
           "nullsNotDistinct": false,
-          "columns": ["federal_register_document_number"]
+          "columns": [
+            "federal_register_document_number"
+          ]
         }
       },
       "policies": {},
@@ -4472,8 +4988,12 @@
           "name": "local_body_jurisdiction_key_local_jurisdiction_key_fk",
           "tableFrom": "local_body",
           "tableTo": "local_jurisdiction",
-          "columnsFrom": ["jurisdiction_key"],
-          "columnsTo": ["key"],
+          "columnsFrom": [
+            "jurisdiction_key"
+          ],
+          "columnsTo": [
+            "key"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4483,7 +5003,10 @@
         "local_body_jurisdictionKey_sourceBodyId_unique": {
           "name": "local_body_jurisdictionKey_sourceBodyId_unique",
           "nullsNotDistinct": false,
-          "columns": ["jurisdiction_key", "source_body_id"]
+          "columns": [
+            "jurisdiction_key",
+            "source_body_id"
+          ]
         }
       },
       "policies": {},
@@ -4743,8 +5266,12 @@
           "name": "local_decision_jurisdiction_key_local_jurisdiction_key_fk",
           "tableFrom": "local_decision",
           "tableTo": "local_jurisdiction",
-          "columnsFrom": ["jurisdiction_key"],
-          "columnsTo": ["key"],
+          "columnsFrom": [
+            "jurisdiction_key"
+          ],
+          "columnsTo": [
+            "key"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4752,8 +5279,12 @@
           "name": "local_decision_primary_body_id_local_body_id_fk",
           "tableFrom": "local_decision",
           "tableTo": "local_body",
-          "columnsFrom": ["primary_body_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "primary_body_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -4763,7 +5294,10 @@
         "local_decision_jurisdictionKey_sourceMatterId_unique": {
           "name": "local_decision_jurisdictionKey_sourceMatterId_unique",
           "nullsNotDistinct": false,
-          "columns": ["jurisdiction_key", "source_matter_id"]
+          "columns": [
+            "jurisdiction_key",
+            "source_matter_id"
+          ]
         }
       },
       "policies": {},
@@ -5000,8 +5534,12 @@
           "name": "local_decision_document_jurisdiction_key_local_jurisdiction_key_fk",
           "tableFrom": "local_decision_document",
           "tableTo": "local_jurisdiction",
-          "columnsFrom": ["jurisdiction_key"],
-          "columnsTo": ["key"],
+          "columnsFrom": [
+            "jurisdiction_key"
+          ],
+          "columnsTo": [
+            "key"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5009,8 +5547,12 @@
           "name": "local_decision_document_decision_id_local_decision_id_fk",
           "tableFrom": "local_decision_document",
           "tableTo": "local_decision",
-          "columnsFrom": ["decision_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "decision_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5020,7 +5562,10 @@
         "local_decision_document_jurisdictionKey_sourceAttachmentId_unique": {
           "name": "local_decision_document_jurisdictionKey_sourceAttachmentId_unique",
           "nullsNotDistinct": false,
-          "columns": ["jurisdiction_key", "source_attachment_id"]
+          "columns": [
+            "jurisdiction_key",
+            "source_attachment_id"
+          ]
         }
       },
       "policies": {},
@@ -5141,8 +5686,12 @@
           "name": "local_decision_history_decision_id_local_decision_id_fk",
           "tableFrom": "local_decision_history",
           "tableTo": "local_decision",
-          "columnsFrom": ["decision_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "decision_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5152,7 +5701,10 @@
         "local_decision_history_decisionId_sourceHistoryId_unique": {
           "name": "local_decision_history_decisionId_sourceHistoryId_unique",
           "nullsNotDistinct": false,
-          "columns": ["decision_id", "source_history_id"]
+          "columns": [
+            "decision_id",
+            "source_history_id"
+          ]
         }
       },
       "policies": {},
@@ -5270,8 +5822,12 @@
           "name": "local_decision_vote_meeting_item_id_local_meeting_item_id_fk",
           "tableFrom": "local_decision_vote",
           "tableTo": "local_meeting_item",
-          "columnsFrom": ["meeting_item_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "meeting_item_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5281,7 +5837,10 @@
         "local_decision_vote_meetingItemId_sourceVoteId_unique": {
           "name": "local_decision_vote_meetingItemId_sourceVoteId_unique",
           "nullsNotDistinct": false,
-          "columns": ["meeting_item_id", "source_vote_id"]
+          "columns": [
+            "meeting_item_id",
+            "source_vote_id"
+          ]
         }
       },
       "policies": {},
@@ -5378,8 +5937,12 @@
           "name": "local_ingestion_run_jurisdiction_key_local_jurisdiction_key_fk",
           "tableFrom": "local_ingestion_run",
           "tableTo": "local_jurisdiction",
-          "columnsFrom": ["jurisdiction_key"],
-          "columnsTo": ["key"],
+          "columnsFrom": [
+            "jurisdiction_key"
+          ],
+          "columnsTo": [
+            "key"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5676,8 +6239,12 @@
           "name": "local_meeting_jurisdiction_key_local_jurisdiction_key_fk",
           "tableFrom": "local_meeting",
           "tableTo": "local_jurisdiction",
-          "columnsFrom": ["jurisdiction_key"],
-          "columnsTo": ["key"],
+          "columnsFrom": [
+            "jurisdiction_key"
+          ],
+          "columnsTo": [
+            "key"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5685,8 +6252,12 @@
           "name": "local_meeting_body_id_local_body_id_fk",
           "tableFrom": "local_meeting",
           "tableTo": "local_body",
-          "columnsFrom": ["body_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "body_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5696,7 +6267,10 @@
         "local_meeting_jurisdictionKey_sourceEventId_unique": {
           "name": "local_meeting_jurisdictionKey_sourceEventId_unique",
           "nullsNotDistinct": false,
-          "columns": ["jurisdiction_key", "source_event_id"]
+          "columns": [
+            "jurisdiction_key",
+            "source_event_id"
+          ]
         }
       },
       "policies": {},
@@ -5913,8 +6487,12 @@
           "name": "local_meeting_item_meeting_id_local_meeting_id_fk",
           "tableFrom": "local_meeting_item",
           "tableTo": "local_meeting",
-          "columnsFrom": ["meeting_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "meeting_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5922,8 +6500,12 @@
           "name": "local_meeting_item_decision_id_local_decision_id_fk",
           "tableFrom": "local_meeting_item",
           "tableTo": "local_decision",
-          "columnsFrom": ["decision_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "decision_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -5933,7 +6515,10 @@
         "local_meeting_item_meetingId_sourceEventItemId_unique": {
           "name": "local_meeting_item_meetingId_sourceEventItemId_unique",
           "nullsNotDistinct": false,
-          "columns": ["meeting_id", "source_event_item_id"]
+          "columns": [
+            "meeting_id",
+            "source_event_item_id"
+          ]
         }
       },
       "policies": {},
@@ -6113,14 +6698,135 @@
           "name": "notification_outbox_device_id_push_device_id_fk",
           "tableFrom": "notification_outbox",
           "tableTo": "push_device",
-          "columnsFrom": ["device_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "device_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.passkey": {
+      "name": "passkey",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "public_key": {
+          "name": "public_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "credential_id": {
+          "name": "credential_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "counter": {
+          "name": "counter",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "device_type": {
+          "name": "device_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "backed_up": {
+          "name": "backed_up",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "transports": {
+          "name": "transports",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aaguid": {
+          "name": "aaguid",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "passkey_user_id_idx": {
+          "name": "passkey_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "passkey_user_id_user_id_fk": {
+          "name": "passkey_user_id_user_id_fk",
+          "tableFrom": "passkey",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "passkey_credentialID_unique": {
+          "name": "passkey_credentialID_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "credential_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -6452,7 +7158,9 @@
         "push_device_expo_push_token_unique": {
           "name": "push_device_expo_push_token_unique",
           "nullsNotDistinct": false,
-          "columns": ["expo_push_token"]
+          "columns": [
+            "expo_push_token"
+          ]
         }
       },
       "policies": {},
@@ -6514,8 +7222,12 @@
           "name": "puzzle_play_user_id_user_id_fk",
           "tableFrom": "puzzle_play",
           "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6523,13 +7235,61 @@
       "compositePrimaryKeys": {
         "puzzle_play_user_id_date_pk": {
           "name": "puzzle_play_user_id_date_pk",
-          "columns": ["user_id", "date"]
+          "columns": [
+            "user_id",
+            "date"
+          ]
         }
       },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": true
+    },
+    "public.rate_limit": {
+      "name": "rate_limit",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_request": {
+          "name": "last_request",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "rate_limit_key_unique": {
+          "name": "rate_limit_key_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
     },
     "public.research_cache": {
       "name": "research_cache",
@@ -6715,7 +7475,10 @@
         "role_description_role_level_unique": {
           "name": "role_description_role_level_unique",
           "nullsNotDistinct": false,
-          "columns": ["role", "level"]
+          "columns": [
+            "role",
+            "level"
+          ]
         }
       },
       "policies": {},
@@ -6782,7 +7545,10 @@
         "saved_article_userId_contentId_unique": {
           "name": "saved_article_userId_contentId_unique",
           "nullsNotDistinct": false,
-          "columns": ["user_id", "content_id"]
+          "columns": [
+            "user_id",
+            "content_id"
+          ]
         }
       },
       "policies": {},
@@ -6898,10 +7664,96 @@
       "compositePrimaryKeys": {
         "scraper_retry_scraper_key_item_key_pk": {
           "name": "scraper_retry_scraper_key_item_key_pk",
-          "columns": ["scraper_key", "item_key"]
+          "columns": [
+            "scraper_key",
+            "item_key"
+          ]
         }
       },
       "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.session": {
+      "name": "session",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token": {
+          "name": "token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ip_address": {
+          "name": "ip_address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_agent": {
+          "name": "user_agent",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "session_user_id_user_id_fk": {
+          "name": "session_user_id_user_id_fk",
+          "tableFrom": "session",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "session_token_unique": {
+          "name": "session_token_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -7009,8 +7861,12 @@
           "name": "skills_check_attempt_user_id_user_id_fk",
           "tableFrom": "skills_check_attempt",
           "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7098,8 +7954,12 @@
           "name": "skills_check_lesson_user_id_user_id_fk",
           "tableFrom": "skills_check_lesson",
           "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7146,8 +8006,12 @@
           "name": "skills_check_skill_user_id_user_id_fk",
           "tableFrom": "skills_check_skill",
           "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -7155,8 +8019,12 @@
           "name": "skills_check_skill_attempt_id_skills_check_attempt_id_fk",
           "tableFrom": "skills_check_skill",
           "tableTo": "skills_check_attempt",
-          "columnsFrom": ["attempt_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "attempt_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7164,13 +8032,79 @@
       "compositePrimaryKeys": {
         "skills_check_skill_user_id_skill_pk": {
           "name": "skills_check_skill_user_id_skill_pk",
-          "columns": ["user_id", "skill"]
+          "columns": [
+            "user_id",
+            "skill"
+          ]
         }
       },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": true
+    },
+    "public.user": {
+      "name": "user",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email_verified": {
+          "name": "email_verified",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "image": {
+          "name": "image",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "user_email_unique": {
+          "name": "user_email_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
     },
     "public.user_preference": {
       "name": "user_preference",
@@ -7224,7 +8158,9 @@
         "user_preference_userId_unique": {
           "name": "user_preference_userId_unique",
           "nullsNotDistinct": false,
-          "columns": ["user_id"]
+          "columns": [
+            "user_id"
+          ]
         }
       },
       "policies": {},
@@ -7304,400 +8240,9 @@
         "user_settings_userId_unique": {
           "name": "user_settings_userId_unique",
           "nullsNotDistinct": false,
-          "columns": ["user_id"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.account": {
-      "name": "account",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "account_id": {
-          "name": "account_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "provider_id": {
-          "name": "provider_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "access_token": {
-          "name": "access_token",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "refresh_token": {
-          "name": "refresh_token",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "id_token": {
-          "name": "id_token",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "access_token_expires_at": {
-          "name": "access_token_expires_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "refresh_token_expires_at": {
-          "name": "refresh_token_expires_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "scope": {
-          "name": "scope",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "password": {
-          "name": "password",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "account_user_id_user_id_fk": {
-          "name": "account_user_id_user_id_fk",
-          "tableFrom": "account",
-          "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.passkey": {
-      "name": "passkey",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "public_key": {
-          "name": "public_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "credential_id": {
-          "name": "credential_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "counter": {
-          "name": "counter",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "device_type": {
-          "name": "device_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "backed_up": {
-          "name": "backed_up",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "transports": {
-          "name": "transports",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "aaguid": {
-          "name": "aaguid",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "passkey_user_id_idx": {
-          "name": "passkey_user_id_idx",
           "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "passkey_user_id_user_id_fk": {
-          "name": "passkey_user_id_user_id_fk",
-          "tableFrom": "passkey",
-          "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "passkey_credentialID_unique": {
-          "name": "passkey_credentialID_unique",
-          "nullsNotDistinct": false,
-          "columns": ["credential_id"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.rate_limit": {
-      "name": "rate_limit",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "count": {
-          "name": "count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_request": {
-          "name": "last_request",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "rate_limit_key_unique": {
-          "name": "rate_limit_key_unique",
-          "nullsNotDistinct": false,
-          "columns": ["key"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.session": {
-      "name": "session",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "token": {
-          "name": "token",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ip_address": {
-          "name": "ip_address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "user_agent": {
-          "name": "user_agent",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "session_user_id_user_id_fk": {
-          "name": "session_user_id_user_id_fk",
-          "tableFrom": "session",
-          "tableTo": "user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "session_token_unique": {
-          "name": "session_token_unique",
-          "nullsNotDistinct": false,
-          "columns": ["token"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.user": {
-      "name": "user",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "email_verified": {
-          "name": "email_verified",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "image": {
-          "name": "image",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "user_email_unique": {
-          "name": "user_email_unique",
-          "nullsNotDistinct": false,
-          "columns": ["email"]
+            "user_id"
+          ]
         }
       },
       "policies": {},

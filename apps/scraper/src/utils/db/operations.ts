@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import type { CourtBriefRecord } from "@acme/validators";
 import { prepareReaderTranslation } from "@acme/api/lib/pretranslate-readers";
 import { and, eq } from "@acme/db";
 import { db } from "@acme/db/client";
@@ -10,7 +11,11 @@ import {
   CourtCase,
   GovernmentContent,
 } from "@acme/db/schema";
-import { isCurrentBillBrief, parseCourtBriefRecord } from "@acme/validators";
+import {
+  COURT_SOURCE_KINDS,
+  isCurrentBillBrief,
+  parseCourtBriefRecord,
+} from "@acme/validators";
 
 import type {
   BillSource,
@@ -53,6 +58,7 @@ import {
   isUsableDualLens,
   needsBillSummaryRegeneration,
 } from "../ai/text-generation.js";
+import { billHashFields, factsOnlyBill } from "../bill-announcement.js";
 import { clampBillDescription } from "../bill-description.js";
 import { createContentHash } from "../hash.js";
 import { createLogger } from "../log.js";
@@ -63,6 +69,7 @@ import {
   isUsableSourceText,
 } from "../reprocessing-policy.js";
 import {
+  billIdFor,
   checkExistingBill,
   checkExistingCourtCase,
   checkExistingGovernmentContent,
@@ -197,14 +204,7 @@ function sourceTextOf(input: ContentData): string | null | undefined {
 function hashFields(input: ContentData): string {
   switch (input.type) {
     case "bill":
-      return JSON.stringify({
-        title: input.data.title,
-        description: input.data.description,
-        status: input.data.status,
-        summary: input.data.summary,
-        // The text's own hash stands in for megabytes of text.
-        textHash: input.data.source?.textHash,
-      });
+      return billHashFields(input.data);
     case "government_content":
       return JSON.stringify({
         title: input.data.title,
@@ -339,8 +339,13 @@ async function writeContent(
     existing?.contentHash !== newContentHash;
 
   // A short published court order can be complete evidence, unlike a bill stub.
-  const hasUsableText = isUsableExplanationSource(fullText, input.type);
-  if (!hasUsableText && fullText) {
+  // A docket feed is stored and shown, but nothing is generated from it.
+  const explainable =
+    input.type !== "court_case" ||
+    COURT_SOURCE_KINDS[input.data.sourceKind ?? "document"].explainable;
+  const hasUsableText =
+    explainable && isUsableExplanationSource(fullText, input.type);
+  if (!hasUsableText && fullText && explainable) {
     logger.debug(
       `${label} fullText failed usability check (too short or boilerplate-heavy) — AI article will be skipped`,
     );
@@ -432,6 +437,11 @@ async function writeContent(
   // have — always for a reason a later run can resolve.
   let deferredReason: string | undefined;
 
+  const announceIfPassed = async (): Promise<string | undefined> =>
+    !existing && input.type === "bill" && !sourceDescription
+      ? announcePassedBill(input.data, label)
+      : undefined;
+
   let budgetSlotTaken = false;
   const claimBudget = (): boolean => {
     if (!options?.newItemLimiter) return true;
@@ -445,12 +455,12 @@ async function writeContent(
 
   // Court cards reuse the brief takeaway instead of paying for a separate summary.
   if (input.type === "court_case") shouldGenerateSummary = false;
+  const needsCourtBrief =
+    input.type === "court_case" &&
+    hasUsableText &&
+    !(await hasCurrentCourtBrief(existing?.id, newContentHash));
   const wantsUpfrontGeneration =
-    shouldGenerateSummary ||
-    shouldGenerateArticle ||
-    (input.type === "court_case" &&
-      hasUsableText &&
-      !(await hasCurrentCourtBrief(existing?.id, newContentHash)));
+    shouldGenerateSummary || shouldGenerateArticle || needsCourtBrief;
   const budgetExhausted = wantsUpfrontGeneration && !claimBudget();
   if (budgetExhausted) {
     // An item we have never stored is held back entirely rather than written
@@ -459,8 +469,19 @@ async function writeContent(
     // it — so "enrich it on a later run" never happens. Not storing it costs
     // us the item until the next run and nothing more.
     if (!existing) {
+      if (!(await announceIfPassed())) {
+        logger.info(
+          `${label}: run budget reached before it could be enriched — not storing it, will retry next run`,
+        );
+      }
+      return { status: "deferred", reason: "run budget reached" };
+    }
+    // A stored court case is held back too. Readers get its brief only while
+    // the brief matches the stored text, so new text without a new brief would
+    // show them the raw docket until a later run paid for one.
+    if (input.type === "court_case") {
       logger.info(
-        `${label}: run budget reached before it could be enriched — not storing it, will retry next run`,
+        `${label}: run budget reached — keeping its current explanation, will retry next run`,
       );
       return { status: "deferred", reason: "run budget reached" };
     }
@@ -476,12 +497,43 @@ async function writeContent(
     );
   }
 
+  // A court brief is built before anything is written and commits with the
+  // text it explains, so a failure leaves the stored case and the brief
+  // readers see exactly as they were.
+  let courtBrief: CourtBriefRecord | null = null;
+  if (input.type === "court_case" && needsCourtBrief) {
+    const generate = options?.courtBriefGenerator ?? generateCourtBrief;
+    try {
+      courtBrief = parseCourtBriefRecord(
+        await generate({ data: input.data, contentHash: newContentHash }),
+        newContentHash,
+      );
+    } catch (error) {
+      if (existing && !(error instanceof AIRateLimitError)) throw error;
+      logger.warn(`${label}: court brief generation stopped — ${error}`);
+      return {
+        status: "deferred",
+        reason: existing ? "AI rate limit" : "enrichment did not complete",
+      };
+    }
+    if (!courtBrief) {
+      logger.warn(
+        `${label}: court brief generation failed — not storing it this run`,
+      );
+      return { status: "deferred", reason: "enrichment did not complete" };
+    }
+  }
+
   // A generated bill description is part of the bill's minimum usable record,
   // not an optional derived asset. Generate it before the insert so provider
   // failure cannot leave a new, summarizable bill permanently blank.
   let preGeneratedDescription: string | undefined;
   if (!existing && input.type === "bill" && !sourceDescription) {
     if (!hasSummarySource) {
+      const announcedId = await announceIfPassed();
+      if (announcedId) {
+        return { status: "written", id: announcedId, created: true };
+      }
       // Permanent as far as this run can tell: congress.gov has published
       // neither text nor a CRS summary, so there is nothing to summarise and
       // nothing a retry would change until the bill itself is updated — which
@@ -489,26 +541,32 @@ async function writeContent(
       logger.warn(`${label}: no text or summary published yet, skipping`);
       return { status: "skipped", reason: "no summary source published" };
     }
-    // The CRS summary when there is one, otherwise the bill itself.
-    let summarySource: string | Grounding | undefined =
-      input.data.summary ?? undefined;
-    if (!summarySource) {
-      const understanding = await understand();
-      if (understanding.status === "incomplete") {
-        const reason = analysisDeferral(understanding);
-        logger.warn(`${label}: ${reason} — not storing it this run`);
-        return { status: "deferred", reason };
+    try {
+      let summarySource: string | Grounding | undefined =
+        input.data.summary ?? undefined;
+      if (!summarySource) {
+        const understanding = await understand();
+        if (understanding.status === "incomplete") {
+          const reason = analysisDeferral(understanding);
+          if (!(await announceIfPassed())) {
+            logger.warn(`${label}: ${reason} — not storing it this run`);
+          }
+          return { status: "deferred", reason };
+        }
+        summarySource = groundingFor(understanding);
       }
-      summarySource = groundingFor(understanding);
-    }
-    logger.start(`Generating required AI summary for ${label}`);
-    preGeneratedDescription = await generateAISummary(title, summarySource, {
-      billNumber: input.data.billNumber,
-      status: input.data.status,
-      actions: input.data.actions,
-    });
-    if (!preGeneratedDescription.trim()) {
-      throw new Error(`AI returned an empty required summary for ${label}`);
+      logger.start(`Generating required AI summary for ${label}`);
+      preGeneratedDescription = await generateAISummary(title, summarySource, {
+        billNumber: input.data.billNumber,
+        status: input.data.status,
+        actions: input.data.actions,
+      });
+      if (!preGeneratedDescription.trim()) {
+        throw new Error(`AI returned an empty required summary for ${label}`);
+      }
+    } catch (error) {
+      await announceIfPassed();
+      throw error;
     }
     shouldGenerateSummary = false;
   }
@@ -525,19 +583,27 @@ async function writeContent(
   // The id is minted here rather than by the database so the brief can
   // reference the bill before it exists, and both rows land in one transaction.
   if (!existing && input.type === "bill" && !budgetExhausted) {
-    const assembled = await assembleNewBill({
-      data: input.data,
-      contentHash: newContentHash,
-      description: preGeneratedDescription,
-      label,
-      claimBudget,
-      understand,
-    });
+    let assembled: AssembleResult;
+    try {
+      assembled = await assembleNewBill({
+        data: input.data,
+        contentHash: newContentHash,
+        description: preGeneratedDescription,
+        label,
+        claimBudget,
+        understand,
+      });
+    } catch (error) {
+      await announceIfPassed();
+      throw error;
+    }
 
     if (assembled.status !== "ready") {
       // Nothing was written, so there is nothing to roll back. The bill keeps
       // its place in the feed and the next run tries the whole thing again.
-      logger.warn(`${label}: ${assembled.reason} — not storing it this run`);
+      if (!(await announceIfPassed())) {
+        logger.warn(`${label}: ${assembled.reason} — not storing it this run`);
+      }
       tickProgress({ newEntries: 0, unchanged: 0, changed: 0 });
       return { status: "deferred", reason: assembled.reason };
     }
@@ -634,21 +700,25 @@ async function writeContent(
             court: d.court,
             filedDate: d.filedDate,
             // Changed court text must not keep an explanation of the prior
-            // decision. Clearing it also makes a budget-deferred refresh retry.
+            // decision. The new brief's takeaway replaces it in phase two.
             description:
               d.description ?? (courtSourceChanged ? null : undefined),
             aiGeneratedArticle: courtSourceChanged ? null : undefined,
             status: d.status,
             fullText: d.fullText,
             url: d.url,
+            sourceKind: d.sourceKind,
+            timeline: d.timeline,
             contentHash: newContentHash,
             updatedAt: new Date(),
           },
         })
         .returning({ id: CourtCase.id, thumbnailUrl: CourtCase.thumbnailUrl });
+      if (row && courtBrief)
+        await persistCourtBrief(tx, row.id, newContentHash, courtBrief);
       if (row && courtSourceChanged) {
         // The API serves lenses by ID, so source refresh and invalidation must
-        // commit together even when the generation budget is exhausted.
+        // commit together.
         await tx
           .delete(ContentLens)
           .where(
@@ -703,20 +773,7 @@ async function writeContent(
   // Phase 2: AI enrichment
   try {
     let courtTakeaway: string | undefined;
-    if (input.type === "court_case" && hasUsableText && !budgetExhausted) {
-      const ready = await upsertCourtBrief(
-        {
-          contentId: rowId,
-          contentHash: newContentHash,
-          data: input.data,
-          claimBudget,
-        },
-        options?.courtBriefGenerator,
-      );
-      if (!ready)
-        throw new IncompleteEnrichmentError(
-          `Court brief generation failed for ${label}`,
-        );
+    if (input.type === "court_case" && hasUsableText) {
       const [stored] = await db
         .select()
         .from(ContentBrief)
@@ -1051,6 +1108,30 @@ export async function upsertContentLens(args: {
 
   logger.success(`Cached dual-lens for ${contentId}`);
   return true;
+}
+
+async function announcePassedBill(
+  data: BillData,
+  label: string,
+): Promise<string | undefined> {
+  const announcement = factsOnlyBill(data);
+  if (!announcement) return undefined;
+  const [inserted] = await db
+    .insert(Bill)
+    .values({
+      ...announcement.row,
+      contentHash: announcement.contentHash,
+      versions: [],
+    })
+    .onConflictDoNothing({ target: [Bill.billNumber, Bill.sourceWebsite] })
+    .returning({ id: Bill.id });
+  if (inserted) {
+    incrementNewEntries();
+    tickProgress({ newEntries: 1, unchanged: 0, changed: 0 });
+    logger.success(`${label} announced as passed, explanation to follow`);
+    return inserted.id;
+  }
+  return (await billIdFor(data.billNumber, data.sourceWebsite)) ?? undefined;
 }
 
 type AssembleResult =
@@ -1423,23 +1504,32 @@ export async function upsertCourtBrief(
   const generated = await generate(args);
   const brief = parseCourtBriefRecord(generated, args.contentHash);
   if (!brief) return false;
-  await db
+  await persistCourtBrief(db, args.contentId, args.contentHash, brief);
+  return true;
+}
+
+async function persistCourtBrief(
+  executor: DbExecutor,
+  contentId: string,
+  contentHash: string,
+  brief: CourtBriefRecord,
+): Promise<void> {
+  await executor
     .insert(ContentBrief)
     .values({
-      contentId: args.contentId,
+      contentId,
       contentType: "court_case",
-      contentHash: args.contentHash,
+      contentHash,
       brief,
       modelVersion: brief.modelVersion,
     })
     .onConflictDoUpdate({
       target: [ContentBrief.contentType, ContentBrief.contentId],
       set: {
-        contentHash: args.contentHash,
+        contentHash,
         brief,
         modelVersion: brief.modelVersion,
         updatedAt: new Date(),
       },
     });
-  return true;
 }

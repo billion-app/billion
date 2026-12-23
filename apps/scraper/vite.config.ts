@@ -35,6 +35,9 @@ export default defineConfig({
         "retroactive-briefs": fileURLToPath(
           new URL("./src/retroactive-briefs.ts", import.meta.url),
         ),
+        "backfill-brief-quotes": fileURLToPath(
+          new URL("./src/backfill-brief-quotes.ts", import.meta.url),
+        ),
         "retroactive-lenses": fileURLToPath(
           new URL("./src/retroactive-lenses.ts", import.meta.url),
         ),
@@ -67,6 +70,18 @@ export default defineConfig({
         ),
         "prune-bills": fileURLToPath(
           new URL("./src/prune-bills.ts", import.meta.url),
+        ),
+        "court-watch": fileURLToPath(
+          new URL("./src/court-watch.ts", import.meta.url),
+        ),
+        "court-watch-scout": fileURLToPath(
+          new URL("./src/court-watch-scout.ts", import.meta.url),
+        ),
+        "court-news-leads": fileURLToPath(
+          new URL("./src/court-news-leads.ts", import.meta.url),
+        ),
+        "bill-news-scout": fileURLToPath(
+          new URL("./src/bill-news-scout.ts", import.meta.url),
         ),
         "trillion-propositions": fileURLToPath(
           new URL("./src/trillion-propositions.ts", import.meta.url),

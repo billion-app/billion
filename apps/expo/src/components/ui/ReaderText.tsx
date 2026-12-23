@@ -21,19 +21,7 @@ export function ReaderText({
       text={text.replaceAll("**", "")}
       emphasis={
         emphasize
-          ? text.split(/\n\s*\n/).flatMap((paragraph) =>
-              Array.from(
-                paragraph.matchAll(/\*\*([^*]+)\*\*/g),
-                (match) => match[1] ?? "",
-              )
-                .filter(
-                  (phrase) =>
-                    phrase.length > 0 &&
-                    phrase.length <= 48 &&
-                    phrase.split(/\s+/).length <= 6,
-                )
-                .slice(0, 1),
-            )
+          ? Array.from(text.matchAll(/\*\*([^*]+)\*\*/g), (m) => m[1] ?? "")
           : []
       }
       emphasisStyle={s.inlineEmphasis}
@@ -50,7 +38,7 @@ export function ReaderText({
 
 const s = StyleSheet.create({
   prose: { ...T.body, color: R.reading },
-  inlineEmphasis: { ...sf.semibold, color: R.text },
+  inlineEmphasis: { ...sf.bold, color: R.text },
   definitionTerm: {
     color: R.reading,
     textDecorationLine: "underline",

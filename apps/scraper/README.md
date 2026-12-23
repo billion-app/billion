@@ -33,6 +33,7 @@ Source limits and generation budgets are different. `--max-items` limits source 
 | `legistar`              | City of San José meetings, matters, documents, and votes    | Normalized `local_*` tables                    |
 | `legistar-santaclara`   | City of Santa Clara meetings, matters, documents, and votes | Normalized `local_*` tables                    |
 | `congress`              | Congress.gov bills, text, summaries, and actions            | `bill`                                         |
+| `congress-floor`        | House and Senate floor logs, matched to Congress.gov        | `floor_passage`; `bill` through `congress`     |
 | `open-states`           | State legislation through Open States                       | `bill`                                         |
 | `scc-cvig`              | Santa Clara County voter-guide PDFs                         | Candidate statements in `civic_api_cache`      |
 | `santa-cruz-locations`  | Election-specific Santa Cruz vote-center lists              | County locations in `civic_api_cache`          |
@@ -40,8 +41,25 @@ Source limits and generation budgets are different. `--max-items` limits source 
 | `ca-official-guide`     | Date-scoped California official measure and candidate guide | Official guide records in `civic_api_cache`    |
 | `ca-election-logistics` | California SOS election-specific key dates                  | Statewide voting guidance in `civic_api_cache` |
 | `ca-sos-statements`     | California candidate-statement pages and PDF fallback       | Candidate statements in `civic_api_cache`      |
-| `scotus`                | Supreme Court opinion and order-opinion indexes/PDFs        | `court_case`                                   |
+| `scotus`                | Supreme Court opinion indexes/PDFs and granted-case lists   | `court_case`                                   |
 | `ecourt-records`        | Publicly indexed Massachusetts criminal docket snapshots    | `court_case`                                   |
+| `federal-courts`        | Filing notices from federal district and appeals courts     | `court_feed_entry`, watched `court_case` rows  |
+
+`congress-floor` brings in a measure the day a chamber passes it, before
+Congress.gov has its text. See
+[Measures passed on the floor](../../docs/scraper.md#measures-passed-on-the-floor-congress-floor)
+for what each run does. To see what the floor logs report, without storing
+anything or calling Congress.gov:
+
+```bash
+pnpm --filter @acme/scraper run start congress-floor --day 2026-12-19 --chamber senate --dry
+```
+
+`--day` reads one legislative day in place of the last three, `--chamber` reads
+one chamber, and `--bill "S.Res. 1011"` limits the run to the named measures.
+Without `--dry` the run writes: check the database target first, and bound
+generation with `SCRAPER_MAX_NEW_ITEMS_PER_RUN`. `CONGRESS_FLOOR_MAX_ITEMS`
+caps how many measures one run checks against Congress.gov.
 
 `ca-election-polling` refreshes the PPIC likely-voter report catalog and supported
 index discoveries. It stores raw statewide polling shares separately from official
@@ -71,6 +89,40 @@ use separate PDFs, their URLs are retained alongside their text. Browse uses the
 decision's publication date, stored in the shared `filedDate` field, rather than
 the original lawsuit's filing date. No CourtListener token is needed.
 
+After the decisions, `scotus` reads the Court's granted and noted lists for the
+next, current, and previous October terms (the next term's list may not exist
+yet) and stores each case that has no ruling as a pending case. A pending case
+needs three official pages: the list line (granted and argument dates, lower
+court), the docket JSON (`/RSS/Cases/JSON/<docket>.json`) and the
+questions-presented PDF. Its text is the question sheet followed by a short
+docket of milestones: the grant, the argument date, party briefs and the
+argument. Amicus filings, extensions and conference notices are left out because
+each one would change the stored text and pay for a new brief.
+
+Each run re-reads every case already stored as `Granted` or `Argued`, so a
+stored case moves to `Argued` after its argument and picks up its outcome. An
+unchanged case costs two requests and no generation, because its text hash does
+not change. On top of those, a run adds at most `--max-items` new cases, ordered
+by soonest argument date, then newest grant, then argued cases. A case already
+stored leaves that queue, so later runs reach the argued cases. The stored set is
+bounded by the lists themselves, about 60 cases a term, and shrinks as cases are
+decided.
+
+The status is `Granted` or `Argued`, read from the docket. The row uses the
+same court and docket number as a ruling, so when the opinion is published it
+updates the pending row instead of adding a second one. A stored case whose
+ruling has aged out of the recent window still gets it. Its brief says what
+question the Court will decide, never a holding (the brief record's
+`pendingReview` field). A consolidated case is stored once per docket, but the
+opinion index lists only the lead docket, and a Rule 46 dismissal has no opinion
+at all. When the docket of such a stored case records a judgment or dismissal,
+the row becomes `Decided; see docket`, dated by that entry, and leaves pending
+review. A dismissal "only as to" one party leaves the case open. While the list
+still shows the case open, the docket outcome counts only once the docket shows
+an issued judgment or a whole-case dismissal, because the list is the Court's
+own summary and a docket entry alone can be partial. A case that is neither
+stored nor queued and whose docket already shows a judgment is skipped.
+
 To scan the latest published decision with one generation slot, after checking the selected database:
 
 ```bash
@@ -79,20 +131,105 @@ SCRAPER_MAX_NEW_ITEMS_PER_RUN=1 pnpm --filter @acme/scraper run start scotus --m
 
 This command writes and may pay for one item's enrichment. Each run also selects
 up to `max-items` due retries, sharing the same generation budget. The supervisor's
-`scotus-daily` job scans 20 recent decisions plus up to 20 due retries with five
-generation slots per run. Deferred cases and PDF failures are stored in
-`scraper_retry`, keyed by term and docket, and remain eligible outside the recent
-window. Queued terms are fetched even after they age out of the two-term scan.
+`scotus-daily` job scans 20 recent decisions, then the stored pending cases and up
+to 20 new ones, plus up to 20 due retries with five generation slots per run.
+Failures and budget-deferred rulings are stored in `scraper_retry`. An open
+pending case deferred only by the budget is not queued, because the list or its
+stored row brings it back next run. A case decided on its docket is queued when
+its brief is deferred, because its row no longer reads `Granted` or `Argued`
+and the retry is the only thing that brings it back. A ruling is keyed
+by term and docket (`2026/25-170`) and remains eligible outside the recent
+window; its term's index is fetched even after it ages out of the two-term scan.
+A pending case is keyed `pending/<docket>`, so its retry never asks for an
+opinion index, including one for a term that has not started. A queued case is
+read even when its docket shows it decided, so its row gets a brief. Its retry
+is cleared when the case is stored, ruled on, or no longer on any list. When one term's index page cannot be read, the other
+terms' rulings are still stored, pending cases wait for the next run, and the
+job fails.
 Healthy cases are processed despite failures in other PDFs; outstanding failures
 then fail the job so the supervisor retries with backoff. Budget deferral alone
 is expected and does not fail the job.
 Until that configuration is deployed, production does not run the new source.
 When a refreshed docket already exists under the old CourtListener court-URL
 alias, its source fields and court name are updated on the original ID rather
-than creating a second card. Changed court text invalidates its old generated
-summary, article, and perspectives, and makes a cached court brief stale, so a budget-limited refresh cannot permanently reuse an
-explanation of the previous decision. Other historical records are not bulk rewritten. Files under
+than creating a second card. Changed court text is written only together with
+its new brief, which replaces the old generated summary, article, and
+perspectives. A refresh that runs out of budget, or whose brief fails, leaves
+the stored case and its current explanation untouched and retries later. Other historical records are not bulk rewritten. Files under
 [scrapers/disabled](src/scrapers/disabled/README.md) remain inactive.
+
+### Watch a federal case
+
+`federal-courts` reads the public RSS feed of each registered federal court, stores the filing notices, and rebuilds the timeline of every watched case. It uses no model and needs no model keys; a rebuilt case is queued for translation like any other record. [Federal court dockets](../../docs/scraper.md#federal-court-dockets) explains the source and why it runs hourly.
+
+Preview what a court's feed holds without a database:
+
+```bash
+pnpm --filter @acme/scraper exec tsx src/scrapers/federal-courts-preview.ts dcd cadc
+```
+
+Before changing [the entry-type registry](src/scrapers/federal-courts-entry-types.ts), tabulate how it classifies every event name in saved feeds, then run it again after the change and diff the two tables. It takes saved feed XML named by court code, or a TSV of feed items with the event name in the fourth column:
+
+```bash
+pnpm --filter @acme/scraper exec tsx src/scrapers/federal-courts-event-table.ts "$PWD"/apps/scraper/src/scrapers/__fixtures__/federal-courts/*.xml > before.tsv
+```
+
+The event table reads names alone. To check how names read within their cases, count the timeline lines that say a whole case ended, by docket kind and party count, and list every case whose timeline ends it more than once on one day. A dismissal order and the clerk's judgment that follows it often land on the same day, so treat each listed case as a lead to check:
+
+```bash
+pnpm --filter @acme/scraper exec tsx src/scrapers/federal-courts-endings.ts "$PWD"/apps/scraper/src/scrapers/__fixtures__/federal-courts/*.xml
+```
+
+After checking the selected database, read the three highest-priority courts. `--max-items` counts court feeds, in registry order:
+
+```bash
+pnpm --filter @acme/scraper run start federal-courts --max-items 3
+```
+
+`court-watch` manages the watchlist. `add` and `close` print what they would do and write only with `--apply`; a production database also needs `--yes`.
+
+```bash
+pnpm --filter @acme/scraper run court-watch list
+pnpm --filter @acme/scraper run court-watch add --court dcd --case 1:26-cv-03856 --reason "Watchdog group sues the Defense Department"
+pnpm --filter @acme/scraper run court-watch add --court dcd --case 1:26-cv-03856 --reason "Watchdog group sues the Defense Department" --apply
+pnpm --filter @acme/scraper run court-watch close --court dcd --case 1:26-cv-03856 --apply
+```
+
+`--court` takes a code from [the court registry](src/scrapers/federal-courts-registry.ts), and `--case` may leave out a district docket number's leading zeros. `add` takes the case name from the newest stored notice; pass `--caption` for a case the feed has not shown yet. The case appears after the next `federal-courts` run that finds a notice for it. Adding a closed case again reopens it.
+
+`court-watch-scout` picks cases for the watchlist; [how it chooses](../../docs/scraper.md#federal-court-dockets) is in the scraper guide. Without flags it scores the stored notices and prints the ranked cases with their scores and reasons, and writes nothing. `--apply` writes, and a production database also needs `--yes`, as for `court-watch`. The model is the structured-generation provider, local first.
+
+```bash
+pnpm --filter @acme/scraper run court-watch-scout
+pnpm --filter @acme/scraper run court-watch-scout --apply
+```
+
+`COURT_WATCH_SCOUT_MIN_SCORE` (default 60) and `COURT_WATCH_SCOUT_MAX_NEW` (default 5 a day) set the bar and the pace. The supervisor runs it every morning as `court-watch-scout-daily`.
+
+`court-news-leads` finds federal lawsuits in the news and watches each one the stored feed shows; [how it works](../../docs/scraper.md#news-leads) is in the scraper guide. Without flags it searches, reads the headlines with the local model, prints the leads and the matches it would make, and writes nothing. `--apply` stores the leads and the watches, and a production database also needs `--yes`. `--match-only` skips the search and matches the leads already stored.
+
+```bash
+pnpm --filter @acme/scraper run court-news-leads
+pnpm --filter @acme/scraper run court-news-leads --apply
+pnpm --filter @acme/scraper run court-news-leads --match-only --apply
+```
+
+`COURT_NEWS_LEADS_MAX_NEW` (default 10 a day) caps the new watches. The supervisor runs the search twice a day as `court-news-leads`, and every `federal-courts` run matches the stored leads again.
+
+`bill-news-scout` adds bills the news is talking about that Billion does not hold yet; [how it works](../../docs/scraper.md#bill-news-scout) is in the scraper guide. Without flags it searches, reads the headlines with the local model, finds each bill in congress.gov or Open States, and prints what it would add and what it skipped, and writes nothing. `--apply` adds the picks through the congress and Open States scrapers, and a production database also needs `--yes`.
+
+```bash
+pnpm --filter @acme/scraper run bill-news-scout
+pnpm --filter @acme/scraper run bill-news-scout --apply
+```
+
+`BILL_NEWS_SCOUT_MAX_NEW` (default 10 a run) caps the new bills. It needs `LOCAL_LLM_BASE_URL`, `CONGRESS_API_KEY` and `OPEN_STATES_API_KEY`. The supervisor runs it on Tuesday mornings as `bill-news-scout`.
+
+The database tests are opt-in. They need a migrated local database and remove only the rows they create. Run them one at a time, because the timeline test turns every active watch into a case, including the scout test's:
+
+```bash
+FEDERAL_COURTS_TEST_POSTGRES_URL=postgresql://LOCAL_USER@127.0.0.1:5432/LOCAL_FIXTURE_DB pnpm --filter @acme/scraper exec tsx --test --test-concurrency=1 src/scrapers/federal-courts-db.test.ts src/court-scout/run-db.test.ts src/court-news/run-db.test.ts
+```
 
 Each source declares its environment contract in an adjacent `*.config.ts`. Use those contracts and [the environment guide](../../docs/launch.md#scraper-and-scheduled-data-jobs) for required provider keys and current defaults.
 
@@ -230,9 +367,11 @@ The court identity/source-refresh database regression is opt-in. Set
 pnpm --filter @acme/scraper exec tsx --test src/scrapers/scotus-db.test.ts
 ```
 
-It refuses remote hosts, uses zero generation slots, verifies stored source
-fields and stale-content invalidation through typed Drizzle queries, and removes
-only its own fixture UUID afterward.
+It refuses remote hosts and uses a fixture model, never a provider. It checks
+through typed Drizzle queries that a refresh with no generation slot leaves the
+stored case untouched, and that a refresh with a new brief keeps the original
+ID and replaces the old explanation. It removes only its own fixture UUID
+afterward.
 
 ## Build for production
 
@@ -249,20 +388,22 @@ Production entries read process variables and do not load local dotenv files. CI
 
 Use the focused command for the missing asset. Check its help and preview mode first; write defaults differ by command.
 
-| Command                      | Purpose                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------ |
-| `reprocess-content`          | Inspect or repair incomplete content; read-only until `--apply`          |
-| `backfill-bill-descriptions` | Fill missing bill descriptions; writes require `--apply`                 |
-| `repair-bill-descriptions`   | Repair misleading bill summaries through a reviewed manifest             |
-| `backfill-bill-headlines`    | Write missing bill headlines for one source; writes require `--apply`    |
-| `retroactive-briefs`         | Generate missing, stale or pre-v9 briefs; `--dry-run`, `--plan`          |
-| `bill-text`                  | Plan, or store and brief, one federal bill                               |
-| `retroactive-lenses`         | Generate missing or stale perspectives; supports `--dry-run`             |
-| `content-images`             | Generate header artwork                                                  |
-| `resize-content-images`      | Resize existing stored artwork; read-only until `--apply`                |
-| `bill-interest`              | Score editorial interest; supports `--dry-run`                           |
-| `notify-followers`           | Send saved-bill updates and opted-in new-bill and executive-order alerts |
-| `prune-bills`                | Inspect retention candidates; read-only until `--apply`                  |
+| Command                      | Purpose                                                                    |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| `reprocess-content`          | Inspect or repair incomplete content; read-only until `--apply`            |
+| `backfill-bill-descriptions` | Fill missing bill descriptions; writes require `--apply`                   |
+| `repair-bill-descriptions`   | Repair misleading bill summaries through a reviewed manifest               |
+| `backfill-bill-headlines`    | Write missing bill headlines for one source; writes require `--apply`      |
+| `retroactive-briefs`         | Generate missing, stale or pre-v9 briefs; `--dry-run`, `--plan`            |
+| `backfill-brief-quotes`      | Add source quotes to briefs whose changes have none; writes need `--apply` |
+| `refresh-state-bill-text`    | Re-read stored TX, MA or NC bill text; writes need `--apply`               |
+| `bill-text`                  | Plan, or store and brief, one federal bill                                 |
+| `retroactive-lenses`         | Generate missing or stale perspectives; supports `--dry-run`               |
+| `content-images`             | Generate header artwork                                                    |
+| `resize-content-images`      | Resize existing stored artwork; read-only until `--apply`                  |
+| `bill-interest`              | Score editorial interest; supports `--dry-run`                             |
+| `notify-followers`           | Send saved-bill updates and opted-in new-bill and executive-order alerts   |
+| `prune-bills`                | Inspect retention candidates; read-only until `--apply`                    |
 
 `content-images` accepts `--type bill`, `--type government_content`, or
 `--type court_case` for a bounded single-domain run. Production's manual

@@ -11,10 +11,25 @@ import {
   GovernmentContent,
   normalizeGovernmentContentTitleSql,
 } from "@acme/db/schema";
+import { EXPLAINABLE_COURT_SOURCE_KINDS } from "@acme/validators";
 
 import type { ExistingRecordCheck } from "../types.js";
-import { courtIdentityNames } from "../court-identity.js";
+import {
+  courtIdentityNames,
+  SCOTUS_COURT,
+  SCOTUS_PENDING_STATUSES,
+} from "../court-identity.js";
 import { createLogger } from "../log.js";
+
+/**
+ * Court cases whose stored text can carry a brief, a lens or header art. Every
+ * job that selects cases to generate from applies it, so a docket-feed case is
+ * never explained from its caption.
+ */
+export const explainableCourtCase = inArray(
+  CourtCase.sourceKind,
+  EXPLAINABLE_COURT_SOURCE_KINDS,
+);
 
 const logger = createLogger("db");
 
@@ -59,6 +74,23 @@ export async function checkExistingBill(
     logger.error("Error checking existing bill", error);
     return null;
   }
+}
+
+export async function billIdFor(
+  billNumber: string,
+  sourceWebsite: string,
+): Promise<string | null> {
+  const [stored] = await db
+    .select({ id: Bill.id })
+    .from(Bill)
+    .where(
+      and(
+        eq(Bill.billNumber, billNumber),
+        eq(Bill.sourceWebsite, sourceWebsite),
+      ),
+    )
+    .limit(1);
+  return stored?.id ?? null;
 }
 
 /**
@@ -157,6 +189,20 @@ export async function findGovernmentContentTitleMatches(
  * @param court - Court display name
  * @returns Existing record metadata or null if not found
  */
+/** Supreme Court rows still waiting for a decision. */
+export async function storedPendingScotusDockets(): Promise<string[]> {
+  const rows = await db
+    .select({ caseNumber: CourtCase.caseNumber })
+    .from(CourtCase)
+    .where(
+      and(
+        inArray(CourtCase.court, courtIdentityNames(SCOTUS_COURT)),
+        inArray(CourtCase.status, [...SCOTUS_PENDING_STATUSES]),
+      ),
+    );
+  return rows.map((row) => row.caseNumber);
+}
+
 export async function checkExistingCourtCase(
   caseNumber: string,
   court: string,

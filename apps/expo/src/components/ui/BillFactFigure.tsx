@@ -29,6 +29,7 @@ import {
   isEssentialMetricNote,
 } from "./bill-visual";
 import { Icon } from "./Icon";
+import { LEGAL_STATUS_COPY } from "./legal-status-copy";
 import { readerColumns, readerScalePosition } from "./reader-geometry";
 import {
   ReaderDisclosureIcon,
@@ -526,11 +527,7 @@ export function BillFactFigure({
             {selectedComparison ? (
               <Text style={s.comparison}>
                 <Text style={s.comparisonLabel}>
-                  {t(
-                    legalStatus === "enacted"
-                      ? "readerUi.metricBeforeLaw"
-                      : "readerUi.metricToday",
-                  )}{" "}
+                  {t(LEGAL_STATUS_COPY[legalStatus].metricBefore)}{" "}
                 </Text>
                 {selectedComparison}
               </Text>
@@ -618,11 +615,7 @@ export function BillFactFigure({
                         testID={`figure-comparison-${index}`}
                       >
                         <Text style={s.comparisonLabel}>
-                          {t(
-                            legalStatus === "enacted"
-                              ? "readerUi.metricBeforeLaw"
-                              : "readerUi.metricToday",
-                          )}{" "}
+                          {t(LEGAL_STATUS_COPY[legalStatus].metricBefore)}{" "}
                         </Text>
                         {comparison}
                       </Text>
