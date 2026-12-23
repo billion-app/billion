@@ -102,6 +102,26 @@ export function debatePage(view: SharedDebate, quoteChars: number): DebatePage {
   };
 }
 
+/**
+ * The argument a challenge link names, or null when this debate has no such
+ * argument to show (a bad id, or one removed or held since it was sent).
+ */
+export function challengedArgument(
+  view: SharedDebate,
+  postId: string | undefined,
+  quoteChars: number,
+): { postId: string; name: string; quote: string } | null {
+  const card = view.arguments.find(
+    (a) => a.id === postId?.toLowerCase() && !a.removed,
+  );
+  if (!card || card.author.kind === "deleted") return null;
+  return {
+    postId: card.id,
+    name: card.author.name,
+    quote: clampQuote(card.body, quoteChars),
+  };
+}
+
 /** The app's routes for a debate and for one argument's replies. */
 export const appLink = {
   debate: (id: string) => `billion://debate/${id}`,

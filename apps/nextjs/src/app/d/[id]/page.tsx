@@ -9,7 +9,13 @@ import { OpenInApp } from "~/app/_components/open-in-app";
 import { WaitlistForm } from "~/app/_components/waitlist-form";
 import { isAndroidUserAgent } from "~/app/_lib/platform";
 import { readerLanguage, readerText } from "~/app/_lib/reader-language";
-import { appLink, debatePage, SIDE_COLOR, SIDES } from "./debate-copy";
+import {
+  appLink,
+  challengedArgument,
+  debatePage,
+  SIDE_COLOR,
+  SIDES,
+} from "./debate-copy";
 import { getSharedDebate } from "./shared-debate";
 
 /**
@@ -42,7 +48,7 @@ const BLACK_PAGE = "html,body{background-color:#000}";
 
 interface PageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ lang?: string }>;
+  searchParams: Promise<{ lang?: string; post?: string }>;
 }
 
 export async function generateMetadata({
@@ -83,10 +89,12 @@ export default async function SharedDebatePage({
   searchParams,
 }: PageProps) {
   const { id } = await params;
-  const language = readerLanguage((await searchParams).lang);
+  const query = await searchParams;
+  const language = readerLanguage(query.lang);
   const t = (text: string) => readerText(language, text);
   const debate = await getSharedDebate(id);
   if (!debate) notFound();
+  const challenge = challengedArgument(debate, query.post, QUOTE_CHARS);
 
   const page = debatePage(debate, QUOTE_CHARS);
   const sides = page.sides;
@@ -125,7 +133,31 @@ export default async function SharedDebatePage({
         >
           {page.question}
         </h1>
-        <p className="mt-2 text-[16px] leading-[22px]" style={{ color: MUTED }}>
+        {challenge && !isAndroid ? (
+          <section
+            className="mt-6 rounded-[16px] p-5"
+            style={{ backgroundColor: TILE }}
+          >
+            <h2 className="[font-family:inherit] text-[20px] font-bold">
+              {t("Can you answer this?")}
+            </h2>
+            <p className="mt-2 text-[14px]" style={{ color: MUTED }}>
+              {challenge.name}
+            </p>
+            <blockquote className="mt-1 text-[17px] leading-[24px]">
+              “{challenge.quote}”
+            </blockquote>
+            <OpenInApp
+              href={appLink.argument(challenge.postId)}
+              fallback={APP_STORE_FALLBACK}
+              className="mt-4 flex w-full items-center justify-center rounded-full py-[13px] text-[17px] font-semibold no-underline"
+              style={{ backgroundColor: INK, color: "#000" }}
+            >
+              {t("Answer in Billion")}
+            </OpenInApp>
+          </section>
+        ) : null}
+        <p className="mt-6 text-[16px] leading-[22px]" style={{ color: MUTED }}>
           {t("People disagree. Here is each side, in its own words.")}
         </p>
 

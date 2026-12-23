@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type { SharedDebate } from "./debate-copy";
-import { clampQuote, debateIdFromSegment, debatePage } from "./debate-copy";
+import {
+  challengedArgument,
+  clampQuote,
+  debateIdFromSegment,
+  debatePage,
+} from "./debate-copy";
 
 const URL_GUIDE = "https://voterguide.sos.ca.gov/prop40";
 
@@ -96,4 +101,15 @@ void test("only a debate id opens a page", () => {
     "0b6f7c1e-2d1a-4a5b-9c3d-1e2f3a4b5c6d",
   );
   assert.equal(debateIdFromSegment("prop-40"), null);
+});
+
+void test("a challenge shows only an argument this debate still has", () => {
+  const debate = view([person("yes"), person("no", true)]);
+  assert.equal(
+    challengedArgument(debate, "p-yes-false", 320)?.name,
+    "Devon K.",
+  );
+  assert.equal(challengedArgument(debate, "p-no-true", 320), null);
+  assert.equal(challengedArgument(debate, "elsewhere", 320), null);
+  assert.equal(challengedArgument(debate, undefined, 320), null);
 });

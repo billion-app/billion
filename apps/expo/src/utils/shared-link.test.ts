@@ -56,3 +56,17 @@ void test("everything else is left to the router", () => {
   ])
     assert.equal(parseSharedLink(url), null, url);
 });
+
+void test("a challenge link opens the argument it names", () => {
+  const post = "1b4e28ba-2fa1-41d2-883f-0016d3cca427";
+  assert.deepEqual(
+    parseSharedLink(
+      `https://billion-news.app/d/${ID}?lang=en&post=${post}&from=Alex%20M.`,
+    ),
+    { kind: "debate", href: `/debate/post/${post}`, sender: "Alex M." },
+  );
+  assert.equal(
+    parseSharedLink(`https://billion-news.app/d/${ID}?post=../inbox`)?.href,
+    `/debate/${ID}`,
+  );
+});

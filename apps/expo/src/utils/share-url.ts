@@ -10,7 +10,8 @@ export type ShareSurface =
   | "card_menu"
   | "debate"
   | "mind_change"
-  | "puzzle";
+  | "puzzle"
+  | "challenge";
 
 export type ShareLanguage = "en" | "es" | "zh";
 
@@ -18,6 +19,8 @@ export type ShareLanguage = "en" | "es" | "zh";
 export type SharePage =
   | { kind: "record"; id: string }
   | { kind: "debate"; id: string }
+  /** One argument in a debate; `from` is the sender's public debate name. */
+  | { kind: "challenge"; debateId: string; postId: string; from?: string }
   | { kind: "puzzle" };
 
 function pathOf(page: SharePage): string {
@@ -26,6 +29,9 @@ function pathOf(page: SharePage): string {
       return `/b/${encodeURIComponent(page.id)}`;
     case "debate":
       return `/d/${encodeURIComponent(page.id)}`;
+    // The debate's own path, so installed builds already open the link.
+    case "challenge":
+      return `/d/${encodeURIComponent(page.debateId)}`;
     case "puzzle":
       return "/puzzle";
   }
@@ -42,8 +48,12 @@ export function taggedShareUrl(
     "utm_source=app",
     "utm_medium=share",
     `utm_campaign=${encodeURIComponent(surface)}`,
-  ].join("&");
-  return `${base.replace(/\/$/, "")}${pathOf(page)}?${params}`;
+  ];
+  if (page.kind === "challenge") {
+    params.push(`post=${encodeURIComponent(page.postId)}`);
+    if (page.from) params.push(`from=${encodeURIComponent(page.from)}`);
+  }
+  return `${base.replace(/\/$/, "")}${pathOf(page)}?${params.join("&")}`;
 }
 
 /** The host a card prints at its foot, such as `billion-news.app`. */

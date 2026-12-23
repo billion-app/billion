@@ -73,6 +73,8 @@ const copy: Record<string, { es: string; zh: string }> = {
       zh: "用易懂的语言解读法案、行政令和法院案件，轻点即可查看原文。",
     },
   "Notify me": { es: "Avísame", zh: "通知我" },
+  "Can you answer this?": { es: "¿Puedes responder?", zh: "你能回应吗？" },
+  "Answer in Billion": { es: "Responder en Billion", zh: "在 Billion 回应" },
   "Get Billion for iPhone": {
     es: "Descargar Billion para iPhone",
     zh: "下载 iPhone 版 Billion",

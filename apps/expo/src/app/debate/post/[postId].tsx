@@ -20,6 +20,7 @@ import {
 import { MoveRow, Thumbs } from "~/components/debate/Row";
 import { ThreadScreen } from "~/components/debate/ThreadScreen";
 import { Chip, FrameworkTag, useAuthorName } from "~/components/debate/ui";
+import { ChallengeButton } from "~/components/share/ChallengeButton";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 
@@ -210,17 +211,31 @@ function PostHeader({
           <SignalLines postId={post.id} signals={post.signals} />
           {!post.removed &&
           !post.closed &&
-          !mine &&
-          post.author.kind !== "deleted" ? (
+          post.author.kind !== "deleted" &&
+          (!mine || canStep) ? (
             <MoveRow>
-              <Thumbs postId={post.id} position={post.viewer.position} />
-              <View style={styles.mind}>
-                <MindButton
-                  postId={post.id}
-                  done={post.viewer.mindChanged}
-                  name={name}
-                />
-              </View>
+              {mine ? null : (
+                <>
+                  <Thumbs postId={post.id} position={post.viewer.position} />
+                  <View style={styles.mind}>
+                    <MindButton
+                      postId={post.id}
+                      done={post.viewer.mindChanged}
+                      name={name}
+                    />
+                  </View>
+                </>
+              )}
+              {canStep ? (
+                <View style={mine ? undefined : styles.send}>
+                  <ChallengeButton
+                    debateId={debate.id}
+                    postId={post.id}
+                    question={debate.question}
+                    mine={mine}
+                  />
+                </View>
+              ) : null}
             </MoveRow>
           ) : null}
         </ArgumentHead>
@@ -233,5 +248,6 @@ function PostHeader({
 const styles = StyleSheet.create({
   chip: { marginTop: 10 },
   mind: { marginLeft: 4 },
+  send: { marginLeft: "auto" },
   dim: { opacity: 0.5 },
 });

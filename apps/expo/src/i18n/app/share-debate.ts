@@ -77,6 +77,26 @@ export const shareDebateStrings = {
     es: "{question} Lee los dos lados y decide.",
     zh: "{question} 看看双方的说法，再做判断。",
   },
+  "shareDebate.send": {
+    en: "Send",
+    es: "Enviar",
+    zh: "发送",
+  },
+  "shareDebate.challenge": {
+    en: "Challenge a friend",
+    es: "Reta a un amigo",
+    zh: "向朋友下战书",
+  },
+  "shareDebate.message.challenge": {
+    en: "{question} Can you answer this argument?",
+    es: "{question} ¿Puedes responder a este argumento?",
+    zh: "{question} 你能回应这个观点吗？",
+  },
+  "shareDebate.message.challengeMine": {
+    en: "{question} Can you answer my argument?",
+    es: "{question} ¿Puedes responder a mi argumento?",
+    zh: "{question} 你能回应我的观点吗？",
+  },
   "shareDebate.message.mind": {
     en: "I changed my mind on this. Would it change yours?",
     es: "Cambié de opinión sobre esto. ¿Cambiaría la tuya?",
