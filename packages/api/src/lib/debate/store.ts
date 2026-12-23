@@ -217,13 +217,13 @@ export async function loadSnapshot(
     .from(DebatePost)
     .where(eq(DebatePost.debateId, debateId))
     .orderBy(asc(DebatePost.createdAt), asc(DebatePost.id));
-  const lens =
+  const billionWordings =
     debate.billId && stored.some((p) => p.billionLens)
-      ? await billLens(debate.billId)
-      : null;
+      ? await billionPostWordings(debate.billId)
+      : undefined;
   const posts = stored.map((p) =>
     p.billionLens
-      ? { ...p, body: billionPostBody(lensPoints(lens, p.billionLens)) }
+      ? { ...p, body: billionWordings?.[p.billionLens][0] ?? "" }
       : p,
   );
   const postIds = posts.map((p) => p.id);
@@ -276,6 +276,7 @@ export async function loadSnapshot(
     mindChanges,
     reviews,
     positions,
+    billionWordings,
     linked: new Map(
       linkedRows.map((d) => [
         d.id,
@@ -418,13 +419,12 @@ function lensPoints(lens: LensData | null, side: BillionLens) {
 }
 
 /**
- * Every wording of Billion's post that a reader may have read and quoted:
- * the English summary and each stored translation of it.
+ * Every wording of Billion's posts that a reader may have read and quoted,
+ * per side: the English summary first, then each stored translation of it.
  */
-export async function billionPostWordings(
+async function billionPostWordings(
   billId: string,
-  side: BillionLens,
-): Promise<string[]> {
+): Promise<Record<BillionLens, string[]>> {
   const [lens, translations] = await Promise.all([
     billLens(billId),
     db
@@ -437,13 +437,17 @@ export async function billionPostWordings(
         ),
       ),
   ]);
-  if (!lens) return [];
-  const translated = translations.map(({ payload }) =>
-    applySegments(lens, stringRecord(payload), "lensData"),
-  );
-  return [lens, ...translated]
-    .map((l) => billionPostBody(lensPoints(l, side)))
-    .filter(Boolean);
+  const lenses = lens
+    ? [
+        lens,
+        ...translations.map(({ payload }) =>
+          applySegments(lens, stringRecord(payload), "lensData"),
+        ),
+      ]
+    : [];
+  const wordings = (side: BillionLens) =>
+    lenses.map((l) => billionPostBody(lensPoints(l, side))).filter(Boolean);
+  return { left: wordings("left"), right: wordings("right") };
 }
 
 const stringRecord = (value: unknown): Record<string, string> =>

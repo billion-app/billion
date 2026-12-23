@@ -6,6 +6,7 @@ import type {
   DebateStep,
 } from "@acme/db/schema";
 import type {
+  BillionLens,
   DebateMascot,
   Framework,
   MindPart,
@@ -20,6 +21,7 @@ import type {
 import {
   CONCEDABLE_KINDS,
   publicName,
+  quoteMatches,
   REVIEW_CHECKS,
   splitSentences,
 } from "@acme/validators";
@@ -45,6 +47,11 @@ export interface DebateSnapshot {
   linked: ReadonlyMap<string, LinkedDebate>;
   /** The viewer's own agree (true) or disagree (false) per post. Nobody else's is ever loaded. */
   positions: ReadonlyMap<string, boolean>;
+  /**
+   * Every current wording of Billion's posts, per side: English first, then
+   * each translation. Present when the debate has Billion's posts.
+   */
+  billionWordings?: Readonly<Record<BillionLens, readonly string[]>>;
 }
 export type PostRow = typeof DebatePost.$inferSelect;
 export type StepRow = typeof DebateStep.$inferSelect;
@@ -184,9 +191,15 @@ export interface Signals {
   wellArgued: { yes: number; of: number };
 }
 
+/**
+ * Quoted words as shown. `reworded`: the target is Billion's post and its
+ * summary has been regenerated since, so the words are no longer in it.
+ */
+export type QuoteView = QuotedWords & { reworded?: true };
+
 export interface PostView extends ArgumentCard {
   kind: PostKind;
-  quote: QuotedWords | null;
+  quote: QuoteView | null;
   signals: Signals;
   viewer: {
     position: boolean | null;
@@ -202,7 +215,7 @@ export interface ReplyView {
   kind: PostKind;
   author: AuthorView;
   body: string;
-  quote: QuotedWords | null;
+  quote: QuoteView | null;
   source: SourceQuote | null;
   framework: Framework | null;
   flags: PostFlag[];
@@ -382,13 +395,25 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
   const visible = (post: PostRow) =>
     !removed(post) || (children.get(post.id)?.length ?? 0) > 0;
   // Quoted words are the target's words, so they go when the target does.
-  const quoteOf = (post: PostRow) => {
+  // Billion's post is read in the reader's language, so words quoted from it
+  // may come from any of its wordings.
+  const wordings = (post: PostRow): readonly string[] =>
+    post.billionLens
+      ? (snapshot.billionWordings?.[post.billionLens] ?? [])
+      : [post.body];
+  const quoteOf = (post: PostRow): QuoteView | null => {
     const target = post.parentId ? posts.get(post.parentId) : undefined;
     const targetGone =
       !target ||
       removed(target) ||
       (!target.authorId && !target.official && !target.billionLens);
-    return removed(post) || targetGone ? null : post.quote;
+    if (removed(post) || targetGone || !post.quote) return null;
+    const { quote } = post;
+    const reworded =
+      !!target.billionLens &&
+      !post.stepId &&
+      !wordings(target).some((text) => quoteMatches(text, quote));
+    return reworded ? { ...quote, reworded } : quote;
   };
 
   const author = (post: PostRow): AuthorView => {
@@ -585,6 +610,8 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       return at?.id ?? id;
     },
     step: (id: string) => steps.get(id),
+    /** Every wording of a post a reply may quote. */
+    wordings,
     card,
     reply,
     postView,

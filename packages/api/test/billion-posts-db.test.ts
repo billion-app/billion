@@ -199,6 +199,7 @@ void test(
         thread.replies.map((r) => [r.id, r.quote?.text]),
         [[challenge.id, words]],
       );
+      assert.equal(thread.replies[0]?.quote?.reworded, undefined);
       assert.equal(
         thread.post.openChallenges,
         0,
@@ -268,6 +269,7 @@ void test(
         rosa,
       );
       assert.equal(reply.quote?.text, spanish);
+      assert.equal(reply.quote.reworded, undefined, "still in a wording");
       await assert.rejects(
         writes.respond(
           {
@@ -300,7 +302,12 @@ void test(
           .where(eq(ContentLens.contentId, bill.id));
         const thread = await signedOut.debate.thread({ postId: yes.id });
         assert.equal(thread.post.body, "Half the country's bridges need work.");
-        assert.ok(thread.replies.some((r) => r.id === challenge.id));
+        const kept = thread.replies.find((r) => r.id === challenge.id);
+        assert.deepEqual(
+          kept?.quote && [kept.quote.text, kept.quote.reworded],
+          [words, true],
+          "the reply keeps its words and says Billion reworded them",
+        );
         const after = await signedOut.debate.forBill({ billId: bill.id });
         assert.equal(
           after.arguments.find((a) => a.id === no.id),

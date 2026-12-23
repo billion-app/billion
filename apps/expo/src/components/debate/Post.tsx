@@ -310,8 +310,19 @@ function RemovedBody() {
   return <Text style={styles.removed}>{t("debate.removed")}</Text>;
 }
 
-/** The words a reply answers, under a grey rule: on “as the tax drives…”. */
-export function QuoteBar({ text, step }: { text: string; step?: number }) {
+/**
+ * The words a reply answers, under a grey rule: on “as the tax drives…”.
+ * `reworded`: Billion's summary changed since, so the words are no longer in it.
+ */
+export function QuoteBar({
+  text,
+  step,
+  reworded,
+}: {
+  text: string;
+  step?: number;
+  reworded?: boolean;
+}) {
   const { t } = useAppTranslation();
   return (
     <View style={styles.quoteBar}>
@@ -320,6 +331,11 @@ export function QuoteBar({ text, step }: { text: string; step?: number }) {
           ? t("debate.onStepQuote", { n: String(step), quote: text })
           : t("debate.onQuote", { quote: text })}
       </Text>
+      {reworded ? (
+        <Text style={styles.quoteNote} maxFontSizeMultiplier={1.8}>
+          {t("debate.quoteReworded")}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -753,6 +769,7 @@ export function ReplyRow({
             <QuoteBar
               text={reply.quote.text}
               step={reply.target.isRoot ? reply.target.stepNumber : undefined}
+              reworded={reply.quote.reworded}
             />
           ) : null}
           {reply.removed ? (
@@ -853,6 +870,7 @@ export function ArgumentHead({
   /** Between the name and the words: what a reply quotes. */
   before?: ReactNode;
 }) {
+  const { t } = useAppTranslation();
   const sideLabel = useSideLabel();
   return (
     <View style={styles.head}>
@@ -861,7 +879,18 @@ export function ArgumentHead({
         <View style={styles.headWho}>
           <AuthorLine author={author} after={aside} />
           {side ? (
-            <SideLabel side={side} label={sideLabel(side, about)} />
+            <SideLabel
+              side={side}
+              label={
+                author.kind === "billion"
+                  ? t(
+                      side === "yes"
+                        ? "debate.billion.caseFor"
+                        : "debate.billion.caseAgainst",
+                    )
+                  : sideLabel(side, about)
+              }
+            />
           ) : null}
         </View>
       </View>
@@ -928,6 +957,7 @@ const styles = StyleSheet.create({
   },
   quoteText: { color: D.soft, fontSize: 14, lineHeight: 19, fontWeight: "500" },
   quoteStep: { color: D.faint },
+  quoteNote: { color: D.faint, fontSize: 13, lineHeight: 18, marginTop: 2 },
   flash: { borderRadius: 4 },
   countedLine: { flexDirection: "row", alignItems: "flex-start" },
   signalParts: { flexDirection: "row", flexWrap: "wrap", alignItems: "center" },

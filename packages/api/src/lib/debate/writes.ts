@@ -51,7 +51,7 @@ import {
   overLimit,
   responseProblem,
 } from "./rules";
-import { billionPostWordings, lock, recentAsks, trySpendAiCall } from "./store";
+import { lock, recentAsks, trySpendAiCall } from "./store";
 
 type Writer = Viewer & { userId: string };
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -265,13 +265,7 @@ export async function respond(
     },
   });
   if (problem) throw debateError(problem);
-  // Billion's post is read in the reader's language, so its quoted words
-  // may come from any wording of it.
-  const quotable = step
-    ? [step.text]
-    : target.billionLens && views.summary.bill
-      ? await billionPostWordings(views.summary.bill.id, target.billionLens)
-      : [target.body];
+  const quotable = step ? [step.text] : views.wordings(target);
   if (!quotable.some((text) => quoteMatches(text, input.quote)))
     throw debateError("QUOTE_MISMATCH");
   await precheck(

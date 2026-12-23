@@ -180,7 +180,12 @@ function PostHeader({
             post.kind !== "argument" ? (
               <View style={{ marginTop: 2 }}>
                 <VerbPast kind={post.kind} />
-                {post.quote ? <QuoteBar text={post.quote.text} /> : null}
+                {post.quote ? (
+                  <QuoteBar
+                    text={post.quote.text}
+                    reworded={post.quote.reworded}
+                  />
+                ) : null}
               </View>
             ) : null
           }
