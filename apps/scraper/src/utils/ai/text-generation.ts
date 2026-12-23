@@ -15,7 +15,7 @@ import {
   BILL_HEADLINE_TARGET_CHARS,
   parseBillHeadline,
 } from "@acme/db/bill-headline";
-import { deriveBillLifecycle } from "@acme/validators";
+import { deriveBillLifecycle, legalStatusOf } from "@acme/validators";
 
 import type { Grounding } from "../../bill-text/index.js";
 import { researchContent } from "../../research/shared.js";
@@ -70,9 +70,14 @@ function lifecycleRules(lifecycle: DerivedBillLifecycle): string[] {
       : lifecycle.hasCompletedVote
         ? "The card already shows the recorded chamber milestone. Focus this sentence on what the proposal would do; do not turn one chamber vote into a claim that Congress voted on the policy."
         : "No completed chamber vote is recorded. Do not say Congress, the House, or the Senate voted to approve, block, or adopt this measure.",
-    lifecycle.isEnacted
-      ? "This measure is enacted, so present-tense effects are allowed. Do not claim it is currently in force or applies now unless the source gives an effective date or implementation detail."
-      : "This measure is not enacted. Every policy effect must use explicit conditional language such as 'would' or 'would have'; 'could' or 'aims to' may add nuance but cannot replace that framing. Never say it 'will' or that it already bans, blocks, requires, or changes something.",
+    {
+      enacted:
+        "This measure is enacted, so present-tense effects are allowed. Do not claim it is currently in force or applies now unless the source gives an effective date or implementation detail.",
+      adopted:
+        "This resolution is adopted and already in effect as its chamber's rule or stated position. Describe what it does in the present tense ('bars', 'recognizes'), never with 'would'. Do not call it a law or say it was signed.",
+      proposed:
+        "This measure is not enacted. Every policy effect must use explicit conditional language such as 'would' or 'would have'; 'could' or 'aims to' may add nuance but cannot replace that framing. Never say it 'will' or that it already bans, blocks, requires, or changes something.",
+    }[legalStatusOf(lifecycle)],
   ];
 }
 
@@ -139,6 +144,15 @@ export function invalidBillSummaryReason(
   lifecycle: DerivedBillLifecycle,
 ): string | undefined {
   const text = summary.replace(/\s+/g, " ").trim();
+  if (legalStatusOf(lifecycle) === "adopted") {
+    if (/\bwould\b/i.test(text)) {
+      return "uses conditional language for a resolution that is already adopted";
+    }
+    if (/\b(?:(?:is|became|becomes|now)\s+(?:a\s+)?law|signed)\b/i.test(text)) {
+      return "calls an adopted resolution a law";
+    }
+    return undefined;
+  }
   if (lifecycle.isEnacted) {
     if (/\bwould\b/i.test(text)) {
       return "uses conditional language for a measure that is already enacted";

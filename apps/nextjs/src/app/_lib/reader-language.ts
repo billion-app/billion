@@ -56,6 +56,7 @@ const copy: Record<string, { es: string; zh: string }> = {
   "The short version": { es: "En breve", zh: "简要说明" },
   Enacted: { es: "Promulgada", zh: "已生效" },
   Proposed: { es: "Propuesta", zh: "提案" },
+  Adopted: { es: "Aprobada", zh: "已通过" },
   "What this means for you": {
     es: "Qué significa para ti",
     zh: "这对你意味着什么",

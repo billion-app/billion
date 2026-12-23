@@ -14,7 +14,7 @@ import type { AppLanguage } from "../i18n/language";
 export const MAX_CHUNK_CHARS = 1500;
 
 interface BillBriefLike {
-  legalStatus?: "proposed" | "enacted";
+  legalStatus?: "proposed" | "adopted" | "enacted";
   summary?: string;
   facts?: { label?: string; value?: string; note?: string }[];
   hook?: string;
@@ -283,7 +283,9 @@ export function buildSpeechParagraphs(source: SpeechSource): string[] {
     for (const change of brief.changes ?? []) {
       add(change.title);
       labelled(
-        brief.legalStatus === "enacted" ? copy.enactedBefore : copy.before,
+        brief.legalStatus === "proposed" || !brief.legalStatus
+          ? copy.before
+          : copy.enactedBefore,
         change.before,
       );
       labelled(copy.after, change.after);

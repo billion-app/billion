@@ -6,6 +6,7 @@ import type { BillBriefData, BriefQuote } from "./BillBrief";
 import { useLanguage } from "~/hooks/useLanguage";
 import { BillReaderPalette as R, sf, BillReaderType as T } from "~/styles";
 import { Icon } from "./Icon";
+import { LEGAL_STATUS_COPY } from "./legal-status-copy";
 import { readerLayout, ReaderReveal } from "./ReaderMotion";
 import { ReaderPopup } from "./ReaderPopup";
 import { ReaderPressable } from "./ReaderPressable";
@@ -39,7 +40,7 @@ export function BillChangeExplanation({
     presentation === "comparison" ? "compare" : null,
   );
   const intro = presentation === "story" ? change.reader : undefined;
-  const enacted = legalStatus === "enacted";
+  const copy = LEGAL_STATUS_COPY[legalStatus];
   const id = (name: string) =>
     `${testIDPrefix}-${name}${index ? `-${index}` : ""}`;
   const compareButton = (
@@ -79,24 +80,10 @@ export function BillChangeExplanation({
                 accessibilityRole="header"
                 testID={id(previous ? "now" : "proposal")}
               >
-                {t(
-                  previous
-                    ? enacted
-                      ? "readerUi.beforeLaw"
-                      : "readerUi.currentSituation"
-                    : enacted
-                      ? "readerUi.underLaw"
-                      : "readerUi.ifPasses",
-                )}
+                {t(previous ? copy.before : copy.after)}
               </Text>
               {!previous ? (
-                <Text style={s.stageNote}>
-                  {t(
-                    enacted
-                      ? "readerUi.enactedChange"
-                      : "readerUi.proposedChange",
-                  )}
-                </Text>
+                <Text style={s.stageNote}>{t(copy.changeNote)}</Text>
               ) : null}
               <ReaderText
                 text={previous ? change.before : change.after}
@@ -139,9 +126,7 @@ export function BillChangeExplanation({
   return (
     <Animated.View layout={readerLayout} style={s.explanation}>
       {showScenario && (intro || panel !== "compare") ? (
-        <Text style={s.scenario}>
-          {t(enacted ? "readerUi.underLaw" : "readerUi.ifPasses")}
-        </Text>
+        <Text style={s.scenario}>{t(copy.after)}</Text>
       ) : null}
       {intro ? (
         <>

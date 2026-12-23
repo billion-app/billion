@@ -42,6 +42,7 @@
  */
 import { z } from "zod";
 
+import type { DerivedBillLifecycle } from "./bill-status";
 import { VISUAL_KEYS } from "./visual-library";
 
 /**
@@ -525,9 +526,22 @@ export type BillBrief = z.infer<typeof BillBriefSchema>;
  * Legal status is derived from the scraped bill status, never asked of the
  * model — it decides whether the UI says a measure "would" or "does" change
  * things, and getting it from a string match is both cheaper and correct.
+ * "adopted" is a resolution its chamber, or both chambers, agreed to: it is in
+ * effect as a rule or a stated position, but it is not a law.
  */
-export const BriefLegalStatusSchema = z.enum(["proposed", "enacted"]);
+export const BriefLegalStatusSchema = z.enum([
+  "proposed",
+  "adopted",
+  "enacted",
+]);
 export type BriefLegalStatus = z.infer<typeof BriefLegalStatusSchema>;
+
+export function legalStatusOf(
+  lifecycle: Pick<DerivedBillLifecycle, "status" | "isEnacted">,
+): BriefLegalStatus {
+  if (lifecycle.isEnacted) return "enacted";
+  return lifecycle.status.startsWith("adopted_") ? "adopted" : "proposed";
+}
 
 const BriefRecordMetadataSchema = {
   legalStatus: BriefLegalStatusSchema,
@@ -574,15 +588,26 @@ export type ServedBillBrief = Omit<BillBriefRecord, "version" | "source"> & {
 
 /**
  * A stored brief keeps the legal status it was written under, so a bill signed
- * since then would still read "not law". The record's current status wins once
- * it is law. The words stay as written, and `writtenBeforeLaw` lets a reader
- * be told so.
+ * or a resolution agreed to since then would still read "proposed". The
+ * record's current status wins once it moves on. The words stay as written,
+ * and `writtenBeforeLaw` or `writtenBeforeAdoption` lets a reader be told so.
+ * They are separate flags because app builds that predate "adopted" read
+ * `writtenBeforeLaw` as "This is law now".
  */
 export function briefWithRecordStatus<
   T extends { legalStatus: BriefLegalStatus },
->(brief: T, isLaw: boolean): T & { writtenBeforeLaw?: boolean } {
-  return isLaw && brief.legalStatus === "proposed"
-    ? { ...brief, legalStatus: "enacted", writtenBeforeLaw: true }
+>(
+  brief: T,
+  recordStatus: BriefLegalStatus,
+): T & { writtenBeforeLaw?: boolean; writtenBeforeAdoption?: boolean } {
+  if (brief.legalStatus === recordStatus || recordStatus === "proposed") {
+    return brief;
+  }
+  if (recordStatus === "enacted") {
+    return { ...brief, legalStatus: "enacted", writtenBeforeLaw: true };
+  }
+  return brief.legalStatus === "proposed"
+    ? { ...brief, legalStatus: "adopted", writtenBeforeAdoption: true }
     : brief;
 }
 

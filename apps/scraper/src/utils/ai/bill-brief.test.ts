@@ -23,6 +23,7 @@ import {
   dropUncitedContextPoints,
   dropUnrecognisedChangeKinds,
   findAbsenceClaims,
+  findConditionalTense,
   findLoadedLanguage,
   findNameDrift,
   findOveremphasis,
@@ -953,6 +954,22 @@ void test("legal status comes from the scraped lifecycle record", () => {
     ),
     "proposed",
   );
+  assert.equal(
+    deriveLegalStatus(
+      "Submitted in the Senate, considered, and agreed to without amendment by Unanimous Consent.",
+      [
+        {
+          text: "Submitted in the Senate, considered, and agreed to without amendment by Unanimous Consent.",
+        },
+        {
+          text: "Agreed to in Senate: Submitted in the Senate, considered, and agreed to without amendment by Unanimous Consent.",
+          actionCode: "17000",
+        },
+      ],
+      "S.Res. 1011",
+    ),
+    "adopted",
+  );
 });
 
 /* ---------- transport shapes that must not cost a brief ---------- */
@@ -1394,4 +1411,19 @@ void test("a located quote keeps the brackets its own citation opens and closes"
   );
   assert.match(found?.text ?? "", /^\(a\) In general/);
   assert.match(found?.text ?? "", /102\(2\)\(C\)$/);
+});
+
+void test("an adopted measure written as a proposal is sent back for present tense", () => {
+  const brief = {
+    summary: "Senators would be barred from sexual relationships with staff.",
+    hook: "Senate rules bar these relationships.",
+    changes: [],
+    affected: [],
+  } as unknown as Parameters<typeof findConditionalTense>[0];
+  assert.deepEqual(findConditionalTense(brief, "proposed"), []);
+  assert.equal(findConditionalTense(brief, "adopted").length, 1);
+  assert.match(
+    findConditionalTense(brief, "adopted")[0] ?? "",
+    /^summary says "would"/,
+  );
 });

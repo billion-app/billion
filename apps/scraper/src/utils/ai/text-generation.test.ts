@@ -205,3 +205,39 @@ test("headline prompts ask for a short line in the bill's real tense", () => {
   assert.match(prompt, /Official legislative status: Referred to committee/);
   assert.match(prompt, /would/);
 });
+
+void test("an adopted resolution is described as in effect, never as a law", () => {
+  const lifecycle = deriveBillLifecycle({
+    billNumber: "S.Res. 1011",
+    actions: [
+      {
+        text: "Submitted in the Senate, considered, and agreed to without amendment by Unanimous Consent.",
+      },
+      {
+        text: "Agreed to in Senate: Submitted in the Senate, considered, and agreed to without amendment by Unanimous Consent.",
+        actionCode: "17000",
+      },
+    ],
+  });
+  assert.equal(
+    invalidBillSummaryReason(
+      "The Senate adopted a rule that bars senators from sexual relationships with their staff.",
+      lifecycle,
+    ),
+    undefined,
+  );
+  assert.match(
+    invalidBillSummaryReason(
+      "The Senate agreed to a rule that would ban these relationships.",
+      lifecycle,
+    ) ?? "",
+    /already adopted/,
+  );
+  assert.match(
+    invalidBillSummaryReason(
+      "This resolution is now law for every senator.",
+      lifecycle,
+    ) ?? "",
+    /law/,
+  );
+});

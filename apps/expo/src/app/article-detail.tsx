@@ -70,6 +70,7 @@ import {
 } from "~/components/ui/CourtTimeline";
 import { splitLegacyBillArticle } from "~/components/ui/legacy-bill-sections";
 import { LegacyBillSections } from "~/components/ui/LegacyBillSections";
+import { LEGAL_STATUS_COPY } from "~/components/ui/legal-status-copy";
 import { navHeaderHeight } from "~/components/ui/NavHeader";
 import {
   ReadingProgress,
@@ -601,8 +602,9 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
     storedBrief && content.type === "bill"
       ? briefWithRecordStatus(
           storedBrief,
-          lawJourney(content.status, content.jurisdiction).outcome ===
-            "enacted",
+          lawJourney(content.status, content.jurisdiction).outcome === "enacted"
+            ? "enacted"
+            : storedBrief.legalStatus,
         )
       : storedBrief;
   const lensData = translation?.lensData ?? content.lensData;
@@ -965,11 +967,7 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                     ) : null}
                     {isBill && brief ? (
                       <Text style={s.readerLegalStatus}>
-                        {tr(
-                          brief.legalStatus === "enacted"
-                            ? "readerUi.law"
-                            : "readerUi.proposal",
-                        )}
+                        {tr(LEGAL_STATUS_COPY[brief.legalStatus].badge)}
                       </Text>
                     ) : null}
                     {isStateBill ? (

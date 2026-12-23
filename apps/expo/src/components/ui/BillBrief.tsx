@@ -40,6 +40,8 @@ import {
 import * as WebBrowser from "expo-web-browser";
 import Markdown from "@ronradtke/react-native-markdown-display";
 
+import type { BriefLegalStatus } from "@acme/validators";
+
 import type { StringKey } from "~/i18n/strings";
 import { useLanguage } from "~/hooks/useLanguage";
 import {
@@ -54,6 +56,7 @@ import { getBillFactFigure } from "./bill-fact-figure";
 import { BillChangeExplorer } from "./BillChangeExplorer";
 import { BillFactFigure } from "./BillFactFigure";
 import { Icon } from "./Icon";
+import { LEGAL_STATUS_COPY } from "./legal-status-copy";
 import { ReaderDisclosureIcon, ReaderReveal } from "./ReaderMotion";
 import { ReaderPressable } from "./ReaderPressable";
 import { ReaderText } from "./ReaderText";
@@ -90,9 +93,10 @@ export interface BillBriefData {
   /** Optional only so a pre-v8 brief held across fast refresh still renders. */
   summary?: string;
   hook: string;
-  legalStatus: "proposed" | "enacted";
+  legalStatus: BriefLegalStatus;
   /** The words were written while this was still a proposal; it is law now. */
   writtenBeforeLaw?: boolean;
+  writtenBeforeAdoption?: boolean;
   facts: { label: string; value: string; note?: string; quote?: BriefQuote }[];
   changes: {
     kind: BriefChangeKind;
@@ -217,9 +221,7 @@ export function BillSummary({
           <Text style={s.summaryTitle}>{tr("readerUi.shortVersion")}</Text>
           <View style={s.summaryStatus}>
             <Text style={s.summaryStatusText}>
-              {legalStatus === "enacted"
-                ? tr("readerUi.law")
-                : tr("readerUi.proposal")}
+              {tr(LEGAL_STATUS_COPY[legalStatus].badge)}
             </Text>
           </View>
         </View>

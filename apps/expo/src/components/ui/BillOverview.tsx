@@ -39,6 +39,7 @@ import { BillChangeExplorer } from "./BillChangeExplorer";
 import { BillChangeMap } from "./BillChangeMap";
 import { BillFactFigure } from "./BillFactFigure";
 import { Icon } from "./Icon";
+import { LEGAL_STATUS_COPY } from "./legal-status-copy";
 import { Swash } from "./marks";
 import { readerLayout, ReaderReveal } from "./ReaderMotion";
 import { ReaderPressable } from "./ReaderPressable";
@@ -105,9 +106,7 @@ export function BillOverview({
     title: officialTitle,
     description: data.summary,
   });
-  const state = t(
-    data.legalStatus === "enacted" ? "readerUi.law" : "readerUi.proposedNotLaw",
-  );
+  const state = t(LEGAL_STATUS_COPY[data.legalStatus].standing);
   const markdownStyles = getMarkdownStyles({
     ...darkTheme,
     foreground: R.text,
@@ -150,6 +149,10 @@ export function BillOverview({
         <Text style={s.beforeLaw} testID="overview-written-before-law">
           {t("readerUi.writtenBeforeLaw")}
         </Text>
+      ) : data.writtenBeforeAdoption ? (
+        <Text style={s.beforeLaw} testID="overview-written-before-adoption">
+          {t("readerUi.writtenBeforeAdoption")}
+        </Text>
       ) : null}
       {byline ? <View style={s.byline}>{byline}</View> : null}
       <View style={s.readerTools}>
@@ -190,11 +193,7 @@ export function BillOverview({
                   accessibilityRole="header"
                   testID="overview-main-change"
                 >
-                  {t(
-                    data.legalStatus === "enacted"
-                      ? "readerUi.underLaw"
-                      : "readerUi.ifPasses",
-                  )}
+                  {t(LEGAL_STATUS_COPY[data.legalStatus].after)}
                 </Text>
                 <Swash />
               </View>

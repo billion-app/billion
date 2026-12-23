@@ -352,7 +352,13 @@ function Brief({
               className="rounded-full border px-[9px] py-[3px] font-sans text-[9.5px] font-bold tracking-[0.08em] uppercase"
               style={{ borderColor: `${accent}66`, color: accent }}
             >
-              {brief.legalStatus === "enacted" ? t("Enacted") : t("Proposed")}
+              {t(
+                {
+                  enacted: "Enacted",
+                  adopted: "Adopted",
+                  proposed: "Proposed",
+                }[brief.legalStatus],
+              )}
             </span>
           </div>
           <p className="font-sans text-[15px] leading-[23px] text-white">
