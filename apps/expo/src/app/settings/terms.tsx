@@ -8,12 +8,14 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { DigestHair, DigestPalette as P, sf } from "~/styles";
 import { splitAround } from "~/utils/split-around";
 
-const LAST_UPDATED = "2026-12-17";
+const LAST_UPDATED = "2026-12-22";
 const CONTACT_EMAIL = "thatxliner@gmail.com";
 
 type Section = readonly [title: AppStringKey, body: AppStringKey];
 
 const TERMS_SECTIONS: Section[] = [
+  // First, so "By continuing you agree to the Community Rules" lands on them.
+  ["terms.rulesTitle", "terms.rulesBody"],
   ["terms.t1Title", "terms.t1Body"],
   ["terms.t2Title", "terms.t2Body"],
   ["terms.t3Title", "terms.t3Body"],

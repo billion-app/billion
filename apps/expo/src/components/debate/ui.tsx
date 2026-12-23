@@ -38,11 +38,13 @@ export function useAuthorName() {
   return (author: Author) =>
     author.kind === "deleted"
       ? t("debate.deletedAccount")
-      : author.kind === "billion"
-        ? "Billion"
-        : author.kind === "person" && author.isYou
-          ? t("debate.you")
-          : author.name;
+      : author.kind === "blocked"
+        ? t("debate.blockedAuthor")
+        : author.kind === "billion"
+          ? "Billion"
+          : author.kind === "person" && author.isYou
+            ? t("debate.you")
+            : author.name;
 }
 
 export function useOffline() {
@@ -149,7 +151,7 @@ export function Avatar({
         <DebateSymbol name={SYMBOL.source} size={size / 2} color={D.text} />
       </View>
     );
-  if (author.kind === "deleted")
+  if (author.kind === "deleted" || author.kind === "blocked")
     return (
       <View style={[styles.avatar, tile, { backgroundColor: D.button }]}>
         <DebateSymbol

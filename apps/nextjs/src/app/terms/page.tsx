@@ -6,9 +6,13 @@ export const metadata: Metadata = {
   title: "Terms of Service — Billion",
 };
 
-const LAST_UPDATED = "December 17, 2026";
+const LAST_UPDATED = "December 22, 2026";
 
 const SECTIONS = [
+  {
+    title: "Community rules",
+    body: "When you post in Billion, argue with ideas, not people. Don't post harassment, hate, threats or slurs. Don't post spam. Don't share anyone's private details, such as a phone number, email or home address. Billion removes posts that break these rules and can suspend accounts that break them. You can report a post from its ··· menu, and block anyone you don't want to see. We review reports within 24 hours.",
+  },
   {
     title: "1. Acceptance of Terms",
     body: "By accessing our website, joining our waitlist, or downloading and using the Billion application ('the App'), you agree to be bound by these Terms of Service. If you do not agree, do not use our services.",

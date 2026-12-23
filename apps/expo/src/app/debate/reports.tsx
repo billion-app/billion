@@ -187,18 +187,22 @@ function ReportItem({
     .join(" · ");
   const kind = post.kind as keyof typeof VERB;
 
-  const decide = (outcome: "keep" | "remove") => {
+  const decide = (outcome: "keep" | "remove", suspend = false) => {
     setBusy(outcome);
     trpcClient.debate.moderate
-      .mutate({ postId: post.id, outcome })
-      .then(() => {
+      .mutate({ postId: post.id, outcome, suspend })
+      .then((result) => {
         haptic.commit();
         onDecided(post.id);
         void refreshDebates();
         toast.show({
-          message: t(
-            outcome === "keep" ? keptCopy(post.held) : "debate.reports.removed",
-          ),
+          message: result.suspended
+            ? t("debate.reports.suspended", { name })
+            : t(
+                outcome === "keep"
+                  ? keptCopy(post.held)
+                  : "debate.reports.removed",
+              ),
         });
       })
       .catch((error: unknown) => failWith(error, t))
@@ -216,6 +220,17 @@ function ReportItem({
           style: "destructive",
           onPress: () => decide("remove"),
         },
+        // Suspending stops the author writing anywhere in Trillion; they
+        // can still read and delete their account.
+        ...(author.id && !author.suspended
+          ? [
+              {
+                text: t("debate.reports.removeAndSuspend", { name }),
+                style: "destructive" as const,
+                onPress: () => decide("remove", true),
+              },
+            ]
+          : []),
       ],
     );
 
@@ -283,6 +298,13 @@ function ReportItem({
             color={check ? D.danger : D.muted}
             text={t(check ? CHECK[check] : "debate.reports.checkClear")}
           />
+          {author.suspended ? (
+            <Fact
+              symbol="hand.raised.fill"
+              color={D.danger}
+              text={t("debate.reports.authorSuspended")}
+            />
+          ) : null}
           {author.priorRemovals ? (
             <Fact
               symbol="clock.arrow.circlepath"

@@ -39,7 +39,7 @@ import { MindsChanged } from "./MindsChanged";
 import { firstScreenRows } from "./model/first-screen";
 import { standing } from "./model/standing";
 import { listQuoteLines } from "./model/text-size";
-import { MoreButton, PostBody } from "./Post";
+import { MoreButton, PostBody, RemovedBody } from "./Post";
 import {
   CheckedPill,
   MoveRow,
@@ -575,18 +575,13 @@ function ArgumentRow({
               <AgeText when={card.createdAt} />
             </Text>
             {!official && !card.removed ? (
-              <MoreButton
-                postId={card.id}
-                mine={mine}
-                name={name}
-                reportable={!byBillion}
-              />
+              <MoreButton postId={card.id} author={card.author} name={name} />
             ) : null}
           </View>
         </View>
         <View style={card.closed && styles.dim}>
           {card.removed ? (
-            <Text style={styles.removed}>{t("debate.removed")}</Text>
+            <RemovedBody author={card.author} style={styles.removed} />
           ) : byBillion ? (
             <BillionRowBody card={card} billId={billId} />
           ) : (

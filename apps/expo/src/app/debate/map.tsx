@@ -258,7 +258,11 @@ export default function MapRoute() {
                 ) : null}
               </Text>
               <Text style={styles.peekBody} numberOfLines={4}>
-                {chosen.removed ? t("debate.map.gone") : chosenBody}
+                {chosen.author.kind === "blocked"
+                  ? t("debate.hiddenBlocked")
+                  : chosen.removed
+                    ? t("debate.map.gone")
+                    : chosenBody}
               </Text>
               <Pressable
                 onPress={() => open(chosen.id)}

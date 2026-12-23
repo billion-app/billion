@@ -17,10 +17,9 @@ import type { Squiggle } from "./Squiggle";
 import type { Author } from "./ui";
 import type { AppStringKey } from "~/i18n/app-strings";
 import type { RouterOutputs } from "~/utils/api";
-import { useRequireSignIn } from "~/components/account/SignInRequest";
 import { personName } from "~/components/skills-check/navigation";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { useWriteGate } from "./actions";
+import { useParticipate, useWriteGate } from "./actions";
 import { BillionBody, useBillionText } from "./BillionPost";
 import { SourceEvidence } from "./evidence";
 import { FlagFold, flagSquiggles } from "./Flag";
@@ -305,9 +304,20 @@ export function FlashText({
   );
 }
 
-function RemovedBody() {
+/** A removed post, or one by someone the reader blocked. */
+export function RemovedBody({
+  author,
+  style,
+}: {
+  author: Author;
+  style?: StyleProp<TextStyle>;
+}) {
   const { t } = useAppTranslation();
-  return <Text style={styles.removed}>{t("debate.removed")}</Text>;
+  return (
+    <Text style={[styles.removed, style]}>
+      {t(author.kind === "blocked" ? "debate.hiddenBlocked" : "debate.removed")}
+    </Text>
+  );
 }
 
 /**
@@ -487,12 +497,12 @@ export function MindButton({
   name: string;
 }) {
   const router = useRouter();
-  const requireSignIn = useRequireSignIn();
+  const participate = useParticipate();
   const { t } = useAppTranslation();
   const [wasDone] = useState(done);
   const open = () => {
     haptic.tap();
-    requireSignIn(t("debate.signIn.mind"), () =>
+    participate(t("debate.signIn.mind"), () =>
       router.push({ pathname: "/debate/mind", params: { postId } }),
     );
   };
@@ -666,20 +676,23 @@ export function RequestPair({
   );
 }
 
+/**
+ * A post's ··· button. Billion's posts are challenged or flagged, not
+ * reported; only another person's posts offer Block.
+ */
 export function MoreButton({
   postId,
-  mine,
+  author,
   name,
-  reportable = true,
 }: {
   postId: string;
-  mine: boolean;
+  author: Author;
   name: string;
-  /** False for Billion's posts, which are challenged or flagged, not reported. */
-  reportable?: boolean;
 }) {
   const router = useRouter();
   const { t } = useAppTranslation();
+  const mine = author.kind === "person" && author.isYou;
+  const blockable = author.kind === "person" && !author.isYou;
   return (
     <Pressable
       onPress={() =>
@@ -689,7 +702,8 @@ export function MoreButton({
             postId,
             mine: mine ? "1" : "0",
             name,
-            ...(reportable ? {} : { reportable: "0" }),
+            ...(author.kind === "billion" ? { reportable: "0" } : {}),
+            ...(blockable ? { authorId: author.id } : {}),
           },
         })
       }
@@ -761,7 +775,11 @@ export function ReplyRow({
                 <AgeText when={reply.createdAt} />
               </Text>
               {!reply.removed ? (
-                <MoreButton postId={reply.id} mine={isYou} name={name} />
+                <MoreButton
+                  postId={reply.id}
+                  author={reply.author}
+                  name={name}
+                />
               ) : null}
             </View>
           </View>
@@ -773,7 +791,7 @@ export function ReplyRow({
             />
           ) : null}
           {reply.removed ? (
-            <RemovedBody />
+            <RemovedBody author={reply.author} />
           ) : (
             <PostBody
               text={reply.body}
@@ -897,7 +915,7 @@ export function ArgumentHead({
       {before}
       <View style={{ marginTop: 10 }}>
         {removed ? (
-          <RemovedBody />
+          <RemovedBody author={author} />
         ) : author.kind === "billion" ? (
           <BillionHeadBody about={about} side={side} body={body} />
         ) : (

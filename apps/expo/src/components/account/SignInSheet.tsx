@@ -44,6 +44,7 @@ import {
   signInWithDevPassword,
 } from "~/utils/sign-in";
 import { offeredMethods } from "~/utils/sign-in-methods";
+import { AgreeLine } from "./AgreeLine";
 import {
   controls,
   Field,
@@ -287,6 +288,7 @@ export function SignInSheet() {
             }}
             onDone={recovered}
           />
+          <AgreeLine />
         </Animated.View>
       ) : step === "newPasskey" ? (
         <Animated.View entering={appear} style={s.group}>
@@ -339,6 +341,7 @@ export function SignInSheet() {
             onPress={() => go("choose")}
           />
           <FailedNotice status={status} />
+          <AgreeLine />
         </Animated.View>
       ) : (
         <Animated.View entering={appear} style={s.group}>
@@ -442,6 +445,7 @@ export function SignInSheet() {
               accessibilityLabel={t("account.signIn.working")}
             />
           ) : null}
+          <AgreeLine />
         </Animated.View>
       )}
     </ScrollView>

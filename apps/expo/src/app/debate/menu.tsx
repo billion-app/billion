@@ -13,7 +13,11 @@ import { useQuery } from "@tanstack/react-query";
 
 import type { AppStringKey } from "~/i18n/app-strings";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
-import { failWith, refreshDebates } from "~/components/debate/actions";
+import {
+  failWith,
+  refreshDebates,
+  useParticipate,
+} from "~/components/debate/actions";
 import {
   D,
   DebateSymbol,
@@ -25,7 +29,7 @@ import { useOpenMissing } from "~/components/debate/MissingOptionRow";
 import { useFitSheetStyle } from "~/components/debate/sheet-fit";
 import { toast } from "~/components/debate/store";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { trpc, trpcClient } from "~/utils/api";
+import { queryClient, trpc, trpcClient } from "~/utils/api";
 
 const REASONS = ["abuse", "private_info", "spam"] as const;
 const REASON_COPY: Record<(typeof REASONS)[number], AppStringKey> = {
@@ -36,18 +40,24 @@ const REASON_COPY: Record<(typeof REASONS)[number], AppStringKey> = {
 
 type Stage = "menu" | "report" | "reported";
 
-/** A post's ··· menu: review how it's argued, report abuse, or remove your own. */
+/**
+ * A post's ··· menu: review how it's argued, report abuse, block its author,
+ * or remove your own.
+ */
 export default function PostMenuRoute() {
-  const { postId, mine, name, reportable } = useLocalSearchParams<{
+  const { postId, mine, name, reportable, authorId } = useLocalSearchParams<{
     postId: string;
     mine?: string;
     name?: string;
     /** "0" for Billion's posts, which are challenged or flagged instead. */
     reportable?: string;
+    /** Set only for another person's post: the one they can block. */
+    authorId?: string;
   }>();
   const { t } = useAppTranslation();
   const router = useRouter();
   const requireSignIn = useRequireSignIn();
+  const participate = useParticipate();
   const fit = useFitSheetStyle();
   const openMissing = useOpenMissing();
   const viewer = useQuery(trpc.debate.viewer.queryOptions()).data;
@@ -60,7 +70,7 @@ export default function PostMenuRoute() {
     // After a sign-in, iOS can raise its own prompt over the app and this
     // sheet closes behind it, so the thanks goes in a toast that outlasts it.
     const waitedForSignIn = !viewer?.signedIn;
-    requireSignIn(t("debate.signIn.report"), () => {
+    participate(t("debate.signIn.report"), () => {
       setBusy(reason);
       trpcClient.debate.report
         .mutate({ postId, reason })
@@ -83,6 +93,39 @@ export default function PostMenuRoute() {
         .finally(() => setBusy(null));
     });
   };
+
+  const block = (userId: string) =>
+    requireSignIn(t("debate.signIn.report"), () =>
+      Alert.alert(
+        t("debate.menu.blockTitle", { name: name ?? "" }),
+        t("debate.menu.blockBody"),
+        [
+          { text: t("debate.compose.cancel"), style: "cancel" },
+          {
+            text: t("debate.menu.blockConfirm"),
+            style: "destructive",
+            onPress: () => {
+              setBusy("block");
+              trpcClient.debate.block
+                .mutate({ userId })
+                .then(() => {
+                  haptic.commit();
+                  void refreshDebates();
+                  void queryClient.invalidateQueries({
+                    queryKey: trpc.debate.blockedPeople.queryKey(),
+                  });
+                  router.back();
+                  toast.show({
+                    message: t("debate.toast.blocked", { name: name ?? "" }),
+                  });
+                })
+                .catch((error: unknown) => failWith(error, t))
+                .finally(() => setBusy(null));
+            },
+          },
+        ],
+      ),
+    );
 
   const remove = () =>
     Alert.alert(t("debate.menu.removeTitle"), t("debate.menu.removeBody"), [
@@ -141,6 +184,15 @@ export default function PostMenuRoute() {
               danger
               busy={busy === "remove"}
               onPress={remove}
+            />
+          ) : null}
+          {authorId ? (
+            <Row
+              label={t("debate.menu.block", { name: name ?? "" })}
+              symbol="hand.raised"
+              danger
+              busy={busy === "block"}
+              onPress={() => block(authorId)}
             />
           ) : null}
           {!isMine ? (
