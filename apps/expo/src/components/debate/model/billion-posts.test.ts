@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { BillionPost } from "./billion-posts";
+import { billionPostBody } from "@acme/validators";
+
 import type { LensData } from "~/components/ui/DualLens";
-import { billionPosts } from "./billion-posts";
+import { billionText, billionTextFromBody } from "./billion-posts";
 
 const lens: LensData = {
   framing: "proponent_opponent",
@@ -15,6 +16,7 @@ const lens: LensData = {
         example: { fact: "A bridge fell in 2022.", relevance: "It hurt 10." },
         sourceIds: [1],
       },
+      { text: "Repairs now cost less.", sourceIds: [] },
     ],
   },
   right: {
@@ -30,61 +32,53 @@ const lens: LensData = {
   ],
 };
 
-test("a lens becomes one Billion post for each side, Yes first", () => {
-  const [yes, no] = billionPosts({ kind: "lens", lens }) as [
-    BillionPost,
-    BillionPost,
-  ];
-  assert.equal(yes.side, "yes");
-  assert.equal(no.side, "no");
-  assert.deepEqual(yes.points[0]?.example, {
+test("Yes reads the proponents' side and No the opponents'", () => {
+  assert.equal(
+    billionText(lens, "yes")?.points[0]?.text,
+    "Bridges are failing.",
+  );
+  assert.equal(billionText(lens, "no")?.points[0]?.text, "It costs too much.");
+});
+
+test("examples keep their fact and, when given, why it matters", () => {
+  assert.deepEqual(billionText(lens, "yes")?.points[0]?.example, {
     fact: "A bridge fell in 2022.",
     relevance: "It hurt 10.",
   });
-  assert.deepEqual(no.points[0]?.example, {
+  assert.deepEqual(billionText(lens, "no")?.points[0]?.example, {
     fact: "Old fact.",
     relevance: null,
   });
 });
 
-test("each post keeps only the sources its points cite", () => {
-  const [yes, no] = billionPosts({ kind: "lens", lens }) as [
-    BillionPost,
-    BillionPost,
-  ];
+test("each side keeps only the sources its points cite", () => {
   assert.deepEqual(
-    yes.sources.map((s) => s.id),
+    billionText(lens, "yes")?.sources.map((s) => s.id),
     [1],
   );
-  assert.deepEqual(
-    no.sources.map((s) => s.id),
-    [2],
+  assert.equal(billionText(lens, "yes")?.cited, true);
+});
+
+test("the text is the server's body, so quotes land on the same words", () => {
+  const yes = billionText(lens, "yes");
+  assert.ok(yes);
+  assert.equal(
+    yes.body,
+    billionPostBody([
+      { text: "Bridges are failing." },
+      { text: "Repairs now cost less." },
+    ]),
   );
-  assert.equal(yes.cited, true);
-});
-
-test("a side with no points has no post", () => {
-  const posts = billionPosts({
-    kind: "lens",
-    lens: { ...lens, right: { stance: "Opponents", points: [] } },
-  });
   assert.deepEqual(
-    posts.map((p) => p.side),
-    ["yes"],
+    billionTextFromBody(yes.body).points.map((p) => p.text),
+    ["Bridges are failing.", "Repairs now cost less."],
   );
 });
 
-test("an older article's summary is one uncited post on neither side", () => {
-  const [post, ...rest] = billionPosts({
-    kind: "article",
-    paragraphs: ["Supporters say yes.", "Critics say no."],
-  }) as [BillionPost, ...BillionPost[]];
-  assert.equal(rest.length, 0);
-  assert.equal(post.side, null);
-  assert.equal(post.cited, false);
-  assert.equal(post.points.length, 2);
-});
-
-test("no summary means no posts", () => {
-  assert.deepEqual(billionPosts(null), []);
+test("a side with no points, or no lens, has no words", () => {
+  assert.equal(
+    billionText({ ...lens, right: { stance: "", points: [] } }, "no"),
+    null,
+  );
+  assert.equal(billionText(null, "yes"), null);
 });

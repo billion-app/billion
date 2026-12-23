@@ -13,6 +13,7 @@ import { useQuery } from "@tanstack/react-query";
 import { MAX_NOTE_CHARS } from "@acme/validators";
 
 import { recordMindChange } from "~/components/debate/actions";
+import { useShownBody } from "~/components/debate/BillionPost";
 import { D, haptic, PressScale } from "~/components/debate/kit";
 import { MissingOptionRow } from "~/components/debate/MissingOptionRow";
 import {
@@ -33,11 +34,12 @@ export default function MindRoute() {
   const authorName = useAuthorName();
   const thread = useQuery(trpc.debate.thread.queryOptions({ postId }));
   const post = thread.data?.post;
+  const body = useShownBody(post, thread.data?.debate.bill?.id);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [note, setNote] = useState("");
   const choices = useMemo(
-    () => (post ? mindChoices(post.body, post.source) : []),
-    [post],
+    () => (post && body !== undefined ? mindChoices(body, post.source) : []),
+    [post, body],
   );
   const parts = chosenParts(choices, chosen);
   const ready = parts.length > 0;

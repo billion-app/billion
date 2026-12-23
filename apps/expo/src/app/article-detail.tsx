@@ -27,7 +27,6 @@ import { briefWithRecordStatus } from "@acme/validators";
 import type { BillBriefData, BriefQuote, LensData } from "~/components/ui";
 import type { ShareSurface } from "~/utils/share";
 import { TrillionBadge } from "~/components/debate/kit";
-import { billionPosts } from "~/components/debate/model/billion-posts";
 import { LanguageCorner } from "~/components/LanguageButton";
 import { ListenBar } from "~/components/ListenBar";
 import { ReaderTranslationState } from "~/components/ReaderTranslationState";
@@ -53,8 +52,8 @@ import { BillSummary } from "~/components/ui/BillBrief";
 import { BillDebateEntry } from "~/components/ui/BillDebateEntry";
 import { BillDebateTab } from "~/components/ui/BillDebateTab";
 import {
-  billionSummary,
   debateSectionIndex,
+  lensArgues,
   withoutDebateSection,
 } from "~/components/ui/billion-summary";
 import { BillOverview } from "~/components/ui/BillOverview";
@@ -595,8 +594,8 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
     activeContent.includes("```");
   // Rule: a bill never renders as a wall of text. Without a brief, split the
   // legacy article into a lead plus collapsed sections.
-  // The older article's "The Debate" section now opens the bill's debate,
-  // so it leaves the article's sections.
+  // With a lens, Billion's posts open the bill's debate, so the older
+  // article's "The Debate" section leaves the article's sections.
   const englishLayout = isBill
     ? splitLegacyBillArticle(content.articleContent)
     : null;
@@ -605,17 +604,12 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
       ? splitLegacyBillArticle(activeContent)
       : null;
   const legacyBillLayout = shownLayout
-    ? withoutDebateSection(
-        shownLayout,
-        debateSectionIndex(shownLayout, englishLayout),
-      )
-    : null;
-  const billSummary = isBill
-    ? billionSummary({
-        lens: lensData as LensData | null,
-        article: content.articleContent,
-        translatedArticle: translation?.articleContent,
-      })
+    ? lensArgues(lensData as LensData | null)
+      ? withoutDebateSection(
+          shownLayout,
+          debateSectionIndex(shownLayout, englishLayout),
+        )
+      : shownLayout
     : null;
   const openDebateTab = () => {
     setReaderExpanded(true);
@@ -1166,10 +1160,7 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                     onViewSource={handleViewSource}
                   />
                 ) : mode === "debate" && isBill ? (
-                  <BillDebateTab
-                    billId={content.id}
-                    billion={billionPosts(billSummary)}
-                  />
+                  <BillDebateTab billId={content.id} />
                 ) : mode === "explainer" && brief ? (
                   <BillBrief
                     data={brief}

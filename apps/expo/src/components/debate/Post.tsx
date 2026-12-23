@@ -21,6 +21,7 @@ import { useRequireSignIn } from "~/components/account/SignInRequest";
 import { personName } from "~/components/skills-check/navigation";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useWriteGate } from "./actions";
+import { BillionBody, useBillionText } from "./BillionPost";
 import { SourceEvidence } from "./evidence";
 import { FlagFold, flagSquiggles } from "./Flag";
 import {
@@ -653,10 +654,13 @@ export function MoreButton({
   postId,
   mine,
   name,
+  reportable = true,
 }: {
   postId: string;
   mine: boolean;
   name: string;
+  /** False for Billion's posts, which are challenged or flagged, not reported. */
+  reportable?: boolean;
 }) {
   const router = useRouter();
   const { t } = useAppTranslation();
@@ -665,7 +669,12 @@ export function MoreButton({
       onPress={() =>
         router.push({
           pathname: "/debate/menu",
-          params: { postId, mine: mine ? "1" : "0", name },
+          params: {
+            postId,
+            mine: mine ? "1" : "0",
+            name,
+            ...(reportable ? {} : { reportable: "0" }),
+          },
         })
       }
       style={styles.moreDots}
@@ -860,6 +869,8 @@ export function ArgumentHead({
       <View style={{ marginTop: 10 }}>
         {removed ? (
           <RemovedBody />
+        ) : author.kind === "billion" ? (
+          <BillionHeadBody about={about} side={side} body={body} />
         ) : (
           <PostBody
             text={body}
@@ -874,6 +885,20 @@ export function ArgumentHead({
       {children}
     </View>
   );
+}
+
+/** Billion's post on its own page: every point open, in the reader's language. */
+function BillionHeadBody({
+  about,
+  side,
+  body,
+}: {
+  about: DebateAbout | null;
+  side: Side | null;
+  body: string;
+}) {
+  const text = useBillionText(about?.bill?.id, side, body);
+  return <BillionBody text={text} initiallyOpen large />;
 }
 
 export const postStyles = StyleSheet.create({

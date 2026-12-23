@@ -32,6 +32,11 @@ export const debateModerationStrings = {
     es: "Solo los moderadores de Billion pueden ver los reportes.",
     zh: "只有 Billion 的管理员可以查看举报。",
   },
+  "debate.problem.notReportable": {
+    en: "Billion’s posts can’t be reported. If one is wrong, challenge it.",
+    es: "Las publicaciones de Billion no se pueden reportar. Si una está mal, cuestiónala.",
+    zh: "Billion 的帖子不能举报。如果内容有误，请提出质疑。",
+  },
 
   "debate.question.showMore": {
     en: {

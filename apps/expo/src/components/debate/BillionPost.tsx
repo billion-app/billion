@@ -1,35 +1,41 @@
 /**
- * Billion's argument for each side of a bill, shown as a post in the bill's
- * debate. It looks like a reader's argument, written by Billion, and keeps
- * what makes it honest: it says it was written from sources, it lists them,
- * and it has no Agree, Disagree or Changed my mind, because nobody votes on
- * it. It is not stored as a post, so it can't be replied to in a thread;
- * "Make your own point" starts the reader's own argument instead.
+ * Billion's post for one side of a bill. It is a post like any other, with
+ * replies, Agree and Disagree; what sets it apart is its words: read from the
+ * bill's both-sides summary in the reader's language, labelled as written by
+ * Billion from sources, with its real-world examples and numbered sources
+ * behind one tap.
  */
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { useQuery } from "@tanstack/react-query";
 
-import type { BillionPoint, BillionPost } from "./model/billion-posts";
+import type { Side } from "@acme/validators";
+
+import type { BillionPoint, BillionText } from "./model/billion-posts";
 import type { LensData } from "~/components/ui";
 import { BILLION_LOGO } from "~/components/digest/staticAssets";
-import { billionSummary } from "~/components/ui/billion-summary";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useLanguage } from "~/hooks/useLanguage";
-import { queryClient, trpc } from "~/utils/api";
-import { readyReaderTranslation } from "~/utils/translation-cache";
+import { trpc } from "~/utils/api";
+import {
+  readyReaderTranslation,
+  translationCachePolicy,
+} from "~/utils/translation-cache";
 import { Glyph } from "./glyphs";
-import { D, DebateSymbol, haptic, SIDE_COLOR } from "./kit";
-import { billionPosts } from "./model/billion-posts";
-import { MoveRow, rowStyles } from "./Row";
+import { D, DebateSymbol, haptic } from "./kit";
+import { billionText, billionTextFromBody } from "./model/billion-posts";
 
 /**
- * Billion's posts for a bill, read from the same record as the bill's
- * reader, so arriving from the reader costs nothing. A reader translation
- * already fetched is used; English stands in otherwise.
+ * Billion's words for one side of a bill, from the same record as the bill's
+ * reader, translated when the reader's language has a translation. The
+ * server's English words stand in until the record loads.
  */
-export function useBillionPosts(billId: string | undefined): BillionPost[] {
+export function useBillionText(
+  billId: string | undefined,
+  side: Side | null,
+  fallback: string,
+): BillionText {
   const { language, isReady } = useLanguage();
   const { data: content } = useQuery({
     ...trpc.content.getById.queryOptions({
@@ -39,29 +45,47 @@ export function useBillionPosts(billId: string | undefined): BillionPost[] {
     }),
     enabled: isReady && !!billId,
   });
-  if (!billId || content?.type !== "bill") return [];
+  const bill = content?.type === "bill" ? content : null;
+  const prepared = readyReaderTranslation(
+    language,
+    bill?.translationSourceHash,
+    bill?.translation,
+    null,
+  );
+  const { data: fetched } = useQuery({
+    ...trpc.content.getTranslation.queryOptions({
+      id: billId ?? "",
+      language: language === "en" ? "es" : language,
+      sourceHash: bill?.translationSourceHash,
+      supportsMassachusetts: true,
+    }),
+    staleTime: translationCachePolicy.staleTime,
+    enabled: !!bill && language !== "en" && !prepared,
+  });
   const translation = readyReaderTranslation(
     language,
-    content.translationSourceHash,
-    content.translation,
-    language === "en"
-      ? null
-      : queryClient.getQueryData(
-          trpc.content.getTranslation.queryOptions({
-            id: billId,
-            language,
-            sourceHash: content.translationSourceHash,
-            supportsMassachusetts: true,
-          }).queryKey,
-        ),
+    bill?.translationSourceHash,
+    prepared,
+    fetched,
   );
-  return billionPosts(
-    billionSummary({
-      lens: (translation?.lensData ?? content.lensData) as LensData | null,
-      article: content.articleContent,
-      translatedArticle: translation?.articleContent,
-    }),
+  const lens = (translation?.lensData ?? bill?.lensData) as LensData | null;
+  return (side && billionText(lens, side)) ?? billionTextFromBody(fallback);
+}
+
+/**
+ * The words a post shows and is quoted by: Billion's in the reader's
+ * language, anyone else's as they wrote them.
+ */
+export function useShownBody<
+  P extends { author: { kind: string }; side: Side | null; body: string },
+>(post: P | undefined, billId: string | undefined): string | undefined {
+  const byBillion = post?.author.kind === "billion";
+  const text = useBillionText(
+    byBillion ? billId : undefined,
+    post?.side ?? null,
+    post?.body ?? "",
   );
+  return byBillion ? text.body : post?.body;
 }
 
 /** Billion's picture: the app's own mark, where a reader's mascot would be. */
@@ -83,121 +107,92 @@ export function BillionAvatar({ size = 36 }: { size?: number }) {
 }
 
 /**
- * One of Billion's posts in a debate's list. Closed, it shows its first
- * point like any post; a tap opens every point and the sources in place.
+ * The words of Billion's post: closed, its first point; open, every point
+ * with its example and the sources. In a list it starts closed; on the
+ * post's own page it starts open.
  */
-export function BillionPostRow({
-  post,
-  onArgueBack,
+export function BillionBody({
+  text,
+  initiallyOpen = false,
+  large = false,
 }: {
-  post: BillionPost;
-  onArgueBack: () => void;
+  text: BillionText;
+  initiallyOpen?: boolean;
+  large?: boolean;
 }) {
   const { t } = useAppTranslation();
-  const [open, setOpen] = useState(false);
-  const shown = open ? post.points : post.points.slice(0, 1);
-  const more = post.points.length - 1;
+  const [open, setOpen] = useState(initiallyOpen);
+  const shown = open ? text.points : text.points.slice(0, 1);
+  const more = text.points.length - 1;
   const hasMore =
-    more > 0 || post.sources.length > 0 || post.points.some((p) => p.example);
+    more > 0 || text.sources.length > 0 || text.points.some((p) => p.example);
   const toggle = () => {
     haptic.tap();
     setOpen((value) => !value);
   };
   return (
-    <Pressable
-      onPress={toggle}
-      style={({ pressed }) => [rowStyles.post, pressed && s.pressed]}
-      accessibilityRole="button"
-      accessibilityState={{ expanded: open }}
-      accessibilityHint={t(
-        open ? "debate.billion.a11yClose" : "debate.billion.a11yOpen",
-      )}
-      testID={`debate-${post.id}`}
-    >
-      <BillionAvatar />
-      <View style={rowStyles.body}>
-        <View style={rowStyles.who}>
-          <Text style={rowStyles.name} maxFontSizeMultiplier={1.8}>
-            Billion
-          </Text>
-          {post.side ? (
+    <View>
+      <Text style={s.byline} maxFontSizeMultiplier={1.8}>
+        {t(
+          text.cited ? "debate.billion.byline" : "debate.billion.bylineUncited",
+        )}
+      </Text>
+      <View style={s.points}>
+        {shown.map((point, i) =>
+          open ? (
+            <Point key={i} point={point} large={large} />
+          ) : (
             <Text
-              style={[rowStyles.side, { color: SIDE_COLOR[post.side] }]}
+              key={i}
+              style={[s.body, large && s.bodyLarge]}
               maxFontSizeMultiplier={1.8}
             >
-              {t(
-                post.side === "yes"
-                  ? "debate.billion.caseFor"
-                  : "debate.billion.caseAgainst",
-              )}
+              {point.text}
             </Text>
-          ) : null}
-        </View>
-        <Text style={s.byline} maxFontSizeMultiplier={1.8}>
-          {t(
-            post.cited
-              ? "debate.billion.byline"
-              : "debate.billion.bylineUncited",
-          )}
-        </Text>
-        <View style={s.points}>
-          {shown.map((point, i) =>
-            open ? (
-              <Point key={i} point={point} />
-            ) : (
-              <Text key={i} style={s.body} maxFontSizeMultiplier={1.8}>
-                {point.text}
-              </Text>
-            ),
-          )}
-        </View>
-        {open && post.sources.length ? <Sources post={post} /> : null}
-        {hasMore ? (
-          <View style={s.moreRow}>
-            <Text style={s.more} maxFontSizeMultiplier={1.8}>
-              {open
-                ? t("debate.billion.less")
-                : more > 0
-                  ? t("debate.billion.more", { count: more })
-                  : t("debate.billion.moreOne")}
-            </Text>
-            <DebateSymbol
-              name={open ? "chevron.up" : "chevron.down"}
-              size={11}
-              weight="semibold"
-              color={D.secondary}
-            />
-          </View>
-        ) : null}
-        <MoveRow>
-          <Pressable
-            onPress={onArgueBack}
-            style={({ pressed }) => [s.move, pressed && { opacity: 0.4 }]}
-            hitSlop={{ top: 4, bottom: 4 }}
-            accessibilityRole="button"
-            accessibilityHint={t("debate.billion.argueBackHint")}
-            testID={`debate-${post.id}-argue`}
-          >
-            <Glyph name="reply" size={18} color={D.text} />
-            <Text style={s.moveText} maxFontSizeMultiplier={1.6}>
-              {t("debate.billion.argueBack")}
-            </Text>
-          </Pressable>
-        </MoveRow>
+          ),
+        )}
       </View>
-    </Pressable>
+      {open && text.sources.length ? <Sources text={text} /> : null}
+      {hasMore ? (
+        <Pressable
+          onPress={toggle}
+          style={({ pressed }) => [s.moreRow, pressed && { opacity: 0.5 }]}
+          hitSlop={{ top: 6, bottom: 6 }}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityHint={t(
+            open ? "debate.billion.a11yClose" : "debate.billion.a11yOpen",
+          )}
+          testID="debate-billion-more"
+        >
+          <Text style={s.more} maxFontSizeMultiplier={1.8}>
+            {open
+              ? t("debate.billion.less")
+              : more > 0
+                ? t("debate.billion.more", { count: more })
+                : t("debate.billion.moreOne")}
+          </Text>
+          <DebateSymbol
+            name={open ? "chevron.up" : "chevron.down"}
+            size={11}
+            weight="semibold"
+            color={D.secondary}
+          />
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
 /** A point, then its real-world example set off as a post sets off a quote. */
-function Point({ point }: { point: BillionPoint }) {
+function Point({ point, large }: { point: BillionPoint; large: boolean }) {
   const { t } = useAppTranslation();
   const cites = point.sourceIds.length
     ? ` [${point.sourceIds.join(", ")}]`
     : "";
   return (
     <View style={s.point}>
-      <Text style={s.body} maxFontSizeMultiplier={1.8}>
+      <Text style={[s.body, large && s.bodyLarge]} maxFontSizeMultiplier={1.8}>
         {point.text}
         {point.example ? null : <Text style={s.cite}>{cites}</Text>}
       </Text>
@@ -219,14 +214,14 @@ function Point({ point }: { point: BillionPoint }) {
   );
 }
 
-function Sources({ post }: { post: BillionPost }) {
+function Sources({ text }: { text: BillionText }) {
   const { t } = useAppTranslation();
   return (
     <View style={s.sources}>
       <Text style={s.sourcesTitle} maxFontSizeMultiplier={1.8}>
         {t("debate.billion.sources")}
       </Text>
-      {post.sources.map((source) => (
+      {text.sources.map((source) => (
         <Pressable
           key={source.id}
           onPress={() => {
@@ -256,10 +251,10 @@ function Sources({ post }: { post: BillionPost }) {
 }
 
 const s = StyleSheet.create({
-  pressed: { backgroundColor: "rgba(255,255,255,0.04)" },
   points: { gap: 12, marginTop: 4 },
   point: { gap: 6 },
   body: { color: D.text, fontSize: 15, lineHeight: 21, fontWeight: "500" },
+  bodyLarge: { fontSize: 18, lineHeight: 26 },
   cite: { color: D.soft, fontWeight: "500" },
   example: {
     borderLeftWidth: 1.5,
@@ -273,6 +268,7 @@ const s = StyleSheet.create({
   moreRow: {
     flexDirection: "row",
     alignItems: "center",
+    alignSelf: "flex-start",
     gap: 5,
     marginTop: 8,
   },
@@ -287,12 +283,4 @@ const s = StyleSheet.create({
     minWidth: 14,
   },
   sourceTitle: { flex: 1, color: D.text, fontSize: 14, lineHeight: 19 },
-  move: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    height: 36,
-    paddingHorizontal: 8,
-  },
-  moveText: { color: D.text, fontSize: 13, fontWeight: "600" },
 });

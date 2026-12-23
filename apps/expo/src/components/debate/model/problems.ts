@@ -44,6 +44,7 @@ const RULE_COPY: Record<DebateErrorCode, AppStringKey> = {
   POST_LIMIT: "debate.problem.postLimit",
   REPORT_LIMIT: "debate.problem.reportLimit",
   NOT_MODERATOR: "debate.problem.notModerator",
+  NOT_REPORTABLE: "debate.problem.notReportable",
 };
 
 const isCode = (value: unknown): value is DebateErrorCode =>

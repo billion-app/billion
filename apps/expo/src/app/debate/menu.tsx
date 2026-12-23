@@ -38,10 +38,12 @@ type Stage = "menu" | "report" | "reported";
 
 /** A post's ··· menu: review how it's argued, report abuse, or remove your own. */
 export default function PostMenuRoute() {
-  const { postId, mine, name } = useLocalSearchParams<{
+  const { postId, mine, name, reportable } = useLocalSearchParams<{
     postId: string;
     mine?: string;
     name?: string;
+    /** "0" for Billion's posts, which are challenged or flagged instead. */
+    reportable?: string;
   }>();
   const { t } = useAppTranslation();
   const router = useRouter();
@@ -122,7 +124,7 @@ export default function PostMenuRoute() {
               }}
             />
           ) : null}
-          {!isMine ? (
+          {!isMine && reportable !== "0" ? (
             <Row
               label={t("debate.menu.report")}
               symbol="flag"

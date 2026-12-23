@@ -1,13 +1,13 @@
 /**
- * Billion's summary of a bill's two sides, as posts in the bill's debate: one
- * for the bill, one against it, both written by Billion. They are built from
- * the `content_lens` row on every read and never stored, so they follow the
- * reader's language and a regenerated lens, and no count or vote sees them.
+ * The words of Billion's post for one side of a bill. The post itself is
+ * stored like any other, so it has replies, Agree and Disagree; its words
+ * are read from the bill's `content_lens` row in the reader's language, so
+ * a translated or regenerated lens changes what it says.
  */
 import type { Side } from "@acme/validators";
+import { BILLION_LENS, billionPostBody } from "@acme/validators";
 
-import type { BillionSummary } from "~/components/ui/billion-summary";
-import type { LensPoint, LensSource } from "~/components/ui/DualLens";
+import type { LensData, LensPoint, LensSource } from "~/components/ui/DualLens";
 
 export interface BillionPoint {
   text: string;
@@ -17,15 +17,17 @@ export interface BillionPoint {
   sourceIds: number[];
 }
 
-export interface BillionPost {
-  id: `billion-${Side | "both"}`;
-  /** Null for an older article's summary, which speaks for neither side. */
-  side: Side | null;
+export interface BillionText {
   points: BillionPoint[];
   /** The sources these points cite, numbered as the lens numbers them. */
   sources: LensSource[];
   /** False when the summary lists no sources at all. */
   cited: boolean;
+  /**
+   * The points as one text, built as the server builds it, so quoted words
+   * and picked sentences point at the same places.
+   */
+  body: string;
 }
 
 const toPoint = (point: LensPoint | string): BillionPoint => {
@@ -40,41 +42,32 @@ const toPoint = (point: LensPoint | string): BillionPoint => {
   return { text: point.text, example, sourceIds: point.sourceIds };
 };
 
-/** Billion's posts, Yes before No; a side with no points has none. */
-export function billionPosts(summary: BillionSummary | null): BillionPost[] {
-  if (!summary) return [];
-  if (summary.kind === "article")
-    return [
-      {
-        id: "billion-both",
-        side: null,
-        points: summary.paragraphs.map((text) => ({
-          text,
-          example: null,
-          sourceIds: [],
-        })),
-        sources: [],
-        cited: false,
-      },
-    ];
-  const all = summary.lens.sources ?? [];
-  // The lens lists proponents on the left and opponents on the right.
-  const sides = [
-    ["yes", summary.lens.left],
-    ["no", summary.lens.right],
-  ] as const;
-  return sides.flatMap(([side, lens]) => {
-    const points = lens.points.map(toPoint);
-    if (!points.length) return [];
-    const cites = new Set(points.flatMap((p) => p.sourceIds));
-    return [
-      {
-        id: `billion-${side}` as const,
-        side,
-        points,
-        sources: all.filter((s) => cites.has(s.id)),
-        cited: all.length > 0,
-      },
-    ];
-  });
+/** Billion's words for `side`; null when the lens argues nothing for it. */
+export function billionText(
+  lens: LensData | null | undefined,
+  side: Side,
+): BillionText | null {
+  const points = (lens?.[BILLION_LENS[side]].points ?? []).map(toPoint);
+  if (!lens || !points.length) return null;
+  const cites = new Set(points.flatMap((p) => p.sourceIds));
+  const all = lens.sources ?? [];
+  return {
+    points,
+    sources: all.filter((s) => cites.has(s.id)),
+    cited: all.length > 0,
+    body: billionPostBody(points),
+  };
+}
+
+/** The server's English words, before the lens has loaded here. */
+export function billionTextFromBody(body: string): BillionText {
+  return {
+    points: body
+      .split("\n\n")
+      .filter(Boolean)
+      .map((text) => ({ text, example: null, sourceIds: [] })),
+    sources: [],
+    cited: true,
+    body,
+  };
 }
