@@ -45,7 +45,13 @@ export function BillDebateTab({ billId }: { billId: string }) {
         <Text style={s.question} accessibilityRole="header">
           {t("debate.bill.question")}
         </Text>
-        <Text style={s.intro}>{t("debate.bill.tabIntro")}</Text>
+        <Text style={s.intro}>
+          {t(
+            billion.length > 0
+              ? "debate.bill.tabIntro"
+              : "debate.bill.tabIntroReaders",
+          )}
+        </Text>
       </View>
 
       <View style={s.readers}>
