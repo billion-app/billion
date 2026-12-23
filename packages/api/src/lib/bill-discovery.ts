@@ -26,3 +26,12 @@ export const billDiscoveryCondition = sql`(not (
   ) and nullif(action->>'date', '') is not null
 ), case when coalesce(${Bill.status}, '') ~* ${ENACTMENT_TEXT}
   then ${Bill.lastActionAt} at time zone 'UTC' end) >= now() - interval '7 days')`;
+
+// A veto ends a bill unless it is overridden, and an override replaces this
+// status. California also parks vetoed bills as "veto pending" until the
+// session ends, which no override has reached.
+const VETOED_STATUS = "\\mvetoed\\M|governor's veto pending|failed to override";
+
+// Lists readers browse: a vetoed bill stays reachable through search and links
+// but no longer fills Feed, Browse or the rankings.
+export const billBrowseCondition = sql`(${billDiscoveryCondition} and coalesce(${Bill.status}, '') !~* ${VETOED_STATUS})`;
