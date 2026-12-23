@@ -24,6 +24,7 @@ import { showCaughtUp } from "~/utils/debates-caught-up";
 import { Glyph } from "../debate/glyphs";
 import { D, SkeletonBlock } from "../debate/kit";
 import { Mascot } from "../debate/Mascot";
+import { debateHow } from "../debate/model/how-sheet";
 import { VERB_PAST } from "../debate/Post";
 import {
   Avatar,
@@ -150,7 +151,7 @@ export function DebatesScreen() {
           {t("debatesTab.intro")}
         </Text>
         <View style={s.how}>
-          <LinkLine onPress={() => router.push("/debate/how")}>
+          <LinkLine onPress={() => debateHow.open()}>
             <Text style={s.howText} maxFontSizeMultiplier={1.8}>
               {t("debate.how.open")}
             </Text>

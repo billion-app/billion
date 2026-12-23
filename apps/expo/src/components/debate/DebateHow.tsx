@@ -1,43 +1,91 @@
 /**
- * How a debate's signals work, each with a small drawing of what it looks
- * like on a post: Agree and Disagree (private), the contradiction check they
- * feed, Reply, and Changed my mind (public, ranks nothing). Shown before a
+ * What Agree and Disagree are, in pictures: a sheet over the debate before a
  * reader's first Agree or Disagree, and again from the Debates tab.
+ *
+ * It is drawn inside the app's own view, not presented natively, so it can
+ * open while the sign-in sheet is still leaving. iOS drops a native screen
+ * presented at that moment.
  */
 import type { ReactNode } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect } from "react";
+import { BackHandler, Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  ReduceMotion,
+  SlideInDown,
+  SlideOutDown,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LinearGradient } from "expo-linear-gradient";
 
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { sf } from "~/styles";
+import { markDebateHowSeen } from "~/utils/debate-how-seen";
+import { useRecordPosition } from "./actions";
 import { Glyph } from "./glyphs";
-import { D, DebateSymbol, PressScale, SplitMark, SYMBOL, VERB } from "./kit";
-import { Mascot } from "./Mascot";
-import { VERB_PAST } from "./Post";
-import { Chip } from "./ui";
+import {
+  D,
+  DebateSymbol,
+  DURATION,
+  PressScale,
+  SplitMark,
+  SYMBOL,
+} from "./kit";
+import { debateHow, useDebateHow } from "./model/how-sheet";
 
-const noop = () => undefined;
+/** Mounted once, above every screen, in the root layout. */
+export function DebateHowHost() {
+  const current = useDebateHow();
+  const record = useRecordPosition();
+  if (!current) return null;
+  const close = () => {
+    debateHow.close();
+    markDebateHowSeen();
+    if (current.tap) record(current.tap.postId, current.tap.holds);
+  };
+  return <DebateHowSheet onDone={close} />;
+}
 
-export function DebateHow({
-  firstTap,
-  onDone,
-}: {
-  /** Opened by the reader's first Agree or Disagree, which waits on it. */
-  firstTap: boolean;
-  onDone: () => void;
-}) {
+const sheetIn = SlideInDown.duration(DURATION.screen).reduceMotion(
+  ReduceMotion.System,
+);
+const sheetOut = SlideOutDown.duration(DURATION.enter).reduceMotion(
+  ReduceMotion.System,
+);
+
+function DebateHowSheet({ onDone }: { onDone: () => void }) {
   const { t } = useAppTranslation();
   const insets = useSafeAreaInsets();
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      onDone();
+      return true;
+    });
+    return () => sub.remove();
+  }, [onDone]);
+
   return (
-    <View style={[s.screen, { paddingTop: insets.top }]} testID="debate-how">
-      <ScrollView contentContainerStyle={s.content}>
-        <View style={s.brand}>
+    <View style={StyleSheet.absoluteFill} testID="debate-how">
+      <Animated.View
+        entering={FadeIn.duration(DURATION.enter)}
+        exiting={FadeOut.duration(DURATION.enter)}
+        style={[StyleSheet.absoluteFill, s.backdrop]}
+      >
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onDone}
+          accessibilityLabel={t("debate.how.ok")}
+        />
+      </Animated.View>
+      <Animated.View
+        entering={sheetIn}
+        exiting={sheetOut}
+        style={[s.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}
+        accessibilityViewIsModal
+      >
+        <View style={s.mark}>
           <SplitMark />
         </View>
-        <Text style={s.kicker} maxFontSizeMultiplier={1.6}>
-          {t(firstTap ? "debate.how.kicker" : "debate.how.kickerAgain")}
-        </Text>
         <Text
           style={s.title}
           accessibilityRole="header"
@@ -45,86 +93,11 @@ export function DebateHow({
         >
           {t("debate.how.title")}
         </Text>
-        <Text style={s.lede} maxFontSizeMultiplier={1.6}>
-          {t("debate.how.lede")}
-        </Text>
 
-        <Part
-          title={t("debate.how.thumbsTitle")}
-          body={t("debate.how.thumbsBody")}
-        >
-          <View style={s.moves}>
-            <View style={s.move}>
-              <Glyph name="holdOn" size={18} color={D.text} />
-              <Text style={s.moveText}>{t("debate.position.youAgree")}</Text>
-              <Glyph name="lock" size={13} color={D.soft} />
-            </View>
-            <View style={s.move}>
-              <Glyph name="reject" size={18} color={D.text} />
-            </View>
-          </View>
-        </Part>
+        <Idea picture={<PrivateThumb />} text={t("debate.how.private")} />
+        <Idea picture={<EitherSide />} text={t("debate.how.eitherSide")} />
+        <Idea picture={<MindChanged />} text={t("debate.how.mind")} />
 
-        <Part
-          title={t("debate.how.checkTitle")}
-          body={t("debate.how.checkBody")}
-        >
-          <View style={s.card}>
-            <Text style={s.cardTitle}>{t("debate.clash.title")}</Text>
-            {(["debate.how.checkA", "debate.how.checkB"] as const).map(
-              (key) => (
-                <View key={key} style={s.held}>
-                  <Text style={s.heldLabel}>{t("debate.clash.agreed")}</Text>
-                  <Text style={s.heldWords}>{t(key)}</Text>
-                </View>
-              ),
-            )}
-          </View>
-        </Part>
-
-        <Part
-          title={t("debate.how.replyTitle")}
-          body={t("debate.how.replyBody")}
-        >
-          <View style={s.post}>
-            <Mascot name="Maya" mascot="heart" size={32} />
-            <View style={s.main}>
-              <View style={s.verbRow}>
-                <Text style={s.name}>Maya</Text>
-                <DebateSymbol
-                  name={VERB.challenge.symbol}
-                  size={13}
-                  color={VERB.challenge.color}
-                />
-                <Text style={s.verb}>{t(VERB_PAST.challenge)}</Text>
-              </View>
-              <View style={s.quote}>
-                <Text style={s.quoteText}>“{t("debate.how.replyQuote")}”</Text>
-              </View>
-              <Text style={s.body}>{t("debate.how.replyBodyExample")}</Text>
-            </View>
-          </View>
-        </Part>
-
-        <Part title={t("debate.how.mindTitle")} body={t("debate.how.mindBody")}>
-          <View style={s.mindRow} pointerEvents="none">
-            <Chip
-              symbol={SYMBOL.mindChanged}
-              label={t("debate.mind.button")}
-              onPress={noop}
-            />
-            <Text style={s.signal}>
-              {t("debate.signal.mind", { count: 3, n: "3" })} ›
-            </Text>
-          </View>
-        </Part>
-      </ScrollView>
-      <View style={[s.foot, { paddingBottom: Math.max(insets.bottom, 20) }]}>
-        <LinearGradient
-          colors={["transparent", D.bg]}
-          style={s.fade}
-          pointerEvents="none"
-        />
         <PressScale
           style={s.button}
           onPress={onDone}
@@ -135,108 +108,148 @@ export function DebateHow({
             {t("debate.how.ok")}
           </Text>
         </PressScale>
-      </View>
+      </Animated.View>
     </View>
   );
 }
 
-/** One signal: what it is in a line or two, then how it looks. */
-function Part({
-  title,
-  body,
-  children,
-}: {
-  title: string;
-  body: string;
-  children: ReactNode;
-}) {
+function Idea({ picture, text }: { picture: ReactNode; text: string }) {
   return (
-    <View style={s.part}>
-      <Text style={s.partTitle} maxFontSizeMultiplier={1.5}>
-        {title}
-      </Text>
-      <Text style={s.partBody} maxFontSizeMultiplier={1.6}>
-        {body}
-      </Text>
+    <View style={s.idea}>
       <View
-        style={s.example}
+        style={s.picture}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        {children}
+        {picture}
+      </View>
+      <Text style={s.ideaText} maxFontSizeMultiplier={1.5}>
+        {text}
+      </Text>
+    </View>
+  );
+}
+
+function PrivateThumb() {
+  return (
+    <View>
+      <View style={s.pair}>
+        <Glyph name="holdOn" size={24} color={D.text} />
+        <Glyph name="rejectOn" size={24} color={D.text} />
+      </View>
+      <View style={s.lockBadge}>
+        <Glyph name="lock" size={13} color={D.text} />
       </View>
     </View>
   );
 }
 
+function EitherSide() {
+  return (
+    <View style={s.pair}>
+      {([D.yes, D.no] as const).map((color) => (
+        <View key={color} style={[s.sideChip, { backgroundColor: color }]}>
+          <Glyph name="holdOn" size={18} color={D.text} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function MindChanged() {
+  return (
+    <View style={s.mind}>
+      <View style={[s.mindHalf, { backgroundColor: D.yes }]} />
+      <View style={[s.mindHalf, { backgroundColor: D.no }]} />
+      <View style={s.mindSymbol}>
+        <DebateSymbol
+          name={SYMBOL.mindChanged}
+          size={22}
+          color={D.text}
+          weight="bold"
+        />
+      </View>
+    </View>
+  );
+}
+
+const PICTURE = 64;
+
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: D.bg },
-  content: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 40 },
-  /** Trillion's mark: Yes blue and No pink, half and half. */
-  brand: { width: 40, marginBottom: 14 },
-  kicker: { color: D.secondary, fontSize: 15, fontWeight: "700" },
+  backdrop: { backgroundColor: "rgba(0,0,0,0.6)" },
+  sheet: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: D.sheet,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderColor: D.edge,
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    gap: 18,
+  },
+  mark: { width: 40 },
   title: {
     ...sf.heavy,
-    marginTop: 10,
     color: D.text,
-    fontSize: 30,
-    lineHeight: 36,
-    letterSpacing: -0.6,
+    fontSize: 28,
+    lineHeight: 33,
+    letterSpacing: -0.5,
+    marginBottom: 2,
   },
-  lede: { marginTop: 12, color: D.soft, fontSize: 17, lineHeight: 24 },
-  part: {
-    marginTop: 20,
-    paddingTop: 20,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: D.line,
-  },
-  partTitle: {
-    color: D.text,
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: "700",
-  },
-  partBody: { marginTop: 4, color: D.soft, fontSize: 16, lineHeight: 22 },
-  example: { marginTop: 12 },
-  moves: { flexDirection: "row", alignItems: "center", marginLeft: -8 },
-  move: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    height: 36,
-    paddingHorizontal: 8,
-  },
-  moveText: { color: D.text, fontSize: 13, fontWeight: "600" },
-  card: {
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: D.edge,
+  idea: { flexDirection: "row", alignItems: "center", gap: 16 },
+  picture: {
+    width: PICTURE,
+    height: PICTURE,
+    borderRadius: 18,
     backgroundColor: D.card,
-    padding: 14,
-    gap: 10,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  cardTitle: { color: D.name, fontSize: 15, fontWeight: "700" },
-  held: { gap: 2 },
-  heldLabel: { color: D.soft, fontSize: 13, fontWeight: "500" },
-  heldWords: { color: D.text, fontSize: 15, lineHeight: 21 },
-  post: { flexDirection: "row", gap: 10 },
-  main: { flex: 1, minWidth: 0, gap: 3 },
-  verbRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  name: { color: D.name, fontSize: 15, fontWeight: "600" },
-  verb: { color: VERB.challenge.color, fontSize: 13, fontWeight: "600" },
-  quote: {
-    borderLeftWidth: 2,
-    borderLeftColor: VERB.challenge.color,
-    paddingLeft: 8,
-    marginVertical: 3,
+  ideaText: {
+    ...sf.semibold,
+    flex: 1,
+    color: D.text,
+    fontSize: 17,
+    lineHeight: 23,
   },
-  quoteText: { color: D.soft, fontSize: 14, lineHeight: 20 },
-  body: { color: D.text, fontSize: 16, lineHeight: 22 },
-  mindRow: { gap: 10, alignItems: "flex-start" },
-  signal: { color: D.soft, fontSize: 14, fontWeight: "500" },
-  foot: { paddingHorizontal: 24, paddingTop: 12, backgroundColor: D.bg },
-  /** Hints that the explanation goes on below the button's edge. */
-  fade: { position: "absolute", left: 0, right: 0, top: -32, height: 32 },
+  lockBadge: {
+    position: "absolute",
+    right: -8,
+    bottom: -12,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: D.button,
+    borderWidth: 2,
+    borderColor: D.card,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pair: { flexDirection: "row", gap: 4 },
+  sideChip: {
+    width: 26,
+    height: 34,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  mind: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    overflow: "hidden",
+    flexDirection: "row",
+  },
+  mindHalf: { flex: 1 },
+  mindSymbol: {
+    ...StyleSheet.absoluteFill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   button: {
     minHeight: 52,
     borderRadius: 26,
@@ -244,6 +257,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 20,
     backgroundColor: D.text,
+    marginTop: 6,
   },
   buttonText: { color: "#000000", fontSize: 17, fontWeight: "700" },
 });
