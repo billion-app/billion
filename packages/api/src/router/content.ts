@@ -26,7 +26,11 @@ import {
   GovernmentContent,
   SavedArticle,
 } from "@acme/db/schema";
-import { briefWithRecordStatus } from "@acme/validators";
+import {
+  briefWithRecordStatus,
+  deriveBillLifecycle,
+  legalStatusOf,
+} from "@acme/validators";
 
 import type { ContentJurisdiction } from "../lib/content-jurisdiction";
 import { billDiscoveryCondition } from "../lib/bill-discovery";
@@ -1048,7 +1052,14 @@ export const contentRouter = {
           ? {
               brief: briefWithRecordStatus(
                 detail.brief,
-                detail.status === "Enacted",
+                detail.status === "Enacted"
+                  ? "enacted"
+                  : legalStatusOf(
+                      deriveBillLifecycle({
+                        billNumber: detail.billNumber,
+                        actions: detail.actions,
+                      }),
+                    ),
               ),
             }
           : {}),

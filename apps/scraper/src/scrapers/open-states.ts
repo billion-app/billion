@@ -106,7 +106,7 @@ function getApiKey(): string {
   return key;
 }
 
-function jurisdictionFor(stateCode: string): string {
+export function jurisdictionFor(stateCode: string): string {
   const code = stateCode.toLowerCase();
   if (code === "dc")
     return "ocd-jurisdiction/country:us/district:dc/government";
@@ -141,7 +141,7 @@ export function buildOpenStatesUrl(
   return url;
 }
 
-async function openStatesFetch<T>(
+export async function openStatesFetch<T>(
   path: string,
   params: OpenStatesQueryParams,
 ): Promise<T> {
@@ -161,32 +161,90 @@ const LIST_INCLUDES = [
   "versions",
 ] as const;
 
-function stripHtml(html: string): string {
-  return html
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&#(\d+);/g, (_, code: string) =>
-      String.fromCodePoint(Number(code)),
-    )
-    .replace(/\s{2,}/g, " ")
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+  sect: "§",
+  para: "¶",
+  ndash: "–",
+  mdash: "—",
+  lsquo: "‘",
+  rsquo: "’",
+  ldquo: "“",
+  rdquo: "”",
+  hellip: "…",
+};
+
+/**
+ * Texas publishes its bill HTML with hex entities such as `&#xA0;`. Left
+ * encoded, each one reads as the word "xA0" between real words, so no quote
+ * from the bill could be found in it.
+ */
+export function stripHtml(html: string): string {
+  return decodeEntities(
+    html
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]+>/g, " "),
+  );
+}
+
+/** Decode every entity in text whose tags are already gone, and tidy its spaces. */
+export function decodeEntities(text: string): string {
+  return text
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, name: string) => {
+      if (name[0] !== "#") return NAMED_ENTITIES[name.toLowerCase()] ?? entity;
+      const hex = name[1] === "x" || name[1] === "X";
+      const code = Number.parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10);
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+    })
+    .replace(/[\s\u00a0]+/g, " ")
     .trim();
 }
 
-async function extractPdfText(bytes: Uint8Array): Promise<string> {
+interface PdfTextItem {
+  str: string;
+  /** The text matrix; index 4 is the item's x position on the page. */
+  transform: number[];
+}
+
+/**
+ * Massachusetts and North Carolina print a number beside every line, in the
+ * margin left of the text. Kept, they land between the bill's words and no
+ * quote that crosses a line can be found. They are the number-only items set
+ * left of all the page's words, at least three of them in one narrow column.
+ * A page without words, or a lone number in the margin, is left alone.
+ */
+export function pageText(items: readonly PdfTextItem[]): string {
+  const words = items.filter((item) => item.str.trim());
+  const x = (item: PdfTextItem) => item.transform[4] ?? 0;
+  const isNumber = (item: PdfTextItem) => /^\d{1,3}$/.test(item.str.trim());
+  const textStart = Math.min(...words.filter((item) => !isNumber(item)).map(x));
+  const margin = words.filter((item) => isNumber(item) && x(item) < textStart);
+  const marginXs = margin.map(x);
+  const isLineNumbers =
+    Number.isFinite(textStart) &&
+    margin.length >= 3 &&
+    Math.max(...marginXs) - Math.min(...marginXs) <= 12;
+  return words
+    .filter((item) => !(isLineNumbers && margin.includes(item)))
+    .map((item) => item.str.trim())
+    .join(" ");
+}
+
+export async function extractPdfText(bytes: Uint8Array): Promise<string> {
   const document = await getDocumentProxy(bytes);
   const pages: string[] = [];
   for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
     const page = await document.getPage(pageNumber);
     const content = await page.getTextContent();
-    const text = (content.items as { str?: string }[])
-      .map((item) => item.str?.trim())
-      .filter(Boolean)
-      .join(" ");
+    const text = pageText(
+      content.items.flatMap((item) => ("str" in item ? [item] : [])),
+    );
     if (text) pages.push(text);
   }
   return pages.join("\n\n");
@@ -452,7 +510,7 @@ async function importBulk(
  * the federal scraper's `--bill`: a bill that overflowed a busy window becomes
  * unreachable once the cursor moves past it, and this is how it gets back.
  */
-async function scrapeTargeted(
+export async function scrapeTargeted(
   identifiers: string[],
   stateCode: string,
   session: string | undefined,

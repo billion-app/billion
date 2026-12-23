@@ -12,9 +12,10 @@ import {
   parseBillBriefRecord,
 } from "@acme/validators";
 
-import { parseFlatText } from "../../bill-text/index.js";
+import { locateQuote, parseFlatText } from "../../bill-text/index.js";
 import { parseBillXml } from "../../bill-text/parse.js";
 import {
+  attachChangeQuotes,
   BEFORE_NOT_COVERED,
   coerceAffectedDirections,
   deriveLegalStatus,
@@ -22,6 +23,7 @@ import {
   dropUncitedContextPoints,
   dropUnrecognisedChangeKinds,
   findAbsenceClaims,
+  findConditionalTense,
   findLoadedLanguage,
   findNameDrift,
   findOveremphasis,
@@ -38,6 +40,7 @@ import {
   verifyBriefContext,
   verifyBriefReading,
 } from "./bill-brief.js";
+import { fixtureModel } from "./fixtures/court-brief-fixtures.js";
 
 const meta = {
   bill: { congress: 119, billType: "hr", billNumber: "7008" },
@@ -821,7 +824,7 @@ void test("verification strips unverified quotes but keeps the claim", () => {
     dropped,
   } = locateBriefQuotes(input, flat.sections);
   assert.equal(verified, 1);
-  assert.equal(dropped, 1);
+  assert.equal(dropped.length, 1);
   assert.ok(cleaned.facts[0]?.quote, "grounded quote is kept");
   assert.equal(cleaned.changes[0]?.quote, undefined, "invented quote is gone");
   assert.equal(
@@ -950,6 +953,22 @@ void test("legal status comes from the scraped lifecycle record", () => {
       "S.J.Res. 21",
     ),
     "proposed",
+  );
+  assert.equal(
+    deriveLegalStatus(
+      "Submitted in the Senate, considered, and agreed to without amendment by Unanimous Consent.",
+      [
+        {
+          text: "Submitted in the Senate, considered, and agreed to without amendment by Unanimous Consent.",
+        },
+        {
+          text: "Agreed to in Senate: Submitted in the Senate, considered, and agreed to without amendment by Unanimous Consent.",
+          actionCode: "17000",
+        },
+      ],
+      "S.Res. 1011",
+    ),
+    "adopted",
   );
 });
 
@@ -1282,5 +1301,129 @@ void test("the absence check reads common phrasings and does not treat a fee as 
       hr7008,
     ).filter((c) => /appropriate any money/.test(c)),
     [],
+  );
+});
+
+void test("the quote lookup fills changes without a quote and keeps only spans found in the bill", async () => {
+  const { quote: _quote, ...unquoted } = brief().changes[0]!;
+  const quoted = {
+    ...unquoted,
+    title: "Already quoted",
+    quote: { text: "There is authorized to be appropriated $1,200,000,000" },
+  };
+  const input = brief({
+    changes: [
+      quoted,
+      { ...unquoted, title: "Environmental review can be skipped" },
+      { ...unquoted, title: "Agencies must report" },
+      { ...unquoted, title: "The same waiver, again" },
+    ],
+  });
+  const model = fixtureModel([
+    {
+      quotes: [
+        {
+          change: 2,
+          quote: {
+            text: "The Secretary may waive the requirements of section 102(2)(C)",
+            section: "sec-4",
+          },
+        },
+        {
+          change: 3,
+          quote: { text: "Each agency shall report to Congress every year" },
+        },
+        {
+          change: 4,
+          quote: {
+            text: "The Secretary may waive the requirements of section 102(2)(C)",
+          },
+        },
+      ],
+    },
+  ]);
+
+  const { brief: result, added } = await attachChangeQuotes({
+    brief: input,
+    billNumber: "H.R. 7008",
+    sourceBlock: "FULL TEXT",
+    mode: "full",
+    sections: flat.sections,
+    model,
+  });
+
+  assert.equal(added, 1);
+  assert.deepEqual(
+    result.changes[0]?.quote,
+    quoted.quote,
+    "an existing quote is untouched",
+  );
+  assert.match(
+    result.changes[1]?.quote?.text ?? "",
+    /^The Secretary may waive the requirements of section\s+102\(2\)\(C\)$/,
+    "the stored quote is the bill's own span",
+  );
+  assert.equal(
+    result.changes[2]?.quote,
+    undefined,
+    "a span not in the bill is not attached",
+  );
+  assert.equal(
+    result.changes[3]?.quote,
+    undefined,
+    "a span already used for another change is not repeated",
+  );
+  const prompt = JSON.stringify(model.doGenerateCalls[0]?.prompt);
+  assert.ok(
+    !prompt.includes("Already quoted"),
+    "a quoted change is not asked about",
+  );
+});
+
+void test("the quote lookup makes no call when every change is quoted", async () => {
+  const input = brief({
+    changes: [
+      {
+        ...brief().changes[0]!,
+        quote: {
+          text: "There is authorized to be appropriated $1,200,000,000",
+        },
+      },
+    ],
+  });
+  const model = fixtureModel([]);
+  const { added } = await attachChangeQuotes({
+    brief: input,
+    billNumber: "H.R. 7008",
+    sourceBlock: "FULL TEXT",
+    mode: "full",
+    sections: flat.sections,
+    model,
+  });
+  assert.equal(added, 0);
+  assert.equal(model.doGenerateCalls.length, 0);
+});
+
+void test("a located quote keeps the brackets its own citation opens and closes", () => {
+  const found = locateQuote(
+    flat.sections,
+    "a) In general.--The Secretary may waive the requirements of section 102(2)(C",
+  );
+  assert.match(found?.text ?? "", /^\(a\) In general/);
+  assert.match(found?.text ?? "", /102\(2\)\(C\)$/);
+});
+
+void test("an adopted measure written as a proposal is sent back for present tense", () => {
+  const brief = {
+    summary: "Senators would be barred from sexual relationships with staff.",
+    hook: "Senate rules bar these relationships.",
+    changes: [],
+    affected: [],
+  } as unknown as Parameters<typeof findConditionalTense>[0];
+  assert.deepEqual(findConditionalTense(brief, "proposed"), []);
+  assert.equal(findConditionalTense(brief, "adopted").length, 1);
+  assert.match(
+    findConditionalTense(brief, "adopted")[0] ?? "",
+    /^summary says "would"/,
   );
 });

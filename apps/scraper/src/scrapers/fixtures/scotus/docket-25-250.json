@@ -1,0 +1,342 @@
+{
+  "CaseNumber": "25-250 ",
+  "bCapitalCase": false,
+  "sJsonCreationDate": "03/24/2026",
+  "sJsonTerm": "2025",
+  "sJsonCaseNumber": "00250",
+  "sJsonCaseType": "Paid",
+  "RelatedCaseNumber": [],
+  "PetitionerTitle": "Donald J. Trump, President of the United States, et al., Petitioners",
+  "RespondentTitle": "V.O.S. Selections, Inc., et al.",
+  "DocketedDate": "September 4, 2025",
+  "LowerCourt": "United States Court of Appeals for the Federal Circuit",
+  "LowerCourtCaseNumbers": "(2025-1812, 2025-1813)",
+  "LowerCourtDecision": "August 29, 2025",
+  "QPLink": "../qp/25-00250qp.pdf",
+  "ProceedingsandOrder": [
+    {
+      "Date": "Sep 03 2025",
+      "Text": "Petition for a writ of certiorari filed. (Response due October 6, 2025)",
+      "Links": [
+        {
+          "Description": "Petition",
+          "File": "Trump_v._VOS_petition-final.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-250/373615/20250903200201802_Trump_v._VOS_petition-final.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "Certificate - Trump v. VOS Selections - pet.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-250/373615/20250903200529799_Certificate%20-%20Trump%20v.%20VOS%20Selections%20-%20pet.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 03 2025",
+      "Text": "Motion to expedite consideration of the petition for a writ of certiorari and, if certiorari is granted, briefing and argument on the merits filed by petitioners.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "25-250 Trump v VOS - Motion to Expedite FILE.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-250/373650/20250904100757346_25-250%20Trump%20v%20VOS%20-%20Motion%20to%20Expedite%20FILE.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "25-250 Certificate - Trump v. VOS Selections - motion.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-250/373650/20250904100809791_25-250%20Certificate%20-%20Trump%20v.%20VOS%20Selections%20-%20motion.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 05 2025",
+      "Text": "Memorandum of respondents V.O.S. Selections, Inc., et al. filed.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "VOS - Memorandum for Private Respondents.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-250/373877/20250905154639340_VOS%20-%20Memorandum%20for%20Private%20Respondents.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "No. 25-250 COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-250/373877/20250905154646527_No.%2025-250%20COS.pdf"
+        },
+        {
+          "Description": "Other",
+          "File": "No. 25-250 COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-250/373877/20250905154652376_No.%2025-250%20COC.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 08 2025",
+      "Text": "Brief amici curiae of Advancing American Freedom, et al. filed.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "2025 09 08 25-250 VOS AAF et al brief.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-250/374030/20250908160121689_2025%2009%2008%2025-250%20VOS%20AAF%20et%20al%20brief.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "2025 09 08 25-250 VOS AAF et al certificate of compliance.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-250/374030/20250908160138233_2025%2009%2008%2025-250%20VOS%20AAF%20et%20al%20certificate%20of%20compliance.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "2025 09 08 25-250 VOS AAF et al proof of service.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-250/374030/20250908160151484_2025%2009%2008%2025-250%20VOS%20AAF%20et%20al%20proof%20of%20service.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 08 2025",
+      "Text": "Brief of State Respondents in support filed.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "TRUMP V. VOS BRIEF FOR STATE RESPONDENTS 25 250.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-250/374032/20250908160757048_TRUMP%20V.%20VOS%20BRIEF%20FOR%20STATE%20RESPONDENTS%2025%20250.pdf"
+        },
+        {
+          "Description": "Certificate of Word Count",
+          "File": "No. 25-250 OAG Oregon COC.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-250/374032/20250908160844992_No.%2025-250%20OAG%20Oregon%20COC.pdf"
+        },
+        {
+          "Description": "Proof of Service",
+          "File": "No. 25-250 OAG Oregon COS.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-250/374032/20250908160854729_No.%2025-250%20OAG%20Oregon%20COS.pdf"
+        }
+      ]
+    },
+    {
+      "Date": "Sep 09 2025",
+      "Text": "The motion to expedite and the petition for a writ of certiorari are GRANTED.  The petition for a writ of certiorari before judgment in No. 24-1287 is granted.  The cases are consolidated, and a total of one hour is allotted for oral argument.  Respondents in No. 24-1287 and petitioners in No. 25-250 shall file an opening brief on the merits on or before Friday, September 19, 2025.  Any <i>amicus curiae</i> briefs in support or in support of neither party shall be filed on or before Tuesday, September 23, 2025.  Petitioners in No. 24-1287 and \r\nrespondents in No. 25-250 shall file response briefs on the merits on or before Monday, October 20, 2025. Any <i>amicus curiae</i> briefs in support shall be filed on or before Friday, October 24, 2025. A reply brief shall be filed by Thursday, October 30, 2025.  The cases will be set for argument in the first week of the November 2025 argument session.  VIDED."
+    },
+    {
+      "Date": "Sep 09 2025",
+      "Text": "Because the Court has consolidated these cases for briefing and oral argument, future filings and activity in the cases will now be reflected on the docket of No. 24-1287.  Subsequent filings in these cases must therefore be submitted through the electronic filing system in No. 24-1287.  Each document submitted in connection with one or more of these cases must include on its cover the case number and caption for each case in which the filing is intended to be submitted.  Where a filing is submitted in fewer than all of the cases, the docket entry will reflect the case number(s) in which the filing is submitted; a document filed in all of the consolidated cases will be noted as “VIDED.”"
+    },
+    {
+      "Date": "Sep 10 2025",
+      "Text": "Record requested from the United States Court of Appeals for the Federal Circuit."
+    },
+    {
+      "Date": "Sep 12 2025",
+      "Text": "Record received electronically from the United States Court of Appeals for the Federal Circuit and available with the Clerk."
+    },
+    {
+      "Date": "Sep 18 2025",
+      "Text": "SET FOR ARGUMENT on Wednesday, November 5, 2025.  VIDED."
+    },
+    {
+      "Date": "Sep 21 2025",
+      "Text": "Amicus brief of Corey J. Biazzo, Esq. not accepted for filing. (September 23, 2025)"
+    },
+    {
+      "Date": "Sep 22 2025",
+      "Text": "Record received from the United States Court of International Trade and available with the Clerk. The record is electronic and is available on PACER."
+    },
+    {
+      "Date": "Sep 30 2025",
+      "Text": "CIRCULATED"
+    },
+    {
+      "Date": "Nov 05 2025",
+      "Text": "Argued. For federal parties: D. John Sauer, Solicitor General, Department of Justice, Washington, D. C. For private parties: Neal K. Katyal, Washington, D. C. For state parties: Benjamin N. Gutman, Solicitor General, Salem, Ore. VIDED."
+    },
+    {
+      "Date": "Feb 20 2026",
+      "Text": "Adjudged to be AFFIRMED.  Judgment in No. 24-1287 is VACATED and case REMANDED with instructions to dismiss for lack of jurisdiction.  Roberts, C. J., announced the judgment of the Court and delivered the <a href = 'https://www.supremecourt.gov/opinions/25pdf/24-1287_4gcj.pdf'>opinion</a> of the Court with respect to Parts I, II–A–1, and II–B, in which Sotomayor, Kagan, Gorsuch, Barrett, and Jackson, JJ., joined, and an opinion with respect to Parts II–A–2 and III, in which Gorsuch and Barrett, JJ., joined. Gorsuch, J., and Barrett, J., filed concurring opinions. Kagan, J., filed an opinion concurring in part and concurring in the judgment, in which Sotomayor and Jackson, JJ., joined. Jackson, J., filed an opinion concurring in part and concurring in the judgment.  Thomas, J., filed a dissenting opinion.  Kavanaugh, J., filed a dissenting opinion, in which Thomas and Alito, JJ., joined.  VIDED."
+    },
+    {
+      "Date": "Mar 24 2026",
+      "Text": "Judgment Issued.",
+      "Links": [
+        {
+          "Description": "Main Document",
+          "File": "EFILING 25-250 Aff Fed. Cir. 3.24.pdf",
+          "DocumentUrl": "https://www.supremecourt.gov/DocketPDF/25/25-250/401686/20260324103816356_EFILING%2025-250%20Aff%20Fed.%20Cir.%203.24.pdf"
+        }
+      ]
+    }
+  ],
+  "AttorneyHeaderPetitioner": "Attorneys for Petitioners",
+  "Petitioner": [
+    {
+      "Attorney": "D. John Sauer",
+      "IsCounselofRecord": true,
+      "Title": "Solicitor General",
+      "PrisonerId": null,
+      "Phone": "202-514-2217",
+      "Address": "United States Department of Justice\r\n950 Pennsylvania Avenue, NW",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20530-0001",
+      "Email": "SUPREMECTBRIEFS@USDOJ.GOV",
+      "PartyName": "Donald J. Trump, President of the United States, et al."
+    }
+  ],
+  "AttorneyHeaderRespondent": "Attorneys for Respondents",
+  "Respondent": [
+    {
+      "Attorney": "Benjamin Noah Gutman",
+      "IsCounselofRecord": true,
+      "Title": "Oregon Department of Justice",
+      "PrisonerId": null,
+      "Phone": "503-378-4402",
+      "Address": "1162 Court Street NE",
+      "City": "Salem",
+      "State": "OR",
+      "Zip": "97301",
+      "Email": "benjamin.gutman@doj.oregon.gov",
+      "PartyName": "Oregon and 11 other states"
+    },
+    {
+      "Attorney": "Michael W. McConnell",
+      "IsCounselofRecord": true,
+      "Title": "Wilson Sonsini Goodrich & Rosati, PC",
+      "PrisonerId": null,
+      "Phone": "2029738800",
+      "Address": "1700 K Street, n.w.",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20006",
+      "Email": "mmcconnell@wsgr.com",
+      "PartyName": "V.O.S. Selections, Inc.; Plastic Services and Products, LLC, dba Genova Pipe; MicroKits, LLC; FishUSA, Inc.; and Terry Precision Cycling, LLC"
+    }
+  ],
+  "AttorneyHeaderOther": "Other",
+  "Other": [
+    {
+      "Attorney": "Corey John Biazzo",
+      "IsCounselofRecord": true,
+      "Title": "Biazzo Law PLLC",
+      "PrisonerId": null,
+      "Phone": "7032975777",
+      "Address": "9801 Lakeview Lane",
+      "City": "Parkland",
+      "State": "FL",
+      "Zip": "33076",
+      "Email": "corey@biazzolaw.com",
+      "PartyName": "Corey J. Biazzo, Esq."
+    },
+    {
+      "Attorney": "Peter J. Brann",
+      "IsCounselofRecord": true,
+      "Title": "Brann & Isaacson",
+      "PrisonerId": null,
+      "Phone": "207-557-8881",
+      "Address": "113 Lisbon Street\r\nP.O. Box 3070",
+      "City": "Lewiston",
+      "State": "ME",
+      "Zip": "04243",
+      "Email": "pbrann@brannlaw.com",
+      "PartyName": "Crutchfield"
+    },
+    {
+      "Attorney": "Steven Walter Fogg",
+      "IsCounselofRecord": true,
+      "Title": "Corr Cronin LLP",
+      "PrisonerId": null,
+      "Phone": "2066258600",
+      "Address": "1015 Second Avenue, Floor 10",
+      "City": "Seattle",
+      "State": "WA",
+      "Zip": "98104",
+      "Email": "sfogg@corrcronin.com",
+      "PartyName": "Washington State Amici"
+    },
+    {
+      "Attorney": "Gregory George Garre",
+      "IsCounselofRecord": true,
+      "Title": "Latham & Watkins LLP",
+      "PrisonerId": null,
+      "Phone": "202-637-2207",
+      "Address": "555 Eleventh Street, NW\r\nSuite 1000",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20004",
+      "Email": "GREGORY.GARRE@LW.COM",
+      "PartyName": "The Chamber of Commerce of the United States and The Consumer Technology Association"
+    },
+    {
+      "Attorney": "Erica Joan Hashimoto",
+      "IsCounselofRecord": true,
+      "Title": "Georgetown University Law Center",
+      "PrisonerId": null,
+      "Phone": "202-662-9000",
+      "Address": "Suite 306, McDonough Hall\r\n111 F Street NW,",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20001",
+      "Email": "eh502@georgetown.edu",
+      "PartyName": "Trade Scholars in Economics, Politics, and Law"
+    },
+    {
+      "Attorney": "Roderick Maltman Hills Jr.",
+      "IsCounselofRecord": true,
+      "Title": "411H Vanderbilt Hall",
+      "PrisonerId": null,
+      "Phone": "(503) 378-4402",
+      "Address": "40 Washington Square South",
+      "City": "New York",
+      "State": "NY",
+      "Zip": "10012",
+      "Email": "roderick.hills@nyu.edu",
+      "PartyName": "Carla Anderson Hills and Alan William Wolff"
+    },
+    {
+      "Attorney": "Alan B. Morrison",
+      "IsCounselofRecord": true,
+      "Title": "George Washington Law School",
+      "PrisonerId": null,
+      "Phone": "2029947120",
+      "Address": "2000 H Street NW",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20052",
+      "Email": "ABMORRISON@LAW.GWU.EDU",
+      "PartyName": "Consumer Watchdog"
+    },
+    {
+      "Attorney": "Gilbert Lee Sandler",
+      "IsCounselofRecord": true,
+      "Title": "Sandler, Travis & Rosenberg, P.A.",
+      "PrisonerId": null,
+      "Phone": "(305) 894-1000",
+      "Address": "286 Madison Avenue, Suite 502",
+      "City": "New York",
+      "State": "NY",
+      "Zip": "10017",
+      "Email": "lsandler@strtrade.com",
+      "PartyName": "We Pay the Tariffs"
+    },
+    {
+      "Attorney": "Monica Joan Tranel",
+      "IsCounselofRecord": true,
+      "Title": "Tranel Law Firm",
+      "PrisonerId": null,
+      "Phone": "4069262662",
+      "Address": "401 Washington Street",
+      "City": "Missoula",
+      "State": "MT",
+      "Zip": "59802",
+      "Email": "mtranel@tranelfirm.com",
+      "PartyName": "Susan Webber"
+    },
+    {
+      "Attorney": "John Marc Wheat",
+      "IsCounselofRecord": true,
+      "Title": "Advancing American Freedom, Inc.",
+      "PrisonerId": null,
+      "Phone": "(202) 780-4848",
+      "Address": "801 Pennsylvania Ave., NW\r\nSuite 930",
+      "City": "Washington",
+      "State": "DC",
+      "Zip": "20004-2729",
+      "Email": "MWHEAT@ADVANCINGAMERICANFREEDOM.COM",
+      "PartyName": "Advancing American Freedom"
+    }
+  ]
+}

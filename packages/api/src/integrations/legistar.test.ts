@@ -70,7 +70,11 @@ void test("drops NUL characters that Postgres text columns reject", async () => 
   const client = new LegistarClient(() =>
     Promise.resolve(
       Response.json([
-        { EventItemId: 1, EventItemTitle: "Budget\u0000 study", Nested: ["a\u0000b"] },
+        {
+          EventItemId: 1,
+          EventItemTitle: "Budget\u0000 study",
+          Nested: ["a\u0000b"],
+        },
       ]),
     ),
   );

@@ -351,7 +351,7 @@ void test(
           .returning({ id: Debate.id });
         assert.ok(debate);
         const migration = readFileSync(
-          new URL("../../db/drizzle/0051_billion_posts.sql", import.meta.url),
+          new URL("../../db/drizzle/0058_billion_posts.sql", import.meta.url),
           "utf8",
         );
         const backfill = migration

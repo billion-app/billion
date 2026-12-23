@@ -1,3 +1,6 @@
+import { mkdir, rename, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+
 import type { RunResult } from "./run.js";
 import type { JobDefinition } from "./types.js";
 
@@ -95,4 +98,28 @@ export async function sendAlert(
       `Resend rejected the alert (${response.status}): ${detail}`,
     );
   }
+}
+
+/**
+ * What the host's failure investigator reads (deploy/big-mac/billion-investigate-failures.mjs).
+ * It emails `email` once an agent has added its findings above it.
+ */
+export interface FailureIncident {
+  readonly jobId: string;
+  readonly description: string;
+  readonly failedAt: string;
+  readonly email: AlertEmail;
+}
+
+export async function queueInvestigation(
+  incidentsDir: string,
+  incident: FailureIncident,
+): Promise<void> {
+  const pending = join(incidentsDir, "pending");
+  await mkdir(pending, { recursive: true });
+  const name = `${incident.failedAt.replace(/[:.]/g, "-")}-${incident.jobId}.json`;
+  // Written under a name the investigator ignores, then renamed, so it never
+  // reads a half-written incident.
+  await writeFile(join(pending, `.${name}`), JSON.stringify(incident, null, 2));
+  await rename(join(pending, `.${name}`), join(pending, name));
 }

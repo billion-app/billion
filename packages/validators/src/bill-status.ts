@@ -88,7 +88,7 @@ function actionClassifications(action: BillLifecycleAction): Set<string> {
   );
 }
 
-function actionChamber(
+export function actionChamber(
   text: string,
   actionCode: string,
 ): "House" | "Senate" | undefined {

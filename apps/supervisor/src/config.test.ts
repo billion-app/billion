@@ -31,7 +31,7 @@ void test("California reconciliation uses local discovery with bounded reviewed 
     "--concurrency",
     "1",
   ]);
-  assert.deepEqual(job.schedule, { kind: "interval", everyMinutes: 30 });
+  assert.deepEqual(job.schedule, { kind: "manual" });
   assert.equal(job.env?.SCRAPER_FALLBACK_PRIORITY, "primary");
   assert.equal(job.env?.SCRAPER_FALLBACK_MODEL, "gpt-6-luna");
   assert.equal(job.env?.SCRAPER_FALLBACK_REASONING_EFFORT, "low");
@@ -105,6 +105,16 @@ void test("bill interest scoring runs before source refreshes", () => {
   assert.deepEqual(job.args, ["--limit", "1000", "--concurrency", "4"]);
   assert.deepEqual(job.schedule, { kind: "daily", hour: 2, minute: 0 });
   assert.equal(job.priority, 0);
+});
+
+void test("the floor watcher runs every 15 minutes ahead of the daily refreshes, on a small budget", () => {
+  const job = findJob("congress-floor");
+  assert.ok(job, "congress-floor job is missing");
+  assert.equal(job.script, "main.js");
+  assert.deepEqual(job.args, ["congress-floor"]);
+  assert.deepEqual(job.schedule, { kind: "interval", everyMinutes: 15 });
+  assert.equal(job.priority, 0);
+  assert.deepEqual(job.env, { SCRAPER_MAX_NEW_ITEMS_PER_RUN: "3" });
 });
 
 void test("image jobs keep suitability review enabled", () => {
@@ -189,6 +199,44 @@ void test("Supreme Court rulings refresh daily with bounded source work and gene
   ]);
   assert.equal(job.schedule.kind, "daily");
   assert.equal(job.env?.SCRAPER_MAX_NEW_ITEMS_PER_RUN, "5");
+});
+
+void test("federal court feeds are read every hour, inside their 20-hour window", () => {
+  const job = findJob("federal-courts-hourly");
+  assert.ok(job, "hourly federal court job is missing");
+  assert.deepEqual(job.args, ["federal-courts"]);
+  assert.deepEqual(job.schedule, { kind: "interval", everyMinutes: 60 });
+  // Nothing is generated, so the job carries no generation budget.
+  assert.equal(job.env, undefined);
+});
+
+void test("the court watch scout runs once a day, after the overnight feed reads, and may write", () => {
+  const job = findJob("court-watch-scout-daily");
+  assert.ok(job, "daily court watch scout job is missing");
+  assert.equal(job.script, "court-watch-scout.js");
+  assert.deepEqual(job.args, ["--apply", "--yes"]);
+  assert.deepEqual(job.schedule, { kind: "daily", hour: 6, minute: 30 });
+});
+
+void test("news leads are collected twice a day and may write", () => {
+  const job = findJob("court-news-leads");
+  assert.ok(job, "court news leads job is missing");
+  assert.equal(job.script, "court-news-leads.js");
+  assert.deepEqual(job.args, ["--apply", "--yes"]);
+  assert.deepEqual(job.schedule, { kind: "interval", everyMinutes: 720 });
+});
+
+void test("the bill news scout runs on Tuesday mornings and may write", () => {
+  const job = findJob("bill-news-scout");
+  assert.ok(job, "bill news scout job is missing");
+  assert.equal(job.script, "bill-news-scout.js");
+  assert.deepEqual(job.args, ["--apply", "--yes"]);
+  assert.deepEqual(job.schedule, {
+    kind: "weekly",
+    weekday: 2,
+    hour: 9,
+    minute: 0,
+  });
 });
 
 void test("San Jose decisions refresh daily through the Legistar scraper", () => {

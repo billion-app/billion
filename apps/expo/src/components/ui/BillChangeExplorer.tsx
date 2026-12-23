@@ -20,6 +20,7 @@ import {
 } from "~/styles";
 import { BillChangeExplanation } from "./BillChangeExplanation";
 import { Icon } from "./Icon";
+import { LEGAL_STATUS_COPY } from "./legal-status-copy";
 import { ChangeMark, Swash } from "./marks";
 import { readerLayout, ReaderReveal } from "./ReaderMotion";
 import { ReaderPressable } from "./ReaderPressable";
@@ -51,11 +52,7 @@ export function BillChangeExplorer({
           accessibilityRole="header"
           testID={`${testIDPrefix}-main-change`}
         >
-          {t(
-            data.legalStatus === "enacted"
-              ? "readerUi.underLaw"
-              : "readerUi.ifPasses",
-          )}
+          {t(LEGAL_STATUS_COPY[data.legalStatus].after)}
         </Text>
         <Swash />
       </View>

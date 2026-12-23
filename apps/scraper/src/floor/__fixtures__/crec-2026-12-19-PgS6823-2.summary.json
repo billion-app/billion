@@ -1,0 +1,43 @@
+{
+    "dateIssued": "2026-12-19",
+    "references": [{
+        "contents": [
+            {
+                "number": "1011",
+                "congress": "119",
+                "type": "SRES"
+            },
+            {
+                "number": "1011",
+                "congress": "119",
+                "type": "SRES"
+            }
+        ],
+        "collectionCode": "BILLS",
+        "collectionName": "Congressional Bills"
+    }],
+    "packageId": "CREC-2026-12-19",
+    "packageLink": "https://api.govinfo.gov/packages/CREC-2026-12-19/summary",
+    "collectionCode": "CREC",
+    "detailsLink": "https://www.govinfo.gov/app/details/CREC-2026-12-19/CREC-2026-12-19-pt1-PgS6823-2",
+    "title": "SENATE RESOLUTION 1011--AMENDING THE STANDING RULES OF THE SENATE TO BAN SEXUAL RELATIONSHIPS BETWEEN SENATORS AND SENATE EMPLOYEES",
+    "collectionName": "Congressional Record",
+    "granuleClass": "SENATE",
+    "granuleId": "CREC-2026-12-19-pt1-PgS6823-2",
+    "download": {
+        "premisLink": "https://api.govinfo.gov/packages/CREC-2026-12-19/premis",
+        "txtLink": "https://api.govinfo.gov/packages/CREC-2026-12-19/granules/CREC-2026-12-19-pt1-PgS6823-2/htm",
+        "zipLink": "https://api.govinfo.gov/packages/CREC-2026-12-19/zip",
+        "modsLink": "https://api.govinfo.gov/packages/CREC-2026-12-19/granules/CREC-2026-12-19-pt1-PgS6823-2/mods",
+        "pdfLink": "https://api.govinfo.gov/packages/CREC-2026-12-19/granules/CREC-2026-12-19-pt1-PgS6823-2/pdf"
+    },
+    "bookNumber": "1",
+    "pagePrefix": "S",
+    "relatedLink": "https://api.govinfo.gov/related/CREC-2026-12-19-pt1-PgS6823-2",
+    "subGranuleClass": "SRESOLUTION",
+    "docClass": "CREC",
+    "lastModified": "2026-12-20T23:56:23Z",
+    "category": "Proceedings of Congress and General Congressional Publications",
+    "granulesLink": "https://api.govinfo.gov/packages/CREC-2026-12-19/granules?offsetMark=*&pageSize=100",
+    "granuleDate": "2026-12-19"
+}

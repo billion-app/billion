@@ -9,6 +9,7 @@ The database separates records fetched from government sources from the explanat
 | `bill`                            | Federal and state legislation, source identity, text, status, actions, and source or generated description |
 | `government_content`              | Presidential documents collected from White House and Federal Register sources                             |
 | `court_case`                      | Official Supreme Court opinions and order opinions, plus historical CourtListener records                  |
+| `court_feed_entry`, `court_watch` | Filing notices from federal court RSS feeds, and the in-progress cases Billion follows                     |
 | `content_brief`                   | Structured bill explanations, validated by `@acme/validators`                                              |
 | `content_lens`                    | Competing perspectives with citations and generation metadata                                              |
 | `content_image`                   | Generated header-art storage paths, hashes, prompts, and dimensions                                        |
@@ -16,6 +17,8 @@ The database separates records fetched from government sources from the explanat
 | `brief_change_image`              | Artwork for individual changes in a brief, including explicit decisions to omit an image                   |
 | `bill_interest`, `featured_bill`  | Editorial assessments and featured-bill selection                                                          |
 | `scraper_cursor`, `scraper_retry` | Source discovery progress and work that needs another attempt                                              |
+
+`court_case.source_kind` says what a case's text is. A `document` case holds text the court published and can be explained. A `docket_feed` case is a watched federal case whose text is a timeline of filing notices; nothing is generated from it. See [Federal court dockets](scraper.md#federal-court-dockets). Its steps are stored in `court_case.timeline`, because the registry that words them lives in the scraper.
 
 Content hashes let generation code compare its inputs with stored results. Each derived asset has its own reuse rules; for example, a lens uses its generation inputs so a routine status change need not regenerate the arguments. See [Scraper pipeline](scraper.md).
 

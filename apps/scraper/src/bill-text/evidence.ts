@@ -1,4 +1,4 @@
-import { NoteFlagSchema } from "@acme/validators";
+import { billTextOrigin, NoteFlagSchema } from "@acme/validators";
 
 import type {
   BillSection,
@@ -146,12 +146,13 @@ function findSpan(
     let to = at + needle.length;
     while (from > 0 && normalized[from - 1] !== " ") from--;
     while (to < normalized.length && normalized[to] !== " ") to++;
-    const span = attachSigns(
+    let span = attachSigns(
       section.text,
       toOriginal[from]!,
       toOriginal[to - 1]! + 1,
     );
     if (cutsFigure(section.text, span)) continue;
+    span = balanceBrackets(section.text, span);
     if (!prefer || (span.start >= prefer.start && span.start < prefer.end))
       return span;
     first ??= span;
@@ -183,6 +184,20 @@ function cutsFigure(text: string, { start, end }: Span): boolean {
 function attachSigns(text: string, start: number, end: number): Span {
   if (text[start - 1] === "$") start--;
   if (text[end] === "%") end++;
+  return { start, end };
+}
+
+function balanceBrackets(text: string, { start, end }: Span): Span {
+  // Matching starts and ends on a letter or digit, which would show readers
+  // "a) Offenses" for "(a) Offenses" and "102(2)(C" for "102(2)(C)".
+  let depth = 0;
+  let lowest = 0;
+  for (const char of text.slice(start, end)) {
+    if (char === "(") depth++;
+    else if (char === ")") lowest = Math.min(lowest, --depth);
+  }
+  if (lowest < 0 && text[start - 1] === "(") start--;
+  if (depth > lowest && text[end] === ")") end++;
   return { start, end };
 }
 
@@ -322,13 +337,24 @@ export function sectionChars(source: BillSource): number {
   return source.sections.reduce((sum, s) => sum + s.text.length, 0);
 }
 
+function textWording(source: BillSource): { heading: string; kind: string } {
+  return billTextOrigin(source.version.code) === "congressional-record"
+    ? {
+        heading:
+          "TEXT AS PRINTED IN THE CONGRESSIONAL RECORD (official version not yet published)",
+        kind: "text as the Congressional Record printed it",
+      }
+    : { heading: "OFFICIAL BILL TEXT", kind: "official text" };
+}
+
 function composeFull(source: BillSource): WriterInput {
+  const wording = textWording(source);
   const header = bounded(
     "header",
     [
-      "OFFICIAL BILL TEXT",
+      wording.heading,
       versionLine(source),
-      `${source.sections.length} sections, ${sectionChars(source)} characters. The complete official text follows, every section verbatim under its key.`,
+      `${source.sections.length} sections, ${sectionChars(source)} characters. The complete ${wording.kind} follows, every section verbatim under its key.`,
       "",
       "",
     ].join("\n"),
@@ -367,7 +393,7 @@ function coverageHeader(understanding: DigestUnderstanding): string {
   const head = [
     "BILL TEXT COVERAGE",
     versionLine(source),
-    `${source.sections.length} sections, ${sectionChars(source)} characters of official text. The bill is too long to read in one pass, so every section was read separately and the notes below were built from those readings.`,
+    `${source.sections.length} sections, ${sectionChars(source)} characters of ${textWording(source).kind}. The bill is too long to read in one pass, so every section was read separately and the notes below were built from those readings.`,
     `Sections: ${count.analysed} analysed, ${count.structural} structural (tables of contents), ${count.unanalysed} not analysed.`,
     "",
   ].join("\n");

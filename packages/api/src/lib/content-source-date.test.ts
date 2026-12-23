@@ -20,6 +20,7 @@ void test("government source metadata identifies publication, not signing or imp
 
 void test("court source dates distinguish opinion releases from docket activity", () => {
   const filedDate = new Date("2026-10-15T00:00:00Z");
+  const sourceKind = "document";
   for (const [url, kind] of [
     [
       "https://www.supremecourt.gov/opinions/26pdf/example.pdf",
@@ -33,11 +34,23 @@ void test("court source dates distinguish opinion releases from docket activity"
     ["https://www.supremecourt.gov/docket/docket.aspx", "courtRecordDated"],
     ["invalid", "courtRecordDated"],
   ] as const) {
-    assert.deepEqual(courtSourceDate({ filedDate, url }), {
+    assert.deepEqual(courtSourceDate({ filedDate, url, sourceKind }), {
       kind,
       date: filedDate,
       timeZone: "UTC",
     });
-    assert.equal(courtSourceDate({ filedDate: null, url }), null);
+    assert.equal(courtSourceDate({ filedDate: null, url, sourceKind }), null);
   }
+});
+
+void test("a docket feed's date is its newest filing, not the date of a court record", () => {
+  const filedDate = new Date("2026-12-21T15:00:00Z");
+  assert.deepEqual(
+    courtSourceDate({
+      filedDate,
+      url: "https://ecf.dcd.uscourts.gov/cgi-bin/DktRpt.pl?293522",
+      sourceKind: "docket_feed",
+    }),
+    { kind: "latestDocketEntry", date: filedDate, timeZone: "UTC" },
+  );
 });

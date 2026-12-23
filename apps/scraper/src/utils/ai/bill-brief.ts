@@ -20,6 +20,7 @@
  *      regeneration with the offending phrases named. Quotes are exempt from
  *      the framing lint: a source is allowed to be partisan, we are not.
  */
+import type { LanguageModel } from "ai";
 import {
   APICallError,
   generateText,
@@ -56,6 +57,7 @@ import {
   BriefTermSchema,
   deriveBillLifecycle,
   groundedVisual,
+  legalStatusOf,
 } from "@acme/validators";
 
 import type {
@@ -65,6 +67,7 @@ import type {
 } from "../../bill-text/index.js";
 import type { DualLensSource } from "./text-generation.js";
 import {
+  clip,
   composeWriterInput,
   findUnsupportedAbsenceClaims,
   groundingFor,
@@ -560,7 +563,7 @@ export interface QuoteVerification {
   /** Quotes found in the bill and kept. */
   verified: number;
   /** Quotes that are not in the bill and were stripped from the brief. */
-  dropped: number;
+  dropped: string[];
 }
 
 /**
@@ -577,7 +580,7 @@ export function locateBriefQuotes(
   sections: readonly BillSection[],
 ): QuoteVerification {
   let verified = 0;
-  let dropped = 0;
+  const dropped: string[] = [];
 
   const locate = <T extends { quote?: BillBrief["facts"][number]["quote"] }>(
     item: T,
@@ -585,7 +588,7 @@ export function locateBriefQuotes(
     if (!item.quote) return item;
     const found = locateQuote(sections, item.quote.text, item.quote.sectionKey);
     if (!found) {
-      dropped++;
+      dropped.push(item.quote.text);
       const { quote: _dropped, ...rest } = item;
       return rest as T;
     }
@@ -1126,6 +1129,40 @@ const SUBJECTLESS =
  * with any of them is rewritten once, like the other copy checks. A brief
  * that still runs long after the rewrite is kept: the limits never reject one.
  */
+/**
+ * A measure already in effect is described in the present tense. "Would" in
+ * the fields a reader sees first reads as a proposal; the unknowns may still
+ * ask how something would work.
+ */
+export function findConditionalTense(
+  brief: BillBrief,
+  legalStatus: BriefLegalStatus,
+): string[] {
+  if (legalStatus === "proposed") return [];
+  const fields: [string, string | undefined][] = [
+    ["headline", brief.headline],
+    ["summary", brief.summary],
+    ["hook", brief.hook],
+    ...brief.changes.flatMap(
+      (change, index): [string, string | undefined][] => [
+        [`changes[${index}].title`, change.title],
+        [`changes[${index}].after`, change.after],
+        [`changes[${index}].reader.summary`, change.reader?.summary],
+      ],
+    ),
+    ...brief.affected.map((group, index): [string, string] => [
+      `affected[${index}].takeaway`,
+      group.takeaway,
+    ]),
+  ];
+  return fields
+    .filter(([, value]) => value && /\bwould\b/i.test(value))
+    .map(
+      ([label]) =>
+        `${label} says "would", but this measure is ${legalStatus === "adopted" ? "an adopted resolution" : "enacted law"}; write it in the present tense`,
+    );
+}
+
 export function findWordiness(brief: BillBrief): string[] {
   const fields: { label: string; value: string; limit: number }[] = [
     { label: "summary", value: brief.summary, limit: BRIEF_WORDS.summary },
@@ -1505,13 +1542,13 @@ export function deriveLegalStatus(
   actions?: readonly BillLifecycleAction[] | null,
   billNumber?: string | null,
 ): BriefLegalStatus {
-  return deriveBillLifecycle({
-    billNumber,
-    actions,
-    latestAction: status,
-  }).isEnacted
-    ? "enacted"
-    : "proposed";
+  return legalStatusOf(
+    deriveBillLifecycle({
+      billNumber,
+      actions,
+      latestAction: status,
+    }),
+  );
 }
 
 function buildBriefPrompt(args: {
@@ -1554,13 +1591,14 @@ function buildBriefPrompt(args: {
     wordiness,
   } = args;
 
-  const tense =
-    legalStatus === "enacted"
-      ? `This bill is enacted law. Describe provisions in the present tense ("requires", "authorizes") only when the source supports that they are operative. Do not say the law is currently in force or applies now unless the source gives an effective date or implementation detail.`
-      : `This bill is a proposal that has NOT become law. Every effect must be conditional ("would require", "would authorize"). Never write that it "will" do something.`;
+  const tense = {
+    enacted: `This bill is enacted law. Describe provisions in the present tense ("requires", "authorizes") only when the source supports that they are operative. Do not say the law is currently in force or applies now unless the source gives an effective date or implementation detail.`,
+    adopted: `This resolution has been adopted: the chamber that votes on it agreed to it, so it is already in effect as that chamber's rule or stated position. Describe what it does in the present tense ("bars", "requires", "recognizes"), never "would". It is NOT a law: never call it a law, a bill, or a proposal, and never say the President signed it or that it binds anyone outside what its text covers.`,
+    proposed: `This bill is a proposal that has NOT become law. Every effect must be conditional ("would require", "would authorize"). Never write that it "will" do something.`,
+  }[legalStatus];
   const lifecycle = `The official action record currently labels this measure "${lifecycleLabel}". ${
     hasCompletedVote
-      ? "You may report that recorded chamber action as a completed fact, but policy effects remain conditional unless the measure is enacted."
+      ? "You may report that recorded chamber action as a completed fact, but policy effects remain conditional unless the measure is enacted or adopted."
       : "No completed chamber vote is recorded. Do not say Congress, the House, or the Senate voted to approve, block, or adopt the measure."
   }${isResolution ? " This is a resolution; adoption is not the same as becoming law." : ""}`;
 
@@ -1598,10 +1636,7 @@ function buildBriefPrompt(args: {
   const wordinessRetryNote = wordiness?.length
     ? `\n\nYour previous attempt needs these fixes: ${wordiness.join("; ")}. Cut each field to its limit. Keep the one most important idea in each sentence, move the rest to another sentence or drop it, and split a change that does two things into two changes. Delete any sentence that only says the measure is a proposal. Still return every field you would otherwise include, such as the deepDive.\n`
     : "";
-  const quoteRule =
-    mode === "full"
-      ? `Every "quote" is an object with "text" and "section". "text" is an exact, unedited span copied character-for-character from one section of the official text below. "section" is that section's key, copied from the square brackets on its FULL TEXT label line (for example "sec-3").`
-      : `Every "quote" is an object with "text" and "section". "text" is an exact, unedited span copied character-for-character from a FULL TEXT entry, or from a quoted line of a NOTES ONLY entry, in the EVIDENCE block below. The section notes are our summaries, not the bill's words: never quote them. "section" is the entry's key, copied from the square brackets on its label line (for example "div-a/title-ii/sec-219").`;
+  const quoteRule = quoteRuleFor(mode);
   const absenceRule =
     mode === "full"
       ? `The complete official text is below. Before writing that the bill does not set, include or specify something — a penalty, funding, a deadline, an effective date — check every section for it, including text inside quoted amendments to other laws. If the text addresses it anywhere, report what it says.`
@@ -1640,7 +1675,7 @@ Rules that decide whether this brief ships:
 - **Let the words carry the story.** Plain text is valid. Do not bold a phrase in every field or every paragraph. Use at most one short bold span in a short field (two in the hook), only when a figure or consequence would otherwise be hard to find. The exception is reader.answer: it always bolds the one phrase that answers the question, in ${BRIEF_WORDS.answerBold} words or fewer, never a list. Never bold a whole sentence, heading, verdict, or verbatim quote.
 - **Concise still means coherent.** Every visible field must make sense when read by itself. Never emit a noun phrase, dangling clause, missing subject, or sentence fragment merely to save words. Read each field independently before returning it.
 - **Short beats complete.** Every sentence is ${BRIEF_WORDS.sentence} words or fewer and never more than ${BRIEF_WORDS.sentenceMax}. Word limits: summary ${BRIEF_WORDS.summary}, hook ${BRIEF_WORDS.hook}, change title ${BRIEF_WORDS.changeTitle}, before ${BRIEF_WORDS.before}, after ${BRIEF_WORDS.after}, reader.summary ${BRIEF_WORDS.readerSummary}, reader.answer ${BRIEF_WORDS.readerAnswer}, affected takeaway ${BRIEF_WORDS.takeaway}, affected effect ${BRIEF_WORDS.effect}, each unknown ${BRIEF_WORDS.unknown}. These are ceilings, not targets: most fields need fewer words. A limit is met by choosing the one detail that matters most, never by packing a list into one sentence with commas and "and". The source quote and the deeper fields hold the rest. Character limits: fact labels 48, values 60, notes 90; the article headline 90; affected-group names 80; term definitions 250; the "whyNotBefore" summary 250 and point texts 420; the deep-dive title 90 and preview 250. Omit an optional field instead of returning an overlong value.
-- **Status is shown for you.** The app labels every bill as proposed or law. Use "would" for a proposal, and never spend a sentence saying the measure is a proposal, is only proposed or has not become law.
+- **Status is shown for you.** The app labels every measure as proposed, adopted or law. Use "would" only for a proposal; an adopted resolution or an enacted law takes the present tense in every field. Never spend a sentence saying the measure is a proposal, is only proposed or has not become law.
 
 Field notes:
 - "headline" is the article's standalone headline, separate from provision titles. Name the specific program, service or action before any summary is read. An unfamiliar reader must be able to answer "Which program? What share of what?" from the headline alone. Never write "Half the program reserved for low-income households" without naming the program and the measured share. Prefer a familiar subject and action over a technical label: naming "renewable energy subscriptions" or "51% of capacity" is not enough if the reader does not know what either means. The headline can leave the exact number to the immediately visible takeaway or lead figure, provided it does not distort the claim. Explain the program and any unfamiliar measurement in those visible fields. Do not call a renewable energy program solar-only, call capacity a share of money or households, or replace an exact minimum with "half". No bill number, acronyms or bold markup. Prefer 6–12 familiar words, but retain the subject and material qualifier rather than making the headline short and meaningless.
@@ -1649,11 +1684,11 @@ Field notes:
 - "hook" is the optional extended opening for readers who ask for more context: 2–3 short sentences, at most ${BRIEF_WORDS.hook} words. The first sentence states the single biggest concrete change, the one that most changes who can do what; a penalty or deadline usually comes later. Each following sentence adds one more idea: another major change, or the most important limit or uncertainty the text sets. Legal status is not a limit; "would" carries it. Do not list figures, and do not imply every reader is personally affected. At most two short bold spans may mark an essential figure.
 - **Do not manufacture a twist.** An ordinary, clearly explained consequence is enough. Never force a title-versus-text reveal, unrelated rider, hidden catch, or motive. Identify a genuine mismatch only when the current operative source clearly supports it. Amended documents can contain deleted or superseded text: do not add old and new versions together. When lost formatting makes the status of a provision uncertain, omit that claim and name the uncertainty rather than building a hook around it.
 - **Sound like a person explaining a specific thing.** Prefer a short subject and active verb. Avoid bureaucratic noun stacks such as "fast-pay process implementation", "funding eligibility modification", and "heat-plan requirement" when the actual action fits in ordinary words. Do not open with "This legislation", "The measure seeks to", or "Under the provisions of". Do not repeat the bill number in reader-facing headlines.
-- **Headlines earn interest honestly.** Use a direct, declarative deep-dive headline, usually 5–10 words. State what would change in ordinary language. Do not use rhetorical questions, jokes, or conversational teasers. It must make sense to someone who has never heard of the agency. A question must not smuggle in an unproven claim. Avoid teasing "what you need to know", "what it means for you", "the surprising truth", or generic "would change—and what would stay the same" structures. Do not promise a benefit whose timing or implementation the bill leaves open.
+- **Headlines earn interest honestly.** Use a direct, declarative deep-dive headline, usually 5–10 words. State the change in ordinary language. Do not use rhetorical questions, jokes, or conversational teasers. It must make sense to someone who has never heard of the agency. A question must not smuggle in an unproven claim. Avoid teasing "what you need to know", "what it means for you", "the surprising truth", or generic "would change—and what would stay the same" structures. Do not promise a benefit whose timing or implementation the bill leaves open.
 - "changes" must contrast current law ("before") with the proposal ("after"). Read "before" from the source: the existing law the bill amends or strikes, or the official summary. If the source does not establish current law, say that in "before" instead of guessing; never claim today's law lacks a penalty, rule or power unless the source shows it. Order changes by how much they change for people. Evaluate every change independently for a direct supporting quote; when the official text contains one, include it so every supported card has its own route back to the text. Never invent or stretch a quote merely to make the cards look consistent.
 - Every change must also include "reader": a short "summary", a useful "question", and its complete "answer". This is the first encounter for someone with little interest in politics. The title and reader.summary must explain one recognizable human consequence without requiring the before/after comparison, glossary, bill number or agency name. Write the title as a short, direct headline, usually 4–8 familiar words. Prefer a specific action such as "Juries could consider related, less serious crimes" over "Another option for the jury" or "Lesser-related-offense instruction expansion". Name the program or service in each title rather than referring to "the program" or "the rule". Keep the source denominator and exact thresholds when using numbers. Avoid legal noun stacks such as "the court makes findings" in the summary; explain the real action instead.
-- The reader.summary is one sentence of at most ${BRIEF_WORDS.readerSummary} words. Keep essential scope and "would" for a proposal. Do not imply the consequence affects everyone or is automatically a benefit. The reader.question is the next useful thing a person would ask; the reader.answer must actually answer it from the source, with the answering phrase in **bold**. If you ask about three conditions, explain all three, including their limitations. Preserve the exact notice cut-off and any consent/good-cause exceptions. A judge checking requirements is not the same as having unrestricted discretion to approve. Before/after retain the fuller legal comparison; do not duplicate those paragraphs in reader.summary.
-- Each affected-group "takeaway" is a concise effect summary; "effect" is the fuller explanation opened on demand. Write one complete standalone sentence that names the group or a clear pronoun and states what would happen. For example: "States would get a **longer window to plan multi-year projects**." Do not return fragments such as "a longer funding horizon" or "depends on final rules." Put qualifications and mechanism detail in "effect".
+- The reader.summary is one sentence of at most ${BRIEF_WORDS.readerSummary} words. Keep essential scope, and the tense the status rule sets: "would" for a proposal, present tense otherwise. Do not imply the consequence affects everyone or is automatically a benefit. The reader.question is the next useful thing a person would ask; the reader.answer must actually answer it from the source, with the answering phrase in **bold**. If you ask about three conditions, explain all three, including their limitations. Preserve the exact notice cut-off and any consent/good-cause exceptions. A judge checking requirements is not the same as having unrestricted discretion to approve. Before/after retain the fuller legal comparison; do not duplicate those paragraphs in reader.summary.
+- Each affected-group "takeaway" is a concise effect summary; "effect" is the fuller explanation opened on demand. Write one complete standalone sentence that names the group or a clear pronoun and states what happens to it, in the tense the status rule sets. For example, for a proposal: "States would get a **longer window to plan multi-year projects**."; for an adopted resolution or a law: "States get a **longer window to plan multi-year projects**." Do not return fragments such as "a longer funding horizon" or "depends on final rules." Put qualifications and mechanism detail in "effect".
 - "unknowns" is required. Name what the text leaves open — undefined terms, delegated decisions, unfunded pieces, effects the source does not establish. State the exact unresolved choice or consequence. Do not add emphasis as a routine formatting step.
 - "terms" appears near the top of the article. Include only essential vocabulary that changes how the reader understands the mechanism, and define it in one short everyday sentence. Bold the practical meaning, not the term again.
 - "whyNotBefore" is an optional expandable answer to "Why wasn't this implemented before?" Use it only when the research documents a real historical answer. Explain earlier attempts, disagreements, legal or budget constraints, implementation tradeoffs, or changed circumstances without speculating about motives. State the documented barrier or tradeoff directly. Every point needs at least one citation, the section needs at least two different opened sources overall, and every citation URL must exactly match a verified source below.
@@ -1662,7 +1697,7 @@ Field notes:
 
 ---
 Bill: ${billNumber} — ${title}
-Status: ${legalStatus === "enacted" ? "enacted" : "proposed, not yet law"}
+Status: ${{ enacted: "enacted", adopted: "adopted resolution, in effect, not a law", proposed: "proposed, not yet law" }[legalStatus]}
 Source URL: ${url}
 ${
   readingResearch
@@ -1685,6 +1720,107 @@ ${sourceBlock}
 ---
 
 Produce the structured brief now.`;
+}
+
+function quoteRuleFor(mode: "full" | "digest"): string {
+  return mode === "full"
+    ? `Every "quote" is an object with "text" and "section". "text" is an exact, unedited span copied character-for-character from one section of the official text below. "section" is that section's key, copied from the square brackets on its FULL TEXT label line (for example "sec-3").`
+    : `Every "quote" is an object with "text" and "section". "text" is an exact, unedited span copied character-for-character from a FULL TEXT entry, or from a quoted line of a NOTES ONLY entry, in the EVIDENCE block below. The section notes are our summaries, not the bill's words: never quote them. "section" is the entry's key, copied from the square brackets on its label line (for example "div-a/title-ii/sec-219").`;
+}
+
+const ChangeQuotesSchema = z.object({
+  quotes: z.array(
+    z.object({
+      change: z.number().int().describe("The change's number, as listed."),
+      quote: GeneratedBriefQuoteSchema.nullish(),
+    }),
+  ),
+});
+
+export function buildChangeQuotesPrompt(args: {
+  brief: BillBrief;
+  sourceBlock: string;
+  mode: "full" | "digest";
+}): string {
+  const changes = args.brief.changes
+    .map((change, index) => ({ change, index }))
+    .filter(({ change }) => !change.quote)
+    .map(
+      ({ change, index }) =>
+        `${index + 1}. ${change.title.replaceAll("**", "")}: ${change.after.replaceAll("**", "")}`,
+    )
+    .join("\n");
+  return `For each numbered change below, find the words in the bill's official text that make it happen. Copy one span of one or two sentences, under 400 characters, that a reader could check the change against.
+
+${quoteRuleFor(args.mode)} Copy the words exactly as they appear, including their numbering and odd wording. Do not paraphrase, splice two passages together, or leave words out of the middle. A span that is not in the text is thrown away. When no span directly supports a change, return null for its quote.
+
+Changes:
+${changes}
+
+${args.sourceBlock}`;
+}
+
+/**
+ * Most briefs reached readers with no quote at all: of the briefs written
+ * between Dec 8 and Dec 20, 2026, about 60% kept none, and the writer had
+ * usually written none rather than had them stripped. Finding the span behind
+ * one stated change is a smaller job than writing the whole brief, so it is
+ * asked for on its own, for each change that lacks a quote. Every answer must
+ * still be found in the bill, exactly as the writer's quotes are.
+ */
+export async function attachChangeQuotes(args: {
+  brief: BillBrief;
+  billNumber: string;
+  sourceBlock: string;
+  mode: "full" | "digest";
+  sections: readonly BillSection[];
+  model?: LanguageModel;
+}): Promise<{ brief: BillBrief; added: number }> {
+  const { brief } = args;
+  if (brief.changes.every((change) => change.quote)) {
+    return { brief, added: 0 };
+  }
+  const { output, usage } = await generateText({
+    model: args.model ?? getStructuredLlm(),
+    output: Output.object({ schema: ChangeQuotesSchema }),
+    prompt: buildChangeQuotesPrompt(args),
+  });
+  trackLLMUsage(usage.inputTokens, usage.outputTokens);
+
+  const found = new Map<
+    number,
+    NonNullable<BillBrief["changes"][number]["quote"]>
+  >();
+  const missed: string[] = [];
+  for (const { change, quote } of output.quotes) {
+    const index = change - 1;
+    if (!quote || !brief.changes[index] || brief.changes[index].quote) continue;
+    const located = locateQuote(
+      args.sections,
+      quote.text,
+      "sectionKey" in quote ? quote.sectionKey : undefined,
+    );
+    if (!located) missed.push(quote.text);
+    // One span offered for two changes supports at most the first of them.
+    else if (![...found.values()].some((q) => q.text === located.text)) {
+      found.set(index, located);
+    }
+  }
+  if (missed.length > 0) {
+    logger.warn(
+      `Quotes for ${args.billNumber}: ${missed.length} not found in the bill: ${missed.map((text) => JSON.stringify(clip(text, 160))).join(" | ")}`,
+    );
+  }
+  return {
+    brief: {
+      ...brief,
+      changes: brief.changes.map((change, index) => {
+        const quote = found.get(index);
+        return quote ? { ...change, quote } : change;
+      }),
+    },
+    added: found.size,
+  };
 }
 
 /** What the writer is told about the bill besides its text. */
@@ -1734,7 +1870,7 @@ export async function generateBillBrief(args: {
     actions: bill.actions,
     latestAction: bill.status,
   });
-  const legalStatus = lifecycle.isEnacted ? "enacted" : "proposed";
+  const legalStatus = legalStatusOf(lifecycle);
   const sourceBlock = composeWriterInput(understanding).text;
   const readingResearch = await researchBillContext(
     bill.title,
@@ -1823,9 +1959,9 @@ export async function generateBillBrief(args: {
         source,
       );
       const { verified, dropped } = quoteResult;
-      if (dropped > 0) {
+      if (dropped.length > 0) {
         logger.warn(
-          `Brief for ${bill.billNumber}: dropped ${dropped} quote(s) not found in the bill, kept ${verified}`,
+          `Brief for ${bill.billNumber}: dropped ${dropped.length} quote(s) not found in the bill, kept ${verified}: ${dropped.map((text) => JSON.stringify(clip(text, 160))).join(" | ")}`,
         );
       }
 
@@ -1833,7 +1969,11 @@ export async function generateBillBrief(args: {
       const jargon = findUnexplainedJargon(brief);
       const excessive = findOveremphasis(brief);
       const absent = findAbsenceClaims(brief, source);
-      const wordy = [...findWordiness(brief), ...findNameDrift(brief, source)];
+      const wordy = [
+        ...findWordiness(brief),
+        ...findNameDrift(brief, source),
+        ...findConditionalTense(brief, legalStatus),
+      ];
       // Retry once with the offending phrases named; on the final attempt keep
       // the brief anyway — a slightly colored word is a smaller failure than
       // shipping no brief at all, and the warning surfaces it in the logs.
@@ -1876,9 +2016,27 @@ export async function generateBillBrief(args: {
           `Brief for ${bill.billNumber}: keeping brief that runs long (${wordy.join("; ")})`,
         );
       }
+      const quoted = await attachChangeQuotes({
+        brief: giveTakeawaysASubject(trimAnswerBold(brief)),
+        billNumber: bill.billNumber,
+        sourceBlock,
+        mode: understanding.mode,
+        sections: source.sections,
+      }).catch((error: unknown) => {
+        // The brief is finished and checked; a rate limit here costs only the
+        // extra quotes, and stops the run's later calls as it would anywhere.
+        if (isRateLimitError(error)) setRateLimitHit(true);
+        logger.warn(
+          `Quotes for ${bill.billNumber}: lookup failed, keeping the brief's own (${error instanceof Error ? error.message : String(error)})`,
+        );
+        return {
+          brief: giveTakeawaysASubject(trimAnswerBold(brief)),
+          added: 0,
+        };
+      });
       const stored = record(
-        giveTakeawaysASubject(trimAnswerBold(brief)),
-        verified,
+        quoted.brief,
+        verified + quoted.added,
         modelVersion,
       );
       if (absent.length > 0) {
@@ -1891,7 +2049,7 @@ export async function generateBillBrief(args: {
       }
 
       logger.success(
-        `Brief for ${bill.billNumber}: ${brief.changes.length} change(s), ${verified} located quote(s), ${understanding.mode} mode`,
+        `Brief for ${bill.billNumber}: ${brief.changes.length} change(s), ${verified + quoted.added} located quote(s) (${quoted.added} from the quote lookup), ${understanding.mode} mode`,
       );
       return stored;
     } catch (error) {

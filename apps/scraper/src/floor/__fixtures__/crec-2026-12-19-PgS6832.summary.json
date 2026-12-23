@@ -1,0 +1,78 @@
+{
+    "dateIssued": "2026-12-19",
+    "references": [{
+        "contents": [
+            {
+                "number": "1011",
+                "congress": "119",
+                "type": "SRES"
+            },
+            {
+                "number": "1011",
+                "congress": "119",
+                "type": "SRES"
+            }
+        ],
+        "collectionCode": "BILLS",
+        "collectionName": "Congressional Bills"
+    }],
+    "packageId": "CREC-2026-12-19",
+    "packageLink": "https://api.govinfo.gov/packages/CREC-2026-12-19/summary",
+    "collectionCode": "CREC",
+    "detailsLink": "https://www.govinfo.gov/app/details/CREC-2026-12-19/CREC-2026-12-19-pt1-PgS6832",
+    "title": "AMENDING THE STANDING RULES OF THE SENATE TO BAN SEXUAL RELATIONSHIPS BETWEEN SENATORS AND SENATE EMPLOYEES",
+    "collectionName": "Congressional Record",
+    "granuleClass": "SENATE",
+    "granuleId": "CREC-2026-12-19-pt1-PgS6832",
+    "download": {
+        "premisLink": "https://api.govinfo.gov/packages/CREC-2026-12-19/premis",
+        "txtLink": "https://api.govinfo.gov/packages/CREC-2026-12-19/granules/CREC-2026-12-19-pt1-PgS6832/htm",
+        "zipLink": "https://api.govinfo.gov/packages/CREC-2026-12-19/zip",
+        "modsLink": "https://api.govinfo.gov/packages/CREC-2026-12-19/granules/CREC-2026-12-19-pt1-PgS6832/mods",
+        "pdfLink": "https://api.govinfo.gov/packages/CREC-2026-12-19/granules/CREC-2026-12-19-pt1-PgS6832/pdf"
+    },
+    "bookNumber": "1",
+    "pagePrefix": "S",
+    "relatedLink": "https://api.govinfo.gov/related/CREC-2026-12-19-pt1-PgS6832",
+    "subGranuleClass": "ALLOTHER",
+    "members": [
+        {
+            "role": "SPEAKING",
+            "chamber": "S",
+            "congress": "119",
+            "bioGuideId": "B001319",
+            "name": [{
+                "authority-lnf": "Britt, Katie Boyd",
+                "authority-other": [
+                    "Katie Britt",
+                    "Katie Elizabeth Britt"
+                ],
+                "parsed": "Mrs. BRITT",
+                "authority-fnf": "Katie Boyd Britt"
+            }],
+            "memberName": "Britt, Katie Boyd",
+            "state": "AL",
+            "party": "R"
+        },
+        {
+            "role": "SPEAKING",
+            "chamber": "S",
+            "congress": "119",
+            "bioGuideId": "S001150",
+            "name": [{
+                "authority-lnf": "Schiff, Adam B.",
+                "authority-other": "Adam Schiff",
+                "parsed": "Mr. SCHIFF",
+                "authority-fnf": "Adam B. Schiff"
+            }],
+            "memberName": "Schiff, Adam B.",
+            "state": "CA",
+            "party": "D"
+        }
+    ],
+    "docClass": "CREC",
+    "lastModified": "2026-12-20T23:56:23Z",
+    "category": "Proceedings of Congress and General Congressional Publications",
+    "granulesLink": "https://api.govinfo.gov/packages/CREC-2026-12-19/granules?offsetMark=*&pageSize=100",
+    "granuleDate": "2026-12-19"
+}
