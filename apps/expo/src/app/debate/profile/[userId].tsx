@@ -4,6 +4,7 @@
  * their recent posts and mind changes. Your own profile shows everything.
  */
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,6 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ProfileStat } from "@acme/validators";
 
 import type { RouterOutputs } from "~/utils/api";
+import { failWith, refreshDebates } from "~/components/debate/actions";
 import { ActivityRow } from "~/components/debate/karma/ActivityRow";
 import { LoadFailed, PostSkeleton } from "~/components/debate/karma/parts";
 import {
@@ -38,9 +40,10 @@ import {
 import { NavBar } from "~/components/debate/ui";
 import { ShareMindButton } from "~/components/share/ShareMindButton";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { trpc } from "~/utils/api";
+import { trpc, trpcClient } from "~/utils/api";
 
 type Profile = RouterOutputs["debate"]["profile"];
+type ShownProfile = Extract<Profile, { blockedByYou: false }>;
 
 export default function ProfileScreen() {
   const { t } = useAppTranslation();
@@ -54,6 +57,8 @@ export default function ProfileScreen() {
   else if (profile.isError)
     body = <LoadFailed onRetry={() => void profile.refetch()} />;
   else if (!profile.data) body = <ProfileSkeleton />;
+  else if (profile.data.blockedByYou)
+    body = <BlockedProfile profile={profile.data} userId={userId} />;
   else body = <ProfileBody profile={profile.data} />;
 
   return (
@@ -71,7 +76,7 @@ export default function ProfileScreen() {
   );
 }
 
-function ProfileBody({ profile }: { profile: Profile }) {
+function ProfileBody({ profile }: { profile: ShownProfile }) {
   const { t } = useAppTranslation();
   const router = useRouter();
   const first = firstName(profile.name);
@@ -169,6 +174,51 @@ function ProfileBody({ profile }: { profile: Profile }) {
           ))
         )}
       </Animated.View>
+    </View>
+  );
+}
+
+/** Someone the reader blocked: who it is, and a way to unblock. */
+function BlockedProfile({
+  profile,
+  userId,
+}: {
+  profile: Profile;
+  userId: string;
+}) {
+  const { t } = useAppTranslation();
+  const [busy, setBusy] = useState(false);
+  const unblock = () => {
+    haptic.tap();
+    setBusy(true);
+    trpcClient.debate.unblock
+      .mutate({ userId })
+      .then(() => refreshDebates())
+      .catch((error: unknown) => failWith(error, t))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <View>
+      <ProfileIdentity name={profile.name} mascot={profile.mascot} />
+      <Text style={styles.note}>{t("debate.profile.blocked")}</Text>
+      <PressScale
+        style={styles.edit}
+        onPress={unblock}
+        disabled={busy}
+        accessibilityRole="button"
+        accessibilityState={{ busy }}
+        accessibilityLabel={t("blocked.unblockA11y", { name: profile.name })}
+        hitSlop={8}
+      >
+        <DebateSymbol
+          name="person.crop.circle.badge.checkmark"
+          size={15}
+          color={D.text}
+        />
+        <Text style={styles.editText} maxFontSizeMultiplier={1.6}>
+          {t("blocked.unblock")}
+        </Text>
+      </PressScale>
     </View>
   );
 }

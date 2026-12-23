@@ -80,6 +80,12 @@ function buildGroups(
           label: t("settings.privacy"),
           route: "/settings/privacy",
         },
+        {
+          icon: "block",
+          label: tx("settings.blocked"),
+          sub: tx("settings.blockedSub"),
+          route: "/settings/blocked-content",
+        },
       ],
     },
     {

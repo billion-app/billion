@@ -12,6 +12,7 @@ import {
   DebateModerator,
   DebatePost,
   DebateReport,
+  DebateSuspension,
 } from "@acme/db/schema";
 import { publicName } from "@acme/validators";
 
@@ -45,6 +46,8 @@ export interface QueueItem {
     mascot: DebateMascot | null;
     /** Their earlier posts a moderator removed. */
     priorRemovals: number;
+    /** Already stopped from writing. */
+    suspended: boolean;
   };
   debate: { id: string; question: string; measureNumber: string | null };
   reports: {
@@ -109,49 +112,57 @@ export async function queue(cursor: number) {
     ...new Set(page.flatMap((r) => (r.post.authorId ? [r.post.authorId] : []))),
   ];
   const debateIds = [...new Set(page.map((r) => r.post.debateId))];
-  const [reports, parents, authors, removals, debates] = await Promise.all([
-    db
-      .select({
-        postId: DebateReport.postId,
-        reason: DebateReport.reason,
-        note: DebateReport.note,
-      })
-      .from(DebateReport)
-      .where(
-        and(
-          inArray(DebateReport.postId, postIds),
-          isNull(DebateReport.resolvedAt),
-        ),
-      )
-      .orderBy(desc(DebateReport.createdAt)),
-    parentIds.length
-      ? db
-          .select({ id: DebatePost.id, body: DebatePost.body })
-          .from(DebatePost)
-          .where(inArray(DebatePost.id, parentIds))
-      : [],
-    loadPeople(authorIds),
-    authorIds.length
-      ? db
-          .select({ authorId: DebatePost.authorId, n: count() })
-          .from(DebatePost)
-          .where(
-            and(
-              inArray(DebatePost.authorId, authorIds),
-              eq(DebatePost.removedBy, "moderator"),
-            ),
-          )
-          .groupBy(DebatePost.authorId)
-      : [],
-    db
-      .select({
-        id: Debate.id,
-        question: Debate.question,
-        measureNumber: Debate.measureNumber,
-      })
-      .from(Debate)
-      .where(inArray(Debate.id, debateIds)),
-  ]);
+  const [reports, parents, authors, removals, debates, suspensions] =
+    await Promise.all([
+      db
+        .select({
+          postId: DebateReport.postId,
+          reason: DebateReport.reason,
+          note: DebateReport.note,
+        })
+        .from(DebateReport)
+        .where(
+          and(
+            inArray(DebateReport.postId, postIds),
+            isNull(DebateReport.resolvedAt),
+          ),
+        )
+        .orderBy(desc(DebateReport.createdAt)),
+      parentIds.length
+        ? db
+            .select({ id: DebatePost.id, body: DebatePost.body })
+            .from(DebatePost)
+            .where(inArray(DebatePost.id, parentIds))
+        : [],
+      loadPeople(authorIds),
+      authorIds.length
+        ? db
+            .select({ authorId: DebatePost.authorId, n: count() })
+            .from(DebatePost)
+            .where(
+              and(
+                inArray(DebatePost.authorId, authorIds),
+                eq(DebatePost.removedBy, "moderator"),
+              ),
+            )
+            .groupBy(DebatePost.authorId)
+        : [],
+      db
+        .select({
+          id: Debate.id,
+          question: Debate.question,
+          measureNumber: Debate.measureNumber,
+        })
+        .from(Debate)
+        .where(inArray(Debate.id, debateIds)),
+      authorIds.length
+        ? db
+            .select({ userId: DebateSuspension.userId })
+            .from(DebateSuspension)
+            .where(inArray(DebateSuspension.userId, authorIds))
+        : [],
+    ]);
+  const suspendedIds = new Set(suspensions.map((s) => s.userId));
   const parentBody = new Map(parents.map((p) => [p.id, p.body]));
   const removed = new Map(removals.map((r) => [r.authorId, r.n]));
   const debateOf = new Map(debates.map((d) => [d.id, d]));
@@ -181,6 +192,7 @@ export async function queue(cursor: number) {
         publicName: person ? publicName(person.name) : null,
         mascot: person?.mascot ?? null,
         priorRemovals: post.authorId ? (removed.get(post.authorId) ?? 0) : 0,
+        suspended: !!post.authorId && suspendedIds.has(post.authorId),
       },
       debate: {
         id: post.debateId,
@@ -203,23 +215,63 @@ export async function queue(cursor: number) {
   };
 }
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Stops an account from writing in the debate: no arguments, replies,
+ * reports, flags or mind changes. It can still read and delete itself.
+ * Suspending twice keeps the first record.
+ */
+export async function suspend(
+  input: { userId: string; suspendedBy: string; postId?: string },
+  q: typeof db | Tx = db,
+) {
+  await q
+    .insert(DebateSuspension)
+    .values({
+      userId: input.userId,
+      suspendedBy: input.suspendedBy,
+      postId: input.postId ?? null,
+    })
+    .onConflictDoNothing();
+}
+
+export async function liftSuspension(userId: string) {
+  const lifted = await db
+    .delete(DebateSuspension)
+    .where(eq(DebateSuspension.userId, userId))
+    .returning({ userId: DebateSuspension.userId });
+  return lifted.length > 0;
+}
+
 /**
  * Keep restores a held post; remove takes it down for everyone, as its
- * author's own removal would. Either way every open report on it closes.
+ * author's own removal would, and can also suspend its author. Either way
+ * every open report on it closes.
  */
 export async function decide(
-  input: { postId: string; outcome: "keep" | "remove" },
+  input: { postId: string; outcome: "keep" | "remove"; suspend?: boolean },
   moderatorId: string,
 ) {
   return db.transaction(async (tx) => {
     await lock(tx, `debate-hold:${input.postId}`);
     const [post] = await tx
-      .select({ id: DebatePost.id, official: DebatePost.official })
+      .select({
+        id: DebatePost.id,
+        official: DebatePost.official,
+        authorId: DebatePost.authorId,
+      })
       .from(DebatePost)
       .where(eq(DebatePost.id, input.postId));
     if (!post) throw debateError("NOT_FOUND");
     // The published guide's words are not Billion's to take down.
     const remove = input.outcome === "remove" && post.official === null;
+    const suspended = remove && !!input.suspend && post.authorId !== null;
+    if (suspended && post.authorId)
+      await suspend(
+        { userId: post.authorId, suspendedBy: moderatorId, postId: post.id },
+        tx,
+      );
     await tx
       .update(DebatePost)
       .set(
@@ -242,6 +294,7 @@ export async function decide(
     return {
       outcome: remove ? ("removed" as const) : ("kept" as const),
       closedReports: closed.length,
+      suspended,
     };
   });
 }

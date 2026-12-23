@@ -256,9 +256,11 @@ function PostPreview({
   const name =
     post.author.kind === "deleted"
       ? t("karma.deleted")
-      : post.author.kind === "billion"
-        ? "Billion"
-        : post.author.name;
+      : post.author.kind === "blocked"
+        ? t("debate.blockedAuthor")
+        : post.author.kind === "billion"
+          ? "Billion"
+          : post.author.name;
   return (
     <View style={styles.post}>
       <Avatar author={post.author} />

@@ -258,19 +258,25 @@ export default function MapRoute() {
                 ) : null}
               </Text>
               <Text style={styles.peekBody} numberOfLines={4}>
-                {chosen.removed ? t("debate.map.gone") : chosenBody}
+                {chosen.author.kind === "blocked"
+                  ? t("debate.hiddenBlocked")
+                  : chosen.removed
+                    ? t("debate.map.gone")
+                    : chosenBody}
               </Text>
-              <Pressable
-                onPress={() => open(chosen.id)}
-                style={({ pressed }) => [
-                  styles.read,
-                  pressed && { opacity: 0.7 },
-                ]}
-                accessibilityRole="button"
-                testID="debate-map-read"
-              >
-                <Text style={styles.readText}>{t("debate.map.read")}</Text>
-              </Pressable>
+              {chosen.author.kind === "blocked" ? null : (
+                <Pressable
+                  onPress={() => open(chosen.id)}
+                  style={({ pressed }) => [
+                    styles.read,
+                    pressed && { opacity: 0.7 },
+                  ]}
+                  accessibilityRole="button"
+                  testID="debate-map-read"
+                >
+                  <Text style={styles.readText}>{t("debate.map.read")}</Text>
+                </Pressable>
+              )}
             </View>
           ) : (
             <Text style={styles.hint}>{t("debate.map.hint")}</Text>

@@ -12,12 +12,14 @@ import {
   ContentTranslation,
   Debate,
   DebateAiUsage,
+  DebateBlock,
   DebateMindChange,
   DebatePosition,
   DebatePost,
   DebateProfile,
   DebateReview,
   DebateStep,
+  DebateSuspension,
   user,
 } from "@acme/db/schema";
 import {
@@ -317,16 +319,44 @@ export async function recentAsks(userId: string, q: Db | Tx = db) {
   return row?.n ?? 0;
 }
 
+/** The people `userId` blocked; their posts are hidden from `userId` only. */
+export async function blockedBy(userId: string): Promise<Set<string>> {
+  const rows = await db
+    .select({ id: DebateBlock.blockedId })
+    .from(DebateBlock)
+    .where(eq(DebateBlock.blockerId, userId));
+  return new Set(rows.map((r) => r.id));
+}
+
+export async function isSuspended(userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ userId: DebateSuspension.userId })
+    .from(DebateSuspension)
+    .where(eq(DebateSuspension.userId, userId));
+  return !!row;
+}
+
 export async function loadViewer(userId: string | null): Promise<Viewer> {
-  if (!userId) return { userId: null, checkPassed: false, askProofLeft: null };
-  const [passedAt, asks] = await Promise.all([
+  if (!userId)
+    return {
+      userId: null,
+      checkPassed: false,
+      askProofLeft: null,
+      blocked: new Set(),
+      suspended: false,
+    };
+  const [passedAt, asks, blocked, suspended] = await Promise.all([
     checkPassedAt(userId),
     recentAsks(userId),
+    blockedBy(userId),
+    isSuspended(userId),
   ]);
   return {
     userId,
     checkPassed: passedAt !== null,
     askProofLeft: askProofLeft(passedAt !== null, asks),
+    blocked,
+    suspended,
   };
 }
 

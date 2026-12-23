@@ -89,16 +89,22 @@ export interface Viewer {
   checkPassed: boolean;
   /** Null once the check is passed. */
   askProofLeft: number | null;
+  /** People the viewer blocked: their posts read as hidden, to the viewer only. */
+  blocked: ReadonlySet<string>;
+  /** A moderator stopped this account from writing; it can still read. */
+  suspended: boolean;
 }
 
 /**
- * A deleted account's placeholder posts show as removed, from nobody.
- * Billion's posts summarize a bill's sides from cited sources.
+ * A deleted account's placeholder posts show as removed, from nobody, and so
+ * do the posts of someone the viewer blocked. Billion's posts summarize a
+ * bill's sides from cited sources.
  */
 export type AuthorView =
   | { kind: "official"; name: string; via: string; url: string }
   | { kind: "billion" }
   | { kind: "deleted" }
+  | { kind: "blocked" }
   | {
       kind: "person";
       id: string;
@@ -293,9 +299,11 @@ export function trimAtWord(text: string, max = MAP_BODY_MAX): string {
 function authorName(author: AuthorView): string {
   return author.kind === "deleted"
     ? "Deleted account"
-    : author.kind === "billion"
-      ? "Billion"
-      : author.name;
+    : author.kind === "blocked"
+      ? "Someone you blocked"
+      : author.kind === "billion"
+        ? "Billion"
+        : author.name;
 }
 
 export function hasCross(checks: Partial<Record<ReviewCheck, boolean | null>>) {
@@ -354,12 +362,16 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
     walk(id);
     return out.sort(oldestFirst);
   };
+  const blockedAuthor = (post: PostRow) =>
+    post.authorId !== null && viewer.blocked.has(post.authorId);
   // A post held for review reads as removed until a moderator decides, and
-  // Billion's post reads as removed once its side of the lens is gone.
+  // Billion's post reads as removed once its side of the lens is gone. A
+  // blocked person's post reads as removed to the person who blocked them.
   const removed = (post: PostRow) =>
     post.removedAt !== null ||
     post.heldAt !== null ||
-    (post.billionLens !== null && post.body === "");
+    (post.billionLens !== null && post.body === "") ||
+    blockedAuthor(post);
   const closed = (post: PostRow): boolean => {
     const seen = new Set<string>();
     let at: PostRow | undefined = post;
@@ -420,6 +432,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
     if (post.official) return { kind: "official", ...post.official };
     if (post.billionLens) return { kind: "billion" };
     if (!post.authorId) return { kind: "deleted" };
+    if (blockedAuthor(post)) return { kind: "blocked" };
     const id = post.authorId;
     const person = snapshot.people.get(id);
     return {
@@ -760,7 +773,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
             if (review.checks[check] === true) reviews[check] += 1;
       return {
         mindChanges: snapshot.mindChanges
-          .filter((m) => m.postId === post.id)
+          .filter((m) => m.postId === post.id && !viewer.blocked.has(m.userId))
           .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
           .map((m) => {
             const person = snapshot.people.get(m.userId);

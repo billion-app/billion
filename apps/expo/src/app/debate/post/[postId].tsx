@@ -168,12 +168,7 @@ function PostHeader({
           }
           aside={
             post.removed ? null : (
-              <MoreButton
-                postId={post.id}
-                mine={mine}
-                name={name}
-                reportable={post.author.kind !== "billion"}
-              />
+              <MoreButton postId={post.id} author={post.author} name={name} />
             )
           }
           before={

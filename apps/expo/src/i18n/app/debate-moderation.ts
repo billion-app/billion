@@ -64,9 +64,9 @@ export const debateModerationStrings = {
     zh: { one: "{count} 条待处理", other: "{count} 条待处理" },
   },
   "debate.reports.how": {
-    en: "Posts with 3 reports are hidden until you decide. Keep puts one back. Remove takes it down for everyone.",
-    es: "Las publicaciones con 3 reportes se ocultan hasta que decidas. Mantener la devuelve. Quitar la elimina para todos.",
-    zh: "被举报 3 次的内容会先隐藏，等你决定。保留会让它恢复显示，删除会让所有人都看不到。",
+    en: "Reported posts wait here for you. A post with 3 or more reports is hidden until you decide. Keep puts it back. Remove takes it down for everyone.",
+    es: "Las publicaciones reportadas te esperan aquí. Una publicación con 3 o más reportes se oculta hasta que decidas. Mantener la devuelve. Quitar la elimina para todos.",
+    zh: "被举报的内容会在这里等你处理。被举报 3 次或以上的内容会先隐藏，等你决定。保留会让它恢复显示，删除会让所有人都看不到。",
   },
   "debate.reports.empty": {
     en: "No reports waiting.",
