@@ -50,6 +50,7 @@ import {
   StandingNote,
   Thumbs,
 } from "./Row";
+import { SuspendedNotice } from "./SuspendedNotice";
 import {
   AgeText,
   Chip,
@@ -198,6 +199,7 @@ export function QuestionScreen({
               ListHeaderComponent={
                 <>
                   <ArrivalBanner screen="debate" />
+                  <SuspendedNotice />
                   <QuestionHeader debate={debate} framework={fw} />
                 </>
               }

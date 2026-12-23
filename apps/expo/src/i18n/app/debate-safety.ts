@@ -48,9 +48,19 @@ export const debateSafetyStrings = {
     zh: "你屏蔽了此人，所以看不到对方的帖子。",
   },
   "debate.problem.suspended": {
-    en: "A moderator stopped your account from posting because it broke the community rules. You can still read.",
-    es: "Un moderador impidió que tu cuenta publique porque no cumplió las normas de la comunidad. Todavía puedes leer.",
-    zh: "由于违反社区规则，管理员已禁止你的账户发帖。你仍然可以阅读。",
+    en: "A moderator suspended your account for breaking the community rules. You can’t post, reply or report, but you can still read every debate.",
+    es: "Un moderador suspendió tu cuenta por no cumplir las normas de la comunidad. No puedes publicar, responder ni reportar, pero puedes seguir leyendo todos los debates.",
+    zh: "由于违反社区规则，管理员已暂停你的账户。你不能发帖、回复或举报，但仍然可以阅读所有辩论。",
+  },
+  "debate.suspended.title": {
+    en: "Your account is suspended",
+    es: "Tu cuenta está suspendida",
+    zh: "你的账户已被暂停",
+  },
+  "debate.suspended.rules": {
+    en: "Read the community rules",
+    es: "Leer las normas de la comunidad",
+    zh: "查看社区规则",
   },
 
   "debate.reports.removeAndSuspend": {
@@ -59,9 +69,14 @@ export const debateSafetyStrings = {
     zh: "删除并暂停 {name} 的账户",
   },
   "debate.reports.suspended": {
-    en: "Removed. {name} can’t post anymore.",
-    es: "Quitada. {name} ya no puede publicar.",
-    zh: "已删除。{name} 不能再发帖。",
+    en: "Removed. {name} is suspended and can’t post.",
+    es: "Quitada. {name} está suspendido y no puede publicar.",
+    zh: "已删除。{name} 已被暂停，不能发帖。",
+  },
+  "debate.reports.suspendNote": {
+    en: "Remove and suspend also stops {name} from posting, replying and reporting. They can still read. Only Billion’s team can lift a suspension.",
+    es: "Quitar y suspender también impide que {name} publique, responda o reporte. Podrá seguir leyendo. Solo el equipo de Billion puede levantar una suspensión.",
+    zh: "删除并暂停还会让 {name} 不能发帖、回复或举报，但仍可阅读。只有 Billion 团队可以解除暂停。",
   },
   "debate.reports.authorSuspended": {
     en: "This person is suspended",
@@ -95,14 +110,14 @@ export const debateSafetyStrings = {
     zh: "已屏蔽",
   },
   "settings.blockedSub": {
-    en: "People, sources and topics you hid",
-    es: "Personas, fuentes y temas que ocultaste",
-    zh: "你隐藏的人、来源和话题",
+    en: "People, sources and topics you blocked",
+    es: "Personas, fuentes y temas que bloqueaste",
+    zh: "你屏蔽的人、来源和话题",
   },
 
   "account.agree": {
-    en: "By continuing you agree to the {terms} and {rules}.",
-    es: "Al continuar, aceptas los {terms} y las {rules}.",
+    en: "By continuing, you agree to our {terms} and {rules}.",
+    es: "Al continuar, aceptas nuestros {terms} y nuestras {rules}.",
     zh: "继续即表示你同意{terms}和{rules}。",
   },
   "account.agree.terms": {
@@ -111,8 +126,8 @@ export const debateSafetyStrings = {
     zh: "服务条款",
   },
   "account.agree.rules": {
-    en: "Community Rules",
-    es: "Normas de la comunidad",
+    en: "community rules",
+    es: "normas de la comunidad",
     zh: "社区规则",
   },
 

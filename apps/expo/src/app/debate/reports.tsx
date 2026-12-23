@@ -209,10 +209,13 @@ function ReportItem({
       .finally(() => setBusy(null));
   };
 
-  const confirmRemove = () =>
+  const confirmRemove = () => {
+    const canSuspend = !!author.id && !author.suspended;
     Alert.alert(
       t("debate.reports.removeTitle"),
-      t("debate.reports.removeBody"),
+      canSuspend
+        ? `${t("debate.reports.removeBody")}\n\n${t("debate.reports.suspendNote", { name })}`
+        : t("debate.reports.removeBody"),
       [
         { text: t("debate.compose.cancel"), style: "cancel" },
         {
@@ -222,7 +225,7 @@ function ReportItem({
         },
         // Suspending stops the author writing anywhere in Trillion; they
         // can still read and delete their account.
-        ...(author.id && !author.suspended
+        ...(canSuspend
           ? [
               {
                 text: t("debate.reports.removeAndSuspend", { name }),
@@ -233,6 +236,7 @@ function ReportItem({
           : []),
       ],
     );
+  };
 
   return (
     <View style={styles.item}>
