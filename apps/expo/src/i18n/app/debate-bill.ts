@@ -72,6 +72,11 @@ export const debateBillStrings = {
     es: "Debate",
     zh: "辩论",
   },
+  "debate.bill.tabIntroReaders": {
+    en: "Readers argue for or against this bill here.",
+    es: "Aquí los lectores argumentan a favor o en contra de este proyecto de ley.",
+    zh: "读者在这里支持或反对这项法案。",
+  },
   "debate.bill.tabIntro": {
     en: "Readers argue for or against this bill here. Billion starts each side with what the bill’s supporters and opponents say.",
     es: "Aquí los lectores argumentan a favor o en contra de este proyecto de ley. Billion abre cada lado con lo que dicen quienes lo apoyan y quienes se oponen.",
