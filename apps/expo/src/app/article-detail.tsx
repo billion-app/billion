@@ -306,7 +306,7 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
   );
 
   const speechLanguage = speechLanguageFor({
-    mode,
+    mode: mode === "debate" ? "explainer" : mode,
     translation,
     readsAppStrings: !!courtTimeline || courtSummaryPending || !!pendingLines,
   });

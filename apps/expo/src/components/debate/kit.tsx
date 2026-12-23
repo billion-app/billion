@@ -82,8 +82,12 @@ export function SplitMark({ height = 4 }: { height?: number }) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <View style={[styles.splitHalf, { backgroundColor: TRILLION_SPLIT[0] }]} />
-      <View style={[styles.splitHalf, { backgroundColor: TRILLION_SPLIT[1] }]} />
+      <View
+        style={[styles.splitHalf, { backgroundColor: TRILLION_SPLIT[0] }]}
+      />
+      <View
+        style={[styles.splitHalf, { backgroundColor: TRILLION_SPLIT[1] }]}
+      />
     </View>
   );
 }
