@@ -414,6 +414,13 @@
       "when": 1797998873353,
       "tag": "0058_billion_posts",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1798004514026,
+      "tag": "0059_debate_blocks_suspensions",
+      "breakpoints": true
     }
   ]
 }

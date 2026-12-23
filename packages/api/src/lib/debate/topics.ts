@@ -204,7 +204,10 @@ async function storedTopics(): Promise<UnnamedTopic[]> {
   });
 }
 
-export async function debateTopics(): Promise<DebateTopic[]> {
+/** `blocked`: people the reader blocked, whose faces the rows leave out. */
+export async function debateTopics(
+  blocked: ReadonlySet<string> = new Set(),
+): Promise<DebateTopic[]> {
   const [stored, published] = await Promise.all([
     storedTopics(),
     publishedTopics(),
@@ -215,7 +218,7 @@ export async function debateTopics(): Promise<DebateTopic[]> {
     ...topic,
     people: writerIds.flatMap((id) => {
       const person = people.get(id);
-      return person
+      return person && !blocked.has(id)
         ? [{ id, name: publicName(person.name), mascot: person.mascot }]
         : [];
     }),

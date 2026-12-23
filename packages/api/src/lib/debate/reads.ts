@@ -1,3 +1,4 @@
+import type { SQLWrapper } from "@acme/db";
 import type {
   DebateMascot,
   Framework,
@@ -27,6 +28,7 @@ import {
   Bill,
   Debate,
   DebateAiUsage,
+  DebateBlock,
   DebateMindChange,
   DebatePost,
   DebateProfile,
@@ -396,7 +398,14 @@ async function lastDebateActivity(userId: string): Promise<Date | null> {
   return new Date(Math.max(...times));
 }
 
-/** Unresolved requests on the person's posts, oldest first. */
+/** True for a row whose author `userId` blocked. */
+const byBlocked = (userId: string, authorId: SQLWrapper) =>
+  sql`exists (select 1 from ${DebateBlock} where ${DebateBlock.blockerId} = ${userId} and ${DebateBlock.blockedId} = ${authorId})`;
+
+/**
+ * Unresolved requests on the person's posts, oldest first. Requests from
+ * people they blocked are not shown to them, so they are not owed either.
+ */
 async function owedRequests(userId: string) {
   const parent = alias(DebatePost, "parent");
   return db
@@ -411,6 +420,7 @@ async function owedRequests(userId: string) {
         isNull(DebatePost.resolution),
         isNull(DebatePost.removedAt),
         sql`${DebatePost.authorId} <> ${userId}`,
+        sql`not ${byBlocked(userId, DebatePost.authorId)}`,
       ),
     )
     .orderBy(asc(DebatePost.createdAt));
@@ -429,6 +439,7 @@ export async function viewerSummary(
       lastActiveAt: null,
       mascot: null,
       moderator: false,
+      suspended: false,
     };
   const [viewer, passedAt, mascot, skills, owed, moderator, lastActiveAt] =
     await Promise.all([
@@ -454,6 +465,7 @@ export async function viewerSummary(
     owedCount: owed.length,
     lastActiveAt,
     moderator,
+    suspended: viewer.suspended,
   };
 }
 
@@ -491,7 +503,13 @@ export async function inbox(viewer: Viewer & { userId: string }) {
     })
     .from(DebateReview)
     .innerJoin(DebatePost, eq(DebatePost.id, DebateReview.postId))
-    .where(and(eq(DebatePost.authorId, userId), isNull(DebatePost.removedAt)))
+    .where(
+      and(
+        eq(DebatePost.authorId, userId),
+        isNull(DebatePost.removedAt),
+        sql`not ${byBlocked(userId, DebateReview.reviewerId)}`,
+      ),
+    )
     .orderBy(desc(DebateReview.createdAt));
   const crosses = reviews
     .filter((r) => hasCross(r.checks))
@@ -711,6 +729,8 @@ export async function karmaFacts(userId: string): Promise<KarmaFact[]> {
   ];
 }
 
+type ProfileStats = Partial<Record<Exclude<ProfileStat, "frameworks">, number>>;
+
 export async function profile(userId: string, viewer: Viewer) {
   const [person] = await db
     .select({
@@ -722,6 +742,19 @@ export async function profile(userId: string, viewer: Viewer) {
     .leftJoin(DebateProfile, eq(DebateProfile.userId, user.id))
     .where(eq(user.id, userId));
   if (!person) throw debateError("NOT_FOUND");
+  // Someone the viewer blocked shows only that, and a way to unblock.
+  if (viewer.blocked.has(userId))
+    return {
+      name: publicName(person.name),
+      mascot: DebateMascotSchema.safeParse(person.mascot).data ?? null,
+      isYou: false,
+      blockedByYou: true as const,
+      checkPassedAt: null,
+      skillsPassed: [] as Skill[],
+      stats: {} as ProfileStats,
+      frameworks: null,
+      recent: { posts: [], mindChanges: [] },
+    };
   const isYou = viewer.userId === userId;
   const settings = await profileSettings(userId);
   const shows = (stat: ProfileStat) => isYou || settings[stat];
@@ -733,7 +766,7 @@ export async function profile(userId: string, viewer: Viewer) {
           .from(SkillsCheckSkill)
           .where(eq(SkillsCheckSkill.userId, userId))
       : [];
-  const stats: Partial<Record<Exclude<ProfileStat, "frameworks">, number>> = {};
+  const stats: ProfileStats = {};
   if (shows("karma")) stats.karma = karma.total;
   if (shows("mindsChanged")) stats.mindsChanged = karma.mindsChanged;
   if (shows("ownMindChanges")) stats.ownMindChanges = karma.ownMindChanges;
@@ -804,6 +837,7 @@ export async function profile(userId: string, viewer: Viewer) {
     name: publicName(person.name),
     mascot: DebateMascotSchema.safeParse(person.mascot).data ?? null,
     isYou,
+    blockedByYou: false as const,
     checkPassedAt: person.checkPassedAt,
     skillsPassed: profileSkills({
       checkPassed: person.checkPassedAt !== null,

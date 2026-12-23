@@ -54,6 +54,11 @@ import {
 import { lock, recentAsks, trySpendAiCall } from "./store";
 
 type Writer = Viewer & { userId: string };
+
+/** A suspended account reads but can't add anything others see or count. */
+function mayParticipate(writer: Writer) {
+  if (writer.suspended) throw debateError("SUSPENDED");
+}
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** The writer's own posts of one kind from the last day. */
@@ -144,6 +149,7 @@ export async function postArgument(
   writer: Writer,
   { evidence, gate }: WriteDeps = {},
 ) {
+  mayParticipate(writer);
   if (!writer.checkPassed) throw debateError("CHECK_REQUIRED");
   const debate = await findDebate(input.debateId);
   const texts = [
@@ -241,6 +247,7 @@ export async function respond(
   writer: Writer,
   { evidence, gate }: WriteDeps = {},
 ) {
+  mayParticipate(writer);
   const { views, post: target } = await viewsOfPost(input.targetPostId, writer);
   const parent = target.parentId ? views.post(target.parentId) : undefined;
   const step = input.targetStepId ? views.step(input.targetStepId) : undefined;
@@ -351,6 +358,7 @@ export async function respond(
  * (`conceded` plus `concededChecked`) rather than stored as a second fact.
  */
 export async function concede(input: { requestId: string }, writer: Writer) {
+  mayParticipate(writer);
   const { views, post: request } = await viewsOfPost(input.requestId, writer);
   if (request.removedAt) throw debateError("TARGET_REMOVED");
   if (!CONCEDABLE_KINDS.has(request.kind)) throw debateError("NOT_A_REQUEST");
@@ -434,6 +442,7 @@ export async function changeMind(
   input: z.infer<typeof changeMindInputSchema>,
   writer: Writer,
 ) {
+  mayParticipate(writer);
   const { post } = await viewsOfPost(input.postId, writer);
   if (gone(post)) throw debateError("TARGET_REMOVED");
   if (post.authorId === writer.userId) throw debateError("OWN_POST");
@@ -458,6 +467,7 @@ export async function review(
   input: z.infer<typeof reviewInputSchema>,
   writer: Writer,
 ) {
+  mayParticipate(writer);
   if (!writer.checkPassed) throw debateError("CHECK_REQUIRED");
   const { post } = await viewsOfPost(input.postId, writer);
   if (gone(post)) throw debateError("TARGET_REMOVED");
@@ -498,6 +508,7 @@ export async function report(
   },
   writer: Writer,
 ) {
+  mayParticipate(writer);
   const { post } = await viewsOfPost(input.postId, writer);
   // Billion's summary is not a person's words to report: readers challenge
   // or flag it instead, and a wrong summary is fixed by regenerating it.
@@ -667,6 +678,7 @@ export async function suggest(
   writer: Writer,
   advisory: AdvisoryModel | null,
 ) {
+  mayParticipate(writer);
   const none = {
     problems: [],
     moveToStepId: null,

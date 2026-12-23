@@ -2178,6 +2178,42 @@ export const DebateModerator = pgTable("debate_moderator", (t) => ({
   createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
 })).enableRLS();
 
+/**
+ * One person no longer seeing another's debate posts. Private: the blocked
+ * person is never told, and nothing they read changes.
+ */
+export const DebateBlock = pgTable(
+  "debate_block",
+  (t) => ({
+    blockerId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    blockedId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [primaryKey({ columns: [table.blockerId, table.blockedId] })],
+).enableRLS();
+
+/**
+ * An account a moderator stopped from writing in the debate. It can still
+ * read and delete itself. Lifting the suspension deletes the row.
+ */
+export const DebateSuspension = pgTable("debate_suspension", (t) => ({
+  userId: t
+    .text()
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  /** The moderator or operator who suspended. Text so the record outlives them. */
+  suspendedBy: t.text().notNull(),
+  /** The removed post that led to it, when it came from the Reports screen. */
+  postId: t.uuid().references(() => DebatePost.id, { onDelete: "set null" }),
+  createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+})).enableRLS();
+
 /** A person's debate identity: public-profile choices and when they passed the check. */
 export const DebateProfile = pgTable("debate_profile", (t) => ({
   userId: t
