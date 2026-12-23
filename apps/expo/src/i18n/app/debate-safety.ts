@@ -2,6 +2,11 @@
 import type { Catalog } from "./types";
 
 export const debateSafetyStrings = {
+  "debate.signIn.block": {
+    en: "Sign in to block someone.",
+    es: "Inicia sesión para bloquear a alguien.",
+    zh: "登录后才能屏蔽他人。",
+  },
   "debate.menu.block": {
     en: "Block {name}",
     es: "Bloquear a {name}",

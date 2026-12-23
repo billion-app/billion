@@ -95,7 +95,7 @@ export default function PostMenuRoute() {
   };
 
   const block = (userId: string) =>
-    requireSignIn(t("debate.signIn.report"), () =>
+    requireSignIn(t("debate.signIn.block"), () =>
       Alert.alert(
         t("debate.menu.blockTitle", { name: name ?? "" }),
         t("debate.menu.blockBody"),
