@@ -73,44 +73,88 @@ export const debateBillStrings = {
     zh: "辩论",
   },
   "debate.bill.tabIntro": {
-    en: "Readers argue for or against this bill here. First, Billion sums up what each side says.",
-    es: "Aquí los lectores argumentan a favor o en contra de este proyecto de ley. Primero, Billion resume lo que dice cada lado.",
-    zh: "读者在这里支持或反对这项法案。先看看 Billion 对双方观点的概括。",
+    en: "Readers argue for or against this bill here. Billion starts each side with what the bill’s supporters and opponents say.",
+    es: "Aquí los lectores argumentan a favor o en contra de este proyecto de ley. Billion abre cada lado con lo que dicen quienes lo apoyan y quienes se oponen.",
+    zh: "读者在这里支持或反对这项法案。Billion 先为每一方写下支持者和反对者的说法。",
   },
   "debate.bill.readers": {
     en: "What readers say",
     es: "Lo que dicen los lectores",
     zh: "读者怎么说",
   },
-  "debate.summary.title": {
-    en: "Billion’s summary",
-    es: "Resumen de Billion",
-    zh: "Billion 的概括",
+  "debate.billion.byline": {
+    en: "Written by Billion from sources",
+    es: "Escrito por Billion a partir de fuentes",
+    zh: "由 Billion 根据来源写成",
   },
-  "debate.summary.note": {
-    en: "What each side says, written by Billion from the sources below. It is not a reader’s argument, and nobody votes on it.",
-    es: "Lo que dice cada lado, escrito por Billion a partir de las fuentes de abajo. No es el argumento de un lector y nadie vota sobre él.",
-    zh: "由 Billion 根据下方来源写成，概括双方的说法。这不是读者的论点，也不参与投票。",
+  "debate.billion.bylineUncited": {
+    en: "Written by Billion. No sources listed yet.",
+    es: "Escrito por Billion. Aún no indica fuentes.",
+    zh: "由 Billion 写成，尚未列出来源。",
   },
-  "debate.summary.noteUncited": {
-    en: "What each side says, written by Billion from the bill’s text. It lists no sources yet. It is not a reader’s argument, and nobody votes on it.",
-    es: "Lo que dice cada lado, escrito por Billion a partir del texto del proyecto de ley. Todavía no indica fuentes. No es el argumento de un lector y nadie vota sobre él.",
-    zh: "由 Billion 根据法案原文写成，概括双方的说法。目前还没有列出来源。这不是读者的论点，也不参与投票。",
+  "debate.billion.example": {
+    en: "For example:",
+    es: "Por ejemplo:",
+    zh: "例如：",
   },
-  "debate.summary.more": {
-    en: "Every point, with sources",
-    es: "Todos los puntos, con fuentes",
-    zh: "查看全部观点和来源",
+  "debate.billion.more": {
+    en: {
+      one: "{count} more point, examples and sources",
+      other: "{count} more points, examples and sources",
+    },
+    es: {
+      one: "{count} punto más, ejemplos y fuentes",
+      other: "{count} puntos más, ejemplos y fuentes",
+    },
+    zh: {
+      one: "还有 {count} 点、例子和来源",
+      other: "还有 {count} 点、例子和来源",
+    },
   },
-  "debate.summary.moreArticle": {
-    en: "Read all of it",
-    es: "Leer todo",
-    zh: "阅读全文",
+  "debate.billion.moreOne": {
+    en: "Example and sources",
+    es: "Ejemplo y fuentes",
+    zh: "例子和来源",
   },
-  "debate.summary.less": {
+  "debate.billion.less": {
     en: "Show less",
     es: "Mostrar menos",
     zh: "收起",
+  },
+  "debate.billion.caseFor": {
+    en: "The case for it",
+    es: "Argumentos a favor",
+    zh: "支持的理由",
+  },
+  "debate.billion.caseAgainst": {
+    en: "The case against it",
+    es: "Argumentos en contra",
+    zh: "反对的理由",
+  },
+  "debate.billion.sources": {
+    en: "Sources",
+    es: "Fuentes",
+    zh: "来源",
+  },
+  "debate.billion.argueBack": {
+    en: "Make your own point",
+    es: "Da tu propio argumento",
+    zh: "发表你的论点",
+  },
+  "debate.billion.argueBackHint": {
+    en: "Posts your own argument in this debate, not a reply to Billion.",
+    es: "Publica tu propio argumento en este debate, no una respuesta a Billion.",
+    zh: "在这场辩论里发表你自己的论点，而不是回复 Billion。",
+  },
+  "debate.billion.a11yOpen": {
+    en: "Shows every point and its sources.",
+    es: "Muestra todos los puntos y sus fuentes.",
+    zh: "显示全部观点和来源。",
+  },
+  "debate.billion.a11yClose": {
+    en: "Shows only the first point.",
+    es: "Muestra solo el primer punto.",
+    zh: "只显示第一个观点。",
   },
   "debate.bill.open": {
     en: "Read every argument and add yours",

@@ -24,8 +24,10 @@ import { useQuery } from "@tanstack/react-query";
 
 import { briefWithRecordStatus } from "@acme/validators";
 
-import type { BillBriefData, BriefQuote } from "~/components/ui";
+import type { BillBriefData, BriefQuote, LensData } from "~/components/ui";
 import type { ShareSurface } from "~/utils/share";
+import { TrillionBadge } from "~/components/debate/kit";
+import { billionPosts } from "~/components/debate/model/billion-posts";
 import { LanguageCorner } from "~/components/LanguageButton";
 import { ListenBar } from "~/components/ListenBar";
 import { ReaderTranslationState } from "~/components/ReaderTranslationState";
@@ -48,15 +50,13 @@ import {
 } from "~/components/ui";
 import { ArticleOpening } from "~/components/ui/ArticleOpening";
 import { BillSummary } from "~/components/ui/BillBrief";
-import type { LensData } from "~/components/ui";
-import { TrillionBadge } from "~/components/debate/kit";
+import { BillDebateEntry } from "~/components/ui/BillDebateEntry";
+import { BillDebateTab } from "~/components/ui/BillDebateTab";
 import {
   billionSummary,
   debateSectionIndex,
   withoutDebateSection,
 } from "~/components/ui/billion-summary";
-import { BillDebateEntry } from "~/components/ui/BillDebateEntry";
-import { BillDebateTab } from "~/components/ui/BillDebateTab";
 import { BillOverview } from "~/components/ui/BillOverview";
 import { CourtProceeding } from "~/components/ui/CourtBrief";
 import { CourtGlance } from "~/components/ui/CourtGlance";
@@ -1166,7 +1166,10 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                     onViewSource={handleViewSource}
                   />
                 ) : mode === "debate" && isBill ? (
-                  <BillDebateTab billId={content.id} summary={billSummary} />
+                  <BillDebateTab
+                    billId={content.id}
+                    billion={billionPosts(billSummary)}
+                  />
                 ) : mode === "explainer" && brief ? (
                   <BillBrief
                     data={brief}
@@ -1216,16 +1219,13 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                 !isBill &&
                 !brief &&
                 !courtBrief && (
-                <View style={{ marginVertical: 24 }}>
-                  <LensPanel data={lensData} reader />
-                </View>
-              )}
+                  <View style={{ marginVertical: 24 }}>
+                    <LensPanel data={lensData} reader />
+                  </View>
+                )}
               {isBill && mode === "explainer" && !brief ? (
                 <View style={{ marginBottom: 24 }}>
-                  <BillDebateEntry
-                    billId={content.id}
-                    onOpen={openDebateTab}
-                  />
+                  <BillDebateEntry billId={content.id} onOpen={openDebateTab} />
                 </View>
               ) : null}
 

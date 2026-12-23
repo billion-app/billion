@@ -128,43 +128,29 @@ export function LensStrip({
 export function LensPanel({
   data,
   reader = false,
-  embedded = false,
-  sides,
 }: {
   data: LensData;
   reader?: boolean;
-  /** Inside a panel that names it: no title row and no card of its own. */
-  embedded?: boolean;
-  /** A debate's names and colors for its two sides. */
-  sides?: {
-    kickers: readonly [string, string];
-    colors: readonly [string, string];
-  };
 }) {
   const s = reader ? readerStyles : defaultStyles;
   const { t: tr } = useLanguage();
   const sources = data.sources ?? [];
   const labels = sideLabels(data);
   return (
-    <View style={embedded ? undefined : s.panel}>
-      {embedded ? null : (
-        <View style={s.panelHead}>
-          <View style={s.panelIcon}>
-            <Icon name="scale" size={18} color={colors.white} />
-          </View>
-          <View>
-            <Text style={s.panelTitle}>{tr("readerUi.dualLens")}</Text>
-            <Text style={s.panelSub}>{tr("readerUi.competing")}</Text>
-          </View>
+    <View style={s.panel}>
+      <View style={s.panelHead}>
+        <View style={s.panelIcon}>
+          <Icon name="scale" size={18} color={colors.white} />
         </View>
-      )}
+        <View>
+          <Text style={s.panelTitle}>{tr("readerUi.dualLens")}</Text>
+          <Text style={s.panelSub}>{tr("readerUi.competing")}</Text>
+        </View>
+      </View>
       <View style={s.cols}>
         {(["left", "right"] as const).map((k, i) => {
+          const lensAccent = reader ? R.muted : i === 0 ? "#8FD65A" : "#F2B56B";
           const label = i === 0 ? labels[0] : labels[1];
-          const side = label.kicker === "PROPONENTS" ? 0 : 1;
-          const lensAccent =
-            sides?.colors[side] ??
-            (reader ? R.muted : i === 0 ? "#8FD65A" : "#F2B56B");
           return (
             <View
               key={k}
@@ -178,12 +164,11 @@ export function LensPanel({
               ]}
             >
               <Text style={[s.colKicker, { color: lensAccent }]}>
-                {sides?.kickers[side] ??
-                  tr(
-                    label.kicker === "PROPONENTS"
-                      ? "readerUi.proponents"
-                      : "readerUi.opponents",
-                  )}
+                {tr(
+                  label.kicker === "PROPONENTS"
+                    ? "readerUi.proponents"
+                    : "readerUi.opponents",
+                )}
               </Text>
               <Text style={s.colStance}>
                 {data.framing === "left_right" ||
