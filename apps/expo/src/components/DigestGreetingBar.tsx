@@ -1,12 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  AppState,
-  Dimensions,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { AppState, Dimensions, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
   Extrapolation,
@@ -22,18 +15,17 @@ import { useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import {
-  PROFILE_MARK_SIZE,
-  ProfileFace,
-  ProfileMenu,
+  ProfileMarkButton,
   useProfileIdentity,
 } from "~/components/DigestProfileMark";
 import { GoldBillionMark, GoldFoilScript } from "~/components/GoldBillionMark";
 import { JurisdictionPicker } from "~/components/JurisdictionPicker";
 import { LanguageButton } from "~/components/LanguageButton";
+import { SavedButton } from "~/components/SavedButton";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useContentJurisdiction } from "~/hooks/useContentJurisdiction";
 import { useUserAddress } from "~/hooks/useUserAddress";
-import { DigestPalette as P, sf } from "~/styles";
+import { DigestSpace, DigestPalette as P, sf } from "~/styles";
 import {
   ceremonyShouldHold,
   GREETING_SPLASH_FALLBACK_MS,
@@ -44,11 +36,11 @@ import {
   jurisdictionText,
 } from "~/utils/jurisdiction";
 import { isSplashHidden, whenSplashHidden } from "~/utils/splash-gate";
+import { Masthead } from "./ui/Masthead";
 import { MASTHEAD_ROW, mastheadTop } from "./ui/masthead-metrics";
 
 const CANVAS = P.night;
 const INK = P.inkOnNight;
-const MUTED = P.quiet;
 
 /** Compact settled top bar (below safe area): the brand row. */
 const COMPACT_INNER = MASTHEAD_ROW;
@@ -78,15 +70,7 @@ const LOCKUP_W = 156;
 const LOCKUP_H = 32;
 /** The mark has its own side bearing, so it starts short of the text margin. */
 const PAD_LEFT = 17;
-const PAD_RIGHT = 20;
 const LOCATION_GAP = 14;
-
-/**
- * The profile mark takes its top-right seat as part of the settle rather than
- * flying in on its own beat: the header assembles in one motion, and the
- * greeting carries the name itself when there is a session to read it from.
- */
-const AVATAR_SETTLED = PROFILE_MARK_SIZE;
 
 /**
  * GAP: no city-list / district procedure. Hardcoded East Bay city names
@@ -194,18 +178,13 @@ export function DigestGreetingBar({
   const [showGreeting, setShowGreeting] = useState(true);
   const router = useRouter();
   const [locationOpen, setLocationOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
   const [splashHidden, setSplashHidden] = useState(isSplashHidden);
   const [appActive, setAppActive] = useState(
     () => AppState.currentState === "active",
   );
   const [waitExpired, setWaitExpired] = useState(false);
   const [playable, setPlayable] = useState(false);
-  const {
-    name: profileName,
-    firstName,
-    initials: profileInitials,
-  } = useProfileIdentity();
+  const { firstName } = useProfileIdentity();
   /** Personalised only when a session actually supplies a name. */
   const greeting = firstName
     ? `${tx(PERIOD_LABEL[period])}, ${firstName}`
@@ -635,11 +614,8 @@ export function DigestGreetingBar({
     };
   });
 
-  /**
-   * The mark holds its settled seat and simply resolves with the slide, so the
-   * header arrives as one piece instead of two separate entrances.
-   */
-  const avatarStyle = useAnimatedStyle(() => {
+  /** The overlay's copy of the header actions resolves with the slide. */
+  const actionsStyle = useAnimatedStyle(() => {
     const opacity = interpolate(
       slide.value,
       [0, 0.45, 1],
@@ -652,14 +628,12 @@ export function DigestGreetingBar({
       [0.82, 0.97, 1],
       Extrapolation.CLAMP,
     );
-    return {
-      position: "absolute" as const,
-      left: screenW - PAD_RIGHT - AVATAR_SETTLED,
-      top: topInset + (COMPACT_INNER - AVATAR_SETTLED) / 2,
-      opacity,
-      transform: [{ scale }],
-    };
+    return { opacity, transform: [{ scale }] };
   });
+
+  const mastheadStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(slide.value, [0, 1], [0, 1], Extrapolation.CLAMP),
+  }));
 
   const markStyle = useAnimatedStyle(() => {
     const t = morph.value;
@@ -703,28 +677,41 @@ export function DigestGreetingBar({
     };
   });
 
+  const actions = (
+    <>
+      <SavedButton source="home_header" testID="home-saved" />
+      <LanguageButton compact />
+      <ProfileMarkButton menuTop={insets.top + 52} />
+    </>
+  );
+
   return (
     <>
-      {/* In-flow spacer so feed sits under the compact bar */}
-      <View
-        style={{ height: compactH, backgroundColor: CANVAS }}
-        pointerEvents="none"
-      />
-      <View
-        style={{
-          position: "absolute",
-          top: topInset,
-          right: PAD_RIGHT + AVATAR_SETTLED + 12,
-          zIndex: 41,
-          elevation: 41,
-        }}
-      >
-        <LanguageButton compact />
-      </View>
-      {!ready || (holding && playCeremony && !freeze) ? null : (
+      <Animated.View style={mastheadStyle}>
+        <Masthead
+          title={
+            <View style={styles.settledLockup}>
+              <View style={styles.markWrap}>
+                <GoldBillionMark size={MARK_SIZE} />
+              </View>
+              <Text maxFontSizeMultiplier={1.2} style={styles.brand}>
+                Billion
+              </Text>
+            </View>
+          }
+          subtitle={location}
+          onSubtitlePress={() => setLocationOpen(true)}
+          subtitleLabel={tx("jurisdictionPicker.scopeA11y", {
+            body: jurisdictionText(jurisdiction, language).body,
+          })}
+          subtitleTestID="jurisdiction-scope"
+          actions={actions}
+        />
+      </Animated.View>
+      {!ready || settledUI || (holding && playCeremony && !freeze) ? null : (
         <Animated.View
           style={[styles.sheet, sheetStyle]}
-          pointerEvents={settledUI || ceremonyMode ? "auto" : "none"}
+          pointerEvents={ceremonyMode ? "auto" : "none"}
           accessibilityRole="header"
         >
           <View style={styles.stage} pointerEvents="box-none">
@@ -742,47 +729,15 @@ export function DigestGreetingBar({
             ) : null}
 
             <Animated.View
-              style={avatarStyle}
-              pointerEvents={settledUI ? "auto" : "none"}
+              style={[styles.overlayActions, { top: topInset }, actionsStyle]}
+              pointerEvents="none"
             >
-              <Pressable
-                disabled={!settledUI}
-                onPress={() => {
-                  if (settledUI) setProfileOpen(true);
-                }}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  profileName
-                    ? tx("Account: {value1}. Open feedback and settings", {
-                        value1: profileName,
-                      })
-                    : tx("Account. Open feedback and settings")
-                }
-                accessibilityState={{ expanded: profileOpen }}
-                testID="digest-profile-mark"
-              >
-                <ProfileFace initials={profileInitials} size={AVATAR_SETTLED} />
-              </Pressable>
+              {actions}
             </Animated.View>
 
-            <Animated.View
-              style={lockupStyle}
-              pointerEvents={settledUI ? "auto" : "none"}
-            >
-              <Pressable
+            <Animated.View style={lockupStyle} pointerEvents="none">
+              <View
                 style={styles.lockup}
-                disabled={!settledUI}
-                onPress={() => {
-                  if (settledUI) setLocationOpen(true);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={tx(
-                  "Billion, location {value1}. Change location",
-                  { value1: location },
-                )}
-                accessibilityState={{ expanded: locationOpen }}
-                testID="digest-location-lockup"
                 onLayout={(e) => {
                   if (coordsFrozenRef.current) return;
                   const { width, height } = e.nativeEvent.layout;
@@ -807,11 +762,8 @@ export function DigestGreetingBar({
                   <Text maxFontSizeMultiplier={1.2} style={styles.brand}>
                     Billion
                   </Text>
-                  <Text maxFontSizeMultiplier={1.2} style={styles.caret}>
-                    ▾
-                  </Text>
                 </Animated.View>
-              </Pressable>
+              </View>
             </Animated.View>
 
             <Animated.View
@@ -852,13 +804,6 @@ export function DigestGreetingBar({
           });
         }}
       />
-
-      <ProfileMenu
-        visible={profileOpen}
-        onClose={() => setProfileOpen(false)}
-        top={compactH + 6}
-        name={profileName}
-      />
     </>
   );
 }
@@ -891,6 +836,21 @@ const styles = StyleSheet.create({
     gap: 7,
     flexShrink: 0,
   },
+  settledLockup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    // Masthead pads 20; the ceremony lockup settles at PAD_LEFT.
+    marginLeft: PAD_LEFT - DigestSpace.screenPadX,
+  },
+  overlayActions: {
+    position: "absolute",
+    right: DigestSpace.screenPadX,
+    height: MASTHEAD_ROW,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
   markWrap: {
     width: MARK_SIZE,
     height: MARK_SIZE,
@@ -910,12 +870,6 @@ const styles = StyleSheet.create({
     color: INK,
     flexShrink: 0,
   },
-  caret: {
-    ...sf.bold,
-    fontSize: 12,
-    color: MUTED,
-    marginTop: 1,
-  },
   locationLayer: {
     position: "absolute",
     left: 0,
@@ -925,7 +879,7 @@ const styles = StyleSheet.create({
   locationText: {
     ...sf.regular,
     fontSize: 13.5,
-    color: MUTED,
+    color: P.quiet,
     letterSpacing: 0.1,
     textAlign: "center",
   },
