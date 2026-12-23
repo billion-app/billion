@@ -2,29 +2,33 @@ import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
-import type { BillionSummary } from "./billion-summary";
+import type { Side } from "@acme/validators";
+
+import type { BillionPost } from "~/components/debate/model/billion-posts";
+import { BillionAvatar } from "~/components/debate/BillionPost";
 import { SIDE_COLOR } from "~/components/debate/kit";
 import { useAuthorName } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { BillReaderPalette as R, sf, BillReaderType as T } from "~/styles";
 import { trpc } from "~/utils/api";
-import { BillionSummaryPanel } from "./BillionSummaryPanel";
 import { Icon } from "./Icon";
 import { ReaderPressable } from "./ReaderPressable";
 
 const PREVIEW = 3;
 
 /**
- * The bill reader's Debate tab: Billion's summary of each side first, then
- * what readers have argued, then the way into the whole debate. Opening the
- * tab opens the bill's debate, as visiting the debate itself would.
+ * The bill reader's Debate tab: the debate's first posts, Billion's argument
+ * for each side and then a few readers', and the way into the whole debate.
+ * Opening the tab opens the bill's debate, as visiting the debate itself
+ * would.
  */
 export function BillDebateTab({
   billId,
-  summary,
+  billion,
 }: {
   billId: string;
-  summary: BillionSummary | null;
+  /** Billion's posts for the bill, which lead its debate. */
+  billion: BillionPost[];
 }) {
   const { t } = useAppTranslation();
   const router = useRouter();
@@ -47,9 +51,43 @@ export function BillDebateTab({
         <Text style={s.intro}>{t("debate.bill.tabIntro")}</Text>
       </View>
 
-      {summary ? (
-        <BillionSummaryPanel summary={summary} tone="reader" />
-      ) : null}
+      <View style={s.readers}>
+        {billion.map((post) => {
+          const first = post.points[0];
+          return first ? (
+            <ReaderPressable
+              key={post.id}
+              style={s.row}
+              onPress={openDebate}
+              accessibilityRole="button"
+              testID={`bill-debate-${post.id}`}
+            >
+              {post.side ? (
+                <Text style={[s.side, { color: SIDE_COLOR[post.side] }]}>
+                  {t(
+                    post.side === "yes"
+                      ? "debate.billion.caseFor"
+                      : "debate.billion.caseAgainst",
+                  )}
+                </Text>
+              ) : null}
+              <Text style={s.body} numberOfLines={4}>
+                {first.text}
+              </Text>
+              <View style={s.byline}>
+                <BillionAvatar size={20} />
+                <Text style={s.author}>
+                  {t(
+                    post.cited
+                      ? "debate.billion.byline"
+                      : "debate.billion.bylineUncited",
+                  )}
+                </Text>
+              </View>
+            </ReaderPressable>
+          ) : null;
+        })}
+      </View>
 
       <View style={s.readers}>
         <Text style={s.kicker}>{t("debate.bill.readers")}</Text>
@@ -74,13 +112,7 @@ export function BillDebateTab({
             }
             accessibilityRole="button"
           >
-            {card.side ? (
-              <Text style={[s.side, { color: SIDE_COLOR[card.side] }]}>
-                {card.side === "yes"
-                  ? `${t("debate.tab.yes")} · ${t("debate.side.yesBill")}`
-                  : `${t("debate.tab.no")} · ${t("debate.side.noBill")}`}
-              </Text>
-            ) : null}
+            {card.side ? <SideLine side={card.side} /> : null}
             <Text style={s.body} numberOfLines={4}>
               {card.body}
             </Text>
@@ -104,6 +136,17 @@ export function BillDebateTab({
   );
 }
 
+function SideLine({ side }: { side: Side }) {
+  const { t } = useAppTranslation();
+  return (
+    <Text style={[s.side, { color: SIDE_COLOR[side] }]}>
+      {side === "yes"
+        ? `${t("debate.tab.yes")} · ${t("debate.side.yesBill")}`
+        : `${t("debate.tab.no")} · ${t("debate.side.noBill")}`}
+    </Text>
+  );
+}
+
 const s = StyleSheet.create({
   root: { gap: 24, paddingTop: 8, paddingBottom: 32 },
   head: { gap: 8 },
@@ -121,7 +164,8 @@ const s = StyleSheet.create({
   },
   side: { ...sf.semibold, fontSize: 14 },
   body: { ...T.body, fontSize: 17, lineHeight: 25, color: R.text },
-  author: { ...sf.regular, fontSize: 14, color: R.muted },
+  author: { ...sf.regular, fontSize: 14, color: R.muted, flexShrink: 1 },
+  byline: { flexDirection: "row", alignItems: "center", gap: 8 },
   join: {
     flexDirection: "row",
     alignItems: "center",

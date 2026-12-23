@@ -3,6 +3,7 @@ import Animated from "react-native-reanimated";
 import { useRouter } from "expo-router";
 
 import { D, fadeIn } from "~/components/debate/kit";
+import { debateHow } from "~/components/debate/model/how-sheet";
 import { useFitSheetStyle } from "~/components/debate/sheet-fit";
 import { LinkLine } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
@@ -22,7 +23,12 @@ export default function MindsSheet() {
         <Text style={styles.line}>{t("debate.minds.label")}</Text>
         <Text style={styles.line}>{t("debate.minds.where")}</Text>
         <View style={styles.link}>
-          <LinkLine onPress={() => router.replace("/debate/how")}>
+          <LinkLine
+            onPress={() => {
+              router.back();
+              debateHow.open();
+            }}
+          >
             <Text style={styles.linkText}>{t("debate.how.open")}</Text>
           </LinkLine>
         </View>

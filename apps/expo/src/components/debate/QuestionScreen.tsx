@@ -26,7 +26,7 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { expandTabBar, useTabBarScroll } from "~/hooks/useTabBarMinimize";
 import { trpc } from "~/utils/api";
 import { useWriteGate } from "./actions";
-import { BillSummary } from "./BillSummary";
+import { BillionPostRow, useBillionPosts } from "./BillionPost";
 import {
   BarCircle,
   BarTabs,
@@ -130,13 +130,25 @@ export function QuestionScreen({
     );
   };
 
-  const rows = debate
+  const billion = useBillionPosts(debate?.bill?.id);
+  // Billion's posts lead each side, as its first argument would.
+  const billionRows = billion
+    .filter((post) => tab === "all" || post.side === tab)
+    .map((post) => ({ kind: "billion" as const, post }));
+  const readerRows = debate
     ? tab === "all"
       ? firstScreenRows(debate.arguments)
       : debate.arguments
           .filter((card) => card.side === tab)
           .map((card) => ({ kind: "card" as const, card }))
     : [];
+  const rows = [...billionRows, ...readerRows];
+  const emptyTitle =
+    tab === "all" ? t("debate.question.empty") : t("debate.question.emptySide");
+  const emptyBody =
+    tab === "all" && debate?.bill
+      ? t("debate.bill.emptyBody")
+      : t("debate.question.emptyBody");
 
   const compose = () => {
     if (!debate) return;
@@ -163,7 +175,11 @@ export function QuestionScreen({
             <FlatList
               data={rows}
               keyExtractor={(row) =>
-                row.kind === "card" ? row.card.id : "official-fold"
+                row.kind === "card"
+                  ? row.card.id
+                  : row.kind === "billion"
+                    ? row.post.id
+                    : "official-fold"
               }
               extraData={unfolded}
               {...barScroll}
@@ -186,12 +202,6 @@ export function QuestionScreen({
                 <>
                   <ArrivalBanner screen="debate" />
                   <QuestionHeader debate={debate} framework={fw} />
-                  {debate.bill ? (
-                    <BillSummary
-                      billId={debate.bill.id}
-                      initiallyOpen={debate.arguments.length === 0}
-                    />
-                  ) : null}
                 </>
               }
               ItemSeparatorComponent={() => <View style={styles.line} />}
@@ -202,24 +212,19 @@ export function QuestionScreen({
                     loading={query.isFetching && query.isPlaceholderData}
                     onPress={onShowMore}
                   />
+                ) : billionRows.length && !readerRows.length ? (
+                  <View style={styles.emptyAfter}>
+                    <EmptyState title={emptyTitle} body={emptyBody} under />
+                  </View>
                 ) : null
               }
               ListEmptyComponent={
-                <EmptyState
-                  title={
-                    tab === "all"
-                      ? t("debate.question.empty")
-                      : t("debate.question.emptySide")
-                  }
-                  body={
-                    tab === "all" && debate.bill
-                      ? t("debate.bill.emptyBody")
-                      : t("debate.question.emptyBody")
-                  }
-                />
+                <EmptyState title={emptyTitle} body={emptyBody} />
               }
               renderItem={({ item }) =>
-                item.kind === "fold" ? (
+                item.kind === "billion" ? (
+                  <BillionPostRow post={item.post} onArgueBack={compose} />
+                ) : item.kind === "fold" ? (
                   <FoldRow
                     cards={item.cards}
                     open={unfolded}
@@ -677,6 +682,10 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   statusCover: { position: "absolute", top: 0, left: 0, right: 0 },
   line: { height: StyleSheet.hairlineWidth, backgroundColor: D.line },
+  emptyAfter: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: D.line,
+  },
   head: {
     paddingHorizontal: 16,
     paddingTop: 12,

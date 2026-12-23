@@ -20,6 +20,7 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { queryClient, trpc, trpcClient } from "~/utils/api";
 import { debateHowSeen } from "~/utils/debate-how-seen";
 import { haptic } from "./kit";
+import { debateHow } from "./model/how-sheet";
 import { withMindChanged } from "./model/mind-count";
 import { debateProblem, problemCopy } from "./model/problems";
 import { toast } from "./store";
@@ -151,10 +152,17 @@ function patchPosition(id: string, position: boolean | null) {
     post: T,
   ): T =>
     post.id === id ? { ...post, viewer: { ...post.viewer, position } } : post;
-  queryClient.setQueriesData<DebateGet>(
-    { queryKey: trpc.debate.get.pathKey() },
-    (data) => data && { ...data, arguments: data.arguments.map(set) },
-  );
+  // A question screen reads the debate by id, measure, framework or bill.
+  for (const queryKey of [
+    trpc.debate.get.pathKey(),
+    trpc.debate.forCrux.pathKey(),
+    trpc.debate.forFramework.pathKey(),
+    trpc.debate.forBill.pathKey(),
+  ])
+    queryClient.setQueriesData<DebateGet>(
+      { queryKey },
+      (data) => data && { ...data, arguments: data.arguments.map(set) },
+    );
   queryClient.setQueriesData<Thread>(
     { queryKey: trpc.debate.thread.pathKey() },
     (data) =>
@@ -215,37 +223,24 @@ export function useRecordPosition() {
   );
 }
 
-const SIGN_IN_SHEET_LEAVE_MS = 600;
-
 /**
  * Agree or disagree, once signed in. The first one on this install first
- * shows how a debate's signals work; that screen records the tap as it goes.
+ * shows what Agree is; that sheet records the tap as it closes.
  */
 export function usePosition() {
-  const router = useRouter();
   const requireSignIn = useRequireSignIn();
   const record = useRecordPosition();
   const { t } = useAppTranslation();
   return useCallback(
-    (postId: string, holds: boolean | null) => {
-      let askedFirst = false;
+    (postId: string, holds: boolean | null) =>
       requireSignIn(t("debate.signIn.position"), () => {
         if (holds === null) return record(postId, holds);
         void debateHowSeen().then((seen) => {
           if (seen) return record(postId, holds);
           haptic.tap();
-          const open = () =>
-            router.push({
-              pathname: "/debate/how",
-              params: { postId, holds: holds ? "agree" : "disagree" },
-            });
-          // iOS drops a screen presented while the sign-in sheet is leaving.
-          if (askedFirst) setTimeout(open, SIGN_IN_SHEET_LEAVE_MS);
-          else open();
+          debateHow.open({ postId, holds });
         });
-      });
-      askedFirst = true;
-    },
-    [requireSignIn, record, router, t],
+      }),
+    [requireSignIn, record, t],
   );
 }

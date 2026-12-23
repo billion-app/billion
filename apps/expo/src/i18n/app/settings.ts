@@ -171,9 +171,9 @@ export const settingsStrings = {
     zh: "Billion 对双方观点的概括如何保持中立？",
   },
   "help.a3": {
-    en: "We put each side’s strongest case next to the other, with sources, instead of blending them into one “neutral” voice. On a bill, this summary opens the bill’s debate. It is labeled as Billion’s, so nobody mistakes it for a reader’s argument, and it never counts as one.",
-    es: "Ponemos los mejores argumentos de cada lado uno junto al otro, con fuentes, en lugar de mezclarlos en una sola voz “neutral”. En un proyecto de ley, este resumen abre el debate del proyecto. Lleva el nombre de Billion para que nadie lo confunda con el argumento de un lector, y nunca cuenta como uno.",
-    zh: "我们把双方最有力的理由并排列出，并附上来源，而不是把它们混成一个“中立”的声音。在法案页面，这份概括是该法案辩论的开头。它标明出自 Billion，不会被误认为读者的论点，也从不算作论点。",
+    en: "We put each side’s strongest case next to the other, with sources, instead of blending them into one “neutral” voice. On a bill, each side’s case opens the bill’s debate as a post written by Billion. It says so, nobody votes on it, and it never counts as a reader’s argument.",
+    es: "Ponemos los mejores argumentos de cada lado uno junto al otro, con fuentes, en lugar de mezclarlos en una sola voz “neutral”. En un proyecto de ley, el caso de cada lado abre el debate como una publicación escrita por Billion. Lo indica, nadie vota sobre ella y nunca cuenta como el argumento de un lector.",
+    zh: "我们把双方最有力的理由并排列出，并附上来源，而不是把它们混成一个“中立”的声音。在法案页面，双方的理由会以 Billion 撰写的帖子开启该法案的辩论。帖子会注明这一点，不参与投票，也从不算作读者的论点。",
   },
   "help.q4": {
     en: "How do I change my district?",

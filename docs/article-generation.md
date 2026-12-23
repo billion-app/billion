@@ -112,12 +112,14 @@ critics say" section — that stays in the existing cited **dual-lens**
 to sources on both sides. Keeping them separate means the factual layer can't
 drift into argument, and the argument layer keeps its own provenance.
 
-On a bill, the app shows that lens as "Billion's summary" at the start of the
-bill's debate: in the reader's Debate tab and pinned above the debate's
-arguments ([billion-summary.ts](../apps/expo/src/components/ui/billion-summary.ts)).
-A bill with no lens row falls back to the older article's "The Debate"
-section, which the reader then leaves out of the article's sections and which
-is labelled as having no listed sources. Neither is ever generated on demand.
+On a bill, the app shows that lens as Billion's two posts at the start of the
+bill's debate, one for each side, in the reader's Debate tab and in the debate
+itself ([billion-posts.ts](../apps/expo/src/components/debate/model/billion-posts.ts)).
+They are built from the lens on every read and never stored as posts. A bill
+with no lens row falls back to the older article's "The Debate" section, shown
+as one Billion post on neither side and labelled as listing no sources; the
+reader then leaves that section out of the article. Neither is ever generated
+on demand.
 
 ## The pipeline
 

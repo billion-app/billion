@@ -63,7 +63,6 @@ export default function DebateLayout() {
             contentStyle: { backgroundColor: D.sheet },
           }}
         />
-        <Stack.Screen name="how" options={COMPOSER} />
         <Stack.Screen
           name="minds"
           options={{
