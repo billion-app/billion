@@ -6,6 +6,8 @@
 
 export const CAPITOL_LINE: number = require("../../../assets/digest/capitol-line.png");
 export const EMPTY_CIVIC: number = require("../../../assets/elections/civic-city-hall.jpg");
+/** The app's mark, standing in for Billion where a writer's picture goes. */
+export const BILLION_LOGO: number = require("../../../assets/billion-logo.png");
 export const GREAT_VIBES: number = require("../../../assets/fonts/GreatVibes-Regular.ttf");
 
 /** Hand-drawn objects: flat, one light source, no gradients. */

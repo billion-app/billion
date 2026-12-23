@@ -2,32 +2,13 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { auth, getSession } from "~/auth/server";
-import { DiscordSignInButton, SignOutButton } from "./auth-button-tracked";
+import { SignOutButton } from "./auth-button-tracked";
+import { EmailCodeSignIn } from "./email-code-sign-in";
 
 export async function AuthShowcase() {
   const session = await getSession();
 
-  if (!session) {
-    const signInAction = async () => {
-      "use server";
-      const res = await auth.api.signInSocial({
-        body: {
-          provider: "discord",
-          callbackURL: "/",
-        },
-      });
-      if (!res.url) {
-        throw new Error("No URL returned from signInSocial");
-      }
-      redirect(res.url);
-    };
-
-    return (
-      <form>
-        <DiscordSignInButton formAction={signInAction} />
-      </form>
-    );
-  }
+  if (!session) return <EmailCodeSignIn />;
 
   const signOutAction = async () => {
     "use server";

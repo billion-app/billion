@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 
 import type { IconName } from "./Icon";
+import { D } from "~/components/debate/kit";
 import {
   expandTabBar,
   setTabBarMinimized,
@@ -37,11 +38,13 @@ import {
 import { Glass } from "./Glass";
 import { Icon } from "./Icon";
 import { getTabBarItemDisplay, isTabRouteHidden } from "./tab-bar-visibility";
+import { tabTargets } from "./tab-targets";
 
 const TAB_ICONS: Record<string, IconName> = {
   index: "feed",
   feed: "search",
   elections: "vote",
+  debates: "debate",
   feedback: "message",
   settings: "settings",
 };
@@ -78,10 +81,14 @@ function TabButton({
   focused,
   color,
   iconName,
+  badge,
+  accessibilityLabel,
   progress,
   onPress,
 }: {
   label: string;
+  badge?: number | string;
+  accessibilityLabel?: string;
   focused: boolean;
   color: string;
   iconName: IconName;
@@ -143,10 +150,17 @@ function TabButton({
       onPressOut={pressOut}
       accessibilityRole="button"
       accessibilityState={{ selected: focused }}
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
     >
       <Animated.View style={[s.iconCol, { transform: [{ scale }] }]}>
         <Icon name={iconName} size={DigestTabBar.iconSize + 2} color={color} />
+        {badge ? (
+          <View style={s.badge}>
+            <Text style={s.badgeText} maxFontSizeMultiplier={1.15}>
+              {typeof badge === "number" && badge > 99 ? "99+" : badge}
+            </Text>
+          </View>
+        ) : null}
       </Animated.View>
       {/* Tab labels keep their size, as in system tab bars. */}
       <Reanimated.View style={[s.words, words]}>
@@ -164,6 +178,7 @@ function TabButton({
 
 /** Places one tab in the whole bar, or in the circle the bar shrinks to. */
 function Slot({
+  name,
   index,
   width,
   focused,
@@ -171,6 +186,7 @@ function Slot({
   progress,
   children,
 }: PropsWithChildren<{
+  name: string;
   index: number;
   /** The tab's width in the whole bar. */
   width: number;
@@ -198,6 +214,9 @@ function Slot({
   }));
   return (
     <Reanimated.View
+      ref={(node: View | null) => {
+        tabTargets.set(name, node);
+      }}
       style={[s.slot, style]}
       pointerEvents={hidden ? "none" : "auto"}
       accessibilityElementsHidden={hidden}
@@ -290,6 +309,7 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
             return (
               <Slot
                 key={route.key}
+                name={route.name}
                 index={index}
                 width={tabWidth}
                 focused={focused}
@@ -301,6 +321,8 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
                   focused={focused}
                   color={color}
                   iconName={iconName}
+                  badge={options.tabBarBadge}
+                  accessibilityLabel={options.tabBarAccessibilityLabel}
                   progress={progress}
                   onPress={onPress}
                 />
@@ -348,6 +370,19 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  badge: {
+    position: "absolute",
+    top: -2,
+    left: 18,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 9,
+    paddingHorizontal: 5,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: D.owed,
+  },
+  badgeText: { ...sf.heavy, fontSize: 11, color: "#000000" },
   label: {
     ...DigestType.tabLabel,
   },

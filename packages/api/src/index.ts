@@ -5,6 +5,7 @@ import { appRouter, createCaller } from "./root";
 import { createTRPCContext } from "./trpc";
 
 export type { VideoPost } from "./router/video";
+export type { DebateErrorCode } from "./lib/debate/rules";
 export { getThumbnailForContent } from "./router/content";
 
 // Google Civic API types

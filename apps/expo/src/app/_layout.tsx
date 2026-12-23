@@ -17,6 +17,9 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { PostHogProvider } from "posthog-react-native";
 
 import { AccentReturn } from "~/components/AccentReturn";
+import { SignInRequestProvider } from "~/components/account/SignInRequest";
+import { DebateHowHost } from "~/components/debate/DebateHow";
+import { TrillionWelcome } from "~/components/debates/TrillionWelcome";
 import { GREAT_VIBES } from "~/components/digest/staticAssets";
 import { NotificationTapHandler } from "~/components/NotificationTapHandler";
 import { OnboardingGate } from "~/components/onboarding/OnboardingGate";
@@ -35,6 +38,12 @@ import "../styles.css";
 // Last line of defence: catches render errors from any screen that doesn't
 // have its own boundary. Without one, React Native aborts the process.
 export const ErrorBoundary = createRouteErrorBoundary("root");
+
+/**
+ * A link that opens the app on a debate or the puzzle still has the tabs
+ * under it, so Back leads somewhere.
+ */
+export const unstable_settings = { anchor: "(tabs)" };
 
 // Keep splash screen visible while fonts load
 void SplashScreen.preventAutoHideAsync();
@@ -167,28 +176,65 @@ export default function RootLayout() {
         <PostHogAuthSync />
         <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#000000" }}>
           <ThemeProvider value={NAVIGATION_THEME}>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: {
-                  backgroundColor: theme.background,
-                },
-              }}
-            >
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="(onboarding)" />
-              <Stack.Screen
-                name="proposition-detail"
-                getId={({ params }) =>
-                  typeof params?.number === "string" ? params.number : undefined
-                }
-                options={{
-                  contentStyle: { backgroundColor: "#000000" },
+            <SignInRequestProvider>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: {
+                    backgroundColor: theme.background,
+                  },
                 }}
-              />
-            </Stack>
+              >
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="(onboarding)" />
+                <Stack.Screen
+                  name="proposition-detail"
+                  getId={({ params }) =>
+                    typeof params?.number === "string"
+                      ? params.number
+                      : undefined
+                  }
+                  options={{
+                    contentStyle: { backgroundColor: "#000000" },
+                  }}
+                />
+                <Stack.Screen
+                  name="puzzle"
+                  options={{ contentStyle: { backgroundColor: "#000000" } }}
+                />
+                <Stack.Screen
+                  name="skills-check/index"
+                  options={{
+                    presentation: "fullScreenModal",
+                    contentStyle: { backgroundColor: "#000000" },
+                  }}
+                />
+                <Stack.Screen
+                  name="skills-check/locked"
+                  options={{
+                    presentation: "formSheet",
+                    sheetAllowedDetents: "fitToContents",
+                    sheetGrabberVisible: true,
+                    sheetCornerRadius: 28,
+                    contentStyle: { backgroundColor: "#1C1C1E" },
+                  }}
+                />
+                <Stack.Screen
+                  name="sign-in"
+                  options={{
+                    presentation: "formSheet",
+                    sheetAllowedDetents: "fitToContents",
+                    sheetGrabberVisible: true,
+                    sheetCornerRadius: 28,
+                    contentStyle: { backgroundColor: "#000000" },
+                  }}
+                />
+              </Stack>
+              <DebateHowHost />
+            </SignInRequestProvider>
           </ThemeProvider>
           <OnboardingGate />
+          <TrillionWelcome />
           <NotificationTapHandler />
           <AccentReturn />
           <PushSync />

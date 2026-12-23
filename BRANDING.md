@@ -44,6 +44,8 @@ This is the single most important design principle in the product. It should inf
 
 Billion presents perspectives from across the political spectrum — deliberately and transparently. We acknowledge that AI-generated content carries inherent bias, and rather than pretending neutrality, we surface multiple viewpoints side by side. The goal is informed citizens, not aligned ones.
 
+On a bill, this both-sides summary opens the bill's Trillion debate, not a separate section. Billion's case for each side appears as a post written by "Billion" at the top of the Yes and No sides, with its examples and citations and the label "Written by Billion from sources". Nobody votes on it, and no argument count includes it. Court cases keep it as a section of their brief.
+
 ### Target Audience
 
 American voters — the common people. Not policy wonks, not political junkies, not journalists. The people who *should* be informed about what their government is doing but currently aren't, because the information is buried in legal language and institutional websites nobody visits.

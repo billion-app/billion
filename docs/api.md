@@ -20,18 +20,20 @@ The development timing middleware adds a random 100 to 500 ms delay to procedure
 
 The root router is the authoritative list. This table describes responsibility rather than copying every procedure signature.
 
-| Router          | Responsibility                                                                                        |
-| --------------- | ----------------------------------------------------------------------------------------------------- |
-| `content`       | Browse, search, detail, featured bills, sponsors, and content saves                                   |
-| `civic`         | Elections, voter information, representatives, and ballot enrichment                                  |
-| `legistar`      | Stored local decisions, bodies, and ingestion health; also legacy source-format queries               |
-| `openStates`    | Request-time state legislation, legislator, and vote lookups                                          |
-| `user`          | Preferences, blocked content, settings, profile, and saved articles                                   |
-| `feedback`      | Public feedback submission with optional session context                                              |
-| `notifications` | Device push registration, follow sync, test send, and alert history. Identity is the Expo push token. |
-| `auth`          | Session access and the protected example procedure                                                    |
-| `post`          | Legacy sample-post CRUD inherited from the template                                                   |
-| `video`         | Compatibility endpoint returning an empty feed page                                                   |
+| Router          | Responsibility                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `content`       | Browse, search, detail, featured bills, sponsors, and content saves                                                       |
+| `civic`         | Elections, voter information, representatives, and ballot enrichment                                                      |
+| `legistar`      | Stored local decisions, bodies, and ingestion health; also legacy source-format queries                                   |
+| `openStates`    | Request-time state legislation, legislator, and vote lookups                                                              |
+| `user`          | Preferences, blocked content, settings, profile, and saved articles                                                       |
+| `skillsCheck`   | Lessons and the skills check that unlocks debate posting; AI-graded written answers                                       |
+| `puzzle`        | The daily "find the missing step" puzzle. Open without an account; signed-in people get server-counted tries and a streak |
+| `feedback`      | Public feedback submission with optional session context                                                                  |
+| `notifications` | Device push registration, follow sync, test send, and alert history. Identity is the Expo push token.                     |
+| `auth`          | Session access, and `methods`: the sign-in methods this server accepts, so the app shows only those                       |
+| `post`          | Legacy sample-post CRUD inherited from the template                                                                       |
+| `video`         | Compatibility endpoint returning an empty feed page                                                                       |
 
 The protected `user.getPreferences` procedure returns the caller's `user_preference` row, or default topic and content-type arrays when no row exists. `user.setPreferences` replaces both arrays in one upsert. Expo onboarding calls it only when an authenticated session exists. Account-free onboarding preferences stay on the device and do not pass through tRPC.
 
@@ -87,6 +89,49 @@ Local decisions have a separate durable ingestion path. New consumers should use
 [Measure enrichment](measure-enrichment.md) and [candidate enrichment](candidate-enrichment.md) merge evidence by trust tier and retain field-level citations. Candidate biographies come from sources. Measure generation needs supporting source material; a title alone is insufficient.
 
 API-side model selection lives in [ai-provider.ts](../packages/api/src/lib/ai-provider.ts). It exports a nullable `llm`, allowing callers to handle unavailable generation. The scraper has its own provider selection and fallback behavior in [utils/ai/provider.ts](../apps/scraper/src/utils/ai/provider.ts); changing one does not change the other.
+
+## Skills check
+
+Posting a challenge, a backing or an argument in a Trillion debate requires a passed skills check ([#455 §7.1](https://github.com/billion-app/billion/issues/455)). The check covers five skills. It tests how a person argues, never what they believe. The procedures are in [skills-check.ts](../packages/api/src/router/skills-check.ts), and the rules are in [lib/skills-check](../packages/api/src/lib/skills-check/).
+
+- **Content.** `bank.ts` holds the lessons and the question bank, and `puzzles/` the daily puzzles, in English, Spanish and Chinese. Change `BANK_VERSION` whenever a question or its answer changes. Each attempt stores the bank version and the rubric version it was graded against.
+- **Sittings.** A full sitting asks 12 questions: 9 multiple choice and 3 written. Questions the person has already seen are chosen last. A skill passes when at least two thirds of its questions in that sitting are right. Passed skills are kept. A retry asks 3 new questions on the first skill not yet passed. `start` returns an unfinished sitting instead of starting a new one.
+- **Answers.** Right answers stay on the server until `finish`. `finish` then explains one missed question so the person knows what to practise.
+- **Grading.** Written answers are graded by `llm` through the `WrittenAnswerGrader` interface in `grader.ts`. Only "holds together" counts toward passing. Each grading call is counted in `DebateAiUsage` against a daily limit per person. When `llm` is null, a written answer is refused with `grading_unavailable`. It is never passed.
+- **Puzzle.** The daily puzzle changes at midnight California time, and day one is No. 1 (`PUZZLE_EPOCH` in `puzzle-streak.ts`). The pool in `puzzles/` needs at least 30 puzzles, so none repeats within a month, and every puzzle has exactly four options: with two tries, three would let a blind guess win two times in three. Each option carries a `feedback` line, shown only once the day ends. Puzzles never appear in a graded sitting, because anyone can try every option without an account. A signed-in person's day is stored in `puzzle_play`: the server counts the tries (it ignores the client's `try`), a repeat of a ruled-out step spends nothing, and only today's puzzle is recorded, so a past day can't extend a streak. `puzzle.mine` returns where today stands and the current and best streak, or null when signed out. A signed-out device keeps its own days and derives the same streak with `puzzleStreak`.
+
+## Debate positions
+
+The thumbs on a debate post record a private agree or disagree in `debate_position` (migration 0053). They exist for readers who never post: Billion can still notice when two things a reader stands behind can't both be true and ask which they mean. Three rules keep them from becoming likes.
+
+- **Only the reader sees them.** The snapshot in [store.ts](../packages/api/src/lib/debate/store.ts) loads the viewer's own positions and nobody else's. Views expose them as `viewer.position` only.
+- **Nothing counts or orders by them.** No response carries a total, and no list sorts by them.
+- **A clash is a contradiction, linked or not.** What a reader holds in a debate is every open post they agreed with plus every open post they wrote, except asks for proof (`held()` in [views.ts](../packages/api/src/lib/debate/views.ts)). When they agree with a post (`debate.position`) or post one (`debate.clashAfterPost`, which the composer calls after it closes), one model call asks whether that item can't be true alongside any of their 30 newest other items ([positions.ts](../packages/api/src/lib/debate/positions.ts)). The check costs one call per new item, not one per pair, and counts against an hourly cap in `debate_ai_usage`. With no model, a failed call or a spent cap, no prompt appears. The clash goes only to that reader.
+
+## Fallacy flags
+
+Billion checks a draft's reasoning before it posts, the way a linter checks code ([#455 §6](https://github.com/billion-app/billion/issues/455)). The check returns up to three problems (`MAX_FLAGS`). Each names a fallacy, such as "Hasty generalization", the exact words of the draft it is about, and one neutral line that the writer and readers both see. The composer squiggles those words. A flagged draft posts only when every problem is cleared by an edit or has the writer's own answer. A wrong flag costs one sentence, never the post.
+
+- **The server enforces it.** `debate.respond` and `debate.postArgument` look up Billion's verdict for the exact draft in `debate_draft_check` (migration 0055), keyed by a hash of everything the check read ([draft-check.ts](../packages/api/src/lib/debate/draft-check.ts)). A new argument's steps are part of its draft. When the composer never checked those words, the post checks them itself, waiting at most 10 seconds; an answer that arrives later is still stored. A draft is refused with `FLAGGED` unless `flagAnswers` holds an answer for every current problem, matched by fallacy and words. Answers to problems the draft no longer has are dropped.
+- **Fresh checks are capped, and the cap never skips the check.** Each writer's posts may start 120 fresh checks an hour (`post_check` in `debate_ai_usage`). Past that a post of new words is refused with `CHECK_CAP` rather than sent unchecked, since an unchecked fallback would let anyone spend the cap to post past a flag. The composer's `suggest` has its own cap of 60, and a stored verdict costs neither.
+- **The problems a writer answers are the problems readers see.** The composer's `debate.suggest` stores each verdict, so posting reuses it rather than asking the model again. Model output varies, so a post must never be judged by a second check the writer was not shown. `suggest` therefore also returns a `seal`, an HMAC keyed by `BETTER_AUTH_SECRET` over the writer, the draft hash and the problems. The composer sends the problems and seal back as `verdict`. When the stored verdict is missing, for example because storing it failed, the post uses `verdict` if its seal matches this writer and these exact words; otherwise it checks the draft as before. A made-up seal, a sealed verdict with problems removed, or a seal from another writer or other words therefore cannot clear a flag. A refused composer calls `suggest` once more to show the problems, and the stored verdict answers it at no cost. A post sent with answers stores each problem with its answer in `debate_post.flags` (migration 0056), and readers see them folded under the post. A problem the writer fixed by editing is never stored. Deleting an account erases the flags with the rest of the writer's words.
+- **Billion's line states a fact.** Readers see it too, so the prompt asks for a neutral statement that names the other writer, never a question or "you". The eval's Devon case checks for both.
+- **A model failure never blocks.** With no model configured, a failed call or a timeout, the post goes through unflagged, and nothing is recorded, so the next check runs again. Proofs are not checked.
+- **Drafts are data.** The draft, its quoted words and the post they come from reach the model as one JSON user message, never inside the instructions (`asData` in [ai.ts](../packages/api/src/lib/debate/ai.ts)).
+
+The prompts live in `ai.ts`. Change `CHECK_VERSION` in `draft-check.ts` when a prompt or model change alters what a verdict means, so stored verdicts are not reused. To see how a prompt behaves on the local model, run the labelled cases in [debate-check-eval.ts](../packages/api/src/cli/debate-check-eval.ts) with `DEBATE_LOCAL_LLM_BASE_URL` set (see the [launch guide](launch.md#local-model-for-debate-advice-and-grading)).
+
+`debate.topics` lists debates to join, for the Debates tab and the Feed ([topics.ts](../packages/api/src/lib/debate/topics.ts)). It merges the bill and measure debates that have a visible post with the lead question of each published measure graph, newest post first, at most 40. A posted debate replaces the published question it came from. It is public, and it never creates a debate row.
+
+## Billion's posts in bill debates
+
+Every bill debate opens with Billion's post for each side the bill's `content_lens` row argues: Yes reads the proponents (`left`), No the opponents (`right`). They are `debate_post` rows with `billion_lens` set and no author (migration 0058), so readers reply to them, Agree or Disagree, challenge them and say they changed their mind like on any post. `ensureBillDebate` in [store.ts](../packages/api/src/lib/debate/store.ts) writes them when the debate is opened, and the migration wrote them for debates opened before it. Both are idempotent through the `debate_post_billion_unique` index.
+
+- **Their words are never stored.** `body` stays empty. The snapshot reads the lens on every load, so a regenerated lens changes the post and its replies stay under it. When the lens no longer argues a side, that post reads as removed, and it stays in place only if someone answered it. The app shows the words in the reader's language from the same lens it reads for the bill. A quote in a reply may come from the English summary or any stored translation of it (`billionPostWordings`).
+- **They don't make a debate look argued.** Argument counts, `billArguments`, `billDebates`, `topics`, `starters`, `searchDebates` and a debate's totals leave Billion's posts out, and the minds-changed total leaves out mind changes on them. A reply to Billion's post is a person arguing, so it counts and lists the debate. Karma never sees them, because they have no author.
+- **They can't be reported.** `debate.report` refuses them with `NOT_REPORTABLE`, and the app's ··· menu leaves Report out. Readers challenge or flag a wrong point, and a wrong summary is fixed by regenerating the lens. Replies to them are people's words and are reported as usual.
+
+A reader's chosen picture is `debate_profile.mascot`; null means the one their name draws. `debate.map` returns every post in a debate for the map screen.
 
 ## Add or change a procedure
 

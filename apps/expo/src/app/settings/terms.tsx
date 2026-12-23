@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { Alert, Linking, StyleSheet, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 
 import type { AppStringKey } from "~/i18n/app-strings";
@@ -6,17 +6,22 @@ import { Text } from "~/components/Themed";
 import { ScreenShell } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { DigestHair, DigestPalette as P, sf } from "~/styles";
+import { splitAround } from "~/utils/split-around";
 
-const LAST_UPDATED = "2026-10-18";
+const LAST_UPDATED = "2026-12-22";
 const CONTACT_EMAIL = "thatxliner@gmail.com";
 
 type Section = readonly [title: AppStringKey, body: AppStringKey];
 
 const TERMS_SECTIONS: Section[] = [
+  // First, so "By continuing you agree to the Community Rules" lands on them.
+  ["terms.rulesTitle", "terms.rulesBody"],
   ["terms.t1Title", "terms.t1Body"],
   ["terms.t2Title", "terms.t2Body"],
   ["terms.t3Title", "terms.t3Body"],
   ["terms.t4Title", "terms.t4Body"],
+  ["terms.tAccountTitle", "terms.tAccountBody"],
+  ["terms.tDebateTitle", "terms.tDebateBody"],
   ["terms.t5Title", "terms.t5Body"],
   ["terms.t6Title", "terms.t6Body"],
   ["terms.t7Title", "terms.t7Body"],
@@ -37,6 +42,8 @@ const PRIVACY_SECTIONS: Section[] = [
   ["terms.p8Title", "terms.p8Body"],
   ["terms.p9Title", "terms.p9Body"],
   ["terms.p10Title", "terms.p10Body"],
+  ["terms.pAccountTitle", "terms.pAccountBody"],
+  ["terms.pDebateTitle", "terms.pDebateBody"],
   ["terms.p11Title", "terms.p11Body"],
   ["terms.p12Title", "terms.p12Body"],
 ];
@@ -54,7 +61,24 @@ function DocSection({ title, body }: { title: string; body: string }) {
           key={paragraph}
           style={[styles.sectionBody, i > 0 && styles.paragraph]}
         >
-          {paragraph}
+          {splitAround(paragraph, CONTACT_EMAIL).map((piece) =>
+            piece === CONTACT_EMAIL ? (
+              <Text
+                key={piece}
+                style={styles.link}
+                accessibilityRole="link"
+                onPress={() =>
+                  void Linking.openURL(`mailto:${CONTACT_EMAIL}`).catch(() =>
+                    Alert.alert(piece),
+                  )
+                }
+              >
+                {piece}
+              </Text>
+            ) : (
+              piece
+            ),
+          )}
         </Text>
       ))}
     </View>
@@ -160,4 +184,5 @@ const styles = StyleSheet.create({
     color: P.quiet,
   },
   paragraph: { marginTop: 10 },
+  link: { color: P.inkOnNight, textDecorationLine: "underline" },
 });

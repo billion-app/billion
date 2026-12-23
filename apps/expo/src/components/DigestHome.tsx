@@ -27,6 +27,7 @@ import type { AppLanguage } from "~/i18n/language";
 import type { RouterOutputs } from "~/utils/api";
 import type { StateJurisdiction } from "~/utils/jurisdiction";
 import type { ChangeItem } from "~/utils/what-changed";
+import { DebatesHomeRow } from "~/components/debates/DebatesHomeRow";
 import {
   BillProgressRail,
   progressWords,
@@ -34,6 +35,7 @@ import {
 import { ART_CAPITOL } from "~/components/digest/staticAssets";
 import { DigestGreetingBar } from "~/components/DigestGreetingBar";
 import { LocalDecisionsHomeSection } from "~/components/local-government/LocalDecisionsHomeSection";
+import { PuzzleEntry } from "~/components/puzzle/PuzzleEntry";
 import { Glass } from "~/components/ui/Glass";
 import { StoryLink } from "~/components/ui/StoryLink";
 import { CasePlate } from "~/components/viz/CaseFaceOff";
@@ -473,6 +475,8 @@ export function DigestHome() {
           />
         </View>
 
+        <PuzzleEntry />
+
         {bills.length > 0 ? (
           <View style={s.ringsCard}>
             <View style={s.ringsHead}>
@@ -673,6 +677,8 @@ export function DigestHome() {
             </View>
           </>
         )}
+
+        <DebatesHomeRow />
 
         <StageOverview bills={bills} />
 

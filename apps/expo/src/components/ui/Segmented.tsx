@@ -1,4 +1,5 @@
 /** Segmented — Digest night control (The brief / Original text). */
+import type { ReactNode } from "react";
 import {
   StyleSheet,
   Text,
@@ -21,6 +22,10 @@ export interface SegmentOption<T extends string> {
   id: T;
   label: string;
   icon?: IconName;
+  /** Drawn after the label, such as a count. */
+  badge?: ReactNode;
+  /** Read aloud in place of the label when the badge adds meaning. */
+  accessibilityLabel?: string;
 }
 
 export function Segmented<T extends string>({
@@ -65,7 +70,7 @@ export function Segmented<T extends string>({
           <TouchableOpacity
             key={o.id}
             accessibilityRole="tab"
-            accessibilityLabel={o.label}
+            accessibilityLabel={o.accessibilityLabel ?? o.label}
             aria-selected={active}
             onPress={() => onChange(o.id)}
             activeOpacity={0.8}
@@ -96,6 +101,7 @@ export function Segmented<T extends string>({
             <Text key={fontScale} style={[s.segText, { color: fg }]}>
               {o.label}
             </Text>
+            {o.badge}
           </TouchableOpacity>
         );
       })}

@@ -24,8 +24,9 @@ import { useQuery } from "@tanstack/react-query";
 
 import { briefWithRecordStatus } from "@acme/validators";
 
-import type { BillBriefData, BriefQuote } from "~/components/ui";
+import type { BillBriefData, BriefQuote, LensData } from "~/components/ui";
 import type { ShareSurface } from "~/utils/share";
+import { TrillionBadge } from "~/components/debate/kit";
 import { LanguageCorner } from "~/components/LanguageButton";
 import { ListenBar } from "~/components/ListenBar";
 import { ReaderTranslationState } from "~/components/ReaderTranslationState";
@@ -56,6 +57,13 @@ import {
   pendingExplanation,
 } from "~/components/ui/bill-pending";
 import { BillSummary } from "~/components/ui/BillBrief";
+import { BillDebateEntry } from "~/components/ui/BillDebateEntry";
+import { BillDebateTab } from "~/components/ui/BillDebateTab";
+import {
+  debateSectionIndex,
+  lensArgues,
+  withoutDebateSection,
+} from "~/components/ui/billion-summary";
 import { BillOverview } from "~/components/ui/BillOverview";
 import { BillPending } from "~/components/ui/BillPending";
 import {
@@ -115,7 +123,7 @@ import {
 
 export const ErrorBoundary = createRouteErrorBoundary("article-detail");
 
-type ArticleMode = "explainer" | "opinions" | "source";
+type ArticleMode = "explainer" | "opinions" | "debate" | "source";
 
 export default function ArticleDetailScreen() {
   const params = useLocalSearchParams<{ id?: string | string[] }>();
@@ -184,6 +192,13 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
   });
 
   const isBill = content?.type === "bill";
+  const billArguments = useQuery({
+    ...trpc.debate.billArguments.queryOptions({
+      billId: articleId ?? "__missing__",
+    }),
+    enabled: isBill && !!articleId,
+  });
+  const argumentCount = billArguments.data?.argumentCount ?? 0;
   const s = readerStyles;
   const textColor = R.text;
   const mutedColor = R.muted;
@@ -291,7 +306,7 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
   );
 
   const speechLanguage = speechLanguageFor({
-    mode,
+    mode: mode === "debate" ? "explainer" : mode,
     translation,
     readsAppStrings: !!courtTimeline || courtSummaryPending || !!pendingLines,
   });
@@ -300,6 +315,7 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
     if (
       !isLanguageReady ||
       !content ||
+      mode === "debate" ||
       (translationLanguage && !translation && mode !== "source")
     )
       return [];
@@ -349,7 +365,7 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
   const speech = useArticleSpeech({
     chunks: speechChunks,
     language: speechLanguage,
-    mode,
+    mode: mode === "debate" ? "explainer" : mode,
     contentId: content?.id,
   });
   const stopSpeech = speech.stop;
@@ -632,10 +648,28 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
     activeContent.includes("```");
   // Rule: a bill never renders as a wall of text. Without a brief, split the
   // legacy article into a lead plus collapsed sections.
-  const legacyBillLayout =
+  // With a lens, Billion's posts open the bill's debate, so the older
+  // article's "The Debate" section leaves the article's sections.
+  const englishLayout = isBill
+    ? splitLegacyBillArticle(content.articleContent)
+    : null;
+  const shownLayout =
     isBill && mode === "explainer" && !brief && !billPending
       ? splitLegacyBillArticle(activeContent)
       : null;
+  const legacyBillLayout = shownLayout
+    ? lensArgues(lensData as LensData | null)
+      ? withoutDebateSection(
+          shownLayout,
+          debateSectionIndex(shownLayout, englishLayout),
+        )
+      : shownLayout
+    : null;
+  const openDebateTab = () => {
+    setReaderExpanded(true);
+    handleModeChange("debate");
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
   const renderMarkdown =
     activeContent.length <= 20000 &&
     (content.isAIGenerated || looksLikeMarkdown);
@@ -943,6 +977,9 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                 scrollRef.current?.scrollTo({ y: 0, animated: false });
               }}
               onViewSource={handleViewSource}
+              debate={
+                <BillDebateEntry billId={content.id} onOpen={openDebateTab} />
+              }
             />
           ) : (
             <>
@@ -1045,6 +1082,25 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                             },
                           ] as const)
                         : []),
+                      ...(isBill
+                        ? ([
+                            {
+                              id: "debate",
+                              label: tx("debate.bill.tab"),
+                              badge:
+                                argumentCount > 0 ? (
+                                  <TrillionBadge count={argumentCount} />
+                                ) : undefined,
+                              accessibilityLabel:
+                                argumentCount > 0
+                                  ? `${tx("debate.bill.tab")}, ${tx(
+                                      "debate.bill.entry.count",
+                                      { count: argumentCount },
+                                    )}`
+                                  : undefined,
+                            },
+                          ] as const)
+                        : []),
                       {
                         id: "source",
                         label:
@@ -1059,6 +1115,7 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
               )}
 
               {mode !== "source" &&
+                mode !== "debate" &&
                 !courtTimeline &&
                 !courtSummaryPending &&
                 !billPending && (
@@ -1208,13 +1265,25 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                     accent={R.link}
                     onViewSource={handleViewSource}
                   />
+                ) : mode === "debate" && isBill ? (
+                  <BillDebateTab billId={content.id} />
                 ) : mode === "explainer" && brief ? (
                   <BillBrief
                     data={brief}
                     showSummary={!isBill}
                     accent={R.link}
                     dualLens={
-                      lensData ? <LensPanel data={lensData} reader /> : null
+                      lensData && !isBill ? (
+                        <LensPanel data={lensData} reader />
+                      ) : null
+                    }
+                    debate={
+                      isBill ? (
+                        <BillDebateEntry
+                          billId={content.id}
+                          onOpen={openDebateTab}
+                        />
+                      ) : null
                     }
                     onViewSource={handleViewSource}
                   />
@@ -1242,14 +1311,25 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
               </View>
 
               {/* Never present generic copy as if it were generated analysis. */}
-              {mode === "explainer" && lensData && !brief && !courtBrief && (
-                <View style={{ marginVertical: 24 }}>
-                  <LensPanel data={lensData} reader />
+              {mode === "explainer" &&
+                lensData &&
+                !isBill &&
+                !brief &&
+                !courtBrief && (
+                  <View style={{ marginVertical: 24 }}>
+                    <LensPanel data={lensData} reader />
+                  </View>
+                )}
+              {isBill && mode === "explainer" && !brief ? (
+                <View style={{ marginBottom: 24 }}>
+                  <BillDebateEntry billId={content.id} onOpen={openDebateTab} />
                 </View>
-              )}
+              ) : null}
 
               {/* Legislative stages apply only to bills. Court posture lives in its brief. */}
-              {content.type === "bill" && timeline.length > 0 ? (
+              {content.type === "bill" &&
+              mode !== "debate" &&
+              timeline.length > 0 ? (
                 <>
                   <Kicker style={s.timelineKicker}>
                     {tr("article.whereItStands")}

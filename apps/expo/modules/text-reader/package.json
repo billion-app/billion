@@ -1,0 +1,7 @@
+{
+  "name": "text-reader",
+  "version": "0.1.0",
+  "description": "Reads the text in a screenshot on the device with Apple Vision.",
+  "main": "src/index.ts",
+  "private": true
+}

@@ -302,6 +302,125 @@
       "when": 1797956804284,
       "tag": "0042_smart_ultimatum",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797956805284,
+      "tag": "0043_trillion_debate",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797956806284,
+      "tag": "0044_account_deletion_placeholder",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797956807284,
+      "tag": "0045_source_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797956808284,
+      "tag": "0046_debate_step_split",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797956809284,
+      "tag": "0047_passkeys",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797956810284,
+      "tag": "0048_skills_check_tries",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797956811284,
+      "tag": "0049_daily_puzzle_play",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797956812284,
+      "tag": "0050_skills_check_skips",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1797956813284,
+      "tag": "0051_debate_report_note",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797956814284,
+      "tag": "0052_debate_concede",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797956815284,
+      "tag": "0053_debate_positions",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797956816284,
+      "tag": "0054_debate_moderation",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797956817284,
+      "tag": "0055_debate_fallacy_flags",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797956818284,
+      "tag": "0056_debate_flag_problems",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1797966299251,
+      "tag": "0057_bill_debates",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797998873353,
+      "tag": "0058_billion_posts",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1798004514026,
+      "tag": "0059_debate_blocks_suspensions",
+      "breakpoints": true
     }
   ]
 }

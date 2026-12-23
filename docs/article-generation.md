@@ -112,6 +112,14 @@ critics say" section — that stays in the existing cited **dual-lens**
 to sources on both sides. Keeping them separate means the factual layer can't
 drift into argument, and the argument layer keeps its own provenance.
 
+On a bill, the app shows that lens as Billion's two posts at the start of the
+bill's debate, one for each side, in the reader's Debate tab and in the debate
+itself. The posts are stored so readers can answer them, but their words are
+read from the lens on every load, so a regenerated lens changes them
+([api.md](api.md#billions-posts-in-bill-debates)). A bill with no lens row has
+no Billion posts and keeps the older article's "The Debate" section in the
+reader. The lens is never generated on demand.
+
 ## The pipeline
 
 A brief is written from the complete official bill. No step cuts a bill to a
