@@ -24,6 +24,7 @@ import { ElectionBanner } from "~/components/ElectionBanner";
 import { FeaturedBills } from "~/components/FeaturedBills";
 import { JurisdictionPicker } from "~/components/JurisdictionPicker";
 import { LanguageButton } from "~/components/LanguageButton";
+import { SavedButton } from "~/components/SavedButton";
 import { Text } from "~/components/Themed";
 import { ContentCard, Icon, Pill, Pills, SearchInput } from "~/components/ui";
 import { Masthead } from "~/components/ui/Masthead";
@@ -103,11 +104,6 @@ export function BrowseCatalog() {
   };
 
   const { isSaved, toggleSave } = useSavedContent();
-
-  const openSaved = () => {
-    posthog.capture("saved_articles_opened", { source: "browse_header" });
-    router.push("/settings/saved-articles" as Href);
-  };
 
   const handleSearch = (text: string) => {
     setQuery(text);
@@ -311,16 +307,7 @@ export function BrowseCatalog() {
         subtitleTestID="jurisdiction-scope"
         actions={
           <>
-            <TouchableOpacity
-              style={s.savedBtn}
-              onPress={openSaved}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel={t("browse.openSaved")}
-              testID="browse-saved"
-            >
-              <Icon name="bookmark" size={23} color={DigestPalette.spark} />
-            </TouchableOpacity>
+            <SavedButton source="browse_header" testID="browse-saved" />
             <LanguageButton compact />
             <ProfileMarkButton menuTop={insets.top + 52} />
           </>
@@ -645,13 +632,6 @@ function RowRule({ leadingItem }: { leadingItem: ContentItem }) {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: DigestPalette.canvas },
   headerPad: { paddingHorizontal: DigestSpace.screenPadX },
-  savedBtn: {
-    marginRight: -6,
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   filterWrap: {
     paddingTop: 10,
     paddingBottom: 4,

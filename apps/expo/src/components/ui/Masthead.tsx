@@ -1,7 +1,8 @@
 /**
  * The one masthead every tab opens with: the name in heavy type, a second line
  * in the same size and a quieter ink, and the screen's controls on the right.
- * Home's greeting bar settles into the same first row.
+ * Home's greeting bar settles into the same first row and uses this masthead
+ * once the greeting is done.
  */
 import type { ReactNode } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -24,7 +25,8 @@ export function Masthead({
   subtitleTestID,
   actions,
 }: {
-  title: string;
+  /** A string is heavy type; a node (Home's lockup) takes the same slot. */
+  title: string | ReactNode;
   subtitle?: string;
   /** Makes the second line a picker, marked with a chevron. */
   onSubtitlePress?: () => void;
@@ -45,16 +47,22 @@ export function Masthead({
   return (
     <View style={[s.wrap, { paddingTop: mastheadTop(insets.top) }]}>
       <View style={s.row}>
-        <Text
-          style={s.title}
-          accessibilityRole="header"
-          maxFontSizeMultiplier={1.2}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.7}
-        >
-          {title}
-        </Text>
+        {typeof title === "string" ? (
+          <Text
+            style={s.title}
+            accessibilityRole="header"
+            maxFontSizeMultiplier={1.2}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+          >
+            {title}
+          </Text>
+        ) : (
+          <View style={s.titleSlot} accessibilityRole="header">
+            {title}
+          </View>
+        )}
         <View style={s.actions}>{actions}</View>
       </View>
       {second ? (
@@ -91,6 +99,7 @@ const s = StyleSheet.create({
     gap: 12,
   },
   title: { ...MASTHEAD_TYPE, ...sf.heavy, flex: 1, color: P.inkOnNight },
+  titleSlot: { flex: 1 },
   actions: { flexDirection: "row", alignItems: "center", gap: 12 },
   second: {
     flexDirection: "row",
