@@ -28,6 +28,7 @@ import { expandTabBar, useTabBarScroll } from "~/hooks/useTabBarMinimize";
 import { trpc } from "~/utils/api";
 import { useWriteGate } from "./actions";
 import { BillionBody, useBillionText } from "./BillionPost";
+import { Cases } from "./Cases";
 import {
   BarCircle,
   BarTabs,
@@ -65,7 +66,11 @@ import {
   useAuthorName,
   useCrossFade,
 } from "./ui";
-import { useMeasureSubject } from "./useMeasureSubject";
+import {
+  measureSubject,
+  plainTitle,
+  useMeasureRecord,
+} from "./useMeasureSubject";
 
 type DebateView = RouterOutputs["debate"]["get"];
 type Card = DebateView["arguments"][number];
@@ -304,14 +309,14 @@ function QuestionHeader({
   const { t } = useAppTranslation();
   const router = useRouter();
   const { measure, bill } = debate;
-  const subject = useMeasureSubject(
-    measure ? String(measure.number) : undefined,
-    debate.question,
-  );
+  const record = useMeasureRecord(measure ? String(measure.number) : undefined);
+  const subject = measureSubject(record, debate.question);
+  // Once the guide's arguments stand as posts below, don't repeat them here.
+  const guideBelow = debate.arguments.some((a) => a.author.kind === "official");
+  const meaning = (text: string | undefined) =>
+    text?.replace(/^A (YES|NO) vote on this measure means:\s*/i, "");
   const context = measure
-    ? `${t("debate.question.measureTitle", { number: measure.number })} · ${
-        measure.displayTitle ?? measure.title
-      }`
+    ? `${t("debate.question.measureTitle", { number: measure.number })} · ${t("debatesTab.ballot")}`
     : bill
       ? `${bill.number} · ${bill.title}`
       : framework
@@ -359,24 +364,19 @@ function QuestionHeader({
             accessibilityRole="header"
             maxFontSizeMultiplier={1.6}
           >
-            {bill ? t("debate.bill.question") : debate.question}
+            {bill
+              ? t("debate.bill.question")
+              : measure
+                ? plainTitle(measure.displayTitle ?? measure.title)
+                : debate.question}
           </Text>
-          {measure || bill ? (
+          {bill ? (
             <Text style={styles.sides} maxFontSizeMultiplier={1.6}>
               <Text style={{ color: D.yes }}>{t("debate.tab.yes")}</Text>
-              {measure
-                ? t("debate.question.yesMeans", { number: measure.number })
-                : t("debate.bill.yesMeans")}
+              {t("debate.bill.yesMeans")}
               <Text style={{ color: D.no }}>{t("debate.tab.no")}</Text>
               {t("debate.question.noMeans")}
             </Text>
-          ) : null}
-          {measure ? (
-            <SubjectArt
-              subject={subject}
-              seed={debate.id}
-              style={styles.picture}
-            />
           ) : null}
           {framework ? <FrameworkNote framework={framework} /> : null}
           <MindsChanged count={debate.totals.mindChanges} />
@@ -414,6 +414,38 @@ function QuestionHeader({
           </View>
         </View>
       </View>
+      {measure && record ? (
+        <>
+          <View style={styles.means}>
+            {(["yes", "no"] as const).map((side) => (
+              <View key={side} style={styles.mean}>
+                <Text
+                  style={[
+                    styles.meanSide,
+                    { color: side === "yes" ? D.yes : D.no },
+                  ]}
+                >
+                  {t(`debatesTab.means.${side}`)}
+                </Text>
+                <Text style={styles.meanText} maxFontSizeMultiplier={1.6}>
+                  {meaning(
+                    side === "yes"
+                      ? record.voteMeaningYes
+                      : record.voteMeaningNo,
+                  )}
+                </Text>
+              </View>
+            ))}
+          </View>
+          {guideBelow ? null : (
+            <Cases pro={record.proArguments} con={record.conArguments} />
+          )}
+          <Text style={styles.split} maxFontSizeMultiplier={1.6}>
+            <Text style={styles.splitLabel}>{t("debatesTab.split")} </Text>
+            {debate.question}
+          </Text>
+        </>
+      ) : null}
     </View>
   );
 }
@@ -746,7 +778,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  picture: { marginTop: 12, aspectRatio: 16 / 10, borderRadius: 14 },
+  means: { flexDirection: "row", gap: 8, marginTop: 8 },
+  mean: { flex: 1, backgroundColor: D.card, borderRadius: 14, padding: 12 },
+  meanSide: { fontSize: 14, fontWeight: "600", marginBottom: 3 },
+  meanText: { color: D.text, fontSize: 14, lineHeight: 19 },
+  split: { color: D.text, fontSize: 15, lineHeight: 21, marginTop: 14 },
+  splitLabel: { color: D.muted },
   headText: { flex: 1, minWidth: 0 },
   context: { color: D.soft, fontSize: 15, lineHeight: 20, fontWeight: "500" },
   question: {

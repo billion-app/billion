@@ -181,6 +181,96 @@ export const debatesTabStrings = {
     es: "Guardados",
     zh: "已收藏",
   },
+  "debatesTab.fromGuide": {
+    en: "· voter guide",
+    es: "· guía electoral",
+    zh: "· 选民指南",
+  },
+  "debatesTab.noArgument": {
+    en: "No one filed an argument for this side.",
+    es: "Nadie presentó un argumento para este lado.",
+    zh: "这一方没有人提交论据。",
+  },
+  "debatesTab.more": {
+    en: "… more",
+    es: "… más",
+    zh: "… 更多",
+  },
+  "debatesTab.less": {
+    en: "Show less",
+    es: "Mostrar menos",
+    zh: "收起",
+  },
+  "debatesTab.options": {
+    en: "Feed options",
+    es: "Opciones del contenido",
+    zh: "动态选项",
+  },
+  "debatesTab.askMore": {
+    en: "Want more questions like this?",
+    es: "¿Quieres más preguntas como esta?",
+    zh: "想看更多这类问题吗？",
+  },
+  "debatesTab.seeMore": {
+    en: "See more",
+    es: "Ver más",
+    zh: "多看",
+  },
+  "debatesTab.seeLess": {
+    en: "See less",
+    es: "Ver menos",
+    zh: "少看",
+  },
+  "debatesTab.tuned": {
+    en: "Got it. Pull down to refresh.",
+    es: "Entendido. Desliza hacia abajo para actualizar.",
+    zh: "好的。下拉刷新。",
+  },
+  "debatesTab.addTake": {
+    en: "Add your take",
+    es: "Añade tu opinión",
+    zh: "发表你的看法",
+  },
+  "debatesTab.resetFeed": {
+    en: "Reset my feed",
+    es: "Restablecer mi contenido",
+    zh: "重置我的动态",
+  },
+  "debatesTab.why.replies": {
+    en: "New replies since you looked",
+    es: "Respuestas nuevas desde tu visita",
+    zh: "你看过后有新回复",
+  },
+  "debatesTab.why.unfinished": {
+    en: "You haven’t had your say",
+    es: "Aún no has opinado",
+    zh: "你还没发表看法",
+  },
+  "debatesTab.why.similar": {
+    en: "Because you read similar ones",
+    es: "Porque lees temas parecidos",
+    zh: "因为你常看类似内容",
+  },
+  "debatesTab.why.different": {
+    en: "Something different",
+    es: "Algo diferente",
+    zh: "换点不一样的",
+  },
+  "debatesTab.means.yes": {
+    en: "Yes means",
+    es: "Sí significa",
+    zh: "投赞成意味着",
+  },
+  "debatesTab.means.no": {
+    en: "No means",
+    es: "No significa",
+    zh: "投反对意味着",
+  },
+  "debatesTab.split": {
+    en: "Where they split:",
+    es: "Donde discrepan:",
+    zh: "分歧所在：",
+  },
   "debatesTab.send": {
     en: "Send",
     es: "Enviar",

@@ -32,7 +32,7 @@ export function DebatesHomeRow() {
       >
         {t("debatesRow.title")}
       </Text>
-      <TopicRow topic={lead} />
+      <TopicRow topic={lead} compact />
       <Pressable
         onPress={() => router.navigate("/debates")}
         style={({ pressed }) => [s.all, pressed && s.pressed]}

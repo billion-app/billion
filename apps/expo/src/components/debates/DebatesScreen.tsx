@@ -5,6 +5,7 @@
  */
 import { useCallback, useRef, useState } from "react";
 import {
+  FlatList,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -18,14 +19,20 @@ import { useFocusEffect, useRouter, useScrollToTop } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
 import type { Feed } from "./SideMenu";
+import type { DebateTopic } from "./TopicRow";
+import type { Reason, Signal } from "~/utils/feed-rank";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { useFeedDwell } from "~/hooks/useFeedDwell";
+import { readSignals, resetSignals } from "~/hooks/useFeedSignals";
 import { useSavedDebates } from "~/hooks/useSavedDebates";
 import { useTrillionIntro } from "~/hooks/useTrillionIntro";
 import { trpc } from "~/utils/api";
+import { rankFeed } from "~/utils/feed-rank";
 import { Glyph } from "../debate/glyphs";
 import { D, SkeletonBlock } from "../debate/kit";
 import { EmptyState, ErrorState } from "../debate/ui";
+import { measureSubject } from "../debate/useMeasureSubject";
 import { ActivityPage } from "./ActivityPage";
 import { MyFace } from "./kit";
 import { ProfilePage } from "./ProfilePage";
@@ -48,7 +55,9 @@ export function DebatesScreen() {
   const insets = useSafeAreaInsets();
   const requireSignIn = useRequireSignIn();
   const scroll = useRef<ScrollView>(null);
-  useScrollToTop(scroll);
+  const list =
+    useRef<FlatList<{ topic: DebateTopic; reason: Reason | null }>>(null);
+  useScrollToTop(page === "home" ? list : scroll);
 
   const viewer = useQuery(trpc.debate.viewer.queryOptions());
   const me = viewer.data?.signedIn ? viewer.data : null;
@@ -60,10 +69,23 @@ export function DebatesScreen() {
     () => Promise.all([refetchViewer(), refetchTopics()]),
     [refetchTopics, refetchViewer],
   );
+  // The order is settled on arrival and on refresh, never under a finger.
+  const [learned, setLearned] = useState<{
+    signals: readonly Signal[];
+    at: number;
+  }>({ signals: [], at: 0 });
+  const relearn = useCallback(
+    () =>
+      readSignals().then((signals) =>
+        setLearned({ signals: [...signals], at: Date.now() }),
+      ),
+    [],
+  );
   useFocusEffect(
     useCallback(() => {
       void refresh();
-    }, [refresh]),
+      void relearn();
+    }, [refresh, relearn]),
   );
   const [refreshing, setRefreshing] = useState(false);
 
@@ -73,6 +95,7 @@ export function DebatesScreen() {
   const go = (next: Page) => {
     setPage(next);
     scroll.current?.scrollTo({ y: 0, animated: false });
+    list.current?.scrollToOffset({ offset: 0, animated: false });
   };
 
   const compose = () =>
@@ -85,7 +108,7 @@ export function DebatesScreen() {
 
   const [saved] = useSavedDebates();
   const needle = query?.trim().toLocaleLowerCase() ?? "";
-  const shown = (topics.data ?? []).filter(
+  const filtered = (topics.data ?? []).filter(
     (topic) =>
       (feed === "all" ||
         (feed === "saved"
@@ -97,6 +120,47 @@ export function DebatesScreen() {
           .includes(needle)),
   );
 
+  const guide = useQuery(trpc.civic.getCaliforniaGuide.queryOptions());
+  const subjectOf = (topic: DebateTopic) =>
+    measureSubject(
+      guide.data?.measures.find(
+        (m) =>
+          topic.source.kind === "measure" &&
+          String(m.number) === topic.source.number,
+      ),
+      topic.question,
+    );
+  const byKey = new Map(filtered.map((topic) => [topic.key, topic]));
+  const ranked =
+    feed === "all" && !needle
+      ? rankFeed(
+          filtered.map((topic) => ({
+            key: topic.key,
+            subject: subjectOf(topic),
+            lastActivityAt: topic.lastActivityAt
+              ? new Date(topic.lastActivityAt).getTime()
+              : null,
+          })),
+          learned.signals,
+          learned.at,
+        )
+      : filtered.map(({ key }) => ({ key, reason: null }));
+  const shown = ranked.flatMap(({ key, reason }) => {
+    const topic = byKey.get(key);
+    return topic ? [{ topic, reason }] : [];
+  });
+  const dwell = useFeedDwell((key) => {
+    const topic = byKey.get(key);
+    return topic ? subjectOf(topic) : null;
+  });
+  const write = (debateId: string) =>
+    requireSignIn(t("debate.signIn.inbox"), () =>
+      router.push({
+        pathname: "/debate/compose",
+        params: { mode: "argument", debateId },
+      }),
+    );
+
   const owed = me?.owedCount ?? 0;
   const feeds = [
     { id: "all", label: t("debatesTab.all"), glyph: "all" },
@@ -104,6 +168,22 @@ export function DebatesScreen() {
     { id: "bill", label: t("debatesTab.bills"), glyph: "quote" },
     { id: "saved", label: t("debatesTab.saved"), glyph: "bookmark" },
   ] as const;
+
+  const bottom = {
+    paddingBottom: TRILLION_BAR_CLEARANCE + insets.bottom,
+  };
+  const refreshControl = (
+    <RefreshControl
+      refreshing={refreshing}
+      tintColor={D.muted}
+      onRefresh={() => {
+        setRefreshing(true);
+        void Promise.all([refresh(), relearn()]).finally(() =>
+          setRefreshing(false),
+        );
+      }}
+    />
+  );
 
   return (
     <View style={s.screen}>
@@ -156,38 +236,22 @@ export function DebatesScreen() {
           />
         ) : null}
       </View>
-      <ScrollView
-        ref={scroll}
-        showsVerticalScrollIndicator={false}
-        keyboardDismissMode="on-drag"
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingBottom: TRILLION_BAR_CLEARANCE + insets.bottom,
-        }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            tintColor={D.muted}
-            onRefresh={() => {
-              setRefreshing(true);
-              void refresh().finally(() => setRefreshing(false));
-            }}
-          />
-        }
-      >
-        {page === "activity" ? (
-          <ActivityPage
-            me={me}
-            onSignIn={() => signIn("debate.signIn.inbox")}
-          />
-        ) : page === "you" ? (
-          <ProfilePage
-            me={me}
-            onSignIn={() => signIn("debatesTab.signInProfile")}
-          />
-        ) : (
-          <>
-            {query === null ? (
+      {page === "home" ? (
+        <FlatList
+          ref={list}
+          data={shown}
+          keyExtractor={(row) => row.topic.key}
+          renderItem={({ item }) => (
+            <TopicRow topic={item.topic} reason={item.reason} onWrite={write} />
+          )}
+          showsVerticalScrollIndicator={false}
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={bottom}
+          refreshControl={refreshControl}
+          {...dwell}
+          ListHeaderComponent={
+            query === null ? (
               <Pressable
                 onPress={compose}
                 style={({ pressed }) => [s.prompt, pressed && s.pressed]}
@@ -202,10 +266,10 @@ export function DebatesScreen() {
                   <Text style={s.promptText}>{t("debatesTab.prompt")}</Text>
                 </View>
               </Pressable>
-            ) : null}
-            {shown.length ? (
-              shown.map((topic) => <TopicRow key={topic.key} topic={topic} />)
-            ) : topics.data ? (
+            ) : null
+          }
+          ListEmptyComponent={
+            topics.data ? (
               <EmptyState
                 under
                 title={t(needle ? "debatesTab.noResults" : "debatesTab.empty")}
@@ -232,10 +296,29 @@ export function DebatesScreen() {
                   </View>
                 ))}
               </View>
-            )}
-          </>
-        )}
-      </ScrollView>
+            )
+          }
+        />
+      ) : (
+        <ScrollView
+          ref={scroll}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={bottom}
+          refreshControl={refreshControl}
+        >
+          {page === "activity" ? (
+            <ActivityPage
+              me={me}
+              onSignIn={() => signIn("debate.signIn.inbox")}
+            />
+          ) : (
+            <ProfilePage
+              me={me}
+              onSignIn={() => signIn("debatesTab.signInProfile")}
+            />
+          )}
+        </ScrollView>
+      )}
       <TrillionBar
         items={[
           {
@@ -283,6 +366,12 @@ export function DebatesScreen() {
             {
               title: t("debatesTab.other"),
               entries: [
+                {
+                  id: "reset",
+                  label: t("debatesTab.resetFeed"),
+                  glyph: "toss",
+                  onPress: () => void resetSignals().then(relearn),
+                },
                 {
                   id: "how",
                   label: t("debatesTab.howItWorks"),

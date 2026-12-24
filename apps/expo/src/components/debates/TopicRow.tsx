@@ -1,31 +1,59 @@
 /**
- * One debate, laid out like a post in Threads: a round picture on the left, a
- * bold name with grey detail, the question as plain text, a row of symbols,
- * and a line under the picture down to the faces of who is arguing.
+ * One debate, laid out like a thread in Threads: the question as the post, each
+ * side's case as a reply under it, and a row of symbols.
  */
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 
 import type { RouterOutputs } from "~/utils/api";
+import type { Reason, SignalKind } from "~/utils/feed-rank";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { recordSignal } from "~/hooks/useFeedSignals";
 import { useSavedDebates } from "~/hooks/useSavedDebates";
 import { trpc } from "~/utils/api";
 import { appShareUrl, shareLink } from "~/utils/share";
+import { Cases } from "../debate/Cases";
 import { Glyph } from "../debate/glyphs";
 import { D, haptic } from "../debate/kit";
 import { Mascot } from "../debate/Mascot";
 import { debateProblem, problemCopy } from "../debate/model/problems";
 import { toast } from "../debate/store";
-import { useMeasureSubject } from "../debate/useMeasureSubject";
+import {
+  measureSubject,
+  plainTitle,
+  useMeasureRecord,
+} from "../debate/useMeasureSubject";
 import { SubjectArt } from "../viz/SubjectArt";
 
 export type DebateTopic = RouterOutputs["debate"]["topics"][number];
 
-const AVATAR = 36;
-const FACE = 16;
+const AVATAR = 40;
+const FACE = 18;
+/** Threads tints its post symbols softer than its text. */
+const SYMBOL = "#CCCCCC";
 
-export function TopicRow({ topic }: { topic: DebateTopic }) {
+const REASON = {
+  replies: "debatesTab.why.replies",
+  unfinished: "debatesTab.why.unfinished",
+  similar: "debatesTab.why.similar",
+  different: "debatesTab.why.different",
+} as const;
+
+export function TopicRow({
+  topic,
+  reason = null,
+  onWrite,
+  compact,
+}: {
+  topic: DebateTopic;
+  reason?: Reason | null;
+  /** Adds the reader's own take to this question. */
+  onWrite?: (debateId: string) => void;
+  /** Leaves out each side’s case, for a preview. */
+  compact?: boolean;
+}) {
   const { t, language } = useAppTranslation();
   const router = useRouter();
   const measure = topic.source.kind === "measure";
@@ -35,7 +63,17 @@ export function TopicRow({ topic }: { topic: DebateTopic }) {
   const detail = measure ? t("debatesTab.ballot") : t("debate.bill.question");
   const posts = topic.argumentCount + topic.replyCount;
 
+  const record = useMeasureRecord(measure ? topic.source.number : undefined);
+  const subject = measureSubject(record, topic.question);
+  const title = record
+    ? plainTitle(record.displayTitle ?? record.title)
+    : topic.question;
+
+  const note = (kind: SignalKind) =>
+    recordSignal({ kind, key: topic.key, subject });
+
   const open = () => {
+    note("open");
     const to = topic.open;
     if (to.kind === "debate")
       router.push({ pathname: "/debate/[id]", params: { id: to.id } });
@@ -50,13 +88,9 @@ export function TopicRow({ topic }: { topic: DebateTopic }) {
       });
   };
 
-  const subject = useMeasureSubject(
-    measure ? topic.source.number : undefined,
-    topic.question,
-  );
-
   const [savedKeys, toggleSaved] = useSavedDebates();
   const saved = savedKeys.has(topic.key);
+  const [asking, setAsking] = useState(false);
 
   const queryClient = useQueryClient();
   /** A ballot question has no stored debate until it is first opened. */
@@ -82,70 +116,118 @@ export function TopicRow({ topic }: { topic: DebateTopic }) {
     }
   };
 
-  const map = () =>
+  const write = () => {
+    note("write");
+    if (onWrite) void withDebate(onWrite);
+  };
+  const map = () => {
+    note("map");
     void withDebate((debateId) =>
       router.push({ pathname: "/debate/map", params: { debateId } }),
     );
+  };
+  // Sharing is left out of the ranking on purpose.
   const send = () =>
     void withDebate((id) => {
       const url = appShareUrl({ kind: "debate", id }, "debate", language);
       if (url)
-        void shareLink(url, topic.question, {
+        void shareLink(url, title, {
           content_id: id,
           content_type: "debate",
           surface: "debate",
         });
     });
+  const save = () => {
+    haptic.tap();
+    if (!saved) note("save");
+    void toggleSaved(topic.key);
+  };
+  const tune = (kind: "more" | "less") => {
+    haptic.tap();
+    note(kind);
+    setAsking(false);
+    toast.show({ message: t("debatesTab.tuned") });
+  };
 
   return (
     <Pressable
       onPress={open}
       style={({ pressed }) => [s.row, pressed && s.pressed]}
       accessibilityRole="button"
-      accessibilityLabel={[topic.question, name, detail].join(". ")}
+      accessibilityLabel={[title, name, detail].join(". ")}
       testID="debate-topic"
     >
       <View style={s.rail}>
-        {/* The subject's drawing, small: the number is already in the name. */}
-        <SubjectArt subject={subject} seed={topic.key} style={s.avatar} />
+        <View>
+          <SubjectArt subject={subject} seed={topic.key} style={s.avatar} />
+          {onWrite ? (
+            <Pressable
+              onPress={write}
+              style={s.plus}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t("debatesTab.addTake")}
+            >
+              <Glyph name="plus" size={13} color="#000000" />
+            </Pressable>
+          ) : null}
+        </View>
+        <View style={s.thread} />
         {topic.people.length ? (
-          <>
-            <View style={s.thread} />
-            <View style={s.faces}>
-              {topic.people.map((person, index) => (
-                <View
-                  key={person.id}
-                  style={[s.face, index > 0 && s.overlapped]}
-                >
-                  <Mascot
-                    name={person.name}
-                    mascot={person.mascot}
-                    size={FACE}
-                  />
-                </View>
-              ))}
-            </View>
-          </>
+          <View style={s.faces}>
+            {topic.people.map((person, index) => (
+              <View key={person.id} style={[s.face, index > 0 && s.overlapped]}>
+                <Mascot name={person.name} mascot={person.mascot} size={FACE} />
+              </View>
+            ))}
+          </View>
         ) : null}
       </View>
       <View style={s.main}>
-        <Text style={s.head} numberOfLines={1} maxFontSizeMultiplier={1.6}>
-          <Text style={s.name}>{name}</Text>
-          <Text style={s.detail}> {detail}</Text>
+        <View style={s.headRow}>
+          <Text style={s.head} numberOfLines={1} maxFontSizeMultiplier={1.6}>
+            <Text style={s.name}>{name}</Text>
+            <Text style={s.detail}> {detail}</Text>
+          </Text>
+          <Pressable
+            onPress={() => setAsking(!asking)}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={t("debatesTab.options")}
+          >
+            <Text style={s.dots}>•••</Text>
+          </Pressable>
+        </View>
+        {reason ? (
+          <Text style={s.why} numberOfLines={1} maxFontSizeMultiplier={1.6}>
+            {t(REASON[reason])}
+          </Text>
+        ) : null}
+        <Text style={s.title} maxFontSizeMultiplier={1.6}>
+          {title}
         </Text>
-        <Text style={s.question} maxFontSizeMultiplier={1.6}>
-          {topic.question}
-        </Text>
-        <SubjectArt subject={subject} seed={topic.key} style={s.picture} />
+        {compact ? null : (
+          <Cases
+            pro={record?.proArguments}
+            con={record?.conArguments}
+            onExpand={() => note("expand")}
+          />
+        )}
         <View style={s.moves}>
-          <View style={s.move}>
-            <Glyph name="reply" size={22} color={D.text} />
+          <Pressable
+            onPress={open}
+            style={s.move}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={t("debate.posts", { count: posts })}
+          >
+            <Glyph name="reply" size={20} color={SYMBOL} />
             {posts ? (
               <Text style={s.count} maxFontSizeMultiplier={1.4}>
                 {posts}
               </Text>
             ) : null}
-          </View>
+          </Pressable>
           {(
             [
               ["map", "debatesTab.map", map],
@@ -160,23 +242,43 @@ export function TopicRow({ topic }: { topic: DebateTopic }) {
               accessibilityRole="button"
               accessibilityLabel={t(label)}
             >
-              <Glyph name={glyph} size={22} color={D.text} />
+              <Glyph name={glyph} size={20} color={SYMBOL} />
             </Pressable>
           ))}
           <Pressable
-            onPress={() => {
-              haptic.tap();
-              void toggleSaved(topic.key);
-            }}
+            onPress={save}
             style={s.move}
             hitSlop={6}
             accessibilityRole="button"
             accessibilityState={{ selected: saved }}
             accessibilityLabel={t("debatesTab.save")}
           >
-            <Glyph name="bookmark" size={22} color={D.text} filled={saved} />
+            <Glyph name="bookmark" size={20} color={SYMBOL} filled={saved} />
           </Pressable>
         </View>
+        {asking ? (
+          <View style={s.ask}>
+            <Text style={s.askText}>{t("debatesTab.askMore")}</Text>
+            <View style={s.askRow}>
+              {(["more", "less"] as const).map((kind) => (
+                <Pressable
+                  key={kind}
+                  onPress={() => tune(kind)}
+                  style={({ pressed }) => [s.askButton, pressed && s.pressed]}
+                  accessibilityRole="button"
+                >
+                  <Text style={s.askLabel}>
+                    {t(
+                      kind === "more"
+                        ? "debatesTab.seeMore"
+                        : "debatesTab.seeLess",
+                    )}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
       </View>
     </Pressable>
   );
@@ -185,33 +287,50 @@ export function TopicRow({ topic }: { topic: DebateTopic }) {
 const s = StyleSheet.create({
   row: {
     flexDirection: "row",
-    gap: 12,
-    paddingHorizontal: 16,
+    gap: 10,
+    paddingLeft: 10,
+    paddingRight: 14,
     paddingTop: 14,
-    paddingBottom: 8,
+    paddingBottom: 6,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: D.hair,
   },
   pressed: { opacity: 0.6 },
-  rail: { width: AVATAR, alignItems: "center" },
+  rail: { width: AVATAR + 2, alignItems: "center" },
   avatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2 },
+  plus: {
+    position: "absolute",
+    right: -4,
+    bottom: -3,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: D.bg,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   thread: {
     flex: 1,
     width: 2,
     borderRadius: 1,
     backgroundColor: D.thread,
     marginTop: 8,
+    marginBottom: 6,
   },
-  faces: { flexDirection: "row", marginTop: 6, marginBottom: 4 },
+  faces: { flexDirection: "row", marginBottom: 6 },
   face: { borderRadius: FACE / 2, borderWidth: 1.5, borderColor: D.bg },
-  overlapped: { marginLeft: -6 },
+  overlapped: { marginLeft: -8 },
   main: { flex: 1, minWidth: 0 },
-  head: { lineHeight: 20 },
+  headRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  head: { flex: 1, lineHeight: 20 },
   name: { color: D.name, fontSize: 15, fontWeight: "600" },
   detail: { color: D.muted, fontSize: 15 },
-  question: { color: D.text, fontSize: 15, lineHeight: 21, marginTop: 1 },
-  picture: { marginTop: 10, aspectRatio: 16 / 11, borderRadius: 14 },
-  moves: { flexDirection: "row", gap: 6, marginTop: 6, marginLeft: -8 },
+  dots: { color: D.muted, fontSize: 11, letterSpacing: 1 },
+  why: { color: D.muted, fontSize: 14, lineHeight: 19 },
+  title: { color: D.text, fontSize: 15, lineHeight: 21, marginTop: 1 },
+  moves: { flexDirection: "row", gap: 8, marginTop: 6, marginLeft: -8 },
   move: {
     flexDirection: "row",
     alignItems: "center",
@@ -222,4 +341,23 @@ const s = StyleSheet.create({
     paddingHorizontal: 8,
   },
   count: { color: D.muted, fontSize: 13 },
+  ask: {
+    backgroundColor: D.card,
+    borderRadius: 16,
+    padding: 14,
+    marginTop: 4,
+    marginBottom: 8,
+    gap: 12,
+  },
+  askText: { color: D.text, fontSize: 15, fontWeight: "600" },
+  askRow: { flexDirection: "row", gap: 8 },
+  askButton: {
+    flex: 1,
+    alignItems: "center",
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#3A3A3D",
+    paddingVertical: 9,
+  },
+  askLabel: { color: D.text, fontSize: 14, fontWeight: "600" },
 });

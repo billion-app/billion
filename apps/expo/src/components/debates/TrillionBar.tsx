@@ -76,7 +76,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 27,
   },
-  itemOn: { backgroundColor: "rgba(255,255,255,0.10)" },
+  itemOn: { backgroundColor: "rgba(0,0,0,0.38)" },
   pressed: { opacity: 0.6 },
   dot: {
     position: "absolute",
