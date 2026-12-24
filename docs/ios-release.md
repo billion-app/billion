@@ -15,6 +15,8 @@ Commands below use `pnpm dlx eas-cli@latest` so they do not depend on a globally
 
 [app.config.base.json](../apps/expo/app.config.base.json) holds the marketing version, bundle identifier, scheme, and Expo project metadata. [app.config.js](../apps/expo/app.config.js) adds environment-dependent configuration. [eas.json](../apps/expo/eas.json) holds build profiles, the remote build-number policy, and the App Store Connect app ID. Verify these files and the signed-in EAS project before releasing.
 
+iOS refuses to launch an app built with the iOS 27 SDK (Xcode 27) unless it uses the UIScene life cycle. On Expo SDK 57 the app adopts it through `ios.enableSceneSupport` in the `expo-build-properties` plugin config; remove that setting when upgrading to SDK 58, which includes scene support. The generated `ios/` directory keeps the old setup until prebuild runs again, so run `pnpm build:ios` in `apps/expo` after pulling a change to it.
+
 The committed `apps/expo/.env` supplies the canonical production API URL. Local development uses ignored `apps/expo/.env.local`; EAS uses its configured production environment. `EXPO_PUBLIC_API_URL` is embedded when JavaScript is bundled, so a successful prebuild does not prove the final API URL is correct.
 
 ## TestFlight through CI
