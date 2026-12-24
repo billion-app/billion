@@ -30,3 +30,14 @@ void test("a card prints the bare host", () => {
   assert.equal(shareHost("https://billion-news.app"), "billion-news.app");
   assert.equal(shareHost("http://192.168.1.5:3000/x"), "192.168.1.5:3000");
 });
+
+void test("a challenge keeps the debate's path and names the argument", () => {
+  assert.equal(
+    taggedShareUrl(
+      BASE,
+      { kind: "challenge", debateId: "d1", postId: "p1", from: "Alex M." },
+      "challenge",
+    ),
+    "https://billion-news.app/d/d1?lang=en&utm_source=app&utm_medium=share&utm_campaign=challenge&post=p1&from=Alex%20M.",
+  );
+});

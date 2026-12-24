@@ -33,7 +33,14 @@ export function parseSharedLink(url: string): SharedLink | null {
 
   if (parsed.protocol === "https:" && WEB_HOSTS.has(parsed.hostname)) {
     const debate = new RegExp(`^d/(${ID})$`, "i").exec(path)?.[1];
-    if (debate) return { kind: "debate", href: `/debate/${debate}`, sender };
+    if (debate) {
+      const post = parsed.searchParams.get("post");
+      const href =
+        post && new RegExp(`^${ID}$`, "i").test(post)
+          ? `/debate/post/${post}`
+          : `/debate/${debate}`;
+      return { kind: "debate", href, sender };
+    }
     if (path === "puzzle") return { kind: "puzzle", href: "/puzzle", sender };
     return null;
   }
