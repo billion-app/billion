@@ -1,20 +1,10 @@
 import type { Catalog } from "./types";
 
 export const debatesTabStrings = {
-  "debatesTab.back": {
-    en: "Back",
-    es: "Atrás",
-    zh: "返回",
-  },
   "debatesTab.nothing": {
     en: "Nothing waiting",
     es: "Nada pendiente",
     zh: "暂无待回复",
-  },
-  "debatesTab.seeAll": {
-    en: "See all {count}",
-    es: "Ver las {count}",
-    zh: "查看全部 {count} 条",
   },
   "debatesTab.caughtUp": {
     en: "You’re all caught up",
@@ -26,15 +16,155 @@ export const debatesTabStrings = {
     es: "Nadie espera una respuesta tuya.",
     zh: "没有人在等你回复。",
   },
-  "debatesTab.join": {
-    en: "Join a debate",
-    es: "Únete a un debate",
-    zh: "参与辩论",
-  },
   "debatesTab.prop": {
     en: "Prop {number}",
     es: "Prop {number}",
     zh: "第 {number} 号提案",
+  },
+  "debatesTab.menu": {
+    en: "Menu",
+    es: "Menú",
+    zh: "菜单",
+  },
+  "debatesTab.home": {
+    en: "Home",
+    es: "Inicio",
+    zh: "首页",
+  },
+  "debatesTab.activity": {
+    en: "Activity",
+    es: "Actividad",
+    zh: "动态",
+  },
+  "debatesTab.you": {
+    en: "Profile",
+    es: "Perfil",
+    zh: "个人",
+  },
+  "debatesTab.newPost": {
+    en: "New post",
+    es: "Nueva publicación",
+    zh: "发帖",
+  },
+  "debatesTab.cancel": {
+    en: "Cancel",
+    es: "Cancelar",
+    zh: "取消",
+  },
+  "debatesTab.prompt": {
+    en: "What’s your take?",
+    es: "¿Qué opinas?",
+    zh: "你怎么看？",
+  },
+  "debatesTab.guest": {
+    en: "You",
+    es: "Tú",
+    zh: "你",
+  },
+  "debatesTab.pick": {
+    en: "Pick a question to answer",
+    es: "Elige una pregunta",
+    zh: "选择一个问题",
+  },
+  "debatesTab.search": {
+    en: "Search",
+    es: "Buscar",
+    zh: "搜索",
+  },
+  "debatesTab.noResults": {
+    en: "No matches",
+    es: "Sin resultados",
+    zh: "没有结果",
+  },
+  "debatesTab.questions": {
+    en: "Questions",
+    es: "Preguntas",
+    zh: "问题",
+  },
+  "debatesTab.all": {
+    en: "All",
+    es: "Todo",
+    zh: "全部",
+  },
+  "debatesTab.ballotFeed": {
+    en: "Ballot",
+    es: "Boleta",
+    zh: "公投",
+  },
+  "debatesTab.bills": {
+    en: "Bills",
+    es: "Proyectos",
+    zh: "法案",
+  },
+  "debatesTab.other": {
+    en: "Other",
+    es: "Otros",
+    zh: "其他",
+  },
+  "debatesTab.howItWorks": {
+    en: "How it works",
+    es: "Cómo funciona",
+    zh: "使用说明",
+  },
+  "debatesTab.backToBillion": {
+    en: "Back to Billion",
+    es: "Volver a Billion",
+    zh: "返回 Billion",
+  },
+  "debatesTab.answer": {
+    en: "Answer",
+    es: "Responder",
+    zh: "回应",
+  },
+  "debatesTab.privateNotes": {
+    en: "Private notes",
+    es: "Notas privadas",
+    zh: "私密备注",
+  },
+  "debatesTab.editProfile": {
+    en: "Edit profile",
+    es: "Editar perfil",
+    zh: "编辑资料",
+  },
+  "debatesTab.record": {
+    en: "Your record",
+    es: "Tu historial",
+    zh: "你的记录",
+  },
+  "debatesTab.posts": {
+    en: "Posts",
+    es: "Publicaciones",
+    zh: "帖子",
+  },
+  "debatesTab.mindChanges": {
+    en: "Mind changes",
+    es: "Cambios de opinión",
+    zh: "观点变化",
+  },
+  "debatesTab.signIn": {
+    en: "Sign in",
+    es: "Iniciar sesión",
+    zh: "登录",
+  },
+  "debatesTab.yourProfile": {
+    en: "Your profile",
+    es: "Tu perfil",
+    zh: "你的资料",
+  },
+  "debatesTab.profileWhy": {
+    en: "Sign in to keep your posts and mind changes.",
+    es: "Inicia sesión para guardar tus publicaciones.",
+    zh: "登录以保存你的帖子和观点变化。",
+  },
+  "debatesTab.activityWhy": {
+    en: "Sign in to see who answered you.",
+    es: "Inicia sesión para ver quién te respondió.",
+    zh: "登录查看谁回应了你。",
+  },
+  "debatesTab.noPosts": {
+    en: "Nothing here yet",
+    es: "Nada todavía",
+    zh: "暂无内容",
   },
   "debatesTab.send": {
     en: "Send",
@@ -55,11 +185,6 @@ export const debatesTabStrings = {
     en: "Questions show up here when there is something to argue about. Today’s puzzle is a good place to start.",
     es: "Aquí aparecen preguntas cuando hay algo que debatir. El acertijo de hoy es un buen comienzo.",
     zh: "有值得辩论的内容时，问题会出现在这里。可以先从今天的谜题开始。",
-  },
-  "debatesTab.profile": {
-    en: "Your debate profile",
-    es: "Tu perfil de debate",
-    zh: "你的辩论主页",
   },
   "debatesTab.signInProfile": {
     en: "Sign in to see your debate profile.",
