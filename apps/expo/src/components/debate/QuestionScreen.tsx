@@ -166,7 +166,11 @@ export function QuestionScreen({
 
   return (
     <View style={styles.screen}>
-      <ThreadTop title={t("debatesTab.debate")} detail={detail} />
+      <ThreadTop
+        title={t("debatesTab.debate")}
+        detail={detail}
+        end={debate ? <DebateNavActions debateId={null} compact /> : null}
+      />
       <OfflineBanner />
       {debate ? (
         <Animated.View entering={entering} style={styles.fill}>
@@ -439,15 +443,20 @@ function QuestionHeader({
         >
           <Glyph name="share" size={22} color={D.text} />
         </Pressable>
-        <View style={styles.spacer} />
-        <DebateNavActions debateId={null} />
       </View>
     </View>
   );
 }
 
 /** Share and Your turn, with what you owe as a badge. */
-export function DebateNavActions({ debateId }: { debateId: string | null }) {
+export function DebateNavActions({
+  debateId,
+  compact,
+}: {
+  debateId: string | null;
+  /** Icons only, for a title bar. */
+  compact?: boolean;
+}) {
   const { t } = useAppTranslation();
   const router = useRouter();
   const requireSignIn = useRequireSignIn();
@@ -497,9 +506,11 @@ export function DebateNavActions({ debateId }: { debateId: string | null }) {
         testID="debate-inbox"
       >
         <Glyph name="inbox" size={20} color={D.text} />
-        <Text style={styles.toolLabel} maxFontSizeMultiplier={1.4}>
-          {t("debate.inbox.title")}
-        </Text>
+        {compact ? null : (
+          <Text style={styles.toolLabel} maxFontSizeMultiplier={1.4}>
+            {t("debate.inbox.title")}
+          </Text>
+        )}
         {owed ? (
           <View style={styles.badge}>
             <Text style={styles.badgeText} maxFontSizeMultiplier={1.2}>
@@ -753,10 +764,9 @@ function ShowMore({
 }
 
 const styles = StyleSheet.create({
-  spacer: { flex: 1 },
-  origin: { color: D.muted, fontSize: 16, marginLeft: -6 },
+  origin: { color: D.muted, fontSize: 15, marginLeft: -4 },
   guide: { paddingHorizontal: 16, paddingBottom: 24 },
-  name: { color: D.name, fontSize: 17, fontWeight: "700" },
+  name: { color: D.name, fontSize: 15, fontWeight: "600" },
   screen: { flex: 1, backgroundColor: D.bg },
   fill: { flex: 1 },
   line: { height: StyleSheet.hairlineWidth, backgroundColor: D.line },
@@ -764,25 +774,25 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: D.line,
   },
-  head: { paddingHorizontal: 16, paddingTop: 20 },
-  headRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  head: { paddingHorizontal: 16, paddingTop: 14 },
+  headRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   tile: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#222222",
   },
-  split: { color: D.text, fontSize: 17, lineHeight: 25, marginTop: 14 },
+  split: { color: D.text, fontSize: 15, lineHeight: 21, marginTop: 6 },
   context: { color: D.soft, fontSize: 15, lineHeight: 20, fontWeight: "500" },
   question: {
     color: D.name,
-    fontSize: 24,
-    fontWeight: "700",
-    lineHeight: 31,
-    marginTop: 18,
+    fontSize: 17,
+    fontWeight: "600",
+    lineHeight: 23,
+    marginTop: 10,
   },
   note: { color: D.soft, fontSize: 14, lineHeight: 20 },
   sides: {
@@ -795,9 +805,13 @@ const styles = StyleSheet.create({
   tools: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 26,
-    marginTop: 18,
-    marginBottom: 14,
+    gap: 20,
+    marginTop: 6,
+    paddingBottom: 6,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: D.line,
+    marginHorizontal: -16,
+    paddingHorizontal: 16,
   },
   tool: {
     flexDirection: "row",

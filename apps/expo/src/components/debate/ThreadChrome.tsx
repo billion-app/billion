@@ -22,14 +22,17 @@ import { D, haptic } from "./kit";
 export function ThreadTop({
   title,
   detail,
+  end,
 }: {
   title: string;
   detail?: string | null;
+  end?: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[s.top, { paddingTop: insets.top }]}>
       <View style={s.topRow}>
+        <View style={s.topSide} />
         <View style={s.topMiddle} accessibilityRole="header">
           <Text style={s.title} numberOfLines={1} maxFontSizeMultiplier={1.3}>
             {title}
@@ -44,6 +47,7 @@ export function ThreadTop({
             </Text>
           ) : null}
         </View>
+        <View style={[s.topSide, s.topEnd]}>{end}</View>
       </View>
     </View>
   );
@@ -58,15 +62,15 @@ export function ReaderLink({ onPress }: { onPress: () => void }) {
         haptic.tap();
         onPress();
       }}
-      style={({ pressed }) => [s.reader, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [s.reader, pressed && { opacity: 0.6 }]}
+      hitSlop={6}
       accessibilityRole="link"
       testID="debate-reader"
     >
-      <Glyph name="read" size={20} color={D.text} />
+      <Glyph name="read" size={17} color={D.yes} />
       <Text style={s.readerText} maxFontSizeMultiplier={1.4}>
         {t("debatesTab.read")}
       </Text>
-      <Glyph name="go" size={16} color={D.muted} />
     </Pressable>
   );
 }
@@ -85,7 +89,7 @@ export function SideCards({
 }) {
   const { t } = useAppTranslation();
   const { width } = useWindowDimensions();
-  const card = Math.round(width * 0.74);
+  const card = Math.round(width * 0.6);
   return (
     <ScrollView
       horizontal
@@ -119,7 +123,7 @@ export function SideCards({
   );
 }
 
-const GAP = 10;
+const GAP = 8;
 
 const s = StyleSheet.create({
   top: {
@@ -127,26 +131,31 @@ const s = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: D.line,
   },
-  topRow: { flexDirection: "row", alignItems: "center", minHeight: 58 },
+  topRow: { flexDirection: "row", alignItems: "center", minHeight: 48 },
+  topSide: { width: 56, height: 44, justifyContent: "center" },
+  topEnd: { alignItems: "flex-end", paddingRight: 16 },
   topMiddle: { flex: 1, alignItems: "center" },
-  title: { color: D.name, fontSize: 17, fontWeight: "700" },
-  detail: { color: D.muted, fontSize: 13, marginTop: 1 },
+  title: { color: D.name, fontSize: 16, fontWeight: "700" },
+  detail: { color: D.muted, fontSize: 13 },
   reader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    minHeight: 52,
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    marginTop: 18,
-    backgroundColor: "#1C1C1C",
+    alignSelf: "flex-start",
+    gap: 7,
+    minHeight: 36,
+    marginTop: 4,
   },
-  readerText: { flex: 1, color: D.name, fontSize: 16, fontWeight: "600" },
-  strip: { marginTop: 20, marginHorizontal: -16 },
+  readerText: { color: D.yes, fontSize: 15 },
+  strip: { marginTop: 8, marginHorizontal: -16 },
   cards: { paddingHorizontal: 16, gap: GAP },
-  card: { borderRadius: 18, overflow: "hidden" },
-  art: { width: "100%", aspectRatio: 1.35 },
-  words: { flex: 1, padding: 18, gap: 8 },
-  vote: { fontSize: 15, fontWeight: "700" },
-  meaning: { color: D.text, fontSize: 16, lineHeight: 23 },
+  card: {
+    borderRadius: 12,
+    overflow: "hidden",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: D.line,
+  },
+  art: { width: "100%", aspectRatio: 1.9 },
+  words: { flex: 1, padding: 12, gap: 4 },
+  vote: { fontSize: 13, fontWeight: "600" },
+  meaning: { color: D.text, fontSize: 14, lineHeight: 19 },
 });

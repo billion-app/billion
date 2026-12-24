@@ -94,7 +94,7 @@ function Case({
 }
 
 const s = StyleSheet.create({
-  cases: { gap: 24, marginTop: 24 },
+  cases: { gap: 18, marginTop: 16 },
   case: { flexDirection: "row", gap: 12 },
   mark: {
     width: 28,
