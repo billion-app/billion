@@ -113,3 +113,11 @@ void test("a challenge shows only an argument this debate still has", () => {
   assert.equal(challengedArgument(debate, "elsewhere", 320), null);
   assert.equal(challengedArgument(debate, undefined, 320), null);
 });
+
+void test("a challenge on Billion's post is signed Billion", () => {
+  const post = {
+    ...official("yes", "It costs less."),
+    author: { kind: "billion" },
+  };
+  assert.equal(challengedArgument(view([post]), "o-yes", 320)?.name, "Billion");
+});

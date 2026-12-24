@@ -114,10 +114,12 @@ export function challengedArgument(
   const card = view.arguments.find(
     (a) => a.id === postId?.toLowerCase() && !a.removed,
   );
-  if (!card || card.author.kind === "deleted") return null;
+  const author = card?.author;
+  if (!author || author.kind === "deleted" || author.kind === "blocked")
+    return null;
   return {
     postId: card.id,
-    name: card.author.name,
+    name: author.kind === "billion" ? "Billion" : author.name,
     quote: clampQuote(card.body, quoteChars),
   };
 }
