@@ -27,7 +27,9 @@ function Thread({ id, d, color }: { id: string; d: string; color: string }) {
       <SvgText fill="#000000" fontSize={19} fontWeight="800" letterSpacing={2}>
         {/* Pink words are spaced and shifted so the crossing falls between two. */}
         <TextPath href={`#${id}`} startOffset={id === "no" ? -25 : 0}>
-          <TSpan dy={7}>{`${word.toUpperCase()}${gap}·${gap}`.repeat(12)}</TSpan>
+          <TSpan dy={7}>
+            {`${word.toUpperCase()}${gap}·${gap}`.repeat(12)}
+          </TSpan>
         </TextPath>
       </SvgText>
     </>
