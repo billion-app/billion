@@ -26,16 +26,22 @@ export function Cases({
   pro,
   con,
   onExpand,
+  only,
 }: {
   pro: Argument;
   con: Argument;
+  only?: Side;
   onExpand?: () => void;
 }) {
   if (!pro?.length && !con?.length) return null;
   return (
     <View style={s.cases}>
-      <Case side="yes" text={filed(pro)} onExpand={onExpand} />
-      <Case side="no" text={filed(con)} onExpand={onExpand} />
+      {only === "no" ? null : (
+        <Case side="yes" text={filed(pro)} onExpand={onExpand} />
+      )}
+      {only === "yes" ? null : (
+        <Case side="no" text={filed(con)} onExpand={onExpand} />
+      )}
     </View>
   );
 }
