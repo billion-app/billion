@@ -11,7 +11,6 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import {
@@ -19,7 +18,6 @@ import {
   useProfileIdentity,
 } from "~/components/DigestProfileMark";
 import { GoldBillionMark, GoldFoilScript } from "~/components/GoldBillionMark";
-import { JurisdictionPicker } from "~/components/JurisdictionPicker";
 import { LanguageButton } from "~/components/LanguageButton";
 import { SavedButton } from "~/components/SavedButton";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
@@ -31,10 +29,7 @@ import {
   GREETING_SPLASH_FALLBACK_MS,
   GREETING_STAGE_WAIT_MS,
 } from "~/utils/greeting-start";
-import {
-  jurisdictionFromAddress,
-  jurisdictionText,
-} from "~/utils/jurisdiction";
+import { jurisdictionText } from "~/utils/jurisdiction";
 import { isSplashHidden, whenSplashHidden } from "~/utils/splash-gate";
 import { Masthead } from "./ui/Masthead";
 import { MASTHEAD_ROW, mastheadTop } from "./ui/masthead-metrics";
@@ -76,8 +71,7 @@ const LOCATION_GAP = 14;
  * GAP: no city-list / district procedure. Hardcoded East Bay city names
  * were removed — they are not real jurisdictions. Location chrome uses the
  * saved Places address via useUserAddress and Browse coverage via
- * useContentJurisdiction. Both are set from this lockup menu (and Browse)
- * while Elections is parked.
+ * useContentJurisdiction. Both are set from Browse.
  */
 const SLIDE_EASE = Easing.inOut(Easing.cubic);
 
@@ -176,8 +170,6 @@ export function DigestGreetingBar({
   const [typed, setTyped] = useState("");
   const [settledUI, setSettledUI] = useState(false);
   const [showGreeting, setShowGreeting] = useState(true);
-  const router = useRouter();
-  const [locationOpen, setLocationOpen] = useState(false);
   const [splashHidden, setSplashHidden] = useState(isSplashHidden);
   const [appActive, setAppActive] = useState(
     () => AppState.currentState === "active",
@@ -189,13 +181,8 @@ export function DigestGreetingBar({
   const greeting = firstName
     ? `${tx(PERIOD_LABEL[period])}, ${firstName}`
     : tx(PERIOD_LABEL[period]);
-  const {
-    address,
-    setAddress,
-    clearAddress,
-    isLoading: addressLoading,
-  } = useUserAddress();
-  const { jurisdiction, setJurisdiction } = useContentJurisdiction();
+  const { address, isLoading: addressLoading } = useUserAddress();
+  const { jurisdiction } = useContentJurisdiction();
   const location =
     localityFromAddress(address) ??
     (addressLoading ? "…" : jurisdictionText(jurisdiction, language).name);
@@ -699,12 +686,6 @@ export function DigestGreetingBar({
               </Text>
             </View>
           }
-          subtitle={location}
-          onSubtitlePress={() => setLocationOpen(true)}
-          subtitleLabel={tx("jurisdictionPicker.scopeA11y", {
-            body: jurisdictionText(jurisdiction, language).body,
-          })}
-          subtitleTestID="jurisdiction-scope"
           actions={actions}
         />
       </Animated.View>
@@ -778,32 +759,6 @@ export function DigestGreetingBar({
           </View>
         </Animated.View>
       )}
-
-      <JurisdictionPicker
-        visible={locationOpen}
-        selected={jurisdiction}
-        address={address}
-        onClose={() => setLocationOpen(false)}
-        onSelect={(next) => {
-          void setJurisdiction(next);
-          setLocationOpen(false);
-        }}
-        onSaveAddress={(next) => {
-          void setAddress(next);
-          const home = jurisdictionFromAddress(next);
-          if (home) void setJurisdiction(home);
-        }}
-        onClearAddress={() => {
-          void clearAddress();
-        }}
-        onOpenLocal={(local) => {
-          setLocationOpen(false);
-          router.push({
-            pathname: "/local-decisions",
-            params: { jurisdiction: local },
-          });
-        }}
-      />
     </>
   );
 }
