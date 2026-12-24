@@ -241,16 +241,6 @@ export const debatesTabStrings = {
     es: "Algo diferente",
     zh: "换点不一样的",
   },
-  "debatesTab.means.yes": {
-    en: "Yes means",
-    es: "Sí significa",
-    zh: "投赞成意味着",
-  },
-  "debatesTab.means.no": {
-    en: "No means",
-    es: "No significa",
-    zh: "投反对意味着",
-  },
   "debatesTab.split": {
     en: "Where they split:",
     es: "Donde discrepan:",

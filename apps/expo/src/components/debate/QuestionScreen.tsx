@@ -53,7 +53,7 @@ import {
   Thumbs,
 } from "./Row";
 import { SuspendedNotice } from "./SuspendedNotice";
-import { ReaderLink, SideCards, ThreadTop } from "./ThreadChrome";
+import { ReaderLink, ThreadTop, VoteMeanings } from "./ThreadChrome";
 import {
   AgeText,
   Chip,
@@ -148,11 +148,8 @@ export function QuestionScreen({
     );
   };
 
-  // The guide's two cases stand in as replies until they are posts.
-  const guideHere =
-    !!record &&
-    !!debate &&
-    !debate.arguments.some((a) => a.author.kind === "official");
+  // The guide's two cases stand in as replies until anyone has posted one.
+  const guideHere = !!record && !!debate && debate.arguments.length === 0;
   const detail = debate?.totals.posts
     ? t("debate.posts", { count: debate.totals.posts })
     : null;
@@ -391,9 +388,7 @@ function QuestionHeader({
         />
       ) : null}
       {measure && record ? (
-        <SideCards
-          subject={subject}
-          seed={debate.id}
+        <VoteMeanings
           yes={meaning(record.voteMeaningYes)}
           no={meaning(record.voteMeaningNo)}
         />
