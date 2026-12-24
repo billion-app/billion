@@ -27,7 +27,6 @@ import { VERB_PAST } from "../debate/Post";
 import { Avatar, EmptyState, ErrorState, useAuthorName } from "../debate/ui";
 import { TopicRow } from "./TopicRow";
 import { TrillionIntroGate } from "./TrillionIntroGate";
-import { TrillionMark } from "./TrillionMark";
 
 const WAITING_SHOWN = 2;
 const FACE = 32;
@@ -102,13 +101,10 @@ export function DebatesScreen() {
         >
           <Glyph name="back" size={24} color={D.text} />
         </Pressable>
-        <View
-          style={s.brand}
-          accessible
-          accessibilityRole="header"
-          accessibilityLabel="Trillion"
-        >
-          <TrillionMark size={34} />
+        <View style={s.brand} accessible accessibilityRole="header">
+          <Text style={s.wordmark} maxFontSizeMultiplier={1.3}>
+            Trillion
+          </Text>
         </View>
         <Pressable
           onPress={openProfile}
@@ -314,6 +310,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 8,
   },
   brand: { flex: 1, alignItems: "center" },
+  wordmark: { ...sf.heavy, color: D.text, fontSize: 22, letterSpacing: -0.6 },
   tabs: {
     flexDirection: "row",
     borderBottomWidth: StyleSheet.hairlineWidth,

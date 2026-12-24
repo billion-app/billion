@@ -8,24 +8,26 @@ import Svg, { Path, Text as SvgText, TextPath, TSpan } from "react-native-svg";
 
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { sf } from "~/styles";
+import { Glyph } from "../debate/glyphs";
 import { D, PressScale } from "../debate/kit";
 
-const YES =
-  "M-30 250 C 70 250 150 210 190 140 C 235 60 150 10 115 70 C 80 135 190 240 420 200";
-const NO =
-  "M-30 40 C 90 30 120 130 200 190 C 285 255 380 190 330 130 C 285 80 205 150 215 340";
+const YES = "M-40 70 C 90 20 150 100 195 170 C 245 250 320 290 430 230";
+const NO = "M-40 280 C 70 320 140 250 195 170 C 255 80 320 30 430 80";
 
 function Thread({ id, d, color }: { id: string; d: string; color: string }) {
   const { t } = useAppTranslation();
   const word = t(
     id === "yes" ? "debate.position.agree" : "debate.position.disagree",
   );
+  // Non-breaking spaces, so the SVG keeps the wider pink gap.
+  const gap = id === "no" ? "\u00a0".repeat(4) : "\u00a0".repeat(2);
   return (
     <>
       <Path id={id} d={d} stroke={color} strokeWidth={38} fill="none" />
       <SvgText fill="#000000" fontSize={19} fontWeight="800" letterSpacing={2}>
-        <TextPath href={`#${id}`}>
-          <TSpan dy={7}>{`${word.toUpperCase()}  ·  `.repeat(12)}</TSpan>
+        {/* Pink words are spaced and shifted so the crossing falls between two. */}
+        <TextPath href={`#${id}`} startOffset={id === "no" ? -25 : 0}>
+          <TSpan dy={7}>{`${word.toUpperCase()}${gap}·${gap}`.repeat(12)}</TSpan>
         </TextPath>
       </SvgText>
     </>
@@ -39,7 +41,7 @@ export function TrillionCover({ onContinue }: { onContinue: () => void }) {
   return (
     <View style={s.screen} testID="trillion-cover">
       <View accessibilityElementsHidden style={{ marginTop: insets.top }}>
-        <Svg width={width} height={width} viewBox="0 0 390 340">
+        <Svg width={width} height={width} viewBox="0 0 390 340" style={s.art}>
           <Thread id="no" d={NO} color="#FF4FA0" />
           <Thread id="yes" d={YES} color="#0A84FF" />
         </Svg>
@@ -63,6 +65,7 @@ export function TrillionCover({ onContinue }: { onContinue: () => void }) {
           <Text style={s.buttonText} maxFontSizeMultiplier={1.4}>
             {t("trillionWelcome.next")}
           </Text>
+          <Glyph name="go" size={20} color={D.muted} />
         </PressScale>
       </View>
     </View>
@@ -71,19 +74,23 @@ export function TrillionCover({ onContinue }: { onContinue: () => void }) {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: D.bg },
+  art: { marginTop: 24 },
   name: {
     flex: 1,
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "center",
+    paddingTop: 8,
   },
   title: { ...sf.heavy, color: D.text, fontSize: 40, letterSpacing: -1.2 },
   foot: { paddingHorizontal: 24 },
   button: {
-    minHeight: 56,
+    minHeight: 64,
     borderRadius: 16,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
     backgroundColor: D.text,
   },
   buttonText: { color: "#000000", fontSize: 17, fontWeight: "700" },

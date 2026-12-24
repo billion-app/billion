@@ -1,35 +1,32 @@
-import { StyleSheet, Text, View } from "react-native";
+/**
+ * One debate, laid out like a post in Threads: a round picture on the left, a
+ * bold name with grey detail, the question as plain text, a row of symbols,
+ * and a line under the picture down to the faces of who is arguing.
+ */
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 
-import type { AppTranslate } from "~/i18n/app-strings";
 import type { RouterOutputs } from "~/utils/api";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { D, PressScale } from "../debate/kit";
+import { appShareUrl, shareLink } from "~/utils/share";
+import { Glyph } from "../debate/glyphs";
+import { D, haptic } from "../debate/kit";
 import { Mascot } from "../debate/Mascot";
-import { TrillionMark } from "./TrillionMark";
 
 export type DebateTopic = RouterOutputs["debate"]["topics"][number];
 
-const SOURCE_LABEL: Record<
-  DebateTopic["source"]["kind"],
-  (source: DebateTopic["source"], t: AppTranslate) => string
-> = {
-  measure: (source, t) => t("debatesTab.measure", { number: source.number }),
-  bill: (source, t) => `${source.number} · ${t("debate.bill.question")}`,
-};
-
-const FACE = 20;
+const AVATAR = 36;
+const FACE = 16;
 
 export function TopicRow({ topic }: { topic: DebateTopic }) {
-  const { t } = useAppTranslation();
+  const { t, language } = useAppTranslation();
   const router = useRouter();
-  const source = SOURCE_LABEL[topic.source.kind](topic.source, t);
-  const counts = [
-    t("debatesTab.arguments", { count: topic.argumentCount }),
-    topic.replyCount
-      ? t("debatesTab.replies", { count: topic.replyCount })
-      : t("debatesTab.noReplies"),
-  ].join(" · ");
+  const measure = topic.source.kind === "measure";
+  const name = measure
+    ? t("debatesTab.prop", { number: topic.source.number })
+    : topic.source.number;
+  const detail = measure ? t("debatesTab.ballot") : t("debate.bill.question");
+  const posts = topic.argumentCount + topic.replyCount;
 
   const open = () => {
     const to = topic.open;
@@ -46,49 +43,94 @@ export function TopicRow({ topic }: { topic: DebateTopic }) {
       });
   };
 
+  // Only a stored debate has a page a friend can open.
+  const debateId = topic.open.kind === "debate" ? topic.open.id : null;
+  const send = () => {
+    if (!debateId) return;
+    haptic.tap();
+    const url = appShareUrl(
+      { kind: "debate", id: debateId },
+      "debate",
+      language,
+    );
+    if (url)
+      void shareLink(url, topic.question, {
+        content_id: debateId,
+        content_type: "debate",
+        surface: "debate",
+      });
+  };
+
   return (
-    <PressScale
+    <Pressable
       onPress={open}
-      style={s.row}
+      style={({ pressed }) => [s.row, pressed && s.pressed]}
       accessibilityRole="button"
-      accessibilityLabel={[topic.question, source, counts].join(". ")}
+      accessibilityLabel={[topic.question, name, detail].join(". ")}
       testID="debate-topic"
     >
-      <View style={s.avatar}>
-        <TrillionMark />
+      <View style={s.rail}>
+        <View style={s.avatar}>
+          <Text
+            style={s.number}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            allowFontScaling={false}
+          >
+            {measure ? topic.source.number : "§"}
+          </Text>
+        </View>
+        {topic.people.length ? (
+          <>
+            <View style={s.thread} />
+            <View style={s.faces}>
+              {topic.people.map((person, index) => (
+                <View
+                  key={person.id}
+                  style={[s.face, index > 0 && s.overlapped]}
+                >
+                  <Mascot
+                    name={person.name}
+                    mascot={person.mascot}
+                    size={FACE}
+                  />
+                </View>
+              ))}
+            </View>
+          </>
+        ) : null}
       </View>
       <View style={s.main}>
-        <Text style={s.source} maxFontSizeMultiplier={1.6}>
-          {source}
+        <Text style={s.head} numberOfLines={1} maxFontSizeMultiplier={1.6}>
+          <Text style={s.name}>{name}</Text>
+          <Text style={s.detail}> {detail}</Text>
         </Text>
         <Text style={s.question} maxFontSizeMultiplier={1.6}>
           {topic.question}
         </Text>
-        {topic.argumentCount ? (
-          <View style={s.meta}>
-            {topic.people.length ? (
-              <View style={s.faces}>
-                {topic.people.map((person, index) => (
-                  <View
-                    key={person.id}
-                    style={[s.face, index > 0 && s.overlapped]}
-                  >
-                    <Mascot
-                      name={person.name}
-                      mascot={person.mascot}
-                      size={FACE}
-                    />
-                  </View>
-                ))}
-              </View>
+        <View style={s.moves}>
+          <View style={s.move}>
+            <Glyph name="reply" size={20} color={D.text} />
+            {posts ? (
+              <Text style={s.count} maxFontSizeMultiplier={1.4}>
+                {posts}
+              </Text>
             ) : null}
-            <Text style={s.counts} maxFontSizeMultiplier={1.6}>
-              {counts}
-            </Text>
           </View>
-        ) : null}
+          {debateId ? (
+            <Pressable
+              onPress={send}
+              style={s.move}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t("debatesTab.send")}
+            >
+              <Glyph name="toss" size={20} color={D.text} />
+            </Pressable>
+          ) : null}
+        </View>
       </View>
-    </PressScale>
+    </Pressable>
   );
 }
 
@@ -97,21 +139,47 @@ const s = StyleSheet.create({
     flexDirection: "row",
     gap: 12,
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingTop: 12,
+    paddingBottom: 6,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: D.hair,
   },
-  avatar: { width: 36, paddingTop: 4 },
-  main: { flex: 1, minWidth: 0, gap: 4 },
-  source: { color: D.name, fontSize: 15, fontWeight: "600" },
-  question: { color: D.text, fontSize: 16, lineHeight: 22 },
-  meta: { flexDirection: "row", alignItems: "center", gap: 8 },
-  faces: { flexDirection: "row" },
-  face: {
-    borderRadius: FACE * 0.3,
-    borderWidth: 1.5,
-    borderColor: D.bg,
+  pressed: { opacity: 0.6 },
+  rail: { width: AVATAR, alignItems: "center" },
+  avatar: {
+    width: AVATAR,
+    height: AVATAR,
+    borderRadius: AVATAR / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 4,
+    backgroundColor: D.text,
   },
-  overlapped: { marginLeft: -8 },
-  counts: { color: D.muted, fontSize: 14, flexShrink: 1 },
+  number: { color: "#000000", fontSize: 15, fontWeight: "800" },
+  thread: {
+    flex: 1,
+    width: 2,
+    borderRadius: 1,
+    backgroundColor: D.thread,
+    marginTop: 8,
+  },
+  faces: { flexDirection: "row", marginTop: 6, marginBottom: 4 },
+  face: { borderRadius: FACE / 2, borderWidth: 1.5, borderColor: D.bg },
+  overlapped: { marginLeft: -6 },
+  main: { flex: 1, minWidth: 0 },
+  head: { lineHeight: 20 },
+  name: { color: D.name, fontSize: 15, fontWeight: "600" },
+  detail: { color: D.muted, fontSize: 15 },
+  question: { color: D.text, fontSize: 15, lineHeight: 21, marginTop: 1 },
+  moves: { flexDirection: "row", marginTop: 4, marginLeft: -8 },
+  move: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    minWidth: 36,
+    height: 36,
+    paddingHorizontal: 8,
+  },
+  count: { color: D.muted, fontSize: 13 },
 });

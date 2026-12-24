@@ -31,25 +31,20 @@ export const debatesTabStrings = {
     es: "Únete a un debate",
     zh: "参与辩论",
   },
-  "debatesTab.measure": {
-    en: "Prop {number} · California ballot question",
-    es: "Prop {number} · pregunta en la boleta de California",
-    zh: "第 {number} 号提案 · 加州公投问题",
+  "debatesTab.prop": {
+    en: "Prop {number}",
+    es: "Prop {number}",
+    zh: "第 {number} 号提案",
   },
-  "debatesTab.arguments": {
-    en: { one: "{count} argument", other: "{count} arguments" },
-    es: { one: "{count} argumento", other: "{count} argumentos" },
-    zh: { one: "{count} 个论点", other: "{count} 个论点" },
+  "debatesTab.send": {
+    en: "Send",
+    es: "Enviar",
+    zh: "发送",
   },
-  "debatesTab.replies": {
-    en: { one: "{count} reply", other: "{count} replies" },
-    es: { one: "{count} respuesta", other: "{count} respuestas" },
-    zh: { one: "{count} 条回复", other: "{count} 条回复" },
-  },
-  "debatesTab.noReplies": {
-    en: "no replies yet",
-    es: "sin respuestas aún",
-    zh: "暂无回复",
+  "debatesTab.ballot": {
+    en: "California ballot",
+    es: "Boleta de California",
+    zh: "加州公投",
   },
   "debatesTab.empty": {
     en: "No debates yet",
@@ -119,8 +114,8 @@ export const debatesTabStrings = {
     zh: "开始",
   },
   "trillionWelcome.next": {
-    en: "Next",
-    es: "Siguiente",
-    zh: "下一步",
+    en: "Read both sides",
+    es: "Leer ambos lados",
+    zh: "看看双方观点",
   },
 } satisfies Catalog;
