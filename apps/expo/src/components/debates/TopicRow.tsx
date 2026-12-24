@@ -15,6 +15,7 @@ import { useSavedDebates } from "~/hooks/useSavedDebates";
 import { trpc } from "~/utils/api";
 import { appShareUrl, shareLink } from "~/utils/share";
 import { Cases } from "../debate/Cases";
+import { FlipScore } from "../debate/FlipScore";
 import { Glyph } from "../debate/glyphs";
 import { D, haptic } from "../debate/kit";
 import { Mascot } from "../debate/Mascot";
@@ -212,6 +213,9 @@ export function TopicRow({
             con={record?.conArguments}
             onExpand={() => note("expand")}
           />
+        )}
+        {compact ? null : (
+          <FlipScore yes={topic.flips?.yes ?? 0} no={topic.flips?.no ?? 0} />
         )}
         <View style={s.moves}>
           <Pressable

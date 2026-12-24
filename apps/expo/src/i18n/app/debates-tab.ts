@@ -271,6 +271,21 @@ export const debatesTabStrings = {
     es: "Donde discrepan:",
     zh: "分歧所在：",
   },
+  "debatesTab.flip": {
+    en: "Flipped me",
+    es: "Me convenció",
+    zh: "说服了我",
+  },
+  "debatesTab.minds": {
+    en: "minds changed",
+    es: "cambiaron de opinión",
+    zh: "人改变了想法",
+  },
+  "debatesTab.noFlips": {
+    en: "No minds changed yet. Be the first to change one.",
+    es: "Nadie ha cambiado de opinión. Sé quien lo logre primero.",
+    zh: "还没有人改变想法。来做第一个说服别人的人。",
+  },
   "debatesTab.send": {
     en: "Send",
     es: "Enviar",

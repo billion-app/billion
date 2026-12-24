@@ -35,6 +35,7 @@ import {
   DEBATE_BAR_CLEARANCE,
   DebateBar,
 } from "./DebateBar";
+import { FlipMove } from "./FlipMove";
 import { Glyph } from "./glyphs";
 import { D, DebateSymbol, enterRow, haptic, Unfold } from "./kit";
 import { MindsChanged } from "./MindsChanged";
@@ -643,6 +644,9 @@ function ArgumentRow({
         <MoveRow end={<StandingNote standing={note} />}>
           {live && !mine ? (
             <Thumbs postId={card.id} position={card.viewer.position} compact />
+          ) : null}
+          {live && !mine && !byBillion ? (
+            <FlipMove postId={card.id} count={card.mindChanges ?? 0} />
           ) : null}
           <ReplyMove
             count={card.responseCount}
