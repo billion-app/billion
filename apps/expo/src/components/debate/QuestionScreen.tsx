@@ -11,16 +11,15 @@ import {
   View,
 } from "react-native";
 import Animated from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import type { Framework, Side } from "@acme/validators";
 import { FRAMEWORK_DEBATES } from "@acme/validators";
 
-import type { Sort } from "./ThreadChrome";
 import type { RouterOutputs } from "~/utils/api";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
-import { MyFace } from "~/components/debates/kit";
 import { ArrivalBanner } from "~/components/onboarding/ArrivalBanner";
 import { SubjectArt } from "~/components/viz/SubjectArt";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
@@ -29,6 +28,12 @@ import { trpc } from "~/utils/api";
 import { useWriteGate } from "./actions";
 import { BillionBody, useBillionText } from "./BillionPost";
 import { Cases } from "./Cases";
+import {
+  BarCircle,
+  BarTabs,
+  DEBATE_BAR_CLEARANCE,
+  DebateBar,
+} from "./DebateBar";
 import { FlipMove } from "./FlipMove";
 import { Glyph } from "./glyphs";
 import { D, DebateSymbol, enterRow, haptic, Unfold } from "./kit";
@@ -48,13 +53,7 @@ import {
   Thumbs,
 } from "./Row";
 import { SuspendedNotice } from "./SuspendedNotice";
-import {
-  REPLY_CLEARANCE,
-  ReplyBar,
-  SideCards,
-  SortLine,
-  ThreadTop,
-} from "./ThreadChrome";
+import { ReaderLink, SideCards, ThreadTop } from "./ThreadChrome";
 import {
   AgeText,
   Chip,
@@ -74,6 +73,7 @@ import {
   useMeasureRecord,
 } from "./useMeasureSubject";
 
+type Tab = "all" | Side;
 type DebateView = RouterOutputs["debate"]["get"];
 type Card = DebateView["arguments"][number];
 
@@ -105,14 +105,13 @@ export function QuestionScreen({
 }) {
   const { t } = useAppTranslation();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const gate = useWriteGate();
   const debate = query.data;
   const arrivals = useArrivals(debate?.arguments.map((a) => a.id));
   const [refreshing, setRefreshing] = useState(false);
   const [unfolded, setUnfolded] = useState(false);
-  const [tab, setTab] = useState<Sort>("all");
-  const viewer = useQuery(trpc.debate.viewer.queryOptions());
-  const requireSignIn = useRequireSignIn();
+  const [tab, setTab] = useState<Tab>("all");
   const record = useMeasureRecord(
     debate?.measure ? String(debate.measure.number) : undefined,
   );
@@ -149,7 +148,6 @@ export function QuestionScreen({
     );
   };
 
-  const me = viewer.data?.signedIn ? viewer.data : null;
   // The guide's two cases stand in as replies until they are posts.
   const guideHere =
     !!record &&
@@ -168,11 +166,7 @@ export function QuestionScreen({
 
   return (
     <View style={styles.screen}>
-      <ThreadTop
-        title={t("debatesTab.debate")}
-        detail={detail}
-        end={debate ? <DebateNavActions debateId={null} bare /> : undefined}
-      />
+      <ThreadTop title={t("debatesTab.debate")} detail={detail} />
       <OfflineBanner />
       {debate ? (
         <Animated.View entering={entering} style={styles.fill}>
@@ -184,7 +178,7 @@ export function QuestionScreen({
             extraData={unfolded}
             {...barScroll}
             contentContainerStyle={{
-              paddingBottom: REPLY_CLEARANCE + 24,
+              paddingBottom: DEBATE_BAR_CLEARANCE + insets.bottom,
               flexGrow: 1,
             }}
             refreshControl={
@@ -206,18 +200,6 @@ export function QuestionScreen({
                   framework={fw}
                   onReply={compose}
                 />
-                <View style={styles.sortWrap}>
-                  <SortLine
-                    sort={tab}
-                    onSort={setTab}
-                    owed={viewer.data?.owedCount ?? 0}
-                    onActivity={() =>
-                      requireSignIn(t("debate.signIn.inbox"), () =>
-                        router.push("/debate/inbox"),
-                      )
-                    }
-                  />
-                </View>
                 {guideHere ? (
                   <View style={styles.guide}>
                     <Cases
@@ -277,9 +259,30 @@ export function QuestionScreen({
           <Skeleton shape="question" />
         </View>
       )}
-      {debate ? (
-        <ReplyBar face={<MyFace me={me} size={28} />} onPress={compose} />
-      ) : null}
+      <DebateBar
+        end={
+          debate ? (
+            <BarCircle
+              glyph="compose"
+              label={t("debate.addArgument.a11y")}
+              onPress={compose}
+              testID="debate-write"
+            />
+          ) : undefined
+        }
+      >
+        {debate ? (
+          <BarTabs
+            tabs={[
+              { id: "all", label: t("debate.tab.all"), glyph: "all" },
+              { id: "yes", label: t("debate.tab.yes"), glyph: "checked" },
+              { id: "no", label: t("debate.tab.no"), glyph: "crossed" },
+            ]}
+            current={tab}
+            onChange={setTab}
+          />
+        ) : null}
+      </DebateBar>
     </View>
   );
 }
@@ -335,19 +338,9 @@ function QuestionHeader({
         ) : null}
       </View>
       {bill ? (
-        <LinkLine
-          onPress={() =>
-            router.push({
-              pathname: "/article-detail",
-              params: { id: bill.id },
-            })
-          }
-          accessibilityLabel={`${t("debate.bill.read")}: ${bill.title}`}
-        >
-          <Text style={styles.context} numberOfLines={2}>
-            {bill.title}
-          </Text>
-        </LinkLine>
+        <Text style={styles.context} numberOfLines={2}>
+          {bill.title}
+        </Text>
       ) : null}
       <Text
         style={styles.question}
@@ -374,6 +367,25 @@ function QuestionHeader({
         </Text>
       ) : null}
       {framework ? <FrameworkNote framework={framework} /> : null}
+      {bill ? (
+        <ReaderLink
+          onPress={() =>
+            router.push({
+              pathname: "/article-detail",
+              params: { id: bill.id },
+            })
+          }
+        />
+      ) : measure ? (
+        <ReaderLink
+          onPress={() =>
+            router.push({
+              pathname: "/proposition-detail",
+              params: { number: String(measure.number) },
+            })
+          }
+        />
+      ) : null}
       {measure && record ? (
         <SideCards
           subject={subject}
@@ -427,20 +439,15 @@ function QuestionHeader({
         >
           <Glyph name="share" size={22} color={D.text} />
         </Pressable>
+        <View style={styles.spacer} />
+        <DebateNavActions debateId={null} />
       </View>
     </View>
   );
 }
 
 /** Share and Your turn, with what you owe as a badge. */
-export function DebateNavActions({
-  debateId,
-  bare,
-}: {
-  debateId: string | null;
-  /** Leaves out Your turn, where the screen already offers it. */
-  bare?: boolean;
-}) {
+export function DebateNavActions({ debateId }: { debateId: string | null }) {
   const { t } = useAppTranslation();
   const router = useRouter();
   const requireSignIn = useRequireSignIn();
@@ -473,36 +480,34 @@ export function DebateNavActions({
           <Glyph name="flag" size={20} color={D.text} />
         </Pressable>
       ) : null}
-      {bare ? null : (
-        <Pressable
-          onPress={() =>
-            requireSignIn(t("debate.signIn.inbox"), () =>
-              router.push("/debate/inbox"),
-            )
-          }
-          style={({ pressed }) => [styles.tool, pressed && styles.pressed]}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={
-            owed
-              ? t("debate.inboxCount", { count: owed })
-              : t("debate.inbox.title")
-          }
-          testID="debate-inbox"
-        >
-          <Glyph name="inbox" size={20} color={D.text} />
-          <Text style={styles.toolLabel} maxFontSizeMultiplier={1.4}>
-            {t("debate.inbox.title")}
-          </Text>
-          {owed ? (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText} maxFontSizeMultiplier={1.2}>
-                {owed > 99 ? "99+" : owed}
-              </Text>
-            </View>
-          ) : null}
-        </Pressable>
-      )}
+      <Pressable
+        onPress={() =>
+          requireSignIn(t("debate.signIn.inbox"), () =>
+            router.push("/debate/inbox"),
+          )
+        }
+        style={({ pressed }) => [styles.tool, pressed && styles.pressed]}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={
+          owed
+            ? t("debate.inboxCount", { count: owed })
+            : t("debate.inbox.title")
+        }
+        testID="debate-inbox"
+      >
+        <Glyph name="inbox" size={20} color={D.text} />
+        <Text style={styles.toolLabel} maxFontSizeMultiplier={1.4}>
+          {t("debate.inbox.title")}
+        </Text>
+        {owed ? (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText} maxFontSizeMultiplier={1.2}>
+              {owed > 99 ? "99+" : owed}
+            </Text>
+          </View>
+        ) : null}
+      </Pressable>
     </View>
   );
 }
@@ -748,9 +753,9 @@ function ShowMore({
 }
 
 const styles = StyleSheet.create({
+  spacer: { flex: 1 },
   origin: { color: D.muted, fontSize: 16, marginLeft: -6 },
   guide: { paddingHorizontal: 16, paddingBottom: 24 },
-  sortWrap: { paddingHorizontal: 16 },
   name: { color: D.name, fontSize: 17, fontWeight: "700" },
   screen: { flex: 1, backgroundColor: D.bg },
   fill: { flex: 1 },

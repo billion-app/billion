@@ -271,15 +271,15 @@ export const debatesTabStrings = {
     es: "Guía electoral",
     zh: "选民指南",
   },
-  "debatesTab.addReply": {
-    en: "Add your reply…",
-    es: "Escribe tu respuesta…",
-    zh: "写下你的回复…",
-  },
   "debatesTab.debate": {
     en: "Debate",
     es: "Debate",
     zh: "辩论",
+  },
+  "debatesTab.read": {
+    en: "Read it in plain words",
+    es: "Léelo en palabras sencillas",
+    zh: "用大白话读一读",
   },
   "debatesTab.send": {
     en: "Send",

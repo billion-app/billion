@@ -121,6 +121,18 @@ export function TopicRow({
     }
   };
 
+  const billId = topic.key.startsWith("bill:") ? topic.key.slice(5) : null;
+  const read = () => {
+    haptic.tap();
+    note("expand");
+    if (billId)
+      router.push({ pathname: "/article-detail", params: { id: billId } });
+    else
+      router.push({
+        pathname: "/proposition-detail",
+        params: { number: topic.source.number },
+      });
+  };
   const write = () => {
     note("write");
     if (onWrite) void withDebate(onWrite);
@@ -233,6 +245,7 @@ export function TopicRow({
           </Pressable>
           {(
             [
+              ["read", "debatesTab.read", read],
               ["map", "debatesTab.map", map],
               ["toss", "debatesTab.send", send],
             ] as const
