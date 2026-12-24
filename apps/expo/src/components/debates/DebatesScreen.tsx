@@ -96,7 +96,6 @@ export function DebatesScreen() {
     <View style={s.screen}>
       <Masthead
         title="Trillion"
-        subtitle={t("debatesTab.subtitle")}
         actions={
           <>
             <Pressable
@@ -147,9 +146,6 @@ export function DebatesScreen() {
           />
         }
       >
-        <Text style={s.intro} maxFontSizeMultiplier={1.8}>
-          {t("debatesTab.intro")}
-        </Text>
         <View style={s.how}>
           <LinkLine onPress={() => debateHow.open()}>
             <Text style={s.howText} maxFontSizeMultiplier={1.8}>
@@ -323,14 +319,6 @@ const s = StyleSheet.create({
     fontSize: 15,
     lineHeight: 20,
     color: P.inkOnNight,
-  },
-  intro: {
-    ...sf.regular,
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    fontSize: 17,
-    lineHeight: 24,
-    color: P.quiet,
   },
   section: { paddingHorizontal: 20, paddingTop: 26 },
   heading: {
