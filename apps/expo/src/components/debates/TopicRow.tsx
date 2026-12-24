@@ -6,6 +6,7 @@ import type { RouterOutputs } from "~/utils/api";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { D, PressScale } from "../debate/kit";
 import { Mascot } from "../debate/Mascot";
+import { TrillionMark } from "./TrillionMark";
 
 export type DebateTopic = RouterOutputs["debate"]["topics"][number];
 
@@ -17,7 +18,7 @@ const SOURCE_LABEL: Record<
   bill: (source, t) => `${source.number} · ${t("debate.bill.question")}`,
 };
 
-const FACE = 24;
+const FACE = 20;
 
 export function TopicRow({ topic }: { topic: DebateTopic }) {
   const { t } = useAppTranslation();
@@ -53,25 +54,39 @@ export function TopicRow({ topic }: { topic: DebateTopic }) {
       accessibilityLabel={[topic.question, source, counts].join(". ")}
       testID="debate-topic"
     >
-      <Text style={s.source} maxFontSizeMultiplier={1.6}>
-        {source}
-      </Text>
-      <Text style={s.question} maxFontSizeMultiplier={1.6}>
-        {topic.question}
-      </Text>
-      <View style={s.meta}>
-        {topic.people.length ? (
-          <View style={s.faces}>
-            {topic.people.map((person, index) => (
-              <View key={person.id} style={[s.face, index > 0 && s.overlapped]}>
-                <Mascot name={person.name} mascot={person.mascot} size={FACE} />
+      <View style={s.avatar}>
+        <TrillionMark />
+      </View>
+      <View style={s.main}>
+        <Text style={s.source} maxFontSizeMultiplier={1.6}>
+          {source}
+        </Text>
+        <Text style={s.question} maxFontSizeMultiplier={1.6}>
+          {topic.question}
+        </Text>
+        {topic.argumentCount ? (
+          <View style={s.meta}>
+            {topic.people.length ? (
+              <View style={s.faces}>
+                {topic.people.map((person, index) => (
+                  <View
+                    key={person.id}
+                    style={[s.face, index > 0 && s.overlapped]}
+                  >
+                    <Mascot
+                      name={person.name}
+                      mascot={person.mascot}
+                      size={FACE}
+                    />
+                  </View>
+                ))}
               </View>
-            ))}
+            ) : null}
+            <Text style={s.counts} maxFontSizeMultiplier={1.6}>
+              {counts}
+            </Text>
           </View>
         ) : null}
-        <Text style={s.counts} maxFontSizeMultiplier={1.6}>
-          {counts}
-        </Text>
       </View>
     </PressScale>
   );
@@ -79,13 +94,17 @@ export function TopicRow({ topic }: { topic: DebateTopic }) {
 
 const s = StyleSheet.create({
   row: {
-    paddingVertical: 16,
-    gap: 6,
+    flexDirection: "row",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: D.hair,
   },
-  source: { color: D.muted, fontSize: 13, fontWeight: "600" },
-  question: { color: D.text, fontSize: 19, lineHeight: 25, fontWeight: "700" },
+  avatar: { width: 36, paddingTop: 4 },
+  main: { flex: 1, minWidth: 0, gap: 4 },
+  source: { color: D.name, fontSize: 15, fontWeight: "600" },
+  question: { color: D.text, fontSize: 16, lineHeight: 22 },
   meta: { flexDirection: "row", alignItems: "center", gap: 8 },
   faces: { flexDirection: "row" },
   face: {

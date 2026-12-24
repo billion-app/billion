@@ -14,36 +14,32 @@ import { useQuery } from "@tanstack/react-query";
 import type { RouterOutputs } from "~/utils/api";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
 import { ProfileFace } from "~/components/DigestProfileMark";
-import { PuzzleEntry } from "~/components/puzzle/PuzzleEntry";
-import { Masthead } from "~/components/ui/Masthead";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { useTabBarScroll } from "~/hooks/useTabBarMinimize";
-import { DigestPalette as P, sf, TAB_BAR_CLEARANCE } from "~/styles";
+import { useLanguage } from "~/hooks/useLanguage";
+import { useTrillionIntro } from "~/hooks/useTrillionIntro";
+import { DigestPalette as P, sf } from "~/styles";
 import { trpc } from "~/utils/api";
 import { showCaughtUp } from "~/utils/debates-caught-up";
 import { Glyph } from "../debate/glyphs";
 import { D, SkeletonBlock } from "../debate/kit";
 import { Mascot } from "../debate/Mascot";
-import { debateHow } from "../debate/model/how-sheet";
 import { VERB_PAST } from "../debate/Post";
-import {
-  Avatar,
-  EmptyState,
-  ErrorState,
-  LinkLine,
-  useAuthorName,
-} from "../debate/ui";
+import { Avatar, EmptyState, ErrorState, useAuthorName } from "../debate/ui";
 import { TopicRow } from "./TopicRow";
+import { TrillionIntroGate } from "./TrillionIntroGate";
+import { TrillionMark } from "./TrillionMark";
 
 const WAITING_SHOWN = 2;
 const FACE = 32;
 
 export function DebatesScreen() {
   const { t } = useAppTranslation();
+  const { t: tabs } = useLanguage();
+  const [tab, setTab] = useState<"all" | "yours">("all");
+  const [intro, finishIntro] = useTrillionIntro();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const requireSignIn = useRequireSignIn();
-  const tabBarScroll = useTabBarScroll();
   const page = useRef<ScrollView>(null);
   useScrollToTop(page);
 
@@ -94,46 +90,65 @@ export function DebatesScreen() {
 
   return (
     <View style={s.screen}>
-      <Masthead
-        title="Trillion"
-        actions={
-          <>
-            <Pressable
-              onPress={openInbox}
-              style={({ pressed }) => [s.action, pressed && s.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel={
-                owed
-                  ? t("debate.inboxCount", { count: owed })
-                  : t("debate.inbox.title")
-              }
-              testID="debates-inbox"
+      <View style={[s.header, { paddingTop: insets.top }]}>
+        <Pressable
+          onPress={() =>
+            router.canGoBack() ? router.back() : router.replace("/")
+          }
+          style={({ pressed }) => [s.action, pressed && s.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={t("debatesTab.back")}
+          testID="debates-back"
+        >
+          <Glyph name="back" size={24} color={D.text} />
+        </Pressable>
+        <View
+          style={s.brand}
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel="Trillion"
+        >
+          <TrillionMark size={34} />
+        </View>
+        <Pressable
+          onPress={openProfile}
+          style={({ pressed }) => [s.action, pressed && s.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={t("debatesTab.profile")}
+          testID="debates-profile"
+        >
+          {me ? (
+            <Mascot name={me.name} mascot={me.mascot} size={FACE} />
+          ) : (
+            <ProfileFace initials={null} size={FACE} />
+          )}
+        </Pressable>
+      </View>
+      <View style={s.tabs} accessibilityRole="tablist">
+        {(["all", "yours"] as const).map((key) => (
+          <Pressable
+            key={key}
+            onPress={() => setTab(key)}
+            style={[s.tab, tab === key && s.tabOn]}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: tab === key }}
+            testID={`debates-tab-${key}`}
+          >
+            <Text
+              style={[s.tabText, tab === key && s.tabTextOn]}
+              maxFontSizeMultiplier={1.4}
             >
-              <Glyph name="inbox" size={24} color={D.text} />
-            </Pressable>
-            <Pressable
-              onPress={openProfile}
-              style={({ pressed }) => [s.action, pressed && s.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel={t("debatesTab.profile")}
-              testID="debates-profile"
-            >
-              {me ? (
-                <Mascot name={me.name} mascot={me.mascot} size={FACE} />
-              ) : (
-                <ProfileFace initials={null} size={FACE} />
-              )}
-            </Pressable>
-          </>
-        }
-      />
+              {key === "all" ? tabs("tabs.debates") : t("debate.inbox.title")}
+              {key === "yours" && owed ? ` ${owed}` : ""}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
       <ScrollView
         ref={page}
-        onScroll={tabBarScroll}
-        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingBottom: TAB_BAR_CLEARANCE + insets.bottom,
+          paddingBottom: 24 + insets.bottom,
         }}
         refreshControl={
           <RefreshControl
@@ -146,105 +161,85 @@ export function DebatesScreen() {
           />
         }
       >
-        <View style={s.how}>
-          <LinkLine onPress={() => debateHow.open()}>
-            <Text style={s.howText} maxFontSizeMultiplier={1.8}>
-              {t("debate.how.open")}
-            </Text>
-          </LinkLine>
-        </View>
-
-        {owed && inbox.data?.owed.length ? (
-          <View style={s.section}>
-            <Text
-              style={s.heading}
-              accessibilityRole="header"
-              maxFontSizeMultiplier={1.35}
-            >
-              {t("debate.inbox.title")}
-            </Text>
-            {inbox.data.owed.slice(0, WAITING_SHOWN).map((item) => (
-              <OwedRow key={item.request.id} item={item} />
-            ))}
-            {owed > WAITING_SHOWN ? (
-              <Pressable
-                onPress={openInbox}
-                style={({ pressed }) => [s.all, pressed && s.pressed]}
-                accessibilityRole="button"
-              >
-                <Text style={s.allText} maxFontSizeMultiplier={1.5}>
-                  {t("debatesTab.seeAll", { count: owed })}
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : caughtUp ? (
-          <View style={s.section} testID="debates-caught-up">
-            <Text
-              style={s.heading}
-              accessibilityRole="header"
-              maxFontSizeMultiplier={1.35}
-            >
-              {t("debate.inbox.title")}
-            </Text>
-            <View style={s.caughtUp} accessible>
-              <Glyph name="checked" size={28} color={D.accent} />
-              <View style={s.waitingMain}>
-                <Text style={s.caughtUpTitle} maxFontSizeMultiplier={1.6}>
-                  {t("debatesTab.caughtUp")}
-                </Text>
-                <Text style={s.waitingContext} maxFontSizeMultiplier={1.6}>
-                  {t("debatesTab.caughtUpBody")}
-                </Text>
+        {tab === "yours" ? (
+          <>
+            {owed && inbox.data?.owed.length ? (
+              <View style={s.section}>
+                {inbox.data.owed.slice(0, WAITING_SHOWN).map((item) => (
+                  <OwedRow key={item.request.id} item={item} />
+                ))}
+                {owed > WAITING_SHOWN ? (
+                  <Pressable
+                    onPress={openInbox}
+                    style={({ pressed }) => [s.all, pressed && s.pressed]}
+                    accessibilityRole="button"
+                  >
+                    <Text style={s.allText} maxFontSizeMultiplier={1.5}>
+                      {t("debatesTab.seeAll", { count: owed })}
+                    </Text>
+                  </Pressable>
+                ) : null}
               </View>
-            </View>
-          </View>
-        ) : null}
-
-        <PuzzleEntry />
-
-        <View style={s.section}>
-          <Text
-            style={s.heading}
-            accessibilityRole="header"
-            maxFontSizeMultiplier={1.35}
-          >
-            {t("debatesTab.join")}
-          </Text>
-          {topics.data?.length ? (
-            topics.data.map((topic) => (
-              <TopicRow key={topic.key} topic={topic} />
-            ))
-          ) : topics.data ? (
-            <EmptyState
-              under
-              title={t("debatesTab.empty")}
-              body={t("debatesTab.emptyBody")}
-            />
-          ) : topics.isError ? (
-            <ErrorState
-              under
-              error={topics.error}
-              onRetry={() => void topics.refetch()}
-            />
-          ) : (
-            <View
-              style={s.skeleton}
-              accessible
-              accessibilityRole="progressbar"
-              accessibilityLabel={t("debate.loading")}
-            >
-              {[0, 1, 2].map((row) => (
-                <View key={row} style={s.skeletonRow}>
-                  <SkeletonBlock width="45%" />
-                  <SkeletonBlock width="92%" height={20} />
-                  <SkeletonBlock width="60%" />
+            ) : caughtUp ? (
+              <View style={s.section} testID="debates-caught-up">
+                <View style={s.caughtUp} accessible>
+                  <Glyph name="checked" size={28} color={D.accent} />
+                  <View style={s.waitingMain}>
+                    <Text style={s.caughtUpTitle} maxFontSizeMultiplier={1.6}>
+                      {t("debatesTab.caughtUp")}
+                    </Text>
+                    <Text style={s.waitingContext} maxFontSizeMultiplier={1.6}>
+                      {t("debatesTab.caughtUpBody")}
+                    </Text>
+                  </View>
                 </View>
-              ))}
-            </View>
-          )}
-        </View>
+              </View>
+            ) : (
+              <EmptyState
+                under
+                title={t("debatesTab.nothing")}
+                body={t("debatesTab.caughtUpBody")}
+              />
+            )}
+          </>
+        ) : (
+          <View>
+            {topics.data?.length ? (
+              topics.data.map((topic) => (
+                <TopicRow key={topic.key} topic={topic} />
+              ))
+            ) : topics.data ? (
+              <EmptyState
+                under
+                title={t("debatesTab.empty")}
+                body={t("debatesTab.emptyBody")}
+              />
+            ) : topics.isError ? (
+              <ErrorState
+                under
+                error={topics.error}
+                onRetry={() => void topics.refetch()}
+              />
+            ) : (
+              <View
+                style={s.skeleton}
+                accessible
+                accessibilityRole="progressbar"
+                accessibilityLabel={t("debate.loading")}
+              >
+                {[0, 1, 2].map((row) => (
+                  <View key={row} style={s.skeletonRow}>
+                    <SkeletonBlock width="45%" />
+                    <SkeletonBlock width="92%" height={20} />
+                    <SkeletonBlock width="60%" />
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+        )}
       </ScrollView>
+      {intro ? <TrillionIntroGate onDone={finishIntro} /> : null}
     </View>
   );
 }
@@ -313,20 +308,29 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  how: { paddingHorizontal: 20, paddingTop: 10 },
-  howText: {
-    ...sf.semibold,
-    fontSize: 15,
-    lineHeight: 20,
-    color: P.inkOnNight,
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 8,
   },
-  section: { paddingHorizontal: 20, paddingTop: 26 },
-  heading: {
-    ...sf.heavy,
-    fontSize: 22,
-    letterSpacing: -0.5,
-    color: P.inkOnNight,
+  brand: { flex: 1, alignItems: "center" },
+  tabs: {
+    flexDirection: "row",
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: D.hair,
   },
+  tab: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderBottomWidth: 1.5,
+    borderBottomColor: "transparent",
+  },
+  tabOn: { borderBottomColor: D.text },
+  tabText: { ...sf.semibold, fontSize: 15, color: D.muted },
+  tabTextOn: { color: D.text },
+  section: { paddingHorizontal: 16 },
   waiting: {
     flexDirection: "row",
     gap: 12,
@@ -348,6 +352,6 @@ const s = StyleSheet.create({
   caughtUpTitle: { color: D.text, fontSize: 15, fontWeight: "600" },
   all: { alignSelf: "flex-start", justifyContent: "center", minHeight: 44 },
   allText: { color: D.accent, fontSize: 15, fontWeight: "600" },
-  skeleton: { gap: 26, paddingTop: 18 },
+  skeleton: { gap: 26, padding: 16 },
   skeletonRow: { gap: 10 },
 });

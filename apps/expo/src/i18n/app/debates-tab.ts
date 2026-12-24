@@ -1,6 +1,16 @@
 import type { Catalog } from "./types";
 
 export const debatesTabStrings = {
+  "debatesTab.back": {
+    en: "Back",
+    es: "Atrás",
+    zh: "返回",
+  },
+  "debatesTab.nothing": {
+    en: "Nothing waiting",
+    es: "Nada pendiente",
+    zh: "暂无待回复",
+  },
   "debatesTab.seeAll": {
     en: "See all {count}",
     es: "Ver las {count}",
@@ -72,20 +82,10 @@ export const debatesTabStrings = {
     zh: "全部辩论",
   },
 
-  "trillionWelcome.kicker": {
-    en: "New in Billion: Trillion",
-    es: "Nuevo en Billion: Trillion",
-    zh: "Billion 新功能：Trillion",
-  },
   "trillionWelcome.title": {
     en: "A billion bills.\nA trillion views.",
     es: "Mil millones de leyes.\nUn billón de opiniones.",
     zh: "十亿法案，\n万亿观点。",
-  },
-  "trillionWelcome.lede": {
-    en: "Trillion is where people share their views on new laws and argue them fairly. You’ll find it in the Debates tab.",
-    es: "Trillion es donde la gente comparte sus opiniones sobre nuevas leyes y las debate con justicia. Está en la pestaña Debates.",
-    zh: "在 Trillion，大家就新法律发表看法，并公平地辩论。它就在“辩论”标签里。",
   },
   "trillionWelcome.example": { en: "An example", es: "Un ejemplo", zh: "示例" },
   "trillionWelcome.question": {
@@ -113,25 +113,14 @@ export const debatesTabStrings = {
     es: "Respondes a las palabras exactas, no a la persona.",
     zh: "你回应的是对方写下的原话，而不是对方这个人。",
   },
-  "trillionWelcome.continue": {
-    en: "Show me the Debates tab",
-    es: "Ver la pestaña Debates",
-    zh: "带我看看“辩论”标签",
+  "trillionWelcome.start": {
+    en: "Start",
+    es: "Empezar",
+    zh: "开始",
   },
-  "trillionSpotlight.title": {
-    en: "Debates live here",
-    es: "Los debates están aquí",
-    zh: "辩论都在这里",
+  "trillionWelcome.next": {
+    en: "Next",
+    es: "Siguiente",
+    zh: "下一步",
   },
-  "trillionSpotlight.body": {
-    en: "Tap the tab to look around, or start with today’s puzzle: a short argument with one step missing.",
-    es: "Toca la pestaña para mirar, o empieza con el acertijo de hoy: un argumento corto al que le falta un paso.",
-    zh: "点这个标签看看，或者先做今天的谜题：一段缺了一步的简短论证。",
-  },
-  "trillionSpotlight.try": {
-    en: "Try the puzzle",
-    es: "Probar el acertijo",
-    zh: "试试谜题",
-  },
-  "trillionSpotlight.later": { en: "Later", es: "Luego", zh: "以后再说" },
 } satisfies Catalog;

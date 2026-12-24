@@ -23,9 +23,6 @@ export function TrillionIntro({ onContinue }: { onContinue: () => void }) {
         <View style={s.brand}>
           <SplitMark />
         </View>
-        <Text style={s.kicker} maxFontSizeMultiplier={1.6}>
-          {t("trillionWelcome.kicker")}
-        </Text>
         <Text
           style={s.title}
           accessibilityRole="header"
@@ -33,10 +30,6 @@ export function TrillionIntro({ onContinue }: { onContinue: () => void }) {
         >
           {t("trillionWelcome.title")}
         </Text>
-        <Text style={s.lede} maxFontSizeMultiplier={1.6}>
-          {t("trillionWelcome.lede")}
-        </Text>
-
         <View style={s.example}>
           <Text style={s.label} maxFontSizeMultiplier={1.5}>
             {t("trillionWelcome.example")}
@@ -99,7 +92,7 @@ export function TrillionIntro({ onContinue }: { onContinue: () => void }) {
           testID="trillion-intro-continue"
         >
           <Text style={s.buttonText} maxFontSizeMultiplier={1.4}>
-            {t("trillionWelcome.continue")}
+            {t("trillionWelcome.start")}
           </Text>
         </PressScale>
       </View>
@@ -112,7 +105,6 @@ const s = StyleSheet.create({
   content: { paddingHorizontal: 24, paddingBottom: 24 },
   /** Trillion's mark: Yes blue and No pink, half and half. */
   brand: { width: 40, marginBottom: 14 },
-  kicker: { color: D.secondary, fontSize: 15, fontWeight: "700" },
   title: {
     ...sf.heavy,
     marginTop: 10,
@@ -121,7 +113,6 @@ const s = StyleSheet.create({
     lineHeight: 38,
     letterSpacing: -0.8,
   },
-  lede: { marginTop: 14, color: D.soft, fontSize: 17, lineHeight: 24 },
   example: {
     marginTop: 24,
     paddingVertical: 20,

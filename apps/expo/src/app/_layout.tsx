@@ -19,7 +19,6 @@ import { PostHogProvider } from "posthog-react-native";
 import { AccentReturn } from "~/components/AccentReturn";
 import { SignInRequestProvider } from "~/components/account/SignInRequest";
 import { DebateHowHost } from "~/components/debate/DebateHow";
-import { TrillionWelcome } from "~/components/debates/TrillionWelcome";
 import { GREAT_VIBES } from "~/components/digest/staticAssets";
 import { NotificationTapHandler } from "~/components/NotificationTapHandler";
 import { OnboardingGate } from "~/components/onboarding/OnboardingGate";
@@ -234,7 +233,6 @@ export default function RootLayout() {
             </SignInRequestProvider>
           </ThemeProvider>
           <OnboardingGate />
-          <TrillionWelcome />
           <NotificationTapHandler />
           <AccentReturn />
           <PushSync />
