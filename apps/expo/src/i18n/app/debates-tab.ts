@@ -1,16 +1,6 @@
 import type { Catalog } from "./types";
 
 export const debatesTabStrings = {
-  "debatesTab.subtitle": {
-    en: "Argue it fairly",
-    es: "Debate justo",
-    zh: "公平辩论",
-  },
-  "debatesTab.intro": {
-    en: "Pick a question. Read what each side says. Answer any line you disagree with.",
-    es: "Elige una pregunta. Lee lo que dice cada lado. Responde a cualquier frase con la que no estés de acuerdo.",
-    zh: "选一个问题，看看双方怎么说，对不同意的任何一句话作出回应。",
-  },
   "debatesTab.seeAll": {
     en: "See all {count}",
     es: "Ver las {count}",
