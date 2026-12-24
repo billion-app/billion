@@ -3,7 +3,7 @@
  * reader's profile, switched from a bottom bar, with a drawer and a sheet for
  * starting a post.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   Pressable,
   RefreshControl,
@@ -18,27 +18,19 @@ import { useFocusEffect, useRouter, useScrollToTop } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
 import type { Feed } from "./SideMenu";
-import type { DebateTopic } from "./TopicRow";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { expandTabBar } from "~/hooks/useTabBarMinimize";
 import { useTrillionIntro } from "~/hooks/useTrillionIntro";
 import { trpc } from "~/utils/api";
-import {
-  BarCircle,
-  BarTabs,
-  DEBATE_BAR_CLEARANCE,
-  DebateBar,
-} from "../debate/DebateBar";
 import { Glyph } from "../debate/glyphs";
 import { D, SkeletonBlock } from "../debate/kit";
 import { EmptyState, ErrorState } from "../debate/ui";
 import { ActivityPage } from "./ActivityPage";
 import { MyFace } from "./kit";
-import { NewPostSheet } from "./NewPostSheet";
 import { ProfilePage } from "./ProfilePage";
 import { SideMenu } from "./SideMenu";
 import { TopicRow } from "./TopicRow";
+import { TRILLION_BAR_CLEARANCE, TrillionBar } from "./TrillionBar";
 import { TrillionIntroGate } from "./TrillionIntroGate";
 
 type Page = "home" | "activity" | "you";
@@ -49,7 +41,6 @@ export function DebatesScreen() {
   const [feed, setFeed] = useState<Feed>("all");
   const [query, setQuery] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
-  const [composing, setComposing] = useState(false);
   const [replay, setReplay] = useState(false);
   const [intro, finishIntro] = useTrillionIntro();
   const router = useRouter();
@@ -57,8 +48,6 @@ export function DebatesScreen() {
   const requireSignIn = useRequireSignIn();
   const scroll = useRef<ScrollView>(null);
   useScrollToTop(scroll);
-  // The bar shares its shrunken state with the home tabs; start whole.
-  useEffect(() => expandTabBar(), []);
 
   const viewer = useQuery(trpc.debate.viewer.queryOptions());
   const me = viewer.data?.signedIn ? viewer.data : null;
@@ -85,21 +74,13 @@ export function DebatesScreen() {
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
 
-  const open = (topic: DebateTopic) => {
-    setComposing(false);
-    const to = topic.open;
-    if (to.kind === "debate")
-      router.push({ pathname: "/debate/[id]", params: { id: to.id } });
-    else
+  const compose = () =>
+    requireSignIn(t("debate.signIn.inbox"), () =>
       router.push({
-        pathname: "/debate/measure/[number]/[cruxId]",
-        params: {
-          number: to.number,
-          cruxId: to.cruxId,
-          electionDate: to.electionDate,
-        },
-      });
-  };
+        pathname: "/debate/compose",
+        params: { mode: "argument" },
+      }),
+    );
 
   const needle = query?.trim().toLocaleLowerCase() ?? "";
   const shown = (topics.data ?? []).filter(
@@ -175,7 +156,7 @@ export function DebatesScreen() {
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          paddingBottom: DEBATE_BAR_CLEARANCE + insets.bottom,
+          paddingBottom: TRILLION_BAR_CLEARANCE + insets.bottom,
         }}
         refreshControl={
           <RefreshControl
@@ -202,7 +183,7 @@ export function DebatesScreen() {
           <>
             {query === null ? (
               <Pressable
-                onPress={() => setComposing(true)}
+                onPress={compose}
                 style={({ pressed }) => [s.prompt, pressed && s.pressed]}
                 accessibilityRole="button"
                 testID="debates-prompt"
@@ -249,32 +230,38 @@ export function DebatesScreen() {
           </>
         )}
       </ScrollView>
-      <DebateBar
-        end={
-          <BarCircle
-            glyph="plus"
-            label={t("debatesTab.newPost")}
-            onPress={() => setComposing(true)}
-            testID="debates-new"
-          />
-        }
-      >
-        <BarTabs
-          current={page}
-          onChange={go}
-          tabs={[
-            { id: "home", label: t("debatesTab.home"), glyph: "home" },
-            {
-              id: "activity",
-              label: owed
-                ? `${t("debatesTab.activity")} ${owed}`
-                : t("debatesTab.activity"),
-              glyph: "heart",
-            },
-            { id: "you", label: t("debatesTab.you"), glyph: "person" },
-          ]}
-        />
-      </DebateBar>
+      <TrillionBar
+        items={[
+          {
+            id: "home",
+            label: t("debatesTab.home"),
+            glyph: "home",
+            on: page === "home",
+            onPress: () => go("home"),
+          },
+          {
+            id: "new",
+            label: t("debatesTab.newPost"),
+            glyph: "plus",
+            onPress: compose,
+          },
+          {
+            id: "activity",
+            label: t("debatesTab.activity"),
+            glyph: "heart",
+            on: page === "activity",
+            dot: owed > 0,
+            onPress: () => go("activity"),
+          },
+          {
+            id: "you",
+            label: t("debatesTab.you"),
+            glyph: "person",
+            on: page === "you",
+            onPress: () => go("you"),
+          },
+        ]}
+      />
       {menu ? (
         <SideMenu
           onClose={() => setMenu(false)}
@@ -308,14 +295,6 @@ export function DebatesScreen() {
           ]}
         />
       ) : null}
-      {composing ? (
-        <NewPostSheet
-          me={me}
-          topics={topics.data ?? []}
-          onPick={open}
-          onClose={() => setComposing(false)}
-        />
-      ) : null}
       {intro || replay ? (
         <TrillionIntroGate
           onDone={() => {
@@ -328,8 +307,11 @@ export function DebatesScreen() {
   );
 }
 
+/** Threads' own background: black, softened. */
+const SOFT_BLACK = "#101010";
+
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: D.bg },
+  screen: { flex: 1, backgroundColor: SOFT_BLACK },
   pressed: { opacity: 0.6 },
   action: {
     width: 44,

@@ -60,17 +60,20 @@ export function Glyph({
   name,
   size = 20,
   color = "#F4F4F5",
+  filled,
 }: {
   name: GlyphName;
   size?: number;
   color?: string;
+  /** Solid, for the current tab. Only closed shapes read well filled. */
+  filled?: boolean;
 }) {
   const stroke = {
     stroke: color,
     strokeWidth: 1.5,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
-    fill: "none",
+    fill: filled ? color : "none",
   };
 
   let drawing;

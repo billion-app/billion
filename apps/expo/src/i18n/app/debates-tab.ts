@@ -61,11 +61,6 @@ export const debatesTabStrings = {
     es: "Tú",
     zh: "你",
   },
-  "debatesTab.pick": {
-    en: "Pick a question to answer",
-    es: "Elige una pregunta",
-    zh: "选择一个问题",
-  },
   "debatesTab.search": {
     en: "Search",
     es: "Buscar",
@@ -165,6 +160,11 @@ export const debatesTabStrings = {
     en: "Nothing here yet",
     es: "Nada todavía",
     zh: "暂无内容",
+  },
+  "debatesTab.pickQuestion": {
+    en: "+ Pick a question",
+    es: "+ Elige una pregunta",
+    zh: "+ 选择问题",
   },
   "debatesTab.send": {
     en: "Send",
