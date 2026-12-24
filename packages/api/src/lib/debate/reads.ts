@@ -1,3 +1,4 @@
+import type { SQLWrapper } from "@acme/db";
 import type {
   DebateMascot,
   Framework,
@@ -27,6 +28,7 @@ import {
   Bill,
   Debate,
   DebateAiUsage,
+  DebateBlock,
   DebateMindChange,
   DebatePost,
   DebateProfile,
@@ -177,9 +179,11 @@ export async function billArguments(billId: string) {
 export const BILL_DEBATES_CURSOR = /^(.+)\|([0-9a-f-]{36})$/;
 
 /**
- * Bill debates that have arguments, the most recently argued first. Pages by
- * keyset, so a debate that moves to the top between pages is not shown twice
- * and none is skipped.
+ * Bill debates someone has posted in, the most recently argued first.
+ * Billion's posts open every bill debate, so they never list one, count as
+ * an argument or move it up; a reply to them does. Pages by keyset, so a
+ * debate that moves to the top between pages is not shown twice and none is
+ * skipped.
  */
 export async function billDebates(input: { cursor?: string; limit: number }) {
   const lastPost = sql`max(${DebatePost.createdAt})`;
@@ -201,6 +205,7 @@ export async function billDebates(input: { cursor?: string; limit: number }) {
       DebatePost,
       and(
         eq(DebatePost.debateId, Debate.id),
+        isNull(DebatePost.billionLens),
         isNull(DebatePost.removedAt),
         isNull(DebatePost.heldAt),
       ),
@@ -208,12 +213,9 @@ export async function billDebates(input: { cursor?: string; limit: number }) {
     .where(eq(Debate.kind, "bill"))
     .groupBy(Debate.id, Bill.id)
     .having(
-      and(
-        sql`${argumentCount} > 0`,
-        after
-          ? sql`(${lastPost}, ${Debate.id}) < (${after[1]}::timestamptz, ${after[2]}::uuid)`
-          : undefined,
-      ),
+      after
+        ? sql`(${lastPost}, ${Debate.id}) < (${after[1]}::timestamptz, ${after[2]}::uuid)`
+        : undefined,
     )
     .orderBy(desc(lastPost), desc(Debate.id))
     .limit(input.limit + 1);
@@ -396,7 +398,14 @@ async function lastDebateActivity(userId: string): Promise<Date | null> {
   return new Date(Math.max(...times));
 }
 
-/** Unresolved requests on the person's posts, oldest first. */
+/** True for a row whose author `userId` blocked. */
+const byBlocked = (userId: string, authorId: SQLWrapper) =>
+  sql`exists (select 1 from ${DebateBlock} where ${DebateBlock.blockerId} = ${userId} and ${DebateBlock.blockedId} = ${authorId})`;
+
+/**
+ * Unresolved requests on the person's posts, oldest first. Requests from
+ * people they blocked are not shown to them, so they are not owed either.
+ */
 async function owedRequests(userId: string) {
   const parent = alias(DebatePost, "parent");
   return db
@@ -411,6 +420,7 @@ async function owedRequests(userId: string) {
         isNull(DebatePost.resolution),
         isNull(DebatePost.removedAt),
         sql`${DebatePost.authorId} <> ${userId}`,
+        sql`not ${byBlocked(userId, DebatePost.authorId)}`,
       ),
     )
     .orderBy(asc(DebatePost.createdAt));
@@ -429,6 +439,7 @@ export async function viewerSummary(
       lastActiveAt: null,
       mascot: null,
       moderator: false,
+      suspended: false,
     };
   const [viewer, passedAt, mascot, skills, owed, moderator, lastActiveAt] =
     await Promise.all([
@@ -454,6 +465,7 @@ export async function viewerSummary(
     owedCount: owed.length,
     lastActiveAt,
     moderator,
+    suspended: viewer.suspended,
   };
 }
 
@@ -491,7 +503,13 @@ export async function inbox(viewer: Viewer & { userId: string }) {
     })
     .from(DebateReview)
     .innerJoin(DebatePost, eq(DebatePost.id, DebateReview.postId))
-    .where(and(eq(DebatePost.authorId, userId), isNull(DebatePost.removedAt)))
+    .where(
+      and(
+        eq(DebatePost.authorId, userId),
+        isNull(DebatePost.removedAt),
+        sql`not ${byBlocked(userId, DebateReview.reviewerId)}`,
+      ),
+    )
     .orderBy(desc(DebateReview.createdAt));
   const crosses = reviews
     .filter((r) => hasCross(r.checks))
@@ -599,7 +617,12 @@ export async function karmaFacts(userId: string): Promise<KarmaFact[]> {
         .select({ debateId: DebatePost.debateId })
         .from(DebateMindChange)
         .innerJoin(DebatePost, eq(DebatePost.id, DebateMindChange.postId))
-        .where(eq(DebateMindChange.userId, userId)),
+        .where(
+          and(
+            eq(DebateMindChange.userId, userId),
+            isNull(DebatePost.billionLens),
+          ),
+        ),
       db
         .select({
           reviewerId: DebateReview.reviewerId,
@@ -706,6 +729,8 @@ export async function karmaFacts(userId: string): Promise<KarmaFact[]> {
   ];
 }
 
+type ProfileStats = Partial<Record<Exclude<ProfileStat, "frameworks">, number>>;
+
 export async function profile(userId: string, viewer: Viewer) {
   const [person] = await db
     .select({
@@ -717,6 +742,19 @@ export async function profile(userId: string, viewer: Viewer) {
     .leftJoin(DebateProfile, eq(DebateProfile.userId, user.id))
     .where(eq(user.id, userId));
   if (!person) throw debateError("NOT_FOUND");
+  // Someone the viewer blocked shows only that, and a way to unblock.
+  if (viewer.blocked.has(userId))
+    return {
+      name: publicName(person.name),
+      mascot: DebateMascotSchema.safeParse(person.mascot).data ?? null,
+      isYou: false,
+      blockedByYou: true as const,
+      checkPassedAt: null,
+      skillsPassed: [] as Skill[],
+      stats: {} as ProfileStats,
+      frameworks: null,
+      recent: { posts: [], mindChanges: [] },
+    };
   const isYou = viewer.userId === userId;
   const settings = await profileSettings(userId);
   const shows = (stat: ProfileStat) => isYou || settings[stat];
@@ -728,7 +766,7 @@ export async function profile(userId: string, viewer: Viewer) {
           .from(SkillsCheckSkill)
           .where(eq(SkillsCheckSkill.userId, userId))
       : [];
-  const stats: Partial<Record<Exclude<ProfileStat, "frameworks">, number>> = {};
+  const stats: ProfileStats = {};
   if (shows("karma")) stats.karma = karma.total;
   if (shows("mindsChanged")) stats.mindsChanged = karma.mindsChanged;
   if (shows("ownMindChanges")) stats.ownMindChanges = karma.ownMindChanges;
@@ -788,6 +826,7 @@ export async function profile(userId: string, viewer: Viewer) {
             and(
               eq(DebateMindChange.userId, userId),
               isNull(DebatePost.removedAt),
+              isNull(DebatePost.billionLens),
             ),
           )
           .orderBy(desc(DebateMindChange.createdAt))
@@ -798,6 +837,7 @@ export async function profile(userId: string, viewer: Viewer) {
     name: publicName(person.name),
     mascot: DebateMascotSchema.safeParse(person.mascot).data ?? null,
     isYou,
+    blockedByYou: false as const,
     checkPassedAt: person.checkPassedAt,
     skillsPassed: profileSkills({
       checkPassed: person.checkPassedAt !== null,
@@ -827,7 +867,8 @@ function subjectKey(debate: typeof Debate.$inferSelect) {
 
 export async function starterDebates() {
   await ensureFrameworkDebates();
-  const argumentCount = count(DebatePost.id);
+  const argumentCount = sql<number>`(count(${DebatePost.id}) filter (where ${DebatePost.kind} = 'argument'))::int`;
+  const postCount = count(DebatePost.id);
   const measureFirst = desc(sql`${Debate.kind} = 'measure'`);
   const rows = await db
     .select({ debate: Debate, argumentCount })
@@ -836,13 +877,14 @@ export async function starterDebates() {
       DebatePost,
       and(
         eq(DebatePost.debateId, Debate.id),
-        eq(DebatePost.kind, "argument"),
+        isNull(DebatePost.billionLens),
         isNull(DebatePost.removedAt),
       ),
     )
     .groupBy(Debate.id)
-    // Opening any bill creates its debate, so an empty one is not a choice.
-    .having(or(ne(Debate.kind, "bill"), gt(argumentCount, 0)))
+    // Opening any bill creates its debate with Billion's posts, so one
+    // nobody has posted in is not a choice.
+    .having(or(ne(Debate.kind, "bill"), gt(postCount, 0)))
     .orderBy(desc(argumentCount), measureFirst, asc(Debate.question));
   const subjects = new Set<string>();
   const top = rows
@@ -877,9 +919,9 @@ export async function searchDebates(q: string) {
     .where(
       and(
         ilike(Debate.question, pattern),
-        // Every bill has a debate once someone opens it; an empty one is not
-        // worth citing yet.
-        sql`(${Debate.kind} <> 'bill' or exists (select 1 from ${DebatePost} where ${DebatePost.debateId} = ${Debate.id} and ${DebatePost.kind} = 'argument' and ${DebatePost.removedAt} is null))`,
+        // Every bill has a debate, opened by Billion's posts, once someone
+        // opens it; one nobody has posted in is not worth citing yet.
+        sql`(${Debate.kind} <> 'bill' or exists (select 1 from ${DebatePost} where ${DebatePost.debateId} = ${Debate.id} and ${DebatePost.billionLens} is null and ${DebatePost.removedAt} is null))`,
       ),
     )
     .orderBy(desc(sql`${Debate.kind} = 'framework'`), asc(Debate.question))

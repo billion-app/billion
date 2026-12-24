@@ -6,6 +6,7 @@ import type {
   DebateStep,
 } from "@acme/db/schema";
 import type {
+  BillionLens,
   DebateMascot,
   Framework,
   MindPart,
@@ -19,9 +20,10 @@ import type {
 } from "@acme/validators";
 import {
   CONCEDABLE_KINDS,
+  mindSentences,
   publicName,
+  quoteMatches,
   REVIEW_CHECKS,
-  splitSentences,
 } from "@acme/validators";
 
 import type { Held } from "./positions";
@@ -45,6 +47,11 @@ export interface DebateSnapshot {
   linked: ReadonlyMap<string, LinkedDebate>;
   /** The viewer's own agree (true) or disagree (false) per post. Nobody else's is ever loaded. */
   positions: ReadonlyMap<string, boolean>;
+  /**
+   * Every current wording of Billion's posts, per side: English first, then
+   * each translation. Present when the debate has Billion's posts.
+   */
+  billionWordings?: Readonly<Record<BillionLens, readonly string[]>>;
 }
 export type PostRow = typeof DebatePost.$inferSelect;
 export type StepRow = typeof DebateStep.$inferSelect;
@@ -82,12 +89,22 @@ export interface Viewer {
   checkPassed: boolean;
   /** Null once the check is passed. */
   askProofLeft: number | null;
+  /** People the viewer blocked: their posts read as hidden, to the viewer only. */
+  blocked: ReadonlySet<string>;
+  /** A moderator stopped this account from writing; it can still read. */
+  suspended: boolean;
 }
 
-/** A deleted account's placeholder posts show as removed, from nobody. */
+/**
+ * A deleted account's placeholder posts show as removed, from nobody, and so
+ * do the posts of someone the viewer blocked. Billion's posts summarize a
+ * bill's sides from cited sources.
+ */
 export type AuthorView =
   | { kind: "official"; name: string; via: string; url: string }
+  | { kind: "billion" }
   | { kind: "deleted" }
+  | { kind: "blocked" }
   | {
       kind: "person";
       id: string;
@@ -163,7 +180,8 @@ export interface DebateView extends DebateSummary {
   /**
    * Visible arguments and every visible response under them, and every time
    * someone said a post here changed their mind. Mind changes on a removed
-   * or held post leave the count with the post. A label: nothing orders by it.
+   * or held post leave the count with the post. Billion's posts and mind
+   * changes on them are left out. A label: nothing orders by it.
    */
   totals: { arguments: number; posts: number; mindChanges: number };
   viewer: {
@@ -179,9 +197,15 @@ export interface Signals {
   wellArgued: { yes: number; of: number };
 }
 
+/**
+ * Quoted words as shown. `reworded`: the target is Billion's post and its
+ * summary has been regenerated since, so the words are no longer in it.
+ */
+export type QuoteView = QuotedWords & { reworded?: true };
+
 export interface PostView extends ArgumentCard {
   kind: PostKind;
-  quote: QuotedWords | null;
+  quote: QuoteView | null;
   signals: Signals;
   viewer: {
     position: boolean | null;
@@ -197,7 +221,7 @@ export interface ReplyView {
   kind: PostKind;
   author: AuthorView;
   body: string;
-  quote: QuotedWords | null;
+  quote: QuoteView | null;
   source: SourceQuote | null;
   framework: Framework | null;
   flags: PostFlag[];
@@ -273,7 +297,13 @@ export function trimAtWord(text: string, max = MAP_BODY_MAX): string {
 }
 
 function authorName(author: AuthorView): string {
-  return author.kind === "deleted" ? "Deleted account" : author.name;
+  return author.kind === "deleted"
+    ? "Deleted account"
+    : author.kind === "blocked"
+      ? "Someone you blocked"
+      : author.kind === "billion"
+        ? "Billion"
+        : author.name;
 }
 
 export function hasCross(checks: Partial<Record<ReviewCheck, boolean | null>>) {
@@ -332,9 +362,16 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
     walk(id);
     return out.sort(oldestFirst);
   };
-  // A post held for review reads as removed until a moderator decides.
+  const blockedAuthor = (post: PostRow) =>
+    post.authorId !== null && viewer.blocked.has(post.authorId);
+  // A post held for review reads as removed until a moderator decides, and
+  // Billion's post reads as removed once its side of the lens is gone. A
+  // blocked person's post reads as removed to the person who blocked them.
   const removed = (post: PostRow) =>
-    post.removedAt !== null || post.heldAt !== null;
+    post.removedAt !== null ||
+    post.heldAt !== null ||
+    (post.billionLens !== null && post.body === "") ||
+    blockedAuthor(post);
   const closed = (post: PostRow): boolean => {
     const seen = new Set<string>();
     let at: PostRow | undefined = post;
@@ -370,16 +407,32 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
   const visible = (post: PostRow) =>
     !removed(post) || (children.get(post.id)?.length ?? 0) > 0;
   // Quoted words are the target's words, so they go when the target does.
-  const quoteOf = (post: PostRow) => {
+  // Billion's post is read in the reader's language, so words quoted from it
+  // may come from any of its wordings.
+  const wordings = (post: PostRow): readonly string[] =>
+    post.billionLens
+      ? (snapshot.billionWordings?.[post.billionLens] ?? [])
+      : [post.body];
+  const quoteOf = (post: PostRow): QuoteView | null => {
     const target = post.parentId ? posts.get(post.parentId) : undefined;
     const targetGone =
-      !target || removed(target) || (!target.authorId && !target.official);
-    return removed(post) || targetGone ? null : post.quote;
+      !target ||
+      removed(target) ||
+      (!target.authorId && !target.official && !target.billionLens);
+    if (removed(post) || targetGone || !post.quote) return null;
+    const { quote } = post;
+    const reworded =
+      !!target.billionLens &&
+      !post.stepId &&
+      !wordings(target).some((text) => quoteMatches(text, quote));
+    return reworded ? { ...quote, reworded } : quote;
   };
 
   const author = (post: PostRow): AuthorView => {
     if (post.official) return { kind: "official", ...post.official };
+    if (post.billionLens) return { kind: "billion" };
     if (!post.authorId) return { kind: "deleted" };
+    if (blockedAuthor(post)) return { kind: "blocked" };
     const id = post.authorId;
     const person = snapshot.people.get(id);
     return {
@@ -463,8 +516,11 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       conceded: concession(post),
       closed: isClosed,
       repliers: repliersUnder(under),
+      // Nobody answers for an official guide or for Billion.
       openChallenges:
-        isClosed || post.official ? 0 : open(["challenge", "condition"]),
+        isClosed || post.official || post.billionLens
+          ? 0
+          : open(["challenge", "condition"]),
       proofAsked: open(["ask_proof"]) > 0,
       viewer: { position: positionOf(post) },
       createdAt: post.createdAt,
@@ -567,6 +623,8 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       return at?.id ?? id;
     },
     step: (id: string) => steps.get(id),
+    /** Every wording of a post a reply may quote. */
+    wordings,
     card,
     reply,
     postView,
@@ -613,6 +671,9 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       const shown = snapshot.posts
         .filter((p) => p.kind === "argument" && visible(p))
         .sort(oldestFirst);
+      // Billion's posts lead, Yes before No, and are never counted: they
+      // summarize the bill, so they don't make a debate look argued.
+      const byBillion = (p: PostRow) => p.billionLens !== null;
       // Official arguments alternate Yes and No, so neither side's voter
       // guide fills the top of the list.
       const turn = new Map<string, number>();
@@ -627,6 +688,8 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
         p.side === "yes" ? 0 : p.side === "no" ? 1 : 2;
       const args = shown.sort(
         (a, b) =>
+          Number(byBillion(b)) - Number(byBillion(a)) ||
+          (byBillion(a) && byBillion(b) ? sideOrder(a) - sideOrder(b) : 0) ||
           Number(a.official === null) - Number(b.official === null) ||
           (turn.get(a.id) ?? 0) - (turn.get(b.id) ?? 0) ||
           (a.official && b.official ? sideOrder(a) - sideOrder(b) : 0) ||
@@ -639,11 +702,12 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
         arguments: args.slice(0, limit).map(card),
         more: Math.max(0, args.length - limit),
         totals: {
-          arguments: args.length,
-          posts: snapshot.posts.filter(visible).length,
+          arguments: args.filter((p) => !byBillion(p)).length,
+          posts: snapshot.posts.filter((p) => visible(p) && !byBillion(p))
+            .length,
           mindChanges: snapshot.mindChanges.filter((m) => {
             const post = posts.get(m.postId);
-            return post !== undefined && !removed(post);
+            return post !== undefined && !removed(post) && !byBillion(post);
           }).length,
         },
         viewer: {
@@ -686,7 +750,9 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
 
     why(post: PostRow): WhyView {
       const gone = removed(post);
-      const sentences = gone ? [] : splitSentences(post.body);
+      const sentences = gone
+        ? []
+        : mindSentences(post.body, !!post.billionLens);
       const challengers = new Set(
         (children.get(post.id) ?? [])
           .filter((c) => c.kind === "challenge" && !removed(c))
@@ -707,7 +773,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
             if (review.checks[check] === true) reviews[check] += 1;
       return {
         mindChanges: snapshot.mindChanges
-          .filter((m) => m.postId === post.id)
+          .filter((m) => m.postId === post.id && !viewer.blocked.has(m.userId))
           .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
           .map((m) => {
             const person = snapshot.people.get(m.userId);

@@ -17,6 +17,7 @@ import {
 
 import { llm } from "../lib/ai-provider";
 import { llmAdvisoryModel, llmStepSplitter } from "../lib/debate/ai";
+import * as blocks from "../lib/debate/blocks";
 import {
   uploadScreenshot,
   uploadScreenshotInputSchema,
@@ -24,7 +25,7 @@ import {
 import * as moderation from "../lib/debate/moderation";
 import * as reads from "../lib/debate/reads";
 import { debateError } from "../lib/debate/rules";
-import { loadViewer } from "../lib/debate/store";
+import { blockedBy, loadViewer } from "../lib/debate/store";
 import { debateTopics } from "../lib/debate/topics";
 import { DEBATE_PAGE, DEBATE_PAGE_MAX } from "../lib/debate/views";
 import * as writes from "../lib/debate/writes";
@@ -132,7 +133,11 @@ export const debateRouter = {
       reads.why(input.postId, await viewerOf(ctx)),
     ),
 
-  topics: publicProcedure.query(() => debateTopics()),
+  topics: publicProcedure.query(async ({ ctx }) =>
+    debateTopics(
+      ctx.session ? await blockedBy(ctx.session.user.id) : new Set(),
+    ),
+  ),
 
   viewer: publicProcedure.query(({ ctx }) =>
     reads.viewerSummary(ctx.session?.user ?? null),
@@ -143,8 +148,15 @@ export const debateRouter = {
     .input(z.object({ cursor: z.number().int().min(0).default(0) }))
     .query(({ input }) => moderation.queue(input.cursor)),
 
+  /** Remove can also suspend the post's author from writing. */
   moderate: moderatorProcedure
-    .input(z.object({ postId: z.uuid(), outcome: z.enum(["keep", "remove"]) }))
+    .input(
+      z.object({
+        postId: z.uuid(),
+        outcome: z.enum(["keep", "remove"]),
+        suspend: z.boolean().optional(),
+      }),
+    )
     .mutation(({ ctx, input }) =>
       moderation.decide(input, ctx.session.user.id),
     ),
@@ -245,6 +257,23 @@ export const debateRouter = {
     .mutation(async ({ ctx, input }) =>
       writes.report(input, await writerOf(ctx)),
     ),
+
+  /** Private: the blocked person is never told. */
+  block: protectedProcedure
+    .input(z.object({ userId: z.string().min(1).max(200) }))
+    .mutation(({ ctx, input }) =>
+      blocks.block(ctx.session.user.id, input.userId),
+    ),
+
+  unblock: protectedProcedure
+    .input(z.object({ userId: z.string().min(1).max(200) }))
+    .mutation(({ ctx, input }) =>
+      blocks.unblock(ctx.session.user.id, input.userId),
+    ),
+
+  blockedPeople: protectedProcedure.query(({ ctx }) =>
+    blocks.blockedPeople(ctx.session.user.id),
+  ),
 
   remove: protectedProcedure
     .input(postId)

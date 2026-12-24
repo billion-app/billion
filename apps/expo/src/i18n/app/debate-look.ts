@@ -48,6 +48,11 @@ export const debateLookStrings = {
     es: "sobre «{quote}»",
     zh: "针对“{quote}”",
   },
+  "debate.quoteReworded": {
+    en: "Billion has reworded this since.",
+    es: "Billion lo ha redactado de otra forma desde entonces.",
+    zh: "Billion 之后改写了这段话。",
+  },
   "debate.onStepQuote": {
     en: "on step {n}: “{quote}”",
     es: "sobre el paso {n}: «{quote}»",

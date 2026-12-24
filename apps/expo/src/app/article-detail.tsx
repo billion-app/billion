@@ -27,7 +27,6 @@ import { briefWithRecordStatus } from "@acme/validators";
 import type { BillBriefData, BriefQuote, LensData } from "~/components/ui";
 import type { ShareSurface } from "~/utils/share";
 import { TrillionBadge } from "~/components/debate/kit";
-import { billionPosts } from "~/components/debate/model/billion-posts";
 import { LanguageCorner } from "~/components/LanguageButton";
 import { ListenBar } from "~/components/ListenBar";
 import { ReaderTranslationState } from "~/components/ReaderTranslationState";
@@ -49,19 +48,37 @@ import {
   Segmented,
 } from "~/components/ui";
 import { ArticleOpening } from "~/components/ui/ArticleOpening";
+import {
+  billPendingLines,
+  billPendingSpeech,
+  billTextCaption,
+  briefFromRecordNote,
+  floorLogLabel,
+  pendingExplanation,
+} from "~/components/ui/bill-pending";
 import { BillSummary } from "~/components/ui/BillBrief";
 import { BillDebateEntry } from "~/components/ui/BillDebateEntry";
 import { BillDebateTab } from "~/components/ui/BillDebateTab";
 import {
-  billionSummary,
   debateSectionIndex,
+  lensArgues,
   withoutDebateSection,
 } from "~/components/ui/billion-summary";
 import { BillOverview } from "~/components/ui/BillOverview";
+import { BillPending } from "~/components/ui/BillPending";
+import {
+  courtPendingSpeech,
+  courtTimelineSpeech,
+} from "~/components/ui/court-timeline";
 import { CourtProceeding } from "~/components/ui/CourtBrief";
 import { CourtGlance } from "~/components/ui/CourtGlance";
+import {
+  CourtSummaryPending,
+  CourtTimeline,
+} from "~/components/ui/CourtTimeline";
 import { splitLegacyBillArticle } from "~/components/ui/legacy-bill-sections";
 import { LegacyBillSections } from "~/components/ui/LegacyBillSections";
+import { LEGAL_STATUS_COPY } from "~/components/ui/legal-status-copy";
 import { navHeaderHeight } from "~/components/ui/NavHeader";
 import {
   ReadingProgress,
@@ -97,7 +114,7 @@ import { governmentContentLabel } from "~/utils/government-content";
 import { isStateJurisdiction, jurisdictionText } from "~/utils/jurisdiction";
 import { lawJourney } from "~/utils/law-journey";
 import { findSourcePassage } from "~/utils/source-passage";
-import { buildSpeechChunks } from "~/utils/speech-script";
+import { buildSpeechChunks, speechLanguageFor } from "~/utils/speech-script";
 import {
   articleTranslationState,
   readyReaderTranslation,
@@ -117,12 +134,15 @@ export default function ArticleDetailScreen() {
 }
 
 function ArticleDetail({ articleId }: { articleId: string | undefined }) {
-  const { t: tx, locale: appLocale } = useAppTranslation();
+  const {
+    t: tx,
+    locale: appLocale,
+    formatDate: formatStepDate,
+  } = useAppTranslation();
   const router = useRouter();
 
   const [mode, setMode] = useState<ArticleMode>("explainer");
   const [provenanceOpen, setProvenanceOpen] = useState(false);
-  const [billDetailsOpen, setBillDetailsOpen] = useState(false);
   const [courtFullOpen, setCourtFullOpen] = useState(false);
   const [readerExpanded, setReaderExpanded] = useState(false);
   const [sourceHighlight, setSourceHighlight] = useState<BriefQuote | null>(
@@ -262,12 +282,34 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
     if (loadedArticleId) markRead(loadedArticleId);
   }, [loadedArticleId, markRead]);
 
-  const speechLanguage =
-    mode !== "source" &&
-    translation &&
-    (translation.brief ?? translation.courtBrief ?? translation.articleContent)
-      ? translation.language
-      : "en";
+  const courtBrief =
+    translation?.courtBrief ??
+    (content?.type === "court_case" ? content.courtBrief : null);
+  const courtTimeline =
+    content?.type === "court_case"
+      ? (translation?.courtTimeline ?? content.courtTimeline)
+      : undefined;
+  // Without this the reader would be handed the raw opinion as if explained.
+  const courtSummaryPending =
+    content?.type === "court_case" &&
+    !courtBrief &&
+    !courtTimeline &&
+    !content.isAIGenerated;
+
+  const billPending = content ? pendingExplanation(content) : null;
+  const pendingLines = useMemo(
+    () =>
+      billPending && content?.type === "bill"
+        ? billPendingLines(billPending, content.billNumber, tx, formatStepDate)
+        : null,
+    [billPending, content, tx, formatStepDate],
+  );
+
+  const speechLanguage = speechLanguageFor({
+    mode: mode === "debate" ? "explainer" : mode,
+    translation,
+    readsAppStrings: !!courtTimeline || courtSummaryPending || !!pendingLines,
+  });
   // Narration follows the selected section, with context for listening.
   const speechChunks = useMemo(() => {
     if (
@@ -296,14 +338,25 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
       brief:
         translation?.brief ??
         ("brief" in content ? (content.brief as BillBriefData | null) : null),
-      courtBrief:
-        translation?.courtBrief ??
-        (content.type === "court_case" ? content.courtBrief : null),
+      courtBrief,
       body: translation?.articleContent ?? content.articleContent,
+      plainRecord: courtTimeline
+        ? courtTimelineSpeech(courtTimeline, tx, formatStepDate)
+        : courtSummaryPending
+          ? courtPendingSpeech(tx)
+          : pendingLines
+            ? billPendingSpeech(pendingLines, tx)
+            : undefined,
     });
   }, [
     content,
     translation,
+    courtBrief,
+    courtTimeline,
+    courtSummaryPending,
+    pendingLines,
+    tx,
+    formatStepDate,
     translationLanguage,
     mode,
     speechLanguage,
@@ -512,22 +565,24 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
   const independentCourtSource =
     content.type === "court_case" &&
     sourceUrl.startsWith("https://ecourtrecords.org/");
-  const handleOpenOriginal = async () => {
-    if (!sourceUrl) return;
+  const openSourceLink = async (url: string) => {
     posthog.capture("original_source_opened", {
       content_id: content.id,
       content_type: content.type,
       content_title: content.title,
-      source_url: sourceUrl,
+      source_url: url,
     });
     try {
-      if (await Linking.canOpenURL(sourceUrl)) {
-        await Linking.openURL(sourceUrl);
+      if (await Linking.canOpenURL(url)) {
+        await Linking.openURL(url);
       }
     } catch (e) {
       posthog.captureException(e as Error, { content_id: content.id });
       console.error("Error opening URL:", e);
     }
+  };
+  const handleOpenOriginal = async () => {
+    if (sourceUrl) await openSourceLink(sourceUrl);
   };
 
   const handleViewSource = (quote: BriefQuote) => {
@@ -563,13 +618,11 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
     storedBrief && content.type === "bill"
       ? briefWithRecordStatus(
           storedBrief,
-          lawJourney(content.status, content.jurisdiction).outcome ===
-            "enacted",
+          lawJourney(content.status, content.jurisdiction).outcome === "enacted"
+            ? "enacted"
+            : storedBrief.legalStatus,
         )
       : storedBrief;
-  const courtBrief =
-    translation?.courtBrief ??
-    (content.type === "court_case" ? content.courtBrief : null);
   const lensData = translation?.lensData ?? content.lensData;
   const displayTitle = translation?.title ?? content.title;
   const displayDescription = translation?.description ?? content.description;
@@ -595,27 +648,22 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
     activeContent.includes("```");
   // Rule: a bill never renders as a wall of text. Without a brief, split the
   // legacy article into a lead plus collapsed sections.
-  // The older article's "The Debate" section now opens the bill's debate,
-  // so it leaves the article's sections.
+  // With a lens, Billion's posts open the bill's debate, so the older
+  // article's "The Debate" section leaves the article's sections.
   const englishLayout = isBill
     ? splitLegacyBillArticle(content.articleContent)
     : null;
   const shownLayout =
-    isBill && mode === "explainer" && !brief
+    isBill && mode === "explainer" && !brief && !billPending
       ? splitLegacyBillArticle(activeContent)
       : null;
   const legacyBillLayout = shownLayout
-    ? withoutDebateSection(
-        shownLayout,
-        debateSectionIndex(shownLayout, englishLayout),
-      )
-    : null;
-  const billSummary = isBill
-    ? billionSummary({
-        lens: lensData as LensData | null,
-        article: content.articleContent,
-        translatedArticle: translation?.articleContent,
-      })
+    ? lensArgues(lensData as LensData | null)
+      ? withoutDebateSection(
+          shownLayout,
+          debateSectionIndex(shownLayout, englishLayout),
+        )
+      : shownLayout
     : null;
   const openDebateTab = () => {
     setReaderExpanded(true);
@@ -630,10 +678,20 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
     date: string;
     text: string;
   }[];
-  const actions = (translation?.actions ?? originalActions) as {
-    date: string;
-    text: string;
-  }[];
+  const actions = (
+    (translation?.actions ?? originalActions) as {
+      date: string;
+      text: string;
+    }[]
+  ).map((action, index) => {
+    const original = ("actions" in content ? content.actions : [])[index] as
+      | { text: string; source?: string }
+      | undefined;
+    return {
+      ...action,
+      floorLog: original ? floorLogLabel(original, tx) : null,
+    };
+  });
   const hasRealActions = actions.length > 0;
   const timeline = hasRealActions
     ? actions
@@ -643,34 +701,41 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
           label: a.text.length > 80 ? a.text.slice(0, 77) + "…" : a.text,
           fullText: a.text,
           date: a.date,
+          floorLog: a.floorLog,
           done: true,
         }))
-    : [
-        {
-          label: tr("readerUi.introduced"),
-          fullText: "",
-          date: "",
-          done: true,
-        },
-        {
-          label: tr("readerUi.committee"),
-          fullText: "",
-          date: "",
-          done: true,
-        },
-        {
-          label: tr("readerUi.latestAction"),
-          fullText: "",
-          date: "",
-          done: true,
-        },
-        {
-          label: tr("readerUi.becomesLaw"),
-          fullText: "",
-          date: "",
-          done: false,
-        },
-      ];
+    : billPending
+      ? []
+      : [
+          {
+            label: tr("readerUi.introduced"),
+            fullText: "",
+            date: "",
+            floorLog: null,
+            done: true,
+          },
+          {
+            label: tr("readerUi.committee"),
+            fullText: "",
+            date: "",
+            floorLog: null,
+            done: true,
+          },
+          {
+            label: tr("readerUi.latestAction"),
+            fullText: "",
+            date: "",
+            floorLog: null,
+            done: true,
+          },
+          {
+            label: tr("readerUi.becomesLaw"),
+            fullText: "",
+            date: "",
+            floorLog: null,
+            done: false,
+          },
+        ];
   const currentTimelineIndex = hasRealActions ? timeline.length - 1 : 2;
   // Actions are the official legislative record from the source (congress.gov).
   const timelineSourceUrl = hasRealActions ? content.url : undefined;
@@ -722,6 +787,60 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
         </Text>
       </View>
     ) : null;
+
+  const recordNoteText =
+    isBill && brief ? briefFromRecordNote(content.text, tx) : null;
+  const recordNote = recordNoteText ? (
+    <Text style={s.textOriginNote} testID="brief-from-record">
+      {recordNoteText}
+    </Text>
+  ) : null;
+
+  const byline = (
+    <>
+      {articleDates}
+      {sponsor ? (
+        <TouchableOpacity
+          style={s.sponsorCard}
+          activeOpacity={0.75}
+          onPress={openSponsorProfile}
+          accessibilityRole="button"
+          accessibilityLabel={tr("readerUi.sponsorProfile", {
+            name: sponsor.name,
+          })}
+          testID="bill-sponsor-card"
+        >
+          <Avatar
+            name={sponsor.initials}
+            imageUri={sponsor.imageUrl}
+            size={32}
+          />
+          <View style={s.sponsorBody}>
+            <Text style={s.sponsorLabel}>{tr("article.sponsoredBy")}</Text>
+            <Text style={s.sponsorName} numberOfLines={1}>
+              {sponsor.name}
+            </Text>
+            <Text style={s.sponsorMeta} numberOfLines={1}>
+              {[
+                translateAppLabel(language, sponsor.role),
+                sponsor.party
+                  ? translateAppLabel(language, sponsor.party)
+                  : undefined,
+                isStateBill && sponsor.district
+                  ? tx("District {value1}", {
+                      value1: sponsor.district,
+                    })
+                  : sponsor.state,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+          </View>
+          <Icon name="chevR" size={17} color={mutedColor} />
+        </TouchableOpacity>
+      ) : null}
+    </>
+  );
 
   // The controls float over the story unless a translation notice needs the room.
   const floating = !translationLanguage;
@@ -847,11 +966,12 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                 setReaderExpanded(true);
                 scrollRef.current?.scrollTo({ y: 0, animated: false });
               }}
-              onDetails={() => {
-                setReaderExpanded(true);
-                setBillDetailsOpen(true);
-                scrollRef.current?.scrollTo({ y: 0, animated: false });
-              }}
+              byline={
+                <>
+                  {byline}
+                  {recordNote}
+                </>
+              }
               onOriginal={() => {
                 handleModeChange("source");
                 scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -884,11 +1004,7 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                     ) : null}
                     {isBill && brief ? (
                       <Text style={s.readerLegalStatus}>
-                        {tr(
-                          brief.legalStatus === "enacted"
-                            ? "readerUi.law"
-                            : "readerUi.proposal",
-                        )}
+                        {tr(LEGAL_STATUS_COPY[brief.legalStatus].badge)}
                       </Text>
                     ) : null}
                     {isStateBill ? (
@@ -920,186 +1036,142 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                   onViewSource={handleViewSource}
                 />
               ) : null}
-              {displayDescription && !(isBill && brief) && !courtBrief ? (
+              {displayDescription &&
+              !(isBill && brief) &&
+              !courtBrief &&
+              !courtTimeline &&
+              !courtSummaryPending &&
+              !billPending ? (
                 <Text style={s.desc} testID="article-description">
                   {displayDescription}
                 </Text>
               ) : null}
 
-              <TouchableOpacity
-                onPress={() => setBillDetailsOpen((value) => !value)}
-                style={s.billDetailsToggle}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: billDetailsOpen }}
-                testID="bill-details-toggle"
-              >
-                <Text style={s.billDetailsLabel}>
-                  {tr(isBill ? "readerUi.billDetails" : "article.details")}
-                </Text>
-                <Icon
-                  name={billDetailsOpen ? "minus" : "chevD"}
-                  size={15}
-                  color={R.muted}
-                />
-              </TouchableOpacity>
-              {billDetailsOpen ? (
-                <>
-                  {articleDates}
+              {byline}
 
-                  {sponsor ? (
-                    <TouchableOpacity
-                      style={s.sponsorCard}
-                      activeOpacity={0.75}
-                      onPress={openSponsorProfile}
-                      accessibilityRole="button"
-                      accessibilityLabel={tr("readerUi.sponsorProfile", {
-                        name: sponsor.name,
-                      })}
-                      testID="bill-sponsor-card"
-                    >
-                      <Avatar
-                        name={sponsor.initials}
-                        imageUri={sponsor.imageUrl}
-                        size={32}
-                      />
-                      <View style={s.sponsorBody}>
-                        <Text style={s.sponsorLabel}>
-                          {tr("article.sponsoredBy")}
-                        </Text>
-                        <Text style={s.sponsorName} numberOfLines={1}>
-                          {sponsor.name}
-                        </Text>
-                        <Text style={s.sponsorMeta} numberOfLines={1}>
-                          {[
-                            translateAppLabel(language, sponsor.role),
-                            sponsor.party
-                              ? translateAppLabel(language, sponsor.party)
-                              : undefined,
-                            isStateBill && sponsor.district
-                              ? tx("District {value1}", {
-                                  value1: sponsor.district,
-                                })
-                              : sponsor.state,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </Text>
-                      </View>
-                      <Icon name="chevR" size={17} color={mutedColor} />
-                    </TouchableOpacity>
-                  ) : null}
-                </>
-              ) : null}
-
-              {/* explainer / source toggle */}
-              <View
-                style={{
-                  marginTop: 6,
-                  marginBottom: 10,
-                }}
-              >
-                <Segmented
-                  appearance="underline"
-                  value={mode}
-                  onChange={handleModeChange}
-                  options={[
-                    {
-                      id: "explainer",
-                      label:
-                        content.type === "court_case"
-                          ? tr("article.caseBrief")
-                          : hasBrief
-                            ? tr("article.theBrief")
-                            : tr("article.plainExplainer"),
-                      icon: "sparkle",
-                    },
-                    ...(content.type === "court_case" &&
-                    courtBrief?.opinions.length
-                      ? ([
-                          {
-                            id: "opinions",
-                            label: tr("article.opinions"),
-                            icon: "message",
-                          },
-                        ] as const)
-                      : []),
-                    ...(isBill
-                      ? ([
-                          {
-                            id: "debate",
-                            label: tx("debate.bill.tab"),
-                            badge:
-                              argumentCount > 0 ? (
-                                <TrillionBadge count={argumentCount} />
-                              ) : undefined,
-                            accessibilityLabel:
-                              argumentCount > 0
-                                ? `${tx("debate.bill.tab")}, ${tx(
-                                    "debate.bill.entry.count",
-                                    { count: argumentCount },
-                                  )}`
-                                : undefined,
-                          },
-                        ] as const)
-                      : []),
-                    {
-                      id: "source",
-                      label:
-                        content.type === "court_case"
-                          ? tr("article.courtRecord")
-                          : tr("article.originalText"),
-                      icon: "doc",
-                    },
-                  ]}
-                />
-              </View>
-
-              {mode !== "source" && mode !== "debate" && (
-                <TouchableOpacity
-                  style={[s.disclaimer, s.billDisclaimer]}
-                  activeOpacity={0.72}
-                  onPress={() => setProvenanceOpen((value) => !value)}
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: provenanceOpen }}
-                  accessibilityLabel={
-                    provenanceOpen
-                      ? tr("readerUi.hideAI")
-                      : tr("readerUi.showAI")
-                  }
+              {/* explainer / source toggle. A timeline is the record itself. */}
+              {courtTimeline ? null : (
+                <View
+                  style={{
+                    marginTop: 6,
+                    marginBottom: 10,
+                  }}
                 >
-                  <View style={s.disclaimerBody}>
-                    <View style={s.disclaimerHead}>
-                      <Text style={s.disclaimerTitle}>
-                        {tr("readerUi.billionAi")}
-                      </Text>
-                      <Text style={[s.disclaimerAction, { color: R.link }]}>
-                        {provenanceOpen
-                          ? tr("article.hide")
-                          : tr("article.details")}
-                      </Text>
-                      <View style={provenanceOpen ? s.chevFlip : undefined}>
-                        <Icon name="chevD" size={14} color={R.link} />
-                      </View>
-                    </View>
-                    {provenanceOpen ? (
-                      <Text style={s.disclaimerText}>
-                        {tr(
-                          hasBrief
-                            ? "readerUi.provenanceBrief"
-                            : "readerUi.provenanceArticle",
-                          {
-                            mode: tr(
-                              content.type === "court_case"
-                                ? "article.courtRecord"
-                                : "article.originalText",
-                            ),
-                          },
-                        )}
-                      </Text>
-                    ) : null}
-                  </View>
-                </TouchableOpacity>
+                  <Segmented
+                    appearance="underline"
+                    value={mode}
+                    onChange={handleModeChange}
+                    options={[
+                      {
+                        id: "explainer",
+                        label:
+                          content.type === "court_case"
+                            ? tr("article.caseBrief")
+                            : hasBrief
+                              ? tr("article.theBrief")
+                              : tr("article.plainExplainer"),
+                        icon: "sparkle",
+                      },
+                      ...(content.type === "court_case" &&
+                      courtBrief?.opinions.length
+                        ? ([
+                            {
+                              id: "opinions",
+                              label: tr("article.opinions"),
+                              icon: "message",
+                            },
+                          ] as const)
+                        : []),
+                      ...(isBill
+                        ? ([
+                            {
+                              id: "debate",
+                              label: tx("debate.bill.tab"),
+                              badge:
+                                argumentCount > 0 ? (
+                                  <TrillionBadge count={argumentCount} />
+                                ) : undefined,
+                              accessibilityLabel:
+                                argumentCount > 0
+                                  ? `${tx("debate.bill.tab")}, ${tx(
+                                      "debate.bill.entry.count",
+                                      { count: argumentCount },
+                                    )}`
+                                  : undefined,
+                            },
+                          ] as const)
+                        : []),
+                      {
+                        id: "source",
+                        label:
+                          content.type === "court_case"
+                            ? tr("article.courtRecord")
+                            : tr("article.originalText"),
+                        icon: "doc",
+                      },
+                    ]}
+                  />
+                </View>
               )}
+
+              {mode !== "source" &&
+                mode !== "debate" &&
+                !courtTimeline &&
+                !courtSummaryPending &&
+                !billPending && (
+                  <TouchableOpacity
+                    style={[s.disclaimer, s.billDisclaimer]}
+                    activeOpacity={0.72}
+                    onPress={() => setProvenanceOpen((value) => !value)}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: provenanceOpen }}
+                    accessibilityLabel={
+                      provenanceOpen
+                        ? tr("readerUi.hideAI")
+                        : tr("readerUi.showAI")
+                    }
+                  >
+                    <View style={s.disclaimerBody}>
+                      <View style={s.disclaimerHead}>
+                        <Text style={s.disclaimerTitle}>
+                          {tr("readerUi.billionAi")}
+                        </Text>
+                        <Text style={[s.disclaimerAction, { color: R.link }]}>
+                          {provenanceOpen
+                            ? tr("article.hide")
+                            : tr("article.details")}
+                        </Text>
+                        <View style={provenanceOpen ? s.chevFlip : undefined}>
+                          <Icon name="chevD" size={14} color={R.link} />
+                        </View>
+                      </View>
+                      {provenanceOpen ? (
+                        <Text style={s.disclaimerText}>
+                          {tr(
+                            hasBrief
+                              ? "readerUi.provenanceBrief"
+                              : "readerUi.provenanceArticle",
+                            {
+                              mode: tr(
+                                content.type === "court_case"
+                                  ? "article.courtRecord"
+                                  : "article.originalText",
+                              ),
+                            },
+                          )}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </TouchableOpacity>
+                )}
+
+              {mode === "explainer" ? recordNote : null}
+
+              {mode === "source" && isBill ? (
+                <Text style={s.textOriginNote} testID="source-caption">
+                  {billTextCaption(content.text, tx)}
+                </Text>
+              ) : null}
 
               {mode === "source" && sourceUrl && (
                 <PrimaryButton
@@ -1128,7 +1200,35 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                   sourcePanelY.current = event.nativeEvent.layout.y;
                 }}
               >
-                {mode === "explainer" && courtBrief ? (
+                {mode === "explainer" && courtTimeline ? (
+                  <CourtTimeline
+                    courtName={courtTimeline.courtName}
+                    caseNumber={courtTimeline.caseNumber}
+                    docketUrl={courtTimeline.docketUrl}
+                    parties={courtTimeline.parties}
+                    isAppeal={courtTimeline.isAppeal}
+                    hasEnded={courtTimeline.hasEnded}
+                    steps={courtTimeline.steps}
+                    onOpenLink={(url) => void openSourceLink(url)}
+                  />
+                ) : mode === "explainer" && courtSummaryPending ? (
+                  <CourtSummaryPending
+                    onRead={() => {
+                      handleModeChange("source");
+                      scrollRef.current?.scrollTo({ y: 0, animated: false });
+                    }}
+                  />
+                ) : mode === "explainer" && billPending && pendingLines ? (
+                  <BillPending
+                    lines={pendingLines}
+                    text={content.type === "bill" ? content.text : null}
+                    onRead={() => {
+                      handleModeChange("source");
+                      scrollRef.current?.scrollTo({ y: 0, animated: false });
+                    }}
+                    onOpenCongress={() => void handleOpenOriginal()}
+                  />
+                ) : mode === "explainer" && courtBrief ? (
                   <>
                     <TouchableOpacity
                       style={s.courtFull}
@@ -1166,10 +1266,7 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                     onViewSource={handleViewSource}
                   />
                 ) : mode === "debate" && isBill ? (
-                  <BillDebateTab
-                    billId={content.id}
-                    billion={billionPosts(billSummary)}
-                  />
+                  <BillDebateTab billId={content.id} />
                 ) : mode === "explainer" && brief ? (
                   <BillBrief
                     data={brief}
@@ -1230,7 +1327,9 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
               ) : null}
 
               {/* Legislative stages apply only to bills. Court posture lives in its brief. */}
-              {content.type === "bill" && mode !== "debate" ? (
+              {content.type === "bill" &&
+              mode !== "debate" &&
+              timeline.length > 0 ? (
                 <>
                   <Kicker style={s.timelineKicker}>
                     {tr("article.whereItStands")}
@@ -1280,6 +1379,11 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                             {!!step.date && (
                               <Text style={s.timelineDate}>
                                 {formatDate(step.date, dateLocale)}
+                              </Text>
+                            )}
+                            {!!step.floorLog && (
+                              <Text style={s.timelineFloorLog}>
+                                {step.floorLog}
                               </Text>
                             )}
                             <View style={s.timelineLabelRow}>
@@ -1513,18 +1617,6 @@ function createArticleStyles() {
       fontSize: 10,
       color: R.text,
       letterSpacing: 0.7,
-    },
-    billDetailsToggle: {
-      minHeight: 44,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 12,
-    },
-    billDetailsLabel: {
-      ...sf.medium,
-      fontSize: 12,
-      color: R.muted,
     },
 
     courtFull: {
@@ -1766,6 +1858,19 @@ function createArticleStyles() {
       gap: 6,
     },
     timelineLabel: { flex: 1, fontSize: 14, lineHeight: 19 },
+    textOriginNote: {
+      ...sf.regular,
+      fontSize: 13,
+      lineHeight: 18,
+      color: muted,
+      marginBottom: 12,
+    },
+    timelineFloorLog: {
+      ...sf.medium,
+      fontSize: 12,
+      lineHeight: 16,
+      color: muted,
+    },
     timelineSource: {
       flexDirection: "row",
       alignItems: "center",

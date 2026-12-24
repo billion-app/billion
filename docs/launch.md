@@ -331,6 +331,7 @@ limit; retries and additional invocations each receive a fresh allowance.
 | `FEDERALREGISTER_MAX_ITEMS`     | 20      | Federal Register documents          |
 | `CONGRESS_MAX_ITEMS`            | 100     | Congress.gov bills                  |
 | `SCOTUS_MAX_ITEMS`              | 20      | Recent Supreme Court decisions      |
+| `FEDERAL_COURTS_MAX_ITEMS`      | 86      | Federal court feeds                 |
 | `SCC_CVIG_MAX_ITEMS`            | 10      | Santa Clara voter-guide PDFs        |
 | `CA_SOS_MAX_ITEMS`              | 9       | California SOS office pages         |
 | `OPEN_STATES_MAX_ITEMS`         | 100     | Open States bills, per state        |

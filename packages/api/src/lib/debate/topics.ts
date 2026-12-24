@@ -157,7 +157,7 @@ function anchorOf(
   }
 }
 
-/** Debates with an argument a reader can see. */
+/** Debates with a post a reader can see, not counting Billion's. */
 async function storedTopics(): Promise<UnnamedTopic[]> {
   const posts = await db
     .select({
@@ -171,6 +171,7 @@ async function storedTopics(): Promise<UnnamedTopic[]> {
     .where(
       and(
         ne(Debate.kind, "framework"),
+        isNull(DebatePost.billionLens),
         isNull(DebatePost.removedAt),
         isNull(DebatePost.heldAt),
       ),
@@ -196,14 +197,17 @@ async function storedTopics(): Promise<UnnamedTopic[]> {
     const activity = postActivity(
       posts.filter((p) => p.debateId === debate.id),
     );
-    if (!anchor || !activity.argumentCount) return [];
+    if (!anchor) return [];
     return [
       { ...anchor, open: { kind: "debate", id: debate.id }, ...activity },
     ];
   });
 }
 
-export async function debateTopics(): Promise<DebateTopic[]> {
+/** `blocked`: people the reader blocked, whose faces the rows leave out. */
+export async function debateTopics(
+  blocked: ReadonlySet<string> = new Set(),
+): Promise<DebateTopic[]> {
   const [stored, published] = await Promise.all([
     storedTopics(),
     publishedTopics(),
@@ -214,7 +218,7 @@ export async function debateTopics(): Promise<DebateTopic[]> {
     ...topic,
     people: writerIds.flatMap((id) => {
       const person = people.get(id);
-      return person
+      return person && !blocked.has(id)
         ? [{ id, name: publicName(person.name), mascot: person.mascot }]
         : [];
     }),

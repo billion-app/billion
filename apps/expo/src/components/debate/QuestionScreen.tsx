@@ -26,7 +26,7 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { expandTabBar, useTabBarScroll } from "~/hooks/useTabBarMinimize";
 import { trpc } from "~/utils/api";
 import { useWriteGate } from "./actions";
-import { BillionPostRow, useBillionPosts } from "./BillionPost";
+import { BillionBody, useBillionText } from "./BillionPost";
 import {
   BarCircle,
   BarTabs,
@@ -39,7 +39,7 @@ import { MindsChanged } from "./MindsChanged";
 import { firstScreenRows } from "./model/first-screen";
 import { standing } from "./model/standing";
 import { listQuoteLines } from "./model/text-size";
-import { MoreButton, PostBody } from "./Post";
+import { MoreButton, PostBody, RemovedBody } from "./Post";
 import {
   CheckedPill,
   MoveRow,
@@ -50,6 +50,7 @@ import {
   StandingNote,
   Thumbs,
 } from "./Row";
+import { SuspendedNotice } from "./SuspendedNotice";
 import {
   AgeText,
   Chip,
@@ -130,26 +131,20 @@ export function QuestionScreen({
     );
   };
 
-  const billion = useBillionPosts(debate?.bill?.id);
-  // Billion's posts lead each side, as its first argument would.
-  const billionRows = billion
-    .filter((post) => tab === "all" || post.side === tab)
-    .map((post) => ({ kind: "billion" as const, post }));
-  const readerRows = debate
+  const rows = debate
     ? tab === "all"
       ? firstScreenRows(debate.arguments)
       : debate.arguments
           .filter((card) => card.side === tab)
           .map((card) => ({ kind: "card" as const, card }))
     : [];
-  const rows = [...billionRows, ...readerRows];
-  const emptyTitle =
-    tab === "all" ? t("debate.question.empty") : t("debate.question.emptySide");
-  const emptyBody =
-    tab === "all" && debate?.bill
-      ? t("debate.bill.emptyBody")
-      : t("debate.question.emptyBody");
-
+  // Billion's posts open every bill debate; until someone else posts, the
+  // empty-debate note sits under them.
+  const onlyBillion =
+    rows.length > 0 &&
+    rows.every(
+      (row) => row.kind === "card" && row.card.author.kind === "billion",
+    );
   const compose = () => {
     if (!debate) return;
     gate("argument", () =>
@@ -159,6 +154,13 @@ export function QuestionScreen({
       }),
     );
   };
+
+  const emptyTitle =
+    tab === "all" ? t("debate.question.empty") : t("debate.question.emptySide");
+  const emptyBody =
+    tab === "all" && debate?.bill
+      ? t("debate.bill.emptyBody")
+      : t("debate.question.emptyBody");
 
   return (
     <View style={styles.screen}>
@@ -175,11 +177,7 @@ export function QuestionScreen({
             <FlatList
               data={rows}
               keyExtractor={(row) =>
-                row.kind === "card"
-                  ? row.card.id
-                  : row.kind === "billion"
-                    ? row.post.id
-                    : "official-fold"
+                row.kind === "card" ? row.card.id : "official-fold"
               }
               extraData={unfolded}
               {...barScroll}
@@ -201,6 +199,7 @@ export function QuestionScreen({
               ListHeaderComponent={
                 <>
                   <ArrivalBanner screen="debate" />
+                  <SuspendedNotice />
                   <QuestionHeader debate={debate} framework={fw} />
                 </>
               }
@@ -212,7 +211,7 @@ export function QuestionScreen({
                     loading={query.isFetching && query.isPlaceholderData}
                     onPress={onShowMore}
                   />
-                ) : billionRows.length && !readerRows.length ? (
+                ) : onlyBillion ? (
                   <View style={styles.emptyAfter}>
                     <EmptyState title={emptyTitle} body={emptyBody} under />
                   </View>
@@ -222,9 +221,7 @@ export function QuestionScreen({
                 <EmptyState title={emptyTitle} body={emptyBody} />
               }
               renderItem={({ item }) =>
-                item.kind === "billion" ? (
-                  <BillionPostRow post={item.post} onArgueBack={compose} />
-                ) : item.kind === "fold" ? (
+                item.kind === "fold" ? (
                   <FoldRow
                     cards={item.cards}
                     open={unfolded}
@@ -236,7 +233,7 @@ export function QuestionScreen({
                       arrivals.isNew(item.card.id) ? enterRow : undefined
                     }
                   >
-                    <ArgumentRow card={item.card} />
+                    <ArgumentRow card={item.card} billId={debate.bill?.id} />
                   </Animated.View>
                 )
               }
@@ -519,13 +516,21 @@ export function SideWord({ side }: { side: Side }) {
   );
 }
 
-function ArgumentRow({ card }: { card: Card }) {
+function ArgumentRow({
+  card,
+  billId,
+}: {
+  card: Card;
+  /** The bill a bill debate argues about, whose summary Billion's posts read. */
+  billId?: string;
+}) {
   const { t } = useAppTranslation();
   const router = useRouter();
   const { fontScale } = useWindowDimensions();
   const authorName = useAuthorName();
   const name = authorName(card.author);
   const official = card.author.kind === "official";
+  const byBillion = card.author.kind === "billion";
   const mine = card.author.kind === "person" && card.author.isYou;
   const open = () =>
     router.push({
@@ -554,7 +559,11 @@ function ArgumentRow({ card }: { card: Card }) {
             <Text style={rowStyles.name} maxFontSizeMultiplier={1.8}>
               {name}
             </Text>
-            {card.side ? <SideWord side={card.side} /> : null}
+            {card.side && byBillion ? (
+              <BillionCase side={card.side} />
+            ) : card.side ? (
+              <SideWord side={card.side} />
+            ) : null}
             {card.author.kind === "official" ? (
               <Text style={rowStyles.origin} maxFontSizeMultiplier={1.8}>
                 {card.author.via}
@@ -568,13 +577,15 @@ function ArgumentRow({ card }: { card: Card }) {
               <AgeText when={card.createdAt} />
             </Text>
             {!official && !card.removed ? (
-              <MoreButton postId={card.id} mine={mine} name={name} />
+              <MoreButton postId={card.id} author={card.author} name={name} />
             ) : null}
           </View>
         </View>
         <View style={card.closed && styles.dim}>
           {card.removed ? (
-            <Text style={styles.removed}>{t("debate.removed")}</Text>
+            <RemovedBody author={card.author} style={styles.removed} />
+          ) : byBillion ? (
+            <BillionRowBody card={card} billId={billId} />
           ) : (
             <PostBody
               text={card.body}
@@ -604,6 +615,33 @@ function ArgumentRow({ card }: { card: Card }) {
       </View>
     </Pressable>
   );
+}
+
+/** "Case for" or "Case against": what Billion's post argues. */
+function BillionCase({ side }: { side: Side }) {
+  const { t } = useAppTranslation();
+  return (
+    <Text
+      style={[rowStyles.side, { color: side === "yes" ? D.yes : D.no }]}
+      maxFontSizeMultiplier={1.8}
+    >
+      {t(
+        side === "yes"
+          ? "debate.billion.caseFor"
+          : "debate.billion.caseAgainst",
+      )}
+    </Text>
+  );
+}
+
+function BillionRowBody({
+  card,
+  billId,
+}: {
+  card: Card;
+  billId: string | undefined;
+}) {
+  return <BillionBody text={useBillionText(billId, card.side, card.body)} />;
 }
 
 /**

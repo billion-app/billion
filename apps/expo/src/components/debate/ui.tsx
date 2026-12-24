@@ -13,6 +13,7 @@ import type { Age } from "./model/format";
 import type { AppStringKey } from "~/i18n/app-strings";
 import type { RouterOutputs } from "~/utils/api";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { BillionAvatar } from "./BillionPost";
 import {
   D,
   DebateSymbol,
@@ -37,9 +38,13 @@ export function useAuthorName() {
   return (author: Author) =>
     author.kind === "deleted"
       ? t("debate.deletedAccount")
-      : author.kind === "person" && author.isYou
-        ? t("debate.you")
-        : author.name;
+      : author.kind === "blocked"
+        ? t("debate.blockedAuthor")
+        : author.kind === "billion"
+          ? "Billion"
+          : author.kind === "person" && author.isYou
+            ? t("debate.you")
+            : author.name;
 }
 
 export function useOffline() {
@@ -128,8 +133,8 @@ export function IconButton({
 
 /**
  * A writer's picture, on the rounded tile Nacho's mascots are drawn on: a
- * person's chosen (or name-drawn) mascot, an official guide's document, or
- * nobody.
+ * person's chosen (or name-drawn) mascot, an official guide's document,
+ * Billion's mark, or nobody.
  */
 export function Avatar({
   author,
@@ -139,13 +144,14 @@ export function Avatar({
   size?: number;
 }) {
   const tile = { width: size, height: size, borderRadius: size * 0.28 };
+  if (author.kind === "billion") return <BillionAvatar size={size} />;
   if (author.kind === "official")
     return (
       <View style={[styles.tile, tile]}>
         <DebateSymbol name={SYMBOL.source} size={size / 2} color={D.text} />
       </View>
     );
-  if (author.kind === "deleted")
+  if (author.kind === "deleted" || author.kind === "blocked")
     return (
       <View style={[styles.avatar, tile, { backgroundColor: D.button }]}>
         <DebateSymbol

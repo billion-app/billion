@@ -72,6 +72,11 @@ export const debateBillStrings = {
     es: "Debate",
     zh: "辩论",
   },
+  "debate.bill.tabIntroReaders": {
+    en: "Readers argue for or against this bill here.",
+    es: "Aquí los lectores argumentan a favor o en contra de este proyecto de ley.",
+    zh: "读者在这里支持或反对这项法案。",
+  },
   "debate.bill.tabIntro": {
     en: "Readers argue for or against this bill here. Billion starts each side with what the bill’s supporters and opponents say.",
     es: "Aquí los lectores argumentan a favor o en contra de este proyecto de ley. Billion abre cada lado con lo que dicen quienes lo apoyan y quienes se oponen.",
@@ -135,16 +140,6 @@ export const debateBillStrings = {
     en: "Sources",
     es: "Fuentes",
     zh: "来源",
-  },
-  "debate.billion.argueBack": {
-    en: "Make your own point",
-    es: "Da tu propio argumento",
-    zh: "发表你的论点",
-  },
-  "debate.billion.argueBackHint": {
-    en: "Posts your own argument in this debate, not a reply to Billion.",
-    es: "Publica tu propio argumento en este debate, no una respuesta a Billion.",
-    zh: "在这场辩论里发表你自己的论点，而不是回复 Billion。",
   },
   "debate.billion.a11yOpen": {
     en: "Shows every point and its sources.",

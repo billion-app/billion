@@ -16,13 +16,16 @@ import type { AppLanguage } from "./language";
 import { accountStrings } from "./app/account";
 import { auditStrings } from "./app/audit";
 import { ballotStrings } from "./app/ballot";
+import { billPendingStrings } from "./app/bill-pending";
 import { commonStrings } from "./app/common";
+import { courtTimelineStrings } from "./app/court-timeline";
 import { debateStrings } from "./app/debate";
 import { debateBillStrings } from "./app/debate-bill";
 import { debateFlagStrings } from "./app/debate-flags";
 import { debateKarmaStrings } from "./app/debate-karma";
 import { debateLookStrings } from "./app/debate-look";
 import { debateModerationStrings } from "./app/debate-moderation";
+import { debateSafetyStrings } from "./app/debate-safety";
 import { debateThumbsStrings } from "./app/debate-thumbs";
 import { debatesTabStrings } from "./app/debates-tab";
 import { electionStrings } from "./app/elections";
@@ -50,6 +53,8 @@ export const CATALOG = {
   ...updateStrings,
   ...pageStrings,
   ...commonStrings,
+  ...courtTimelineStrings,
+  ...billPendingStrings,
   ...feedStrings,
   ...homeVisualStrings,
   ...electionStrings,
@@ -67,6 +72,7 @@ export const CATALOG = {
   ...debateLookStrings,
   ...debateFlagStrings,
   ...debateModerationStrings,
+  ...debateSafetyStrings,
   ...debateBillStrings,
   ...debateThumbsStrings,
   ...debatesTabStrings,

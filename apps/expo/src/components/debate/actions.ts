@@ -102,6 +102,38 @@ export function recordMindChange(
     });
 }
 
+/** Says why a suspended account can't write; true when it was said. */
+function refusedSuspended(
+  viewer: RouterOutputs["debate"]["viewer"],
+  t: Translate,
+) {
+  if (!viewer.signedIn || !viewer.suspended) return false;
+  haptic.warning();
+  toast.show({ message: t("debate.problem.suspended") });
+  return true;
+}
+
+/**
+ * Runs `open` once the viewer is signed in and may take part: a suspended
+ * account hears why instead of filling in a sheet the server will refuse.
+ */
+export function useParticipate() {
+  const requireSignIn = useRequireSignIn();
+  const { t } = useAppTranslation();
+  return useCallback(
+    (reason: string, open: () => void) =>
+      requireSignIn(reason, () => {
+        void queryClient
+          .fetchQuery({ ...trpc.debate.viewer.queryOptions(), staleTime: 5000 })
+          .then((viewer) => {
+            if (viewer.signedIn && !refusedSuspended(viewer, t)) open();
+          })
+          .catch((error: unknown) => failWith(error, t));
+      }),
+    [requireSignIn, t],
+  );
+}
+
 type WriteVerb = PostKind;
 
 const SIGN_IN_REASON: Partial<Record<WriteVerb, AppStringKey>> = {
@@ -126,6 +158,7 @@ export function useWriteGate() {
           .fetchQuery({ ...trpc.debate.viewer.queryOptions(), staleTime: 5000 })
           .then((viewer) => {
             if (!viewer.signedIn) return;
+            if (refusedSuspended(viewer, t)) return;
             if (isLockedVerb(verb) && !viewer.checkPassedAt) {
               openSkillsCheckLock(router, verb, author);
               return;

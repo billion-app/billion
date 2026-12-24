@@ -60,6 +60,35 @@ export const SIDES = ["yes", "no"] as const;
 export type Side = (typeof SIDES)[number];
 
 /**
+ * Billion's post for one side of a bill is one side of the bill's
+ * `content_lens` row: proponents on the left argue Yes, opponents on the
+ * right argue No.
+ */
+export const BILLION_LENS = { yes: "left", no: "right" } as const;
+export type BillionLens = (typeof BILLION_LENS)[Side];
+
+/**
+ * The words of Billion's post: its points, one paragraph each. The server
+ * and the app build it the same way, so words quoted from the app's reading,
+ * in any language, are found in the text the server checks them against.
+ */
+export function billionPostBody(points: readonly { text: string }[]): string {
+  return points
+    .map((point) => point.text.trim())
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/**
+ * The parts a reader can say changed their mind, by index. On Billion's post
+ * each point is one part: points line up in every language and sentences
+ * don't, so an index means the same words whatever language it was read in.
+ */
+export function mindSentences(body: string, byBillion: boolean): string[] {
+  return byBillion ? body.split("\n\n").filter(Boolean) : splitSentences(body);
+}
+
+/**
  * Ways of reasoning about right and wrong, each with its own debate where
  * disagreement with the framework itself happens once.
  */

@@ -12,6 +12,7 @@ import {
 } from "~/styles";
 import { BillChangeExplanation } from "./BillChangeExplanation";
 import { CHANGE_KINDS } from "./change-kinds";
+import { LEGAL_STATUS_COPY } from "./legal-status-copy";
 import { ChangeMark } from "./marks";
 import {
   ReaderDisclosureIcon,
@@ -41,11 +42,7 @@ export function BillChangeMap({
   return (
     <Animated.View layout={readerLayout} style={s.map} testID="bill-change-map">
       <Text style={s.caption} accessibilityRole="header">
-        {t(
-          data.legalStatus === "enacted"
-            ? "readerUi.enactedChangeMap"
-            : "readerUi.proposedChangeMap",
-        )}
+        {t(LEGAL_STATUS_COPY[data.legalStatus].changeMap)}
       </Text>
       {data.changes.map((change, index) => {
         const expanded = openIndex === index;

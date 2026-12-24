@@ -100,6 +100,10 @@ export const CourtBriefRecordSchema = CourtBriefSchema.extend({
   // new proceeding enum value. New readers use this source-reported status to
   // identify criminal dockets without changing the existing wire enum.
   criminalCaseStatus: text.optional(),
+  // Same reason as criminalCaseStatus: a case the Supreme Court agreed to hear
+  // goes out as proceeding `unknown`, so installed builds that predate this
+  // field still render it.
+  pendingReview: z.enum(["granted", "argued"]).optional(),
   latestDocketDate: z.iso.date().optional(),
   generatedAt: z.iso.datetime(),
   modelVersion: text,
@@ -135,6 +139,20 @@ export const CourtBriefRecordSchema = CourtBriefSchema.extend({
       code: "custom",
       message:
         "An order or unknown posture cannot be labelled a merits holding",
+    });
+  }
+  // The Court has only agreed to hear a pending case, so nothing it has said
+  // can be reported yet. Only the parties' positions and possible effects fit.
+  if (
+    brief.pendingReview &&
+    (brief.opinions.length ||
+      brief.reasoning.some((point) => point.kind !== "party_argument") ||
+      brief.effects.some((point) => point.certainty !== "possible_effect"))
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      message:
+        "A case the court has not decided has no opinions, court reasoning, or ordered effects",
     });
   }
 });

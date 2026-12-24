@@ -19,6 +19,14 @@ const orders = `<table><tr><th>Date</th><th>Docket</th><th>Name</th><th>J.</th><
 const slip = `<table><tr><th>R-</th><th>Date</th><th>Docket</th><th>Name</th></tr>
 <tr><td>69</td><td>8/24/26</td><td>26A124</td><td><a href="/opinions/25pdf/26a124_hgci.pdf" title="Application for stay granted.">Trump v. California</a></td></tr></table>`;
 const empty = `<table><tr><th>Date</th><th>Docket</th><th>Name</th></tr></table>`;
+// These tests are about decided opinions, so every granted list is empty.
+const emptyList =
+  "SUPREME COURT OF THE UNITED STATES GRANTED & NOTED LIST OCTOBER TERM 2026 CASES FOR ARGUMENT";
+const isList = (url: string) => url.includes("grantednotedlist");
+const readOpinion =
+  (read: (bytes: Uint8Array) => Promise<string>) =>
+  async (bytes: Uint8Array) =>
+    isList(new TextDecoder().decode(bytes)) ? emptyList : read(bytes);
 
 void test("a broken PDF does not block healthy cases, and deferred cases drain outside the recent window", async () => {
   const queued = new Map<string, string>();
@@ -34,10 +42,12 @@ void test("a broken PDF does not block healthy cases, and deferred cases drain o
     clear: async (_key, itemKey) => {
       queued.delete(itemKey);
     },
+    storedPending: async () => [],
     collect: (limit, _now, hooks) =>
       collectScotusCases(limit, new Date("2026-09-15"), {
         ...hooks,
         fetch: async (url) => {
+          if (isList(url)) return new Response(url);
           if (url.endsWith(".pdf"))
             return new Response("fixture", {
               status: broken && url === pdf ? 404 : 200,
@@ -50,7 +60,7 @@ void test("a broken PDF does not block healthy cases, and deferred cases drain o
                 : slip,
           );
         },
-        readPdf: async () => "Complete source text. ".repeat(100),
+        readPdf: readOpinion(async () => "Complete source text. ".repeat(100)),
       }),
     write: async (input) => {
       assert.equal(input.type, "court_case");
@@ -87,6 +97,7 @@ void test("official emergency ruling reaches court-case input once, with decisio
   const cases = await collectScotusCases(1, new Date("2026-09-15"), {
     fetch: async (url) => {
       requests.push(url);
+      if (isList(url)) return new Response(url);
       if (url === pdf) return new Response("pdf fixture");
       return new Response(
         url.endsWith("/24")
@@ -96,7 +107,7 @@ void test("official emergency ruling reaches court-case input once, with decisio
             : slip,
       );
     },
-    readPdf: async () => text,
+    readPdf: readOpinion(async () => text),
   });
   assert.equal(cases.length, 1);
   assert.equal(cases[0]?.caseNumber, "26A305");
@@ -104,7 +115,10 @@ void test("official emergency ruling reaches court-case input once, with decisio
   assert.equal(cases[0]?.filedDate?.toISOString(), "2026-09-14T00:00:00.000Z");
   assert.equal(cases[0]?.fullText, text);
   assert.equal(cases[0]?.url, pdf);
-  assert.equal(requests.filter((url) => url.endsWith(".pdf")).length, 1);
+  assert.deepEqual(
+    requests.filter((url) => url === pdf),
+    [pdf],
+  );
   let writes = 0;
   await storeScotusCases(cases, async (input, options) => {
     assert.equal(input.type, "court_case");
@@ -170,7 +184,7 @@ void test("separate opinions for the same ruling keep all source URLs and text",
             ? separate
             : empty,
       ),
-    readPdf: async (bytes) => new TextDecoder().decode(bytes),
+    readPdf: readOpinion(async (bytes) => new TextDecoder().decode(bytes)),
   });
   assert.match(cases[0]?.fullText ?? "", /26a305_concurrence.pdf/);
   assert.match(cases[0]?.fullText ?? "", /26a305_dissent.pdf/);

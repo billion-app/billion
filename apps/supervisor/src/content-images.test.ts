@@ -135,6 +135,7 @@ void test("covers all feed import and repair jobs but excludes civic caches and 
     "federalregister-daily",
     "reprocess-bare",
     "backfill-descriptions",
+    "bill-news-scout",
     targeted.id,
   ]) {
     assert.equal(
@@ -150,7 +151,10 @@ void test("covers all feed import and repair jobs but excludes civic caches and 
     "backfill-content-images",
     "change-images",
     "bill-interest-daily",
+    "court-watch-scout-daily",
+    "court-news-leads",
     "notify-followers-hourly",
+    "congress-floor",
   ]) {
     assert.equal(
       producesContent(definitions.find((j) => j.id === id)!),

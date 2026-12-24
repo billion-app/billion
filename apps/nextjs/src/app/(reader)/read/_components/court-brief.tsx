@@ -34,6 +34,12 @@ const PROCEEDING = {
   },
 } as const;
 
+const PENDING_REVIEW = {
+  badge: "AGREED TO HEAR",
+  label: "The Court agreed to hear this case",
+  detail: "The Court has not decided it yet",
+} as const;
+
 const REASON: Record<CourtBriefRecord["reasoning"][number]["kind"], string> = {
   holding: "HOLDING",
   court_reasoning: "COURT REASONING",
@@ -66,7 +72,9 @@ export function CourtBriefBlocks({
         label: "Criminal docket",
         detail: `Archive status: ${brief.criminalCaseStatus}. Read the docket for recorded court activity.`,
       }
-    : PROCEEDING[brief.proceeding];
+    : brief.pendingReview
+      ? PENDING_REVIEW
+      : PROCEEDING[brief.proceeding];
   return (
     <div className="flex flex-col gap-6" data-testid="court-brief">
       <section
@@ -110,7 +118,9 @@ export function CourtBriefBlocks({
               ? ` · Latest docket entry ${brief.latestDocketDate}`
               : brief.decisionDate
                 ? ` · ${brief.decisionDate}`
-                : " · Date unknown"}
+                : brief.pendingReview
+                  ? ""
+                  : " · Date unknown"}
           </p>
         </div>
       </section>

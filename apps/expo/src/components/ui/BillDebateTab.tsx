@@ -4,8 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 
 import type { Side } from "@acme/validators";
 
-import type { BillionPost } from "~/components/debate/model/billion-posts";
-import { BillionAvatar } from "~/components/debate/BillionPost";
+import type { RouterOutputs } from "~/utils/api";
+import { BillionAvatar, useBillionText } from "~/components/debate/BillionPost";
 import { SIDE_COLOR } from "~/components/debate/kit";
 import { useAuthorName } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
@@ -22,23 +22,20 @@ const PREVIEW = 3;
  * Opening the tab opens the bill's debate, as visiting the debate itself
  * would.
  */
-export function BillDebateTab({
-  billId,
-  billion,
-}: {
-  billId: string;
-  /** Billion's posts for the bill, which lead its debate. */
-  billion: BillionPost[];
-}) {
+export function BillDebateTab({ billId }: { billId: string }) {
   const { t } = useAppTranslation();
   const router = useRouter();
   const authorName = useAuthorName();
   const count = useQuery(trpc.debate.billArguments.queryOptions({ billId }));
   const debate = useQuery(
-    trpc.debate.forBill.queryOptions({ billId, limit: PREVIEW }),
+    trpc.debate.forBill.queryOptions({ billId, limit: PREVIEW + 2 }),
   );
   const n = count.data?.argumentCount ?? 0;
-  const preview = (debate.data?.arguments ?? []).filter((a) => !a.removed);
+  const shown = (debate.data?.arguments ?? []).filter((a) => !a.removed);
+  const billion = shown.filter((a) => a.author.kind === "billion");
+  const preview = shown
+    .filter((a) => a.author.kind !== "billion")
+    .slice(0, PREVIEW);
   const openDebate = () =>
     router.push({ pathname: "/debate/bill/[billId]", params: { billId } });
 
@@ -48,45 +45,26 @@ export function BillDebateTab({
         <Text style={s.question} accessibilityRole="header">
           {t("debate.bill.question")}
         </Text>
-        <Text style={s.intro}>{t("debate.bill.tabIntro")}</Text>
+        <Text style={s.intro}>
+          {t(
+            billion.length > 0
+              ? "debate.bill.tabIntro"
+              : "debate.bill.tabIntroReaders",
+          )}
+        </Text>
       </View>
 
       <View style={s.readers}>
-        {billion.map((post) => {
-          const first = post.points[0];
-          return first ? (
-            <ReaderPressable
-              key={post.id}
-              style={s.row}
-              onPress={openDebate}
-              accessibilityRole="button"
-              testID={`bill-debate-${post.id}`}
-            >
-              {post.side ? (
-                <Text style={[s.side, { color: SIDE_COLOR[post.side] }]}>
-                  {t(
-                    post.side === "yes"
-                      ? "debate.billion.caseFor"
-                      : "debate.billion.caseAgainst",
-                  )}
-                </Text>
-              ) : null}
-              <Text style={s.body} numberOfLines={4}>
-                {first.text}
-              </Text>
-              <View style={s.byline}>
-                <BillionAvatar size={20} />
-                <Text style={s.author}>
-                  {t(
-                    post.cited
-                      ? "debate.billion.byline"
-                      : "debate.billion.bylineUncited",
-                  )}
-                </Text>
-              </View>
-            </ReaderPressable>
-          ) : null;
-        })}
+        {billion.map((card) =>
+          card.side ? (
+            <BillionPreview
+              key={card.id}
+              card={card}
+              side={card.side}
+              billId={billId}
+            />
+          ) : null,
+        )}
       </View>
 
       <View style={s.readers}>
@@ -133,6 +111,57 @@ export function BillDebateTab({
         </ReaderPressable>
       </View>
     </View>
+  );
+}
+
+type Card = RouterOutputs["debate"]["forBill"]["arguments"][number];
+
+/** Billion's post for one side: its first point, opening the post itself. */
+function BillionPreview({
+  card,
+  side,
+  billId,
+}: {
+  card: Card;
+  side: Side;
+  billId: string;
+}) {
+  const { t } = useAppTranslation();
+  const router = useRouter();
+  const text = useBillionText(billId, side, card.body);
+  return (
+    <ReaderPressable
+      style={s.row}
+      onPress={() =>
+        router.push({
+          pathname: "/debate/post/[postId]",
+          params: { postId: card.id },
+        })
+      }
+      accessibilityRole="button"
+      testID={`bill-debate-billion-${side}`}
+    >
+      <Text style={[s.side, { color: SIDE_COLOR[side] }]}>
+        {t(
+          side === "yes"
+            ? "debate.billion.caseFor"
+            : "debate.billion.caseAgainst",
+        )}
+      </Text>
+      <Text style={s.body} numberOfLines={4}>
+        {text.points[0]?.text}
+      </Text>
+      <View style={s.byline}>
+        <BillionAvatar size={20} />
+        <Text style={s.author}>
+          {t(
+            text.cited
+              ? "debate.billion.byline"
+              : "debate.billion.bylineUncited",
+          )}
+        </Text>
+      </View>
+    </ReaderPressable>
   );
 }
 

@@ -133,3 +133,21 @@ void test("state provider creation dates are never presented as introductions", 
     "2026-10-15T00:00:00.000Z",
   );
 });
+
+void test("timeline actions keep the floor-log mark so apps can label them", () => {
+  assert.deepEqual(
+    toBillTimelineActions([
+      { date: "2026-12-19", text: "Agreed to.", source: "floor-log" },
+      { date: "2026-12-01", text: "Introduced in House", source: "other" },
+    ]),
+    [
+      {
+        date: "2026-12-19",
+        text: "Agreed to.",
+        type: undefined,
+        source: "floor-log",
+      },
+      { date: "2026-12-01", text: "Introduced in House", type: undefined },
+    ],
+  );
+});

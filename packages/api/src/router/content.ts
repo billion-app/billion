@@ -26,10 +26,17 @@ import {
   GovernmentContent,
   SavedArticle,
 } from "@acme/db/schema";
-import { briefWithRecordStatus } from "@acme/validators";
+import {
+  briefWithRecordStatus,
+  deriveBillLifecycle,
+  legalStatusOf,
+} from "@acme/validators";
 
 import type { ContentJurisdiction } from "../lib/content-jurisdiction";
-import { billDiscoveryCondition } from "../lib/bill-discovery";
+import {
+  billBrowseCondition,
+  billDiscoveryCondition,
+} from "../lib/bill-discovery";
 import { CURRENT_BILL_HEADLINE } from "../lib/bill-headline";
 import { parseBillSponsor, sponsorRole } from "../lib/bill-sponsor";
 import { projectBillStatus } from "../lib/bill-status";
@@ -305,7 +312,7 @@ export const contentRouter = {
     const bills = await db
       .select(BILL_CARD_COLUMNS)
       .from(Bill)
-      .where(billDiscoveryCondition)
+      .where(billBrowseCondition)
       .orderBy(desc(BILL_ACTIVITY_AT))
       .limit(20);
     const governmentContent = await db
@@ -372,7 +379,7 @@ export const contentRouter = {
           .where(
             and(
               jurisdictionCondition,
-              sql`(${billDiscoveryCondition})`,
+              sql`(${billBrowseCondition})`,
               eq(FeaturedBill.active, true),
               or(
                 isNull(FeaturedBill.startsAt),
@@ -404,7 +411,7 @@ export const contentRouter = {
                 .where(
                   and(
                     jurisdictionCondition,
-                    sql`(${billDiscoveryCondition})`,
+                    sql`(${billBrowseCondition})`,
                     eq(BillInterest.contentHash, Bill.contentHash),
                     gte(BillInterest.interestScore, 60),
                     or(gte(BILL_ACTIVITY_AT, recentCutoff), gte(score, 75)),
@@ -464,7 +471,7 @@ export const contentRouter = {
       const definition = RANKINGS[input.ranking];
       const cutoff = rankingCutoff(definition, new Date());
       const windowCondition = and(
-        sql`(${billDiscoveryCondition})`,
+        sql`(${billBrowseCondition})`,
         gte(BILL_ACTIVITY_AT, cutoff),
       );
       const scoredBills = (condition: ReturnType<typeof and>, limit: number) =>
@@ -631,10 +638,7 @@ export const contentRouter = {
             })
             .from(Bill)
             .where(
-              and(
-                billJurisdictionCondition(jurisdiction),
-                billDiscoveryCondition,
-              ),
+              and(billJurisdictionCondition(jurisdiction), billBrowseCondition),
             ),
           db
             .select({
@@ -725,10 +729,7 @@ export const contentRouter = {
           .select(BILL_CARD_COLUMNS)
           .from(Bill)
           .where(
-            and(
-              billJurisdictionCondition(jurisdiction),
-              billDiscoveryCondition,
-            ),
+            and(billJurisdictionCondition(jurisdiction), billBrowseCondition),
           )
           .orderBy(desc(BILL_ACTIVITY_AT))
           .limit(limit + 1)
@@ -1048,7 +1049,14 @@ export const contentRouter = {
           ? {
               brief: briefWithRecordStatus(
                 detail.brief,
-                detail.status === "Enacted",
+                detail.status === "Enacted"
+                  ? "enacted"
+                  : legalStatusOf(
+                      deriveBillLifecycle({
+                        billNumber: detail.billNumber,
+                        actions: detail.actions,
+                      }),
+                    ),
               ),
             }
           : {}),

@@ -1,13 +1,17 @@
-import { eq } from "@acme/db";
+import { and, eq } from "@acme/db";
 import { db } from "@acme/db/client";
-import { ScraperCursor } from "@acme/db/schema";
+import { ContentBrief, ScraperCursor } from "@acme/db/schema";
+import { billTextOrigin } from "@acme/validators";
 
+import type { BillRefresh, MeasureId } from "../floor/index.js";
 import type { UpsertOutcome } from "../utils/db/operations.js";
 import type { NewItemLimiter } from "../utils/new-item-limit.js";
 import type { BillData, Scraper } from "../utils/types.js";
-import { fetchBillSource } from "../bill-text/index.js";
+import { resolveBillSource } from "../bill-text/index.js";
+import { floorRecordFor, withFloorActions } from "../floor/index.js";
 import { getItemLimit } from "../utils/concurrency.js";
 import { advancesCursor, cursorHighWaterMark } from "../utils/cursor.js";
+import { billIdFor } from "../utils/db/helpers.js";
 import { setExpectedTotal } from "../utils/db/metrics.js";
 import { upsertContent } from "../utils/db/operations.js";
 import {
@@ -125,7 +129,7 @@ function billTypeToUrlSlug(type: string): string {
   return slugMap[type.toUpperCase()] ?? `${type.toLowerCase()}-bill`;
 }
 
-function formatBillNumber(type: string, number: string): string {
+export function formatBillNumber(type: string, number: string): string {
   const prefixMap: Record<string, string> = {
     HR: "H.R.",
     S: "S.",
@@ -282,9 +286,6 @@ export async function fetchBill(
       )
     : undefined;
 
-  // No slice: `Bill.status` is text. A 250-char slice into a varchar(100)
-  // column is what made every bill with a long action text fail to insert.
-  const status = detail.latestAction?.text ?? "Unknown";
   const introducedDate = detail.introducedDate
     ? new Date(detail.introducedDate)
     : undefined;
@@ -298,12 +299,26 @@ export async function fetchBill(
     : undefined;
 
   const summary = await fetchSummary(congress, billType, billNumber);
-  const source = await fetchBillSource({
+  const floor = await floorRecordFor({
     congress,
-    billType: billType.toLowerCase(),
-    billNumber,
+    billType: billType.toLowerCase() as MeasureId["billType"],
+    billNumber: Number(billNumber),
   });
-  const actions = await fetchActions(congress, billType, billNumber);
+  const source = await resolveBillSource(
+    { congress, billType: billType.toLowerCase(), billNumber },
+    {
+      billId: await billIdFor(formattedBillNumber, "congress.gov"),
+      recordText: floor.recordText,
+    },
+  );
+  const { actions, status } = withFloorActions(
+    {
+      actions: await fetchActions(congress, billType, billNumber),
+      latestAction: detail.latestAction?.text,
+    },
+    floor.passages,
+    new Date(),
+  );
 
   return {
     billNumber: formattedBillNumber,
@@ -339,7 +354,7 @@ async function processBill(
   billNumber: string,
   fallbackChamber: "House" | "Senate",
   newItemLimiter: NewItemLimiter,
-): Promise<{ outcome: UpsertOutcome; sourceUpdatedAt?: Date }> {
+): Promise<{ outcome: UpsertOutcome; sourceUpdatedAt?: Date; data: BillData }> {
   const data = await fetchBill(congress, billType, billNumber, fallbackChamber);
   const outcome = await upsertContent(
     { type: "bill", data },
@@ -353,7 +368,47 @@ async function processBill(
       `${outcome.status === "skipped" ? "Skipped" : "Deferred"}: ${data.billNumber} — ${outcome.reason}`,
     );
   }
-  return { outcome, sourceUpdatedAt: data.sourceUpdatedAt ?? undefined };
+  return { outcome, sourceUpdatedAt: data.sourceUpdatedAt ?? undefined, data };
+}
+
+export async function refreshCongressBill(
+  measure: MeasureId,
+  newItemLimiter: NewItemLimiter,
+): Promise<BillRefresh> {
+  const { outcome, data } = await processBill(
+    measure.congress,
+    measure.billType,
+    String(measure.billNumber),
+    chamberForBillType(measure.billType),
+    newItemLimiter,
+  );
+  const billId =
+    outcome.status === "written"
+      ? outcome.id
+      : await billIdFor(data.billNumber, data.sourceWebsite);
+  return {
+    status: outcome.status,
+    billId,
+    textOrigin: data.source ? billTextOrigin(data.source.version.code) : null,
+    awaitingCorroboration: (data.actions ?? []).some(
+      (action) => action.source === "floor-log",
+    ),
+    hasBrief: billId ? await hasBillBrief(billId) : false,
+  };
+}
+
+async function hasBillBrief(billId: string): Promise<boolean> {
+  const [brief] = await db
+    .select({ id: ContentBrief.id })
+    .from(ContentBrief)
+    .where(
+      and(
+        eq(ContentBrief.contentType, "bill"),
+        eq(ContentBrief.contentId, billId),
+      ),
+    )
+    .limit(1);
+  return brief !== undefined;
 }
 
 /**
@@ -363,7 +418,7 @@ async function processBill(
  * busy window becomes unreachable once the cursor moves past it. This is how
  * those gaps get backfilled.
  */
-async function scrapeTargeted(identifiers: string[], congress: number) {
+export async function scrapeTargeted(identifiers: string[], congress: number) {
   const targets = identifiers.map((identifier) => {
     const parsed = parseBillIdentifier(identifier);
     if (!parsed) {

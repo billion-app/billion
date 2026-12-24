@@ -24,6 +24,7 @@ import { REVIEW_CHECKS } from "@acme/validators";
 import type { ReviewChoices } from "~/components/debate/karma/review-choices";
 import type { RouterOutputs } from "~/utils/api";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
+import { useShownBody } from "~/components/debate/BillionPost";
 import { LoadFailed } from "~/components/debate/karma/parts";
 import { firstName } from "~/components/debate/karma/profile-view";
 import {
@@ -116,7 +117,9 @@ function ReviewBody({
     blocked = <Blocked symbol="person.fill" title={t("karma.review.own")} />;
   else if (!post.viewer.canReview) blocked = <Locked />;
 
-  const preview = post.removed ? null : <PostPreview post={post} />;
+  const preview = post.removed ? null : (
+    <PostPreview post={post} billId={thread.debate.bill?.id} />
+  );
   if (!blocked) return <ReviewForm thread={thread} preview={preview} />;
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -241,10 +244,23 @@ function sendError(error: unknown, t: Translate) {
   return error.data ? t("karma.review.failed") : t("karma.offline");
 }
 
-function PostPreview({ post }: { post: Thread["post"] }) {
+function PostPreview({
+  post,
+  billId,
+}: {
+  post: Thread["post"];
+  billId: string | undefined;
+}) {
   const { t } = useAppTranslation();
+  const body = useShownBody(post, billId);
   const name =
-    post.author.kind === "deleted" ? t("karma.deleted") : post.author.name;
+    post.author.kind === "deleted"
+      ? t("karma.deleted")
+      : post.author.kind === "blocked"
+        ? t("debate.blockedAuthor")
+        : post.author.kind === "billion"
+          ? "Billion"
+          : post.author.name;
   return (
     <View style={styles.post}>
       <Avatar author={post.author} />
@@ -255,7 +271,7 @@ function PostPreview({ post }: { post: Thread["post"] }) {
             {t(`karma.kind.${post.kind}`)}
           </Text>
         </Text>
-        <Text style={styles.postText}>{post.body}</Text>
+        <Text style={styles.postText}>{body}</Text>
         {post.source ? (
           <View style={styles.source}>
             <Text style={styles.sourceText}>“{post.source.text}”</Text>

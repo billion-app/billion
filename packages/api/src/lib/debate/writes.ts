@@ -23,9 +23,9 @@ import {
 import {
   CONCEDABLE_KINDS,
   isCheckedKind,
+  mindSentences,
   OBLIGATING_KINDS,
   quoteMatches,
-  splitSentences,
 } from "@acme/validators";
 
 import type { AdvisoryModel, CheckDraft } from "./ai";
@@ -54,6 +54,11 @@ import {
 import { lock, recentAsks, trySpendAiCall } from "./store";
 
 type Writer = Viewer & { userId: string };
+
+/** A suspended account reads but can't add anything others see or count. */
+function mayParticipate(writer: Writer) {
+  if (writer.suspended) throw debateError("SUSPENDED");
+}
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** The writer's own posts of one kind from the last day. */
@@ -144,6 +149,7 @@ export async function postArgument(
   writer: Writer,
   { evidence, gate }: WriteDeps = {},
 ) {
+  mayParticipate(writer);
   if (!writer.checkPassed) throw debateError("CHECK_REQUIRED");
   const debate = await findDebate(input.debateId);
   const texts = [
@@ -241,6 +247,7 @@ export async function respond(
   writer: Writer,
   { evidence, gate }: WriteDeps = {},
 ) {
+  mayParticipate(writer);
   const { views, post: target } = await viewsOfPost(input.targetPostId, writer);
   const parent = target.parentId ? views.post(target.parentId) : undefined;
   const step = input.targetStepId ? views.step(input.targetStepId) : undefined;
@@ -259,13 +266,14 @@ export async function respond(
     target: {
       kind: target.kind,
       authorId: target.authorId,
-      removed: target.removedAt !== null,
+      removed: gone(target),
       closed: views.closed(target),
       parentAuthorId: parent?.authorId ?? null,
     },
   });
   if (problem) throw debateError(problem);
-  if (!quoteMatches(step ? step.text : target.body, input.quote))
+  const quotable = step ? [step.text] : views.wordings(target);
+  if (!quotable.some((text) => quoteMatches(text, input.quote)))
     throw debateError("QUOTE_MISMATCH");
   await precheck(
     writer,
@@ -350,6 +358,7 @@ export async function respond(
  * (`conceded` plus `concededChecked`) rather than stored as a second fact.
  */
 export async function concede(input: { requestId: string }, writer: Writer) {
+  mayParticipate(writer);
   const { views, post: request } = await viewsOfPost(input.requestId, writer);
   if (request.removedAt) throw debateError("TARGET_REMOVED");
   if (!CONCEDABLE_KINDS.has(request.kind)) throw debateError("NOT_A_REQUEST");
@@ -411,11 +420,19 @@ export async function concede(input: { requestId: string }, writer: Writer) {
   return after.views.reply(after.post, after.views.rootOf(request.id));
 }
 
+/** Removed, or Billion's post whose side the bill's summary no longer argues. */
+const gone = (post: {
+  removedAt: Date | null;
+  billionLens: string | null;
+  body: string;
+}) =>
+  post.removedAt !== null || (post.billionLens !== null && post.body === "");
+
 function partsExist(
   parts: readonly MindPart[],
-  post: { body: string; source: unknown },
+  post: { body: string; source: unknown; billionLens: string | null },
 ) {
-  const sentences = splitSentences(post.body).length;
+  const sentences = mindSentences(post.body, !!post.billionLens).length;
   return parts.every((p) =>
     p.type === "source" ? post.source !== null : p.index < sentences,
   );
@@ -425,8 +442,9 @@ export async function changeMind(
   input: z.infer<typeof changeMindInputSchema>,
   writer: Writer,
 ) {
+  mayParticipate(writer);
   const { post } = await viewsOfPost(input.postId, writer);
-  if (post.removedAt) throw debateError("TARGET_REMOVED");
+  if (gone(post)) throw debateError("TARGET_REMOVED");
   if (post.authorId === writer.userId) throw debateError("OWN_POST");
   if (!partsExist(input.parts, post)) throw debateError("PART_MISSING");
   const values = {
@@ -449,9 +467,10 @@ export async function review(
   input: z.infer<typeof reviewInputSchema>,
   writer: Writer,
 ) {
+  mayParticipate(writer);
   if (!writer.checkPassed) throw debateError("CHECK_REQUIRED");
   const { post } = await viewsOfPost(input.postId, writer);
-  if (post.removedAt) throw debateError("TARGET_REMOVED");
+  if (gone(post)) throw debateError("TARGET_REMOVED");
   if (post.authorId === writer.userId) throw debateError("OWN_POST");
   const now = new Date();
   const [challenged] = await db
@@ -489,7 +508,11 @@ export async function report(
   },
   writer: Writer,
 ) {
+  mayParticipate(writer);
   const { post } = await viewsOfPost(input.postId, writer);
+  // Billion's summary is not a person's words to report: readers challenge
+  // or flag it instead, and a wrong summary is fixed by regenerating it.
+  if (post.billionLens) throw debateError("NOT_REPORTABLE");
   await db.transaction(async (tx) => {
     await lock(tx, `debate-report:${writer.userId}`);
     const [hour, day] = await Promise.all(
@@ -552,7 +575,7 @@ export async function position(
   advisory: AdvisoryModel | null = null,
 ) {
   const { post } = await viewsOfPost(input.postId, writer);
-  if (post.removedAt) throw debateError("TARGET_REMOVED");
+  if (gone(post)) throw debateError("TARGET_REMOVED");
   if (post.authorId === writer.userId) throw debateError("OWN_POST");
   if (input.holds === null)
     await db
@@ -655,6 +678,7 @@ export async function suggest(
   writer: Writer,
   advisory: AdvisoryModel | null,
 ) {
+  mayParticipate(writer);
   const none = {
     problems: [],
     moveToStepId: null,

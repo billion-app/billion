@@ -16,7 +16,7 @@ import Animated, { Easing, FadeIn, SlideInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { ResponseVerb } from "@acme/validators";
-import { GATED_KINDS } from "@acme/validators";
+import { ASK_PROOF_DAILY_CAP, GATED_KINDS } from "@acme/validators";
 
 import type { Author } from "./ui";
 import type { AppStringKey } from "~/i18n/app-strings";
@@ -139,7 +139,7 @@ export function ReplySheet({
         const hint =
           left === null
             ? t(choice.hint)
-            : `${t(choice.hint)} · ${t("debate.bar.askLeft", { count: left })}`;
+            : `${t(choice.hint)} · ${t("debate.bar.askLeft", { left, cap: ASK_PROOF_DAILY_CAP })}`;
         return (
           <Pressable
             key={choice.verb}

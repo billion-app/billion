@@ -17,10 +17,10 @@ import type { Squiggle } from "./Squiggle";
 import type { Author } from "./ui";
 import type { AppStringKey } from "~/i18n/app-strings";
 import type { RouterOutputs } from "~/utils/api";
-import { useRequireSignIn } from "~/components/account/SignInRequest";
 import { personName } from "~/components/skills-check/navigation";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { useWriteGate } from "./actions";
+import { useParticipate, useWriteGate } from "./actions";
+import { BillionBody, useBillionText } from "./BillionPost";
 import { SourceEvidence } from "./evidence";
 import { FlagFold, flagSquiggles } from "./Flag";
 import {
@@ -304,13 +304,35 @@ export function FlashText({
   );
 }
 
-function RemovedBody() {
+/** A removed post, or one by someone the reader blocked. */
+export function RemovedBody({
+  author,
+  style,
+}: {
+  author: Author;
+  style?: StyleProp<TextStyle>;
+}) {
   const { t } = useAppTranslation();
-  return <Text style={styles.removed}>{t("debate.removed")}</Text>;
+  return (
+    <Text style={[styles.removed, style]}>
+      {t(author.kind === "blocked" ? "debate.hiddenBlocked" : "debate.removed")}
+    </Text>
+  );
 }
 
-/** The words a reply answers, under a grey rule: on “as the tax drives…”. */
-export function QuoteBar({ text, step }: { text: string; step?: number }) {
+/**
+ * The words a reply answers, under a grey rule: on “as the tax drives…”.
+ * `reworded`: Billion's summary changed since, so the words are no longer in it.
+ */
+export function QuoteBar({
+  text,
+  step,
+  reworded,
+}: {
+  text: string;
+  step?: number;
+  reworded?: boolean;
+}) {
   const { t } = useAppTranslation();
   return (
     <View style={styles.quoteBar}>
@@ -319,6 +341,11 @@ export function QuoteBar({ text, step }: { text: string; step?: number }) {
           ? t("debate.onStepQuote", { n: String(step), quote: text })
           : t("debate.onQuote", { quote: text })}
       </Text>
+      {reworded ? (
+        <Text style={styles.quoteNote} maxFontSizeMultiplier={1.8}>
+          {t("debate.quoteReworded")}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -470,12 +497,12 @@ export function MindButton({
   name: string;
 }) {
   const router = useRouter();
-  const requireSignIn = useRequireSignIn();
+  const participate = useParticipate();
   const { t } = useAppTranslation();
   const [wasDone] = useState(done);
   const open = () => {
     haptic.tap();
-    requireSignIn(t("debate.signIn.mind"), () =>
+    participate(t("debate.signIn.mind"), () =>
       router.push({ pathname: "/debate/mind", params: { postId } }),
     );
   };
@@ -649,23 +676,35 @@ export function RequestPair({
   );
 }
 
+/**
+ * A post's ··· button. Billion's posts are challenged or flagged, not
+ * reported; only another person's posts offer Block.
+ */
 export function MoreButton({
   postId,
-  mine,
+  author,
   name,
 }: {
   postId: string;
-  mine: boolean;
+  author: Author;
   name: string;
 }) {
   const router = useRouter();
   const { t } = useAppTranslation();
+  const mine = author.kind === "person" && author.isYou;
+  const blockable = author.kind === "person" && !author.isYou;
   return (
     <Pressable
       onPress={() =>
         router.push({
           pathname: "/debate/menu",
-          params: { postId, mine: mine ? "1" : "0", name },
+          params: {
+            postId,
+            mine: mine ? "1" : "0",
+            name,
+            ...(author.kind === "billion" ? { reportable: "0" } : {}),
+            ...(blockable ? { authorId: author.id } : {}),
+          },
         })
       }
       style={styles.moreDots}
@@ -736,7 +775,11 @@ export function ReplyRow({
                 <AgeText when={reply.createdAt} />
               </Text>
               {!reply.removed ? (
-                <MoreButton postId={reply.id} mine={isYou} name={name} />
+                <MoreButton
+                  postId={reply.id}
+                  author={reply.author}
+                  name={name}
+                />
               ) : null}
             </View>
           </View>
@@ -744,10 +787,11 @@ export function ReplyRow({
             <QuoteBar
               text={reply.quote.text}
               step={reply.target.isRoot ? reply.target.stepNumber : undefined}
+              reworded={reply.quote.reworded}
             />
           ) : null}
           {reply.removed ? (
-            <RemovedBody />
+            <RemovedBody author={reply.author} />
           ) : (
             <PostBody
               text={reply.body}
@@ -844,6 +888,7 @@ export function ArgumentHead({
   /** Between the name and the words: what a reply quotes. */
   before?: ReactNode;
 }) {
+  const { t } = useAppTranslation();
   const sideLabel = useSideLabel();
   return (
     <View style={styles.head}>
@@ -852,14 +897,27 @@ export function ArgumentHead({
         <View style={styles.headWho}>
           <AuthorLine author={author} after={aside} />
           {side ? (
-            <SideLabel side={side} label={sideLabel(side, about)} />
+            <SideLabel
+              side={side}
+              label={
+                author.kind === "billion"
+                  ? t(
+                      side === "yes"
+                        ? "debate.billion.caseFor"
+                        : "debate.billion.caseAgainst",
+                    )
+                  : sideLabel(side, about)
+              }
+            />
           ) : null}
         </View>
       </View>
       {before}
       <View style={{ marginTop: 10 }}>
         {removed ? (
-          <RemovedBody />
+          <RemovedBody author={author} />
+        ) : author.kind === "billion" ? (
+          <BillionHeadBody about={about} side={side} body={body} />
         ) : (
           <PostBody
             text={body}
@@ -874,6 +932,20 @@ export function ArgumentHead({
       {children}
     </View>
   );
+}
+
+/** Billion's post on its own page: every point open, in the reader's language. */
+function BillionHeadBody({
+  about,
+  side,
+  body,
+}: {
+  about: DebateAbout | null;
+  side: Side | null;
+  body: string;
+}) {
+  const text = useBillionText(about?.bill?.id, side, body);
+  return <BillionBody text={text} initiallyOpen large />;
 }
 
 export const postStyles = StyleSheet.create({
@@ -903,6 +975,7 @@ const styles = StyleSheet.create({
   },
   quoteText: { color: D.soft, fontSize: 14, lineHeight: 19, fontWeight: "500" },
   quoteStep: { color: D.faint },
+  quoteNote: { color: D.faint, fontSize: 13, lineHeight: 18, marginTop: 2 },
   flash: { borderRadius: 4 },
   countedLine: { flexDirection: "row", alignItems: "flex-start" },
   signalParts: { flexDirection: "row", flexWrap: "wrap", alignItems: "center" },

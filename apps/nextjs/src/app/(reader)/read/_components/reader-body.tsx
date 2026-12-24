@@ -10,8 +10,10 @@ import {
   useState,
 } from "react";
 
+import type { BillTextProvenance } from "@acme/validators";
 import { cn } from "@acme/ui";
 
+import { briefOriginNote, sourceCaption } from "~/lib/bill-text";
 import { GOTO_SECTION_EVENT } from "~/lib/reader-sections";
 import { findQuote } from "~/lib/source-match";
 import { Icon } from "../../_components/icon";
@@ -27,6 +29,13 @@ type Mode = "explainer" | "source";
 const ViewSourceContext = createContext<(quote: BriefQuote) => void>(
   () => undefined,
 );
+
+const ReadOriginalContext = createContext<() => void>(() => undefined);
+
+/** Switches the reader to the original text, for a card that has nothing to explain. */
+export function useReadOriginal() {
+  return useContext(ReadOriginalContext);
+}
 
 /**
  * The part of the reader that has state: which view is showing, whether the
@@ -47,6 +56,8 @@ export function ReaderBody({
   sourceUrl,
   isFederalRegister,
   isCourtCase,
+  plainRecord,
+  text,
 }: {
   accent: string;
   hasBrief: boolean;
@@ -56,6 +67,13 @@ export function ReaderBody({
   sourceUrl?: string;
   isFederalRegister: boolean;
   isCourtCase: boolean;
+  /**
+   * What stands in for a brief when there is none. A timeline is the record
+   * itself, so it has no reading modes and no AI note. A pending card has
+   * nothing AI-written yet, so it has no AI note either.
+   */
+  plainRecord?: "timeline" | "pending";
+  text?: BillTextProvenance | null;
 }) {
   const [mode, setMode] = useState<Mode>("explainer");
   const [highlight, setHighlight] = useState<BriefQuote | null>(null);
@@ -97,145 +115,170 @@ export function ReaderBody({
     pendingSection.current = null;
   }, [mode]);
 
-  return (
-    <ViewSourceContext.Provider value={viewSource}>
-      <div ref={top} className="scroll-mt-20">
-        <Segmented
-          value={mode}
-          onChange={changeMode}
-          options={[
-            {
-              id: "explainer",
-              label:
-                isCourtCase && hasBrief
-                  ? "Case brief"
-                  : hasBrief
-                    ? "The brief"
-                    : "Plain explainer",
-              icon: "sparkle",
-            },
-            {
-              id: "source",
-              label: isCourtCase ? "Court record" : "Original text",
-              icon: "doc",
-            },
-          ]}
-        />
-      </div>
+  const readOriginal = () => {
+    changeMode("source");
+    top.current?.scrollIntoView({ behavior: "smooth" });
+  };
 
-      {mode === "explainer" ? (
-        <>
-          <div className="border-hair-1 mt-[18px] mb-[22px] rounded-[12px] border bg-[rgba(255,255,255,0.02)] px-[14px] py-3">
-            <button
-              type="button"
-              onClick={() => setProvenanceOpen((v) => !v)}
-              aria-expanded={provenanceOpen}
-              className="flex w-full cursor-pointer items-center gap-[10px] text-left"
-            >
-              <span style={{ color: accent }}>
-                <Icon name="sparkle" size={17} />
-              </span>
-              <span className="flex-1 font-sans text-[13px] font-semibold text-white/[0.88]">
-                Written by Billion AI · Always check the source
-              </span>
-              <span
-                className="font-sans text-[12px] font-semibold"
-                style={{ color: accent }}
+  return (
+    <ReadOriginalContext.Provider value={readOriginal}>
+      <ViewSourceContext.Provider value={viewSource}>
+        <div ref={top} className="scroll-mt-20">
+          {plainRecord === "timeline" ? null : (
+            <Segmented
+              value={mode}
+              onChange={changeMode}
+              options={[
+                {
+                  id: "explainer",
+                  label:
+                    isCourtCase && hasBrief
+                      ? "Case brief"
+                      : hasBrief
+                        ? "The brief"
+                        : plainRecord === "pending"
+                          ? "Summary"
+                          : "Plain explainer",
+                  icon: "sparkle",
+                },
+                {
+                  id: "source",
+                  label: isCourtCase ? "Court record" : "Original text",
+                  icon: "doc",
+                },
+              ]}
+            />
+          )}
+        </div>
+
+        {mode === "explainer" ? (
+          <>
+            {plainRecord ? (
+              <div className="mt-[18px]" />
+            ) : (
+              <div className="border-hair-1 mt-[18px] mb-[22px] rounded-[12px] border bg-[rgba(255,255,255,0.02)] px-[14px] py-3">
+                <button
+                  type="button"
+                  onClick={() => setProvenanceOpen((v) => !v)}
+                  aria-expanded={provenanceOpen}
+                  className="flex w-full cursor-pointer items-center gap-[10px] text-left"
+                >
+                  <span style={{ color: accent }}>
+                    <Icon name="sparkle" size={17} />
+                  </span>
+                  <span className="flex-1 font-sans text-[13px] font-semibold text-white/[0.88]">
+                    Written by Billion AI · Always check the source
+                  </span>
+                  <span
+                    className="font-sans text-[12px] font-semibold"
+                    style={{ color: accent }}
+                  >
+                    {provenanceOpen ? "Hide" : "Details"}
+                  </span>
+                  <span style={{ color: accent }}>
+                    <Icon
+                      name="chevD"
+                      size={14}
+                      className={cn(
+                        "transition-transform",
+                        provenanceOpen && "rotate-180",
+                      )}
+                    />
+                  </span>
+                </button>
+                {provenanceOpen ? (
+                  <p className="text-quiet mt-2 pl-[27px] font-sans text-[13px] leading-[19px]">
+                    Created from the linked source text.{" "}
+                    {hasBrief
+                      ? "Quoted passages are checked against that source; everything else is AI analysis."
+                      : "The plain-language explanation is AI analysis."}{" "}
+                    Use Original text or the linked source site to verify
+                    details.
+                  </p>
+                ) : null}
+              </div>
+            )}
+            {hasBrief && briefOriginNote(text) ? (
+              <p
+                data-testid="brief-from-record"
+                className="text-quiet -mt-3 mb-[22px] font-sans text-[13px] leading-[19px]"
               >
-                {provenanceOpen ? "Hide" : "Details"}
-              </span>
-              <span style={{ color: accent }}>
-                <Icon
-                  name="chevD"
-                  size={14}
-                  className={cn(
-                    "transition-transform",
-                    provenanceOpen && "rotate-180",
-                  )}
-                />
-              </span>
-            </button>
-            {provenanceOpen ? (
-              <p className="text-quiet mt-2 pl-[27px] font-sans text-[13px] leading-[19px]">
-                Created from the linked source text.{" "}
-                {hasBrief
-                  ? "Quoted passages are checked against that source; everything else is AI analysis."
-                  : "The plain-language explanation is AI analysis."}{" "}
-                Use Original text or the linked source site to verify details.
+                {briefOriginNote(text)}
               </p>
             ) : null}
-          </div>
-          <div data-testid="article-content">{explainer}</div>
-        </>
-      ) : (
-        <div className="mt-[18px]">
-          {sourceUrl ? (
-            <a
-              href={sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-primary-blue mb-[18px] flex h-12 w-full items-center justify-center gap-2 rounded-[14px] font-sans text-[15px] font-semibold text-white no-underline hover:brightness-110"
-            >
-              {isFederalRegister
-                ? "View Federal Register record"
-                : isCourtCase
-                  ? independentCourtSource
-                    ? "Open court record archive"
-                    : "Open official court record"
-                  : "View on Original Site"}
-              <Icon name="external" size={16} />
-            </a>
-          ) : null}
-          <SourcePanel
-            text={original}
-            quote={highlight}
-            accent={accent}
-            onClear={() => setHighlight(null)}
-            title={isCourtCase ? "Court record" : "Original text"}
-          />
-        </div>
-      )}
-
-      <div className="mt-8">{timeline}</div>
-
-      {mode === "explainer" ? (
-        <section className="border-rule mt-10 border-t pt-8 text-center md:text-left">
-          <h2 className="font-display text-[26px] leading-[31px] font-bold tracking-[-0.02em]">
-            Don&apos;t take our word for it.
-          </h2>
-          <p className="text-quiet mx-auto mt-2 mb-5 max-w-[460px] font-sans text-[15px] leading-[22px] md:mx-0">
-            {isCourtCase
-              ? "Read the full court record and verify the explanation against the official source."
-              : "Read the full, unedited text and track every action on the official record."}
-          </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
+            <div data-testid="article-content">{explainer}</div>
+          </>
+        ) : (
+          <div className="mt-[18px]">
             {sourceUrl ? (
               <a
                 href={sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-primary-blue flex h-12 items-center justify-center gap-2 rounded-[14px] px-6 font-sans text-[15px] font-semibold text-white no-underline hover:brightness-110"
+                className="bg-primary-blue mb-[18px] flex h-12 w-full items-center justify-center gap-2 rounded-[14px] font-sans text-[15px] font-semibold text-white no-underline hover:brightness-110"
               >
-                {isCourtCase ? "Open the court record" : "Open the source"}{" "}
+                {isFederalRegister
+                  ? "View Federal Register record"
+                  : isCourtCase
+                    ? independentCourtSource
+                      ? "Open court record archive"
+                      : "Open official court record"
+                    : "View on Original Site"}
                 <Icon name="external" size={16} />
               </a>
             ) : null}
-            <button
-              type="button"
-              onClick={() => {
-                changeMode("source");
-                top.current?.scrollIntoView({ behavior: "smooth" });
-              }}
-              className="border-card-border text-ink-night hover:bg-slate flex h-12 cursor-pointer items-center justify-center gap-2 rounded-[14px] border px-6 font-sans text-[15px] font-semibold"
-            >
-              {isCourtCase
-                ? "Read the court record here"
-                : "Read the original text here"}
-            </button>
+            <SourcePanel
+              text={original}
+              quote={highlight}
+              accent={accent}
+              onClear={() => setHighlight(null)}
+              title={isCourtCase ? "Court record" : "Original text"}
+              caption={sourceCaption(text)}
+            />
           </div>
-        </section>
-      ) : null}
-    </ViewSourceContext.Provider>
+        )}
+
+        <div className="mt-8">{timeline}</div>
+
+        {mode === "explainer" && !plainRecord ? (
+          <section className="border-rule mt-10 border-t pt-8 text-center md:text-left">
+            <h2 className="font-display text-[26px] leading-[31px] font-bold tracking-[-0.02em]">
+              Don&apos;t take our word for it.
+            </h2>
+            <p className="text-quiet mx-auto mt-2 mb-5 max-w-[460px] font-sans text-[15px] leading-[22px] md:mx-0">
+              {isCourtCase
+                ? "Read the full court record and verify the explanation against the official source."
+                : "Read the full, unedited text and track every action on the official record."}
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              {sourceUrl ? (
+                <a
+                  href={sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-primary-blue flex h-12 items-center justify-center gap-2 rounded-[14px] px-6 font-sans text-[15px] font-semibold text-white no-underline hover:brightness-110"
+                >
+                  {isCourtCase ? "Open the court record" : "Open the source"}{" "}
+                  <Icon name="external" size={16} />
+                </a>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => {
+                  changeMode("source");
+                  top.current?.scrollIntoView({ behavior: "smooth" });
+                }}
+                className="border-card-border text-ink-night hover:bg-slate flex h-12 cursor-pointer items-center justify-center gap-2 rounded-[14px] border px-6 font-sans text-[15px] font-semibold"
+              >
+                {isCourtCase
+                  ? "Read the court record here"
+                  : "Read the original text here"}
+              </button>
+            </div>
+          </section>
+        ) : null}
+      </ViewSourceContext.Provider>
+    </ReadOriginalContext.Provider>
   );
 }
 
@@ -312,12 +355,14 @@ function SourcePanel({
   accent,
   onClear,
   title,
+  caption,
 }: {
   text: string;
   quote: BriefQuote | null;
   accent: string;
   onClear: () => void;
   title: string;
+  caption: string | null;
 }) {
   const target = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -347,7 +392,7 @@ function SourcePanel({
               ? quote.locator
                 ? `Highlighted passage · ${quote.locator}`
                 : "Highlighted passage"
-              : "Verbatim, as published by the official source"}
+              : (caption ?? "Verbatim, as published by the official source")}
           </p>
         </div>
         {quote ? (

@@ -60,30 +60,36 @@ regeneration, and records an exhausted rejection so later drains skip it.
 `--skip-review` remains available as an explicit manual outage mode, but no
 supervisor job uses it.
 
-| id                                           | schedule          | notes                                                                                     |
-| -------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
-| `candidate-research-twice-daily`             | manual            | Legacy complete CA-17 collector; automatic research uses ballot demand                    |
-| `candidate-research-lt-governor-twice-daily` | manual            | Legacy Lieutenant Governor collector; automatic research uses ballot demand               |
-| `congress-daily`                             | daily 03:15 local | Refreshes federal bills and applies the 90-day editorial retention policy                 |
-| `open-states-{ca,ma,nc,tx}-daily`            | daily 03:30 local | Refreshes state measures and applies the same retention policy                            |
-| `bill-interest-daily`                        | daily 02:00 local | Scores missing or changed bills for interest, controversy, and outside attention          |
-| `whitehouse-daily`                           | daily 01:00 local | Reads presidential actions directly from the White House RSS feed                         |
-| `federalregister-daily`                      | daily 01:30 local | Refreshes executive orders and presidential documents                                     |
-| `scotus-daily`                               | daily 01:45 local | Reads 20 recent official Court decisions, including order opinions; five generation slots |
-| `ecourt-records-daily`                       | daily 02:15 local | Refreshes up to five indexed Massachusetts criminal dockets; two generation slots         |
-| `content-images-daily`                       | daily 04:15 local | Generates illustrated Storage-backed header art for recent retained content               |
-| `notify-followers-hourly`                    | every 60 minutes  | Sends saved-bill updates and opted-in new-bill and executive-order alerts                 |
-| `court-image-smoke`                          | manual            | Generates and reviews at most one real court-case image for production verification       |
-| `backfill-content-images`                    | manual            | Drains missing or style-stale header art across all retained content                      |
-| `scc-cvig-weekly`                            | Sundays 03:15     | Santa Clara County voter guide                                                            |
-| `ca-regional-measures-daily`                 | daily 04:35 local | Refreshes one official regional measure with zero generation budget                       |
-| `ca-official-guide-daily`                    | daily 04:30 local | Date-scoped California official guide                                                     |
-| `ca-election-logistics-daily`                | daily 04:45 local | Official statewide election dates and guidance                                            |
-| `santa-cruz-locations-daily`                 | daily 05:00 local | Published Santa Cruz vote centers for the configured election                             |
-| `ca-sos-weekly`                              | Sundays 03:15     | California SoS candidate statements                                                       |
-| `retro-briefs`                               | manual            | Fills in missing structured briefs                                                        |
-| `backfill-court-briefs`                      | manual            | Fills historical court briefs without regenerating perspectives or imagery                |
-| `retro-lenses`                               | manual            | Fills in missing dual-lens perspectives                                                   |
+| id                                           | schedule          | notes                                                                                                                                      |
+| -------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `candidate-research-twice-daily`             | manual            | Legacy complete CA-17 collector; automatic research uses ballot demand                                                                     |
+| `candidate-research-lt-governor-twice-daily` | manual            | Legacy Lieutenant Governor collector; automatic research uses ballot demand                                                                |
+| `congress-daily`                             | daily 03:15 local | Refreshes federal bills and applies the 90-day editorial retention policy                                                                  |
+| `congress-floor`                             | every 15 minutes  | Reads the House and Senate floor logs and brings in each measure they pass the same day; three generation slots                            |
+| `open-states-{ca,ma,nc,tx}-daily`            | daily 03:30 local | Refreshes state measures and applies the same retention policy                                                                             |
+| `bill-interest-daily`                        | daily 02:00 local | Scores missing or changed bills for interest, controversy, and outside attention                                                           |
+| `whitehouse-daily`                           | daily 01:00 local | Reads presidential actions directly from the White House RSS feed                                                                          |
+| `federalregister-daily`                      | daily 01:30 local | Refreshes executive orders and presidential documents                                                                                      |
+| `scotus-daily`                               | daily 01:45 local | Reads 20 recent Court rulings, every stored case still waiting for a ruling, and up to 20 new granted cases; five generation slots per run |
+| `ecourt-records-daily`                       | manual            | Up to five Massachusetts dockets; manual while the site returns 503 since Oct 2                                                            |
+| `federal-courts-hourly`                      | every 60 minutes  | Reads federal court filing feeds, matches news leads and refreshes watched timelines                                                       |
+| `court-watch-scout-daily`                    | daily 06:30 local | Watches up to five newly active federal cases a day; closes quiet scout and news watches                                                   |
+| `court-news-leads`                           | every 720 minutes | Finds federal lawsuits in the news; up to ten matched cases a day are watched                                                              |
+| `bill-news-scout`                            | Tuesdays 09:00    | Finds bills in the news that Billion does not hold and adds up to ten, using only free and local sources                                   |
+| `content-images-daily`                       | daily 04:15 local | Generates illustrated Storage-backed header art for recent retained content                                                                |
+| `notify-followers-hourly`                    | every 60 minutes  | Sends saved-bill updates and opted-in new-bill and executive-order alerts                                                                  |
+| `court-image-smoke`                          | manual            | Generates and reviews at most one real court-case image for production verification                                                        |
+| `backfill-content-images`                    | manual            | Drains missing or style-stale header art across all retained content                                                                       |
+| `scc-cvig-weekly`                            | Sundays 03:15     | Santa Clara County voter guide                                                                                                             |
+| `ca-regional-measures-daily`                 | daily 04:35 local | Refreshes one official regional measure with zero generation budget                                                                        |
+| `ca-official-guide-daily`                    | daily 04:30 local | Date-scoped California official guide                                                                                                      |
+| `ca-election-logistics-daily`                | daily 04:45 local | Official statewide election dates and guidance                                                                                             |
+| `santa-cruz-locations-daily`                 | daily 05:00 local | Published Santa Cruz vote centers for the configured election                                                                              |
+| `ca-sos-weekly`                              | Sundays 03:15     | California SoS candidate statements                                                                                                        |
+| `retro-briefs`                               | manual            | Fills in missing structured briefs                                                                                                         |
+| `backfill-brief-quotes`                      | manual            | Adds source quotes to stored bill briefs that have none                                                                                    |
+| `backfill-court-briefs`                      | manual            | Fills historical court briefs without regenerating perspectives or imagery                                                                 |
+| `retro-lenses`                               | manual            | Fills in missing dual-lens perspectives                                                                                                    |
 
 The federal and state daily jobs are the point of the whole arrangement: the
 app is a news feed, so a bill whose status changed today matters more than one
@@ -210,6 +216,17 @@ domain verified in Resend) and `SUPERVISOR_ALERT_TO_EMAIL` in the host's
 alerts are off and keeps running. A Resend error is logged and never stops a
 job. The logic lives in [`src/alerts.ts`](src/alerts.ts).
 
+An email about a failure the owner did not need to handle is noise, so when
+the failure investigator is installed on the host, alerts go through it. The
+supervisor runs in Docker and has no agent, so it writes the failing alert to
+`incidents/pending/` in the state directory instead of emailing, and leaves
+recovery emails to the investigator. The host's
+[failure investigator](../../deploy/big-mac/README.md#failure-investigator)
+has Claude Code fix the job and ships the fix. It emails only when the job is
+not running green again by the end, with the agent's findings above the
+original alert, and once more when that job recovers. Without the
+investigator, both alerts go straight to Resend as before.
+
 A job only fails if it exits non-zero, so an alert depends on the job reporting
 its own failure. An importer that defers every item for the same reason should
 exit non-zero rather than succeed with nothing written.
@@ -273,8 +290,9 @@ or explicit operator requests. It never falls back to the full catalog when
 demand is empty or unmatched. An empty set makes no source or model calls and
 does not withdraw existing publications. The two legacy pilot collectors are
 manual jobs. See [candidate research demand](../scraper/README.md#candidate-research-demand)
-for scoped operator requests. The researcher runs serially
-every 30 minutes with finite ceilings of 48 races, 96 candidates, 500 source
+for scoped operator requests. The researcher is manual for now: it requires
+the Codex proxy for text, which production keeps off. Each run is serial, with
+finite ceilings of 48 races, 96 candidates, 500 source
 requests, 250 MB of response bodies, 192 model calls and 4 million conservative
 input-token reservations. This job explicitly selects SearXNG and requires
 `SCRAPER_SEARXNG_BASE_URL` in the supervisor environment. Discovery has no paid

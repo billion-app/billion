@@ -7,6 +7,7 @@ import {
   alertConfigFrom,
   alertFor,
   composeAlert,
+  queueInvestigation,
   sendAlert,
 } from "./alerts.js";
 import { findJob, jobs } from "./config.js";
@@ -31,6 +32,10 @@ const requestsDir = join(stateDir, "requests");
 const tickSeconds = Number(process.env.SUPERVISOR_TICK_SECONDS ?? "30");
 
 const alertConfig = alertConfigFrom(process.env);
+// Set by the host wrapper only when the failure investigator is installed, so
+// an incident is never queued where nothing will read it. The investigator
+// tries to fix the job and emails only when it cannot.
+const investigateFailures = process.env.SUPERVISOR_FAILURE_INVESTIGATOR === "1";
 
 const queue = new JobQueue();
 const shutdown = new AbortController();
@@ -149,7 +154,9 @@ async function execute(
   }
 
   const alert = alertFor(previous?.consecutiveFailures ?? 0, succeeded);
-  if (alert && alertConfig) {
+  // The investigator owns recovery emails: it sends one only for a failure it
+  // could not fix and reported, so a quiet fix stays quiet.
+  if (alert && alertConfig && !(alert === "recovered" && investigateFailures)) {
     const email = composeAlert(
       alert,
       job,
@@ -157,8 +164,16 @@ async function execute(
       previous?.consecutiveFailures ?? 0,
     );
     // A broken mail setup must never stop the jobs it reports on.
-    await sendAlert(alertConfig, email).catch((error: unknown) => {
-      logger.error(`Could not email the "${job.id}" ${alert} alert`, error);
+    const delivered = investigateFailures
+      ? queueInvestigation(join(stateDir, "incidents"), {
+          jobId: job.id,
+          description: job.description,
+          failedAt: new Date().toISOString(),
+          email,
+        })
+      : sendAlert(alertConfig, email);
+    await delivered.catch((error: unknown) => {
+      logger.error(`Could not deliver the "${job.id}" ${alert} alert`, error);
     });
   }
 }
@@ -193,7 +208,10 @@ async function main(): Promise<void> {
     logger.info(`  ${job.id} — ${describeSchedule(job.schedule)}`);
   }
   if (alertConfig) {
-    logger.info(`Failure alerts go to ${alertConfig.to.length} recipient(s)`);
+    logger.info(
+      `Failure alerts go to ${alertConfig.to.length} recipient(s)` +
+        (investigateFailures ? " only when an agent cannot fix the job" : ""),
+    );
   } else {
     logger.warn(
       "Failure alerts are off: set RESEND_API_KEY, SUPERVISOR_ALERT_FROM_EMAIL and SUPERVISOR_ALERT_TO_EMAIL",

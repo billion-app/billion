@@ -28,6 +28,7 @@ import {
   generateAIArticle,
 } from "./utils/ai/text-generation.js";
 import { getCostSummary, resetCosts } from "./utils/costs.js";
+import { explainableCourtCase } from "./utils/db/helpers.js";
 import {
   understandBillText,
   upsertBillBrief,
@@ -196,9 +197,11 @@ async function loadContentItems(
       ),
     )
     .orderBy(asc(CourtCase.id));
-  const rows = afterId
-    ? await query.where(gt(CourtCase.id, afterId))
-    : await query;
+  const rows = await query.where(
+    afterId
+      ? and(explainableCourtCase, gt(CourtCase.id, afterId))
+      : explainableCourtCase,
+  );
   return rows.map(({ brief, briefHash, ...row }) => ({
     ...row,
     type,

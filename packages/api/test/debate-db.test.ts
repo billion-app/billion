@@ -1081,7 +1081,11 @@ void test(
           { postId: reported, outcome: "keep" },
           devon,
         );
-        assert.deepEqual(kept, { outcome: "kept", closedReports: 3 });
+        assert.deepEqual(kept, {
+          outcome: "kept",
+          closedReports: 3,
+          suspended: false,
+        });
         assert.equal((await visible())?.removed, false);
         assert.ok(
           !(await moderation.queue(0)).items.some(

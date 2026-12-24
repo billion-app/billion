@@ -76,8 +76,10 @@ export const jobs: readonly JobDefinition[] = [
       SCRAPER_FALLBACK_REASONING_EFFORT: "low",
       CANDIDATE_RESEARCH_REVIEW_MODEL: "gpt-6-astra",
     },
-    schedule: { kind: "interval", everyMinutes: 30 },
-    priority: 11,
+    // Manual while text generation stays off the Codex proxy: this job
+    // requires it, so on a schedule it failed every 30 minutes doing nothing.
+    schedule: { kind: "manual" },
+    priority: 20,
     idleTimeoutMinutes: 30,
     maxRuntimeHours: 12,
   },
@@ -106,6 +108,18 @@ export const jobs: readonly JobDefinition[] = [
     priority: 0,
     idleTimeoutMinutes: 60,
     maxRuntimeHours: 24,
+  },
+  {
+    id: "congress-floor",
+    description:
+      "Watch the House and Senate floor logs and bring in each measure they pass the same day",
+    script: "main.js",
+    args: ["congress-floor"],
+    schedule: { kind: "interval", everyMinutes: 15 },
+    env: { SCRAPER_MAX_NEW_ITEMS_PER_RUN: "3" },
+    priority: 0,
+    idleTimeoutMinutes: 30,
+    maxRuntimeHours: 12,
   },
   ...(["ca", "ma", "nc", "tx"] as const).map(
     (stateCode, index): JobDefinition => ({
@@ -224,7 +238,7 @@ export const jobs: readonly JobDefinition[] = [
   {
     id: "scotus-daily",
     description:
-      "Refresh Supreme Court opinions and emergency order opinions from the Court",
+      "Refresh Supreme Court opinions, emergency order opinions, and cases the Court has agreed to hear",
     script: "main.js",
     args: ["scotus", "--max-items", "20", "--concurrency", "1"],
     env: { SCRAPER_MAX_NEW_ITEMS_PER_RUN: "5" },
@@ -240,9 +254,67 @@ export const jobs: readonly JobDefinition[] = [
     script: "main.js",
     args: ["ecourt-records", "--max-items", "5", "--concurrency", "1"],
     env: { SCRAPER_MAX_NEW_ITEMS_PER_RUN: "2" },
-    schedule: { kind: "daily", hour: 2, minute: 15 },
-    priority: 6,
+    // Manual since ecourtrecords.org started answering every client with
+    // "Site temporarily unavailable" (HTTP 503) on 2026-10-02. Put it back on
+    // its 02:15 schedule once the site serves pages again.
+    schedule: { kind: "manual" },
+    priority: 20,
     idleTimeoutMinutes: 30,
+    maxRuntimeHours: 12,
+  },
+  {
+    // Hourly because each court feed only reaches back about 20 hours; a
+    // missed day is a hole in every watched case's timeline.
+    id: "federal-courts-hourly",
+    description:
+      "Read federal court filing feeds, watch the cases in the news they show, and refresh the watched cases' timelines",
+    script: "main.js",
+    args: ["federal-courts"],
+    schedule: { kind: "interval", everyMinutes: 60 },
+    priority: 5,
+    idleTimeoutMinutes: 30,
+    maxRuntimeHours: 12,
+  },
+  {
+    // After the overnight feed reads have filled court_feed_entry. The next
+    // hourly run builds a timeline for each case this adds.
+    id: "court-watch-scout-daily",
+    description:
+      "Watch the federal cases readers would most want to follow, and stop watching scout-picked cases that went quiet",
+    script: "court-watch-scout.js",
+    args: ["--apply", "--yes"],
+    schedule: { kind: "daily", hour: 6, minute: 30 },
+    priority: 5,
+    idleTimeoutMinutes: 30,
+    maxRuntimeHours: 12,
+  },
+  {
+    // Twice a day keeps every story inside the search's two-day reach even
+    // when a run is missed. Matching also runs in federal-courts-hourly, so a
+    // lead stored here is matched within the hour of its case's next filing.
+    id: "court-news-leads",
+    description:
+      "Find federal lawsuits in the news and watch each one the court feeds show",
+    script: "court-news-leads.js",
+    args: ["--apply", "--yes"],
+    schedule: { kind: "interval", everyMinutes: 720 },
+    priority: 5,
+    idleTimeoutMinutes: 30,
+    maxRuntimeHours: 12,
+  },
+  {
+    // Reading a week of headlines takes the local model about 20 minutes and
+    // each ingested bill 5 to 10, so a full run of ten is about two hours. The
+    // idle limit covers one slow bill; the weekly cadence matches the week
+    // the search reaches back.
+    id: "bill-news-scout",
+    description:
+      "Find bills the news is talking about that Billion does not hold, and add up to ten",
+    script: "bill-news-scout.js",
+    args: ["--apply", "--yes"],
+    schedule: { kind: "weekly", weekday: 2, hour: 9, minute: 0 },
+    priority: 13,
+    idleTimeoutMinutes: 60,
     maxRuntimeHours: 12,
   },
   {
@@ -440,6 +512,18 @@ export const jobs: readonly JobDefinition[] = [
     // which meant four manual triggers to finish one job — and no record of how
     // many passes were left.
     args: ["--limit", "1000", "--concurrency", "4"],
+    schedule: { kind: "manual" },
+    priority: 20,
+    idleTimeoutMinutes: 60,
+    maxRuntimeHours: 72,
+  },
+  {
+    id: "backfill-brief-quotes",
+    description: "Add source quotes to stored bill briefs that have none",
+    script: "backfill-brief-quotes.js",
+    // One model call per brief, on briefs that already exist: nothing a reader
+    // sees changes except that a change gains the bill's own words.
+    args: ["--limit", "1500", "--concurrency", "2", "--apply"],
     schedule: { kind: "manual" },
     priority: 20,
     idleTimeoutMinutes: 60,

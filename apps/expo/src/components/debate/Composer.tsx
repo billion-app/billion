@@ -52,6 +52,7 @@ import {
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc, trpcClient } from "~/utils/api";
 import { openClash, refreshDebates } from "./actions";
+import { useShownBody } from "./BillionPost";
 import {
   clearEvidenceDraft,
   QUOTE_SOURCE_ROUTE,
@@ -236,12 +237,12 @@ export function Composer({
   const step = stepId
     ? steps.data?.steps.find((s) => s.id === stepId)
     : undefined;
+  const postText = useShownBody(
+    thread.data?.post,
+    thread.data?.debate.bill?.id,
+  );
   const targetText =
-    target.mode === "argument"
-      ? null
-      : stepId
-        ? step?.text
-        : thread.data?.post.body;
+    target.mode === "argument" ? null : stepId ? step?.text : postText;
 
   useEffect(() => {
     if (targetText == null || state.quote) return;

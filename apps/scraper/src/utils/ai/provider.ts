@@ -264,6 +264,17 @@ export interface StructuredLlmCandidate {
   modelVersion: string;
 }
 
+/** The local model alone, for jobs that must never fall through to a paid one. */
+export function getLocalStructuredLlm(): StructuredLlmCandidate | null {
+  const baseUrl = getLocalBaseUrl();
+  return baseUrl
+    ? {
+        model: getLocalTextModel(baseUrl),
+        modelVersion: `local:${getLocalModel()}`,
+      }
+    : null;
+}
+
 /**
  * Return structured-output providers separately so callers can retry another
  * provider without losing the model provenance stored with generated content.
@@ -275,13 +286,7 @@ export function getStructuredLlmCandidates(options?: {
   responsesStrictJsonSchema?: boolean;
   responsesReasoningEffort?: string;
 }): StructuredLlmCandidate[] {
-  const localBaseUrl = getLocalBaseUrl();
-  const local: StructuredLlmCandidate | null = localBaseUrl
-    ? {
-        model: getLocalTextModel(localBaseUrl),
-        modelVersion: `local:${getLocalModel()}`,
-      }
-    : null;
+  const local = getLocalStructuredLlm();
   const openrouterKey = getOpenRouterApiKey();
   const openrouter: StructuredLlmCandidate | null = openrouterKey
     ? {

@@ -14,7 +14,7 @@ import type { AppLanguage } from "../i18n/language";
 export const MAX_CHUNK_CHARS = 1500;
 
 interface BillBriefLike {
-  legalStatus?: "proposed" | "enacted";
+  legalStatus?: "proposed" | "adopted" | "enacted";
   summary?: string;
   facts?: { label?: string; value?: string; note?: string }[];
   hook?: string;
@@ -57,6 +57,44 @@ export interface SpeechSource {
   courtBrief?: CourtBriefLike | null;
   /** Markdown or plain body used when there is no brief, or in source mode. */
   body?: string | null;
+  /**
+   * A record that has no brief but already says itself in plain words: a
+   * watched case's timeline, or the note that a document is not explained
+   * yet. It is read instead of the body, which would be raw court text.
+   */
+  plainRecord?: string[];
+}
+
+/**
+ * The voice Listen reads in: the reader's language once the words it reads
+ * are theirs, English otherwise. App strings, such as a case timeline's
+ * framing or the not-ready note, are always in the reader's language.
+ */
+export function speechLanguageFor({
+  mode,
+  translation,
+  readsAppStrings = false,
+}: {
+  mode?: SpeechSource["mode"];
+  translation?: {
+    language: AppLanguage;
+    brief?: unknown;
+    courtBrief?: unknown;
+    courtTimeline?: unknown;
+    articleContent?: unknown;
+  } | null;
+  readsAppStrings?: boolean;
+}): AppLanguage {
+  if (mode === "source" || !translation) return "en";
+  const readsTranslation =
+    readsAppStrings ||
+    [
+      translation.brief,
+      translation.courtBrief,
+      translation.courtTimeline,
+      translation.articleContent,
+    ].some(Boolean);
+  return readsTranslation ? translation.language : "en";
 }
 
 export function stripMarkdown(text: string): string {
@@ -211,6 +249,10 @@ export function buildSpeechParagraphs(source: SpeechSource): string[] {
     }
   };
   add(source.title);
+  if (source.plainRecord && source.mode !== "source") {
+    for (const line of source.plainRecord) add(line);
+    return paragraphs;
+  }
   if (
     source.mode === "source" ||
     (source.isAIGenerated === false && !source.brief && !source.courtBrief)
@@ -241,7 +283,9 @@ export function buildSpeechParagraphs(source: SpeechSource): string[] {
     for (const change of brief.changes ?? []) {
       add(change.title);
       labelled(
-        brief.legalStatus === "enacted" ? copy.enactedBefore : copy.before,
+        brief.legalStatus === "proposed" || !brief.legalStatus
+          ? copy.before
+          : copy.enactedBefore,
         change.before,
       );
       labelled(copy.after, change.after);

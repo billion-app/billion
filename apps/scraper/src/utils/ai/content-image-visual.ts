@@ -19,6 +19,10 @@ export interface ContentVisualSource {
   description: string;
 }
 
+// The local model overshoots a character cap. Asked for a word count, it stays
+// well inside the schema's 700 characters.
+const SCENE_WORDS = 80;
+
 const ContentVisualPlanSchema = z.object({
   scene: z
     .string()
@@ -91,7 +95,9 @@ Translate the policy into one literal, documentary-like scene, not a poster. Nam
 
 Do not invent policy consequences, dramatic conflict, villains, victims, or generic fantasy scenery. A viewer who has not read the title should still be able to identify the real-world subject from the objects and actions in the illustration.
 
-Write only what an illustrator should draw. Never repeat or paraphrase the title as display copy. Do not request readable writing, captions, labels, letters, numerals, logos, flags, or watermarks. Books, documents, signs, or screens may appear only when directly relevant to the story, and their surfaces must be blank, wordless, and unmarked. A reading or learning activity can use picture-only materials. Avoid podiums, handshakes, conference rooms, and generic people smiling at the camera.${feedback}`;
+Write only what an illustrator should draw. Never repeat or paraphrase the title as display copy. Do not request readable writing, captions, labels, letters, numerals, logos, flags, or watermarks. Books, documents, signs, or screens may appear only when directly relevant to the story, and their surfaces must be blank, wordless, and unmarked. A reading or learning activity can use picture-only materials. Avoid podiums, handshakes, conference rooms, and generic people smiling at the camera.
+
+Write one paragraph of ${SCENE_WORDS} words at most.${feedback}`;
 }
 
 export function renderContentImagePrompt(plan: ContentVisualPlan): string {
@@ -132,7 +138,7 @@ export async function planRenderedContentImagePrompt(
       feedback = [
         revisionFeedback,
         error instanceof Error ? error.message : String(error),
-        "Describe only drawable objects and activities. Keep the scene under 700 characters.",
+        `Describe only drawable objects and activities in ${SCENE_WORDS} words at most.`,
       ]
         .filter(Boolean)
         .join(". ");

@@ -5,8 +5,10 @@ import { caOfficialGuide } from "./scrapers/ca-official-guide.js";
 import { caRegionalMeasures } from "./scrapers/ca-regional-measures.js";
 import { caSosStatements } from "./scrapers/ca-sos-statements.js";
 import { candidateResearch } from "./scrapers/candidate-research.js";
+import { congressFloor } from "./scrapers/congress-floor.js";
 import { congress } from "./scrapers/congress.js";
 import { ecourtRecords } from "./scrapers/ecourt-records.js";
+import { federalCourts } from "./scrapers/federal-courts.js";
 import { federalregister } from "./scrapers/federalregister.js";
 import {
   legistarScraper,
@@ -27,8 +29,10 @@ export const scrapers: readonly Scraper[] = [
   legistarScraper,
   santaClaraLegistarScraper,
   congress,
+  congressFloor,
   scotus,
   ecourtRecords,
+  federalCourts,
   openStates,
   sccCvig,
   caSosStatements,
