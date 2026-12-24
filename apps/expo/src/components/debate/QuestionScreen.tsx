@@ -53,7 +53,7 @@ import {
   Thumbs,
 } from "./Row";
 import { SuspendedNotice } from "./SuspendedNotice";
-import { ReaderLink, ThreadTop, VoteMeanings } from "./ThreadChrome";
+import { ThreadTop, YesMeaning } from "./ThreadChrome";
 import {
   AgeText,
   Chip,
@@ -354,11 +354,6 @@ function QuestionHeader({
             ? plainTitle(measure.displayTitle ?? measure.title)
             : debate.question}
       </Text>
-      {measure ? (
-        <Text style={styles.split} maxFontSizeMultiplier={1.6}>
-          {debate.question}
-        </Text>
-      ) : null}
       {bill ? (
         <Text style={styles.sides} maxFontSizeMultiplier={1.6}>
           <Text style={{ color: D.yes }}>{t("debate.tab.yes")}</Text>
@@ -368,32 +363,9 @@ function QuestionHeader({
         </Text>
       ) : null}
       {framework ? <FrameworkNote framework={framework} /> : null}
-      {bill ? (
-        <ReaderLink
-          onPress={() =>
-            router.push({
-              pathname: "/article-detail",
-              params: { id: bill.id },
-            })
-          }
-        />
-      ) : measure ? (
-        <ReaderLink
-          onPress={() =>
-            router.push({
-              pathname: "/proposition-detail",
-              params: { number: String(measure.number) },
-            })
-          }
-        />
-      ) : null}
       {measure && record ? (
-        <VoteMeanings
-          yes={meaning(record.voteMeaningYes)}
-          no={meaning(record.voteMeaningNo)}
-        />
+        <YesMeaning text={meaning(record.voteMeaningYes)} />
       ) : null}
-      <MindsChanged count={debate.totals.mindChanges} />
       <View style={styles.tools}>
         <Pressable
           onPress={onReply}
@@ -409,6 +381,27 @@ function QuestionHeader({
             </Text>
           ) : null}
         </Pressable>
+        {bill || measure ? (
+          <Pressable
+            onPress={() =>
+              router.push(
+                bill
+                  ? { pathname: "/article-detail", params: { id: bill.id } }
+                  : {
+                      pathname: "/proposition-detail",
+                      params: { number: String(measure?.number) },
+                    },
+              )
+            }
+            style={({ pressed }) => [styles.tool, pressed && styles.pressed]}
+            hitSlop={8}
+            accessibilityRole="link"
+            accessibilityLabel={t("debatesTab.read")}
+            testID="debate-reader"
+          >
+            <Glyph name="read" size={22} color={D.text} />
+          </Pressable>
+        ) : null}
         <Pressable
           onPress={() =>
             router.push({
@@ -439,6 +432,14 @@ function QuestionHeader({
           <Glyph name="share" size={22} color={D.text} />
         </Pressable>
       </View>
+      {debate.totals.posts ? (
+        <View style={styles.activity}>
+          <Text style={styles.activityTitle} maxFontSizeMultiplier={1.4}>
+            {t("debatesTab.replies")}
+          </Text>
+          <MindsChanged count={debate.totals.mindChanges} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -780,15 +781,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "#222222",
   },
-  split: { color: D.text, fontSize: 15, lineHeight: 21, marginTop: 6 },
   context: { color: D.soft, fontSize: 15, lineHeight: 20, fontWeight: "500" },
-  question: {
-    color: D.name,
-    fontSize: 17,
-    fontWeight: "600",
-    lineHeight: 23,
-    marginTop: 10,
-  },
+  question: { color: D.text, fontSize: 16, lineHeight: 22, marginTop: 10 },
   note: { color: D.soft, fontSize: 14, lineHeight: 20 },
   sides: {
     color: D.soft,
@@ -800,7 +794,7 @@ const styles = StyleSheet.create({
   tools: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 20,
+    gap: 8,
     marginTop: 6,
     paddingBottom: 6,
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -808,6 +802,17 @@ const styles = StyleSheet.create({
     marginHorizontal: -16,
     paddingHorizontal: 16,
   },
+  activity: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    minHeight: 44,
+    marginHorizontal: -16,
+    paddingHorizontal: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: D.line,
+  },
+  activityTitle: { color: D.name, fontSize: 15, fontWeight: "600" },
   tool: {
     flexDirection: "row",
     alignItems: "center",

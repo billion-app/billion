@@ -1,13 +1,12 @@
 /**
- * The inside of a question, laid out as a thread: a title bar, what each vote
- * does and the way back to the reader page.
+ * The inside of a question, laid out as a thread: a title bar and what a Yes
+ * vote does.
  */
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { Glyph } from "./glyphs";
-import { D, haptic } from "./kit";
+import { D } from "./kit";
 
 export function ThreadTop({
   title,
@@ -43,53 +42,15 @@ export function ThreadTop({
   );
 }
 
-/** From the argument back to the plain-words page about the same thing. */
-export function ReaderLink({ onPress }: { onPress: () => void }) {
+/** What a Yes vote does, in one sentence. No is its opposite. */
+export function YesMeaning({ text }: { text: string | undefined }) {
   const { t } = useAppTranslation();
+  if (!text) return null;
   return (
-    <Pressable
-      onPress={() => {
-        haptic.tap();
-        onPress();
-      }}
-      style={({ pressed }) => [s.reader, pressed && { opacity: 0.6 }]}
-      hitSlop={6}
-      accessibilityRole="link"
-      testID="debate-reader"
-    >
-      <Glyph name="read" size={17} color={D.yes} />
-      <Text style={s.readerText} maxFontSizeMultiplier={1.4}>
-        {t("debatesTab.read")}
-      </Text>
-    </Pressable>
-  );
-}
-
-/** What each vote does, one short row each. */
-export function VoteMeanings({
-  yes,
-  no,
-}: {
-  yes: string | undefined;
-  no: string | undefined;
-}) {
-  const { t } = useAppTranslation();
-  return (
-    <View style={s.votes}>
-      {(["yes", "no"] as const).map((side) => (
-        <View key={side} style={s.voteRow} accessible>
-          <Text
-            style={[s.vote, { color: side === "yes" ? D.yes : D.no }]}
-            maxFontSizeMultiplier={1.4}
-          >
-            {t(`debate.tab.${side}`)}
-          </Text>
-          <Text style={s.meaning} maxFontSizeMultiplier={1.4}>
-            {side === "yes" ? yes : no}
-          </Text>
-        </View>
-      ))}
-    </View>
+    <Text style={s.meaning} maxFontSizeMultiplier={1.4}>
+      <Text style={s.vote}>{t("debate.tab.yes")} </Text>
+      {text}
+    </Text>
   );
 }
 
@@ -105,17 +66,6 @@ const s = StyleSheet.create({
   topMiddle: { flex: 1, alignItems: "center" },
   title: { color: D.name, fontSize: 16, fontWeight: "700" },
   detail: { color: D.muted, fontSize: 13 },
-  reader: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 7,
-    minHeight: 36,
-    marginTop: 4,
-  },
-  readerText: { color: D.yes, fontSize: 15 },
-  votes: { marginTop: 8, gap: 8 },
-  voteRow: { flexDirection: "row", gap: 10 },
-  vote: { minWidth: 30, fontSize: 14, lineHeight: 19, fontWeight: "700" },
-  meaning: { flex: 1, color: D.soft, fontSize: 14, lineHeight: 19 },
+  meaning: { color: D.soft, fontSize: 15, lineHeight: 21, marginTop: 8 },
+  vote: { color: D.yes, fontWeight: "700" },
 });

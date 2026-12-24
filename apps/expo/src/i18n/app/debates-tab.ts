@@ -266,6 +266,7 @@ export const debatesTabStrings = {
     es: "Debate",
     zh: "辩论",
   },
+  "debatesTab.replies": { en: "Replies", es: "Respuestas", zh: "回复" },
   "debatesTab.read": {
     en: "Read it in plain words",
     es: "Léelo en palabras sencillas",
