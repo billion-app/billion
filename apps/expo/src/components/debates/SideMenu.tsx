@@ -8,7 +8,7 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { Glyph } from "../debate/glyphs";
 import { D } from "../debate/kit";
 
-export type Feed = "all" | "measure" | "bill";
+export type Feed = "all" | "measure" | "bill" | "saved";
 
 export interface MenuEntry {
   id: string;

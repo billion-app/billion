@@ -22,6 +22,7 @@ import { FRAMEWORK_DEBATES } from "@acme/validators";
 import type { RouterOutputs } from "~/utils/api";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
 import { ArrivalBanner } from "~/components/onboarding/ArrivalBanner";
+import { SubjectArt } from "~/components/viz/SubjectArt";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { expandTabBar, useTabBarScroll } from "~/hooks/useTabBarMinimize";
 import { trpc } from "~/utils/api";
@@ -64,6 +65,7 @@ import {
   useAuthorName,
   useCrossFade,
 } from "./ui";
+import { useMeasureSubject } from "./useMeasureSubject";
 
 type DebateView = RouterOutputs["debate"]["get"];
 type Card = DebateView["arguments"][number];
@@ -302,6 +304,10 @@ function QuestionHeader({
   const { t } = useAppTranslation();
   const router = useRouter();
   const { measure, bill } = debate;
+  const subject = useMeasureSubject(
+    measure ? String(measure.number) : undefined,
+    debate.question,
+  );
   const context = measure
     ? `${t("debate.question.measureTitle", { number: measure.number })} · ${
         measure.displayTitle ?? measure.title
@@ -321,24 +327,17 @@ function QuestionHeader({
   return (
     <View style={styles.head}>
       <View style={styles.headRow}>
-        <View style={styles.tile} accessibilityElementsHidden>
-          {measure ? (
-            <Text
-              style={styles.tileText}
-              allowFontScaling={false}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {measure.number}
-            </Text>
-          ) : (
+        {measure ? (
+          <SubjectArt subject={subject} seed={debate.id} style={styles.tile} />
+        ) : (
+          <View style={styles.tile} accessibilityElementsHidden>
             <DebateSymbol
               name={bill ? "doc.text" : "scalemass"}
               size={20}
               color={D.text}
             />
-          )}
-        </View>
+          </View>
+        )}
         <View style={styles.headText}>
           {bill ? (
             <LinkLine
@@ -371,6 +370,13 @@ function QuestionHeader({
               <Text style={{ color: D.no }}>{t("debate.tab.no")}</Text>
               {t("debate.question.noMeans")}
             </Text>
+          ) : null}
+          {measure ? (
+            <SubjectArt
+              subject={subject}
+              seed={debate.id}
+              style={styles.picture}
+            />
           ) : null}
           {framework ? <FrameworkNote framework={framework} /> : null}
           <MindsChanged count={debate.totals.mindChanges} />
@@ -735,13 +741,12 @@ const styles = StyleSheet.create({
   tile: {
     width: 44,
     height: 44,
-    borderRadius: 12,
+    borderRadius: 22,
     backgroundColor: D.button,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 4,
   },
-  tileText: { color: D.text, fontSize: 17, fontWeight: "800" },
+  picture: { marginTop: 12, aspectRatio: 16 / 10, borderRadius: 14 },
   headText: { flex: 1, minWidth: 0 },
   context: { color: D.soft, fontSize: 15, lineHeight: 20, fontWeight: "500" },
   question: {

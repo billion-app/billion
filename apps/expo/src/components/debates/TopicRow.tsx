@@ -5,13 +5,20 @@
  */
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
 
 import type { RouterOutputs } from "~/utils/api";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { useSavedDebates } from "~/hooks/useSavedDebates";
+import { trpc } from "~/utils/api";
 import { appShareUrl, shareLink } from "~/utils/share";
 import { Glyph } from "../debate/glyphs";
 import { D, haptic } from "../debate/kit";
 import { Mascot } from "../debate/Mascot";
+import { debateProblem, problemCopy } from "../debate/model/problems";
+import { toast } from "../debate/store";
+import { useMeasureSubject } from "../debate/useMeasureSubject";
+import { SubjectArt } from "../viz/SubjectArt";
 
 export type DebateTopic = RouterOutputs["debate"]["topics"][number];
 
@@ -43,23 +50,52 @@ export function TopicRow({ topic }: { topic: DebateTopic }) {
       });
   };
 
-  // Only a stored debate has a page a friend can open.
-  const debateId = topic.open.kind === "debate" ? topic.open.id : null;
-  const send = () => {
-    if (!debateId) return;
+  const subject = useMeasureSubject(
+    measure ? topic.source.number : undefined,
+    topic.question,
+  );
+
+  const [savedKeys, toggleSaved] = useSavedDebates();
+  const saved = savedKeys.has(topic.key);
+
+  const queryClient = useQueryClient();
+  /** A ballot question has no stored debate until it is first opened. */
+  const withDebate = async (then: (id: string) => void) => {
     haptic.tap();
-    const url = appShareUrl(
-      { kind: "debate", id: debateId },
-      "debate",
-      language,
-    );
-    if (url)
-      void shareLink(url, topic.question, {
-        content_id: debateId,
-        content_type: "debate",
-        surface: "debate",
-      });
+    const to = topic.open;
+    try {
+      then(
+        to.kind === "debate"
+          ? to.id
+          : (
+              await queryClient.fetchQuery(
+                trpc.debate.forCrux.queryOptions({
+                  number: to.number,
+                  cruxId: to.cruxId,
+                  electionDate: to.electionDate,
+                }),
+              )
+            ).id,
+      );
+    } catch (error) {
+      toast.show({ message: t(problemCopy(debateProblem(error), false)) });
+    }
   };
+
+  const map = () =>
+    void withDebate((debateId) =>
+      router.push({ pathname: "/debate/map", params: { debateId } }),
+    );
+  const send = () =>
+    void withDebate((id) => {
+      const url = appShareUrl({ kind: "debate", id }, "debate", language);
+      if (url)
+        void shareLink(url, topic.question, {
+          content_id: id,
+          content_type: "debate",
+          surface: "debate",
+        });
+    });
 
   return (
     <Pressable
@@ -70,16 +106,8 @@ export function TopicRow({ topic }: { topic: DebateTopic }) {
       testID="debate-topic"
     >
       <View style={s.rail}>
-        <View style={s.avatar}>
-          <Text
-            style={s.number}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            allowFontScaling={false}
-          >
-            {measure ? topic.source.number : "§"}
-          </Text>
-        </View>
+        {/* The subject's drawing, small: the number is already in the name. */}
+        <SubjectArt subject={subject} seed={topic.key} style={s.avatar} />
         {topic.people.length ? (
           <>
             <View style={s.thread} />
@@ -108,26 +136,46 @@ export function TopicRow({ topic }: { topic: DebateTopic }) {
         <Text style={s.question} maxFontSizeMultiplier={1.6}>
           {topic.question}
         </Text>
+        <SubjectArt subject={subject} seed={topic.key} style={s.picture} />
         <View style={s.moves}>
           <View style={s.move}>
-            <Glyph name="reply" size={20} color={D.text} />
+            <Glyph name="reply" size={22} color={D.text} />
             {posts ? (
               <Text style={s.count} maxFontSizeMultiplier={1.4}>
                 {posts}
               </Text>
             ) : null}
           </View>
-          {debateId ? (
+          {(
+            [
+              ["map", "debatesTab.map", map],
+              ["toss", "debatesTab.send", send],
+            ] as const
+          ).map(([glyph, label, press]) => (
             <Pressable
-              onPress={send}
+              key={glyph}
+              onPress={press}
               style={s.move}
-              hitSlop={8}
+              hitSlop={6}
               accessibilityRole="button"
-              accessibilityLabel={t("debatesTab.send")}
+              accessibilityLabel={t(label)}
             >
-              <Glyph name="toss" size={20} color={D.text} />
+              <Glyph name={glyph} size={22} color={D.text} />
             </Pressable>
-          ) : null}
+          ))}
+          <Pressable
+            onPress={() => {
+              haptic.tap();
+              void toggleSaved(topic.key);
+            }}
+            style={s.move}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityState={{ selected: saved }}
+            accessibilityLabel={t("debatesTab.save")}
+          >
+            <Glyph name="bookmark" size={22} color={D.text} filled={saved} />
+          </Pressable>
         </View>
       </View>
     </Pressable>
@@ -146,16 +194,7 @@ const s = StyleSheet.create({
   },
   pressed: { opacity: 0.6 },
   rail: { width: AVATAR, alignItems: "center" },
-  avatar: {
-    width: AVATAR,
-    height: AVATAR,
-    borderRadius: AVATAR / 2,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 4,
-    backgroundColor: D.button,
-  },
-  number: { color: D.text, fontSize: 14, fontWeight: "700" },
+  avatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2 },
   thread: {
     flex: 1,
     width: 2,
@@ -171,7 +210,8 @@ const s = StyleSheet.create({
   name: { color: D.name, fontSize: 15, fontWeight: "600" },
   detail: { color: D.muted, fontSize: 15 },
   question: { color: D.text, fontSize: 15, lineHeight: 21, marginTop: 1 },
-  moves: { flexDirection: "row", marginTop: 4, marginLeft: -8 },
+  picture: { marginTop: 10, aspectRatio: 16 / 11, borderRadius: 14 },
+  moves: { flexDirection: "row", gap: 6, marginTop: 6, marginLeft: -8 },
   move: {
     flexDirection: "row",
     alignItems: "center",

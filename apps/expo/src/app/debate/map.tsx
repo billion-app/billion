@@ -28,6 +28,7 @@ import {
 } from "~/components/debate/model/map-layout";
 import { VerbPast } from "~/components/debate/Post";
 import { ErrorState, Skeleton, useAuthorName } from "~/components/debate/ui";
+import { useSheetTop } from "~/components/debate/useSheetTop";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
 
@@ -43,6 +44,7 @@ export default function MapRoute() {
   const { debateId } = useLocalSearchParams<{ debateId: string }>();
   const { t } = useAppTranslation();
   const router = useRouter();
+  const sheetTop = useSheetTop();
   const authorName = useAuthorName();
   const { width } = useWindowDimensions();
   const query = useQuery(trpc.debate.map.queryOptions({ debateId }));
@@ -74,7 +76,7 @@ export default function MapRoute() {
   };
 
   return (
-    <View style={styles.sheet}>
+    <View style={[styles.sheet, { paddingTop: sheetTop }]}>
       <View style={styles.top}>
         <Pressable
           onPress={() => router.back()}

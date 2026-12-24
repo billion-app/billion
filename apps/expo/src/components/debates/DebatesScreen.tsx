@@ -20,6 +20,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Feed } from "./SideMenu";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { useSavedDebates } from "~/hooks/useSavedDebates";
 import { useTrillionIntro } from "~/hooks/useTrillionIntro";
 import { trpc } from "~/utils/api";
 import { Glyph } from "../debate/glyphs";
@@ -82,10 +83,14 @@ export function DebatesScreen() {
       }),
     );
 
+  const [saved] = useSavedDebates();
   const needle = query?.trim().toLocaleLowerCase() ?? "";
   const shown = (topics.data ?? []).filter(
     (topic) =>
-      (feed === "all" || topic.source.kind === feed) &&
+      (feed === "all" ||
+        (feed === "saved"
+          ? saved.has(topic.key)
+          : topic.source.kind === feed)) &&
       (!needle ||
         `${topic.question} ${topic.source.number}`
           .toLocaleLowerCase()
@@ -97,6 +102,7 @@ export function DebatesScreen() {
     { id: "all", label: t("debatesTab.all"), glyph: "all" },
     { id: "measure", label: t("debatesTab.ballotFeed"), glyph: "poll" },
     { id: "bill", label: t("debatesTab.bills"), glyph: "quote" },
+    { id: "saved", label: t("debatesTab.saved"), glyph: "bookmark" },
   ] as const;
 
   return (
@@ -307,11 +313,8 @@ export function DebatesScreen() {
   );
 }
 
-/** Threads' own background: black, softened. */
-const SOFT_BLACK = "#101010";
-
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: SOFT_BLACK },
+  screen: { flex: 1, backgroundColor: D.bg },
   pressed: { opacity: 0.6 },
   action: {
     width: 44,

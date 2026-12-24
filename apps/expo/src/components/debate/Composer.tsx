@@ -103,6 +103,7 @@ import {
   useAuthorName,
   useOffline,
 } from "./ui";
+import { useSheetTop } from "./useSheetTop";
 
 const appear = FadeIn.duration(DURATION.enter)
   .easing(EASE_OUT)
@@ -185,6 +186,7 @@ export function Composer({
   const router = useRouter();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const sheetTop = useSheetTop();
   const keyboard = useAnimatedKeyboard();
   const avoidKeyboard = useAnimatedStyle(() => ({
     paddingBottom: keyboard.height.value,
@@ -567,7 +569,7 @@ export function Composer({
     <Animated.View
       style={[styles.sheet, Platform.OS === "ios" ? avoidKeyboard : null]}
     >
-      <View style={styles.top}>
+      <View style={[styles.top, { marginTop: sheetTop }]}>
         <Pressable
           onPress={() => router.back()}
           hitSlop={8}

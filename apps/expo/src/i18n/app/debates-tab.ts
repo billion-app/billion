@@ -166,6 +166,21 @@ export const debatesTabStrings = {
     es: "+ Elige una pregunta",
     zh: "+ 选择问题",
   },
+  "debatesTab.map": {
+    en: "Map",
+    es: "Mapa",
+    zh: "地图",
+  },
+  "debatesTab.save": {
+    en: "Save",
+    es: "Guardar",
+    zh: "收藏",
+  },
+  "debatesTab.saved": {
+    en: "Saved",
+    es: "Guardados",
+    zh: "已收藏",
+  },
   "debatesTab.send": {
     en: "Send",
     es: "Enviar",
