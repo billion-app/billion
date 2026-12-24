@@ -181,25 +181,10 @@ export const debatesTabStrings = {
     es: "Guardados",
     zh: "已收藏",
   },
-  "debatesTab.fromGuide": {
-    en: "· voter guide",
-    es: "· guía electoral",
-    zh: "· 选民指南",
-  },
   "debatesTab.noArgument": {
     en: "No one filed an argument for this side.",
     es: "Nadie presentó un argumento para este lado.",
     zh: "这一方没有人提交论据。",
-  },
-  "debatesTab.more": {
-    en: "… more",
-    es: "… más",
-    zh: "… 更多",
-  },
-  "debatesTab.less": {
-    en: "Show less",
-    es: "Mostrar menos",
-    zh: "收起",
   },
   "debatesTab.options": {
     en: "Feed options",
@@ -281,10 +266,10 @@ export const debatesTabStrings = {
     es: "cambiaron de opinión",
     zh: "人改变了想法",
   },
-  "debatesTab.noFlips": {
-    en: "No minds changed yet. Be the first to change one.",
-    es: "Nadie ha cambiado de opinión. Sé quien lo logre primero.",
-    zh: "还没有人改变想法。来做第一个说服别人的人。",
+  "debatesTab.voterGuide": {
+    en: "Voter guide",
+    es: "Guía electoral",
+    zh: "选民指南",
   },
   "debatesTab.send": {
     en: "Send",

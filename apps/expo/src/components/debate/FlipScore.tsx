@@ -7,12 +7,8 @@ import { D } from "./kit";
 export function FlipScore({ yes, no }: { yes: number; no: number }) {
   const { t } = useAppTranslation();
   const total = yes + no;
-  if (!total)
-    return (
-      <Text style={s.none} maxFontSizeMultiplier={1.6}>
-        {t("debatesTab.noFlips")}
-      </Text>
-    );
+  // Nothing to say until someone has scored.
+  if (!total) return null;
   return (
     <View style={s.score} accessible>
       <Text style={s.line} maxFontSizeMultiplier={1.6}>
@@ -33,7 +29,7 @@ export function FlipScore({ yes, no }: { yes: number; no: number }) {
 }
 
 const s = StyleSheet.create({
-  score: { gap: 6, marginTop: 12 },
+  score: { gap: 6, marginTop: 22 },
   line: { fontSize: 14, fontWeight: "600", textAlign: "center" },
   label: { color: D.muted, fontWeight: "400" },
   bar: {
@@ -43,5 +39,4 @@ const s = StyleSheet.create({
     borderRadius: 2,
     overflow: "hidden",
   },
-  none: { color: D.muted, fontSize: 14, marginTop: 12 },
 });

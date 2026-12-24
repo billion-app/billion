@@ -61,7 +61,11 @@ export function TopicRow({
   const name = measure
     ? t("debatesTab.prop", { number: topic.source.number })
     : topic.source.number;
-  const detail = measure ? t("debatesTab.ballot") : t("debate.bill.question");
+  const detail = !measure
+    ? t("debate.bill.question")
+    : compact
+      ? t("debatesTab.ballot")
+      : t("debatesTab.voterGuide");
   const posts = topic.argumentCount + topic.replyCount;
 
   const record = useMeasureRecord(measure ? topic.source.number : undefined);
@@ -199,11 +203,6 @@ export function TopicRow({
             <Text style={s.dots}>•••</Text>
           </Pressable>
         </View>
-        {reason ? (
-          <Text style={s.why} numberOfLines={1} maxFontSizeMultiplier={1.6}>
-            {t(REASON[reason])}
-          </Text>
-        ) : null}
         <Text style={s.title} maxFontSizeMultiplier={1.6}>
           {title}
         </Text>
@@ -214,8 +213,8 @@ export function TopicRow({
             onExpand={() => note("expand")}
           />
         )}
-        {compact ? null : (
-          <FlipScore yes={topic.flips?.yes ?? 0} no={topic.flips?.no ?? 0} />
+        {compact || !topic.flips ? null : (
+          <FlipScore yes={topic.flips.yes} no={topic.flips.no} />
         )}
         <View style={s.moves}>
           <Pressable
@@ -262,7 +261,9 @@ export function TopicRow({
         </View>
         {asking ? (
           <View style={s.ask}>
-            <Text style={s.askText}>{t("debatesTab.askMore")}</Text>
+            <Text style={s.askText}>
+              {reason ? t(REASON[reason]) : t("debatesTab.askMore")}
+            </Text>
             <View style={s.askRow}>
               {(["more", "less"] as const).map((kind) => (
                 <Pressable
@@ -294,8 +295,8 @@ const s = StyleSheet.create({
     gap: 10,
     paddingLeft: 10,
     paddingRight: 14,
-    paddingTop: 14,
-    paddingBottom: 6,
+    paddingTop: 24,
+    paddingBottom: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: D.hair,
   },
@@ -333,8 +334,14 @@ const s = StyleSheet.create({
   detail: { color: D.muted, fontSize: 15 },
   dots: { color: D.muted, fontSize: 11, letterSpacing: 1 },
   why: { color: D.muted, fontSize: 14, lineHeight: 19 },
-  title: { color: D.text, fontSize: 15, lineHeight: 21, marginTop: 1 },
-  moves: { flexDirection: "row", gap: 8, marginTop: 6, marginLeft: -8 },
+  title: {
+    color: D.name,
+    fontSize: 18,
+    fontWeight: "600",
+    lineHeight: 25,
+    marginTop: 8,
+  },
+  moves: { flexDirection: "row", gap: 16, marginTop: 20, marginLeft: -8 },
   move: {
     flexDirection: "row",
     alignItems: "center",

@@ -4,7 +4,7 @@
  * number of lines.
  */
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import type { Side } from "@acme/validators";
 
@@ -12,9 +12,7 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { Glyph } from "./glyphs";
 import { D, haptic } from "./kit";
 
-const LINES = 3;
-/** Roughly what three lines hold; longer text offers to open. */
-const LONG = 120;
+const LINES = 2;
 
 type Argument = { text: string }[] | undefined;
 
@@ -64,42 +62,34 @@ function Case({
         />
       </View>
       <View style={s.body}>
-        <Text style={s.who} maxFontSizeMultiplier={1.6}>
-          <Text style={[s.side, { color }]}>
-            {t(side === "yes" ? "debate.tab.yes" : "debate.tab.no")}
-          </Text>
-          {` ${t("debatesTab.fromGuide")}`}
+        <Text style={[s.side, { color }]} maxFontSizeMultiplier={1.6}>
+          {t(side === "yes" ? "debate.tab.yes" : "debate.tab.no")}
         </Text>
+        {/* The words open in full when tapped. */}
         <Text
           style={[s.text, !text && s.none]}
           numberOfLines={open ? undefined : LINES}
+          onPress={
+            text
+              ? () => {
+                  haptic.tap();
+                  if (!open) onExpand?.();
+                  setOpen(!open);
+                }
+              : undefined
+          }
           maxFontSizeMultiplier={1.6}
         >
           {text ?? t("debatesTab.noArgument")}
         </Text>
-        {text && text.length > LONG ? (
-          <Pressable
-            onPress={() => {
-              haptic.tap();
-              if (!open) onExpand?.();
-              setOpen(!open);
-            }}
-            hitSlop={10}
-            accessibilityRole="button"
-          >
-            <Text style={s.more} maxFontSizeMultiplier={1.6}>
-              {t(open ? "debatesTab.less" : "debatesTab.more")}
-            </Text>
-          </Pressable>
-        ) : null}
       </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  cases: { gap: 12, marginTop: 12 },
-  case: { flexDirection: "row", gap: 10 },
+  cases: { gap: 24, marginTop: 24 },
+  case: { flexDirection: "row", gap: 12 },
   mark: {
     width: 28,
     height: 28,
@@ -108,9 +98,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   body: { flex: 1, minWidth: 0 },
-  who: { color: D.muted, fontSize: 15, lineHeight: 20 },
-  side: { fontWeight: "600" },
-  text: { color: D.text, fontSize: 15, lineHeight: 21, marginTop: 1 },
+  side: { fontSize: 15, fontWeight: "600", lineHeight: 20 },
+  text: { color: D.text, fontSize: 15, lineHeight: 23, marginTop: 4 },
   none: { color: D.muted },
-  more: { color: D.muted, fontSize: 15, lineHeight: 21 },
 });
