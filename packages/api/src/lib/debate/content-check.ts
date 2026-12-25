@@ -18,6 +18,7 @@ import {
 
 import type { DebateErrorCode } from "./rules";
 import { hasPrivateInfo } from "./rules";
+import { plainTyping } from "./typing";
 
 /**
  * Words people use to argue about real policy (sex education, rape kits,
@@ -76,7 +77,7 @@ const BEFORE_NAME =
  * said to "you" count, so "that is a stupid rule" stays allowed.
  */
 const INSULT = new RegExp(
-  `\\b(?:you\\s+are|you['’]?re|ur)\\s+${BEFORE_NAME}{0,4}(?:${NAMES}|stupid|dumb)\\b|\\byou\\s+(?!an?\\s)${BEFORE_NAME}{0,3}(?:${NAMES})\\b`,
+  `\\b(?:you\\s+are|you'?re|ur)\\s+${BEFORE_NAME}{0,4}(?:${NAMES}|stupid|dumb)\\b|\\byou\\s+(?!an?\\s)${BEFORE_NAME}{0,3}(?:${NAMES})\\b`,
   "i",
 );
 
@@ -86,7 +87,8 @@ const LINK = /\bhttps?:\/\/|\bwww\.[\w-]+\.\w/gi;
 export const MAX_LINKS = 2;
 
 /** True when the text holds a slur, a threat of harm or an insult to the reader. */
-export function isAbusive(text: string): boolean {
+export function isAbusive(typed: string): boolean {
+  const text = plainTyping(typed);
   return THREAT.test(text) || INSULT.test(text) || slurs.hasMatch(text);
 }
 

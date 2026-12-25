@@ -5,6 +5,8 @@ import { z } from "zod/v4";
 import type { FlagProblem, PostKind } from "@acme/validators";
 import { FALLACIES, MAX_FLAGS, sameProblem } from "@acme/validators";
 
+import { foldTyping } from "./typing";
+
 /**
  * The debate's model calls, each behind its own seam so the model can change
  * and tests can use a fake. A failed or slow call never blocks a post.
@@ -204,19 +206,6 @@ function foundProblems(
   }
   return kept.slice(0, MAX_FLAGS);
 }
-
-/**
- * Phones type curly quotes and the model answers in straight ones, so both are
- * compared as one. Every swap keeps the length, so a place found in the folded
- * text is the same place in the writer's own.
- */
-const foldTyping = (text: string) =>
-  text
-    .replace(/[‘’‛′]/g, "'")
-    .replace(/[“”„″]/g, '"')
-    .replace(/[‐‑‒–—−]/g, "-")
-    .replace(/\s/g, " ")
-    .replace(/[A-Z]/g, (letter) => letter.toLowerCase());
 
 /** The writer's own words the model pointed at, or null when they aren't there. */
 function wordsIn(texts: string[], words: string): string | null {
