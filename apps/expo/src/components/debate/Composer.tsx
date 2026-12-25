@@ -91,7 +91,11 @@ import {
 import { debateProblem, problemCopy } from "./model/problems";
 import { defaultQuote } from "./model/quote-words";
 import { VERB_NAME, VERB_PAST } from "./Post";
-import { QuestionCard, questionOfTopic, QuestionSheet } from "./QuestionPicker";
+import {
+  QuestionHeading,
+  questionOfTopic,
+  QuestionSheet,
+} from "./QuestionPicker";
 import { QuoteSelector } from "./QuoteSelector";
 import { useSquiggles } from "./Squiggle";
 import { StepEditor } from "./StepEditor";
@@ -710,14 +714,10 @@ export function Composer({
               }}
             >
               {isNew ? (
-                <View style={styles.writer}>
-                  <Text style={styles.writerName} numberOfLines={1}>
-                    {viewer?.signedIn ? viewer.name : t("debatesTab.guest")}
-                  </Text>
-                </View>
-              ) : null}
-              {isNew ? (
-                <QuestionCard
+                <QuestionHeading
+                  writer={
+                    viewer?.signedIn ? viewer.name : t("debatesTab.guest")
+                  }
                   item={question}
                   onPress={
                     opened.debateId
@@ -1353,14 +1353,6 @@ const styles = StyleSheet.create({
     backgroundColor: D.sheet,
   },
   verbs: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  writer: { flexDirection: "row", alignItems: "center", gap: 6 },
-  writerName: {
-    flexShrink: 0,
-    maxWidth: "100%",
-    color: D.name,
-    fontSize: 15,
-    fontWeight: "600",
-  },
   tools: {
     flexDirection: "row",
     alignItems: "center",

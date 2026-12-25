@@ -1,6 +1,6 @@
 /**
- * Which question a new post answers: a card in the composer that shows it in
- * full, and the sheet it opens to choose another.
+ * Which question a new post answers: a tag beside the writer's name with the
+ * question under it, and the sheet the tag opens to choose another.
  */
 import {
   ActivityIndicator,
@@ -38,7 +38,7 @@ export const questionOfTopic = (topic: DebateTopic): PickedQuestion => ({
     : { bill: topic.source.number }),
 });
 
-/** The drawing and the words, the same on the card and in the sheet. */
+/** One question in the sheet: its drawing, what it is, and the words. */
 function QuestionLine({ item }: { item: PickedQuestion }) {
   const { t } = useAppTranslation();
   const record = useMeasureRecord(item.measure);
@@ -76,39 +76,51 @@ function QuestionLine({ item }: { item: PickedQuestion }) {
   );
 }
 
-export function QuestionCard({
+export function QuestionHeading({
+  writer,
   item,
   onPress,
 }: {
+  writer: string;
   /** Null until the writer has chosen one. */
   item: PickedQuestion | null;
   /** Absent when the post was started from a question, which stays put. */
   onPress?: () => void;
 }) {
   const { t } = useAppTranslation();
+  const record = useMeasureRecord(item?.measure);
+  const tag = !item
+    ? t("debatesTab.pickQuestion")
+    : item.measure
+      ? t("debatesTab.prop", { number: item.measure })
+      : item.bill;
   return (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
-      style={({ pressed }) => [s.card, pressed && s.pressed]}
+      hitSlop={8}
+      style={({ pressed }) => pressed && s.pressed}
       accessibilityRole={onPress ? "button" : "text"}
       testID="compose-question"
     >
-      {item ? (
-        <QuestionLine item={item} />
-      ) : (
-        <>
-          <View style={[s.tile, s.plain]}>
-            <Glyph name="plus" size={20} color={D.text} />
-          </View>
-          <Text style={[s.words, s.question]}>
-            {t("debatesTab.pickQuestion")}
-          </Text>
-        </>
-      )}
-      {onPress ? (
-        <DebateSymbol name="chevron.up.chevron.down" size={13} color={D.soft} />
-      ) : null}
+      <View style={s.head}>
+        <Text style={s.writer} numberOfLines={1}>
+          {writer}
+        </Text>
+        <Glyph name="go" size={11} color={D.soft} />
+        {item?.measure ? (
+          <SubjectArt
+            subject={measureSubject(record, item.question)}
+            seed={item.seed}
+            style={s.dot}
+          />
+        ) : null}
+        {tag ? <Text style={s.tag}>{tag}</Text> : null}
+        {onPress ? (
+          <DebateSymbol name="chevron.down" size={10} color={D.soft} />
+        ) : null}
+      </View>
+      {item ? <Text style={s.asked}>{item.question}</Text> : null}
     </Pressable>
   );
 }
@@ -161,17 +173,16 @@ export function QuestionSheet({
 }
 
 const s = StyleSheet.create({
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginTop: 10,
-    padding: 12,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: D.edge,
-    backgroundColor: D.card,
+  head: { flexDirection: "row", alignItems: "center", gap: 6 },
+  writer: {
+    flexShrink: 1,
+    color: D.name,
+    fontSize: 15,
+    fontWeight: "600",
   },
+  dot: { width: 18, height: 18, borderRadius: 9 },
+  tag: { color: D.name, fontSize: 15, fontWeight: "600" },
+  asked: { color: D.soft, fontSize: 14, lineHeight: 19, marginTop: 3 },
   pressed: { opacity: 0.55 },
   tile: { width: 44, height: 44, borderRadius: 12 },
   plain: {
