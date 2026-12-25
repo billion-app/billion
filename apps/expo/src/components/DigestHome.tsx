@@ -473,8 +473,6 @@ export function DigestHome() {
           />
         </View>
 
-        <PuzzleEntry />
-
         {bills.length > 0 ? (
           <View style={s.ringsCard}>
             <View style={s.ringsHead}>
@@ -678,6 +676,8 @@ export function DigestHome() {
             </View>
           </>
         )}
+
+        <PuzzleEntry />
 
         <StageOverview bills={bills} />
 
