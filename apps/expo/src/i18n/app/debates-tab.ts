@@ -316,9 +316,19 @@ export const debatesTabStrings = {
     zh: "登录后即可查看你的辩论主页。",
   },
   "debatesRow.title": {
-    en: "People are arguing",
-    es: "La gente está debatiendo",
-    zh: "大家正在辩论",
+    en: "Which side are you on?",
+    es: "¿De qué lado estás?",
+    zh: "你站哪一边？",
+  },
+  "debatesRow.open": {
+    en: "Read the rest in Trillion",
+    es: "Lee el resto en Trillion",
+    zh: "在 Trillion 阅读全文",
+  },
+  "debatesRow.empty": {
+    en: "No one has argued this side. Will you?",
+    es: "Nadie ha defendido este lado. ¿Lo harás tú?",
+    zh: "还没有人为这一方辩护。你来吗？",
   },
   "debatesRow.all": {
     en: "All debates",

@@ -17,7 +17,7 @@ const LINES = 2;
 type Argument = { text: string }[] | undefined;
 
 /** The guide says so in capitals when nobody filed. */
-const filed = (list: Argument) => {
+export const filed = (list: Argument) => {
   const text = list?.[0]?.text.trim();
   return text && !/^NO ARGUMENT\b/i.test(text) ? text : null;
 };

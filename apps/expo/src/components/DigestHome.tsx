@@ -603,6 +603,9 @@ export function DigestHome() {
               </Glass>
             </StoryLink>
 
+            {/* High on the page, under the lead story. */}
+            <DebatesHomeRow />
+
             <View style={s.grid}>
               {more.map((card, index) => {
                 // An odd cover out takes the full row instead of leaving a hole.
@@ -677,8 +680,6 @@ export function DigestHome() {
             </View>
           </>
         )}
-
-        <DebatesHomeRow />
 
         <StageOverview bills={bills} />
 
