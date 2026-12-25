@@ -27,7 +27,6 @@ import { expandTabBar, useTabBarScroll } from "~/hooks/useTabBarMinimize";
 import { trpc } from "~/utils/api";
 import { useWriteGate } from "./actions";
 import { BillionBody, useBillionText } from "./BillionPost";
-import { Cases } from "./Cases";
 import {
   BarCircle,
   BarTabs,
@@ -36,6 +35,7 @@ import {
 } from "./DebateBar";
 import { FlipMove } from "./FlipMove";
 import { Glyph } from "./glyphs";
+import { GuideCases } from "./GuideCases";
 import { D, DebateSymbol, enterRow, haptic, Unfold } from "./kit";
 import { MindsChanged } from "./MindsChanged";
 import { firstScreenRows } from "./model/first-screen";
@@ -148,8 +148,12 @@ export function QuestionScreen({
     );
   };
 
-  // The guide's two cases stand in as replies until anyone has posted one.
-  const guideHere = !!record && !!debate && debate.arguments.length === 0;
+  // The guide's two cases open a ballot question, as Billion's posts open a
+  // bill's, unless they are already posts.
+  const guideHere =
+    !!record &&
+    !!debate &&
+    !debate.arguments.some((a) => a.author.kind === "official");
   const detail = debate?.totals.posts
     ? t("debate.posts", { count: debate.totals.posts })
     : null;
@@ -202,13 +206,12 @@ export function QuestionScreen({
                   onReply={compose}
                 />
                 {guideHere ? (
-                  <View style={styles.guide}>
-                    <Cases
-                      pro={record.proArguments}
-                      con={record.conArguments}
-                      only={tab === "all" ? undefined : tab}
-                    />
-                  </View>
+                  <GuideCases
+                    pro={record.proArguments}
+                    con={record.conArguments}
+                    only={tab === "all" ? undefined : tab}
+                    onReply={compose}
+                  />
                 ) : null}
               </>
             }
@@ -761,7 +764,6 @@ function ShowMore({
 
 const styles = StyleSheet.create({
   origin: { color: D.muted, fontSize: 15, marginLeft: -4 },
-  guide: { paddingHorizontal: 16, paddingBottom: 24 },
   name: { color: D.name, fontSize: 15, fontWeight: "600" },
   screen: { flex: 1, backgroundColor: D.bg },
   fill: { flex: 1 },

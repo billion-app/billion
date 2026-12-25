@@ -270,6 +270,17 @@ export const debatesTabStrings = {
     es: "Otros feeds",
     zh: "其他动态",
   },
+  "debatesTab.guideFrom": {
+    en: "From {source}",
+    es: "De {source}",
+    zh: "来源：{source}",
+  },
+  "debatesTab.readMore": { en: "Read more", es: "Leer más", zh: "展开全文" },
+  "debatesTab.morePoints": {
+    en: { one: "{count} more point", other: "{count} more points" },
+    es: { one: "{count} punto más", other: "{count} puntos más" },
+    zh: { one: "还有 {count} 点", other: "还有 {count} 点" },
+  },
   "debatesTab.read": {
     en: "Read it in plain words",
     es: "Léelo en palabras sencillas",
