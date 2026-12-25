@@ -506,7 +506,9 @@ export function DebatesScreen() {
       />
       {intro || replay ? (
         <TrillionIntroGate
+          questions={questions}
           onDone={() => {
+            void relearn();
             finishIntro();
             setReplay(false);
           }}

@@ -2,7 +2,17 @@
  * The first screen of Trillion. Its art is our own: a knot of threads saying
  * what people say in a debate, with Agree blue and Disagree pink woven on top.
  */
+import { useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  Easing,
+  FadeIn,
+  ReduceMotion,
+  useAnimatedProps,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path, Text as SvgText, TextPath, TSpan } from "react-native-svg";
 
@@ -11,6 +21,11 @@ import { sf } from "~/styles";
 import { Glyph } from "../debate/glyphs";
 import { D, PressScale } from "../debate/kit";
 import { DebatesMark } from "./DebatesMark";
+import { rise } from "./StepFrame";
+
+const DriftingWords = Animated.createAnimatedComponent(TextPath);
+/** How far the words slide along their thread before easing back. */
+const DRIFT = 160;
 
 type Words =
   | "debate.position.agree"
@@ -30,19 +45,19 @@ const THREADS: {
   {
     words: "trillionWelcome.proof",
     d: "M-60 150 C 80 -20 330 20 300 170 C 270 310 40 250 60 130 C 80 45 290 75 450 250",
-    color: D.text,
+    color: "#FFFFFF",
     offset: -20,
   },
   {
     words: "trillionWelcome.mind",
     d: "M450 40 C 250 60 130 260 210 390 C 290 520 430 430 370 330 C 290 200 60 420 -60 620",
-    color: D.text,
+    color: "#FFFFFF",
     offset: -60,
   },
   {
     words: "trillionWelcome.why",
     d: "M-60 330 C 80 260 210 440 150 540 C 90 640 -20 540 40 450 C 130 320 330 640 450 560",
-    color: D.text,
+    color: "#FFFFFF",
     offset: -10,
   },
   {
@@ -61,18 +76,39 @@ const THREADS: {
 
 function Thread({ words, d, color, offset }: (typeof THREADS)[number]) {
   const { t } = useAppTranslation();
+  const drift = useSharedValue(0);
+  useEffect(() => {
+    drift.set(
+      withRepeat(
+        withTiming(-DRIFT, {
+          duration: 9000,
+          easing: Easing.inOut(Easing.sin),
+          reduceMotion: ReduceMotion.System,
+        }),
+        -1,
+        true,
+      ),
+    );
+  }, [drift]);
+  const moving = useAnimatedProps(() => ({
+    startOffset: offset + drift.get(),
+  }));
   return (
     <>
       {/* A rim of the background, so one thread reads as passing over another. */}
       <Path d={d} stroke={D.bg} strokeWidth={52} fill="none" />
       <Path id={words} d={d} stroke={color} strokeWidth={42} fill="none" />
       <SvgText fill="#000000" fontSize={20} fontWeight="800" letterSpacing={2}>
-        <TextPath href={`#${words}`} startOffset={offset}>
+        <DriftingWords
+          href={`#${words}`}
+          startOffset={offset}
+          animatedProps={moving}
+        >
           <TSpan dy={7}>
             {/* Non-breaking spaces, which the SVG does not collapse. */}
             {`${t(words).toUpperCase()}\u00a0\u00a0·\u00a0\u00a0`.repeat(16)}
           </TSpan>
-        </TextPath>
+        </DriftingWords>
       </SvgText>
     </>
   );
@@ -90,7 +126,8 @@ export function TrillionCover({
   const insets = useSafeAreaInsets();
   return (
     <View style={s.screen} testID="trillion-cover">
-      <View
+      <Animated.View
+        entering={FadeIn.duration(600).reduceMotion(ReduceMotion.System)}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         style={s.art}
@@ -105,8 +142,8 @@ export function TrillionCover({
             <Thread key={thread.words} {...thread} />
           ))}
         </Svg>
-      </View>
-      <View style={s.name}>
+      </Animated.View>
+      <Animated.View entering={rise(2)} style={s.name}>
         <DebatesMark size={40} />
         <Text
           style={s.title}
@@ -115,7 +152,7 @@ export function TrillionCover({
         >
           Trillion
         </Text>
-      </View>
+      </Animated.View>
       <View style={[s.foot, { paddingBottom: Math.max(insets.bottom, 20) }]}>
         <PressScale
           style={s.button}

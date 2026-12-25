@@ -356,11 +356,6 @@ export const debatesTabStrings = {
     zh: "登录后即可查看你的辩论主页。",
   },
 
-  "trillionWelcome.title": {
-    en: "A billion bills.\nA trillion views.",
-    es: "Mil millones de leyes.\nUn billón de opiniones.",
-    zh: "十亿法案，\n万亿观点。",
-  },
   "trillionWelcome.example": { en: "An example", es: "Un ejemplo", zh: "示例" },
   "trillionWelcome.question": {
     en: "Should phones be banned during school?",
@@ -382,16 +377,6 @@ export const debatesTabStrings = {
     es: "Algunos necesitan el teléfono para hablar con su familia. La preocupación también distrae.",
     zh: "有些学生要靠手机联系家人。担心家里同样会让人分心。",
   },
-  "trillionWelcome.rule": {
-    en: "You answer the exact words someone wrote, not the person.",
-    es: "Respondes a las palabras exactas, no a la persona.",
-    zh: "你回应的是对方写下的原话，而不是对方这个人。",
-  },
-  "trillionWelcome.start": {
-    en: "Start",
-    es: "Empezar",
-    zh: "开始",
-  },
   "trillionWelcome.why": {
     en: "Say why",
     es: "Di por qué",
@@ -406,6 +391,46 @@ export const debatesTabStrings = {
     en: "Change my mind",
     es: "Convénceme",
     zh: "说服我",
+  },
+  "trillionWelcome.pickTitle": {
+    en: "Pick what you\n*care about*",
+    es: "Elige lo que\n*te importa*",
+    zh: "选你*关心的*",
+  },
+  "trillionWelcome.exampleTitle": {
+    en: "Answer the *words*,\nnot the person",
+    es: "Responde a las *palabras*,\nno a la persona",
+    zh: "回应*观点*，\n不针对人",
+  },
+  "trillionWelcome.joinTitle": {
+    en: "Your turn.\n*What’s your take?*",
+    es: "Te toca.\n*¿Qué opinas?*",
+    zh: "轮到你了\n*你怎么看？*",
+  },
+  "trillionWelcome.save": {
+    en: "Save",
+    es: "Guardar",
+    zh: "收藏",
+  },
+  "trillionWelcome.saved": {
+    en: "Saved",
+    es: "Guardado",
+    zh: "已收藏",
+  },
+  "trillionWelcome.continue": {
+    en: "Continue",
+    es: "Continuar",
+    zh: "继续",
+  },
+  "trillionWelcome.skip": {
+    en: "Skip",
+    es: "Omitir",
+    zh: "跳过",
+  },
+  "trillionWelcome.later": {
+    en: "Not now",
+    es: "Ahora no",
+    zh: "以后再说",
   },
   "trillionWelcome.signIn": {
     en: "Sign in to agree or disagree",
