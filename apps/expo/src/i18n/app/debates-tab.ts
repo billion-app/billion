@@ -392,6 +392,21 @@ export const debatesTabStrings = {
     es: "Empezar",
     zh: "开始",
   },
+  "trillionWelcome.why": {
+    en: "Say why",
+    es: "Di por qué",
+    zh: "说说原因",
+  },
+  "trillionWelcome.proof": {
+    en: "Show me the proof",
+    es: "Quiero pruebas",
+    zh: "拿出证据",
+  },
+  "trillionWelcome.mind": {
+    en: "Change my mind",
+    es: "Convénceme",
+    zh: "说服我",
+  },
   "trillionWelcome.signIn": {
     en: "Sign in to agree or disagree",
     es: "Inicia sesión para opinar",
