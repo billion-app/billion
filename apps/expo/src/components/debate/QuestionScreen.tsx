@@ -645,7 +645,8 @@ function ArgumentRow({
             })}
           </Text>
         ) : null}
-        <MoveRow end={<StandingNote standing={note} />}>
+        <StandingNote standing={note} />
+        <MoveRow>
           {live && !mine ? (
             <Thumbs postId={card.id} position={card.viewer.position} compact />
           ) : null}

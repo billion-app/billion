@@ -35,7 +35,7 @@ export function Rail({
   size?: number;
   dim?: boolean;
 }) {
-  const faces = repliers.slice(0, 3);
+  const faces = repliers.slice(0, 2);
   return (
     <View style={[s.rail, { width: size }, dim && s.dim]}>
       <Avatar author={author} size={size} />
@@ -46,7 +46,7 @@ export function Rail({
             {faces.map((person, index) => (
               <View
                 key={person.id}
-                style={[s.miniFace, index > 0 && { marginLeft: -8 }]}
+                style={[s.miniFace, index > 0 && { marginLeft: -7 }]}
               >
                 <View style={s.miniTile}>
                   <Mascot
@@ -200,7 +200,6 @@ export function StandingNote({ standing }: { standing: Standing | null }) {
   return (
     <Text
       style={[s.note, { color: standing.tone === "owed" ? D.owed : D.danger }]}
-      numberOfLines={2}
       maxFontSizeMultiplier={1.6}
     >
       {standing.tone === "owed"
@@ -210,20 +209,9 @@ export function StandingNote({ standing }: { standing: Standing | null }) {
   );
 }
 
-/** The row of moves under a post's words; `children` sit after the symbols. */
-export function MoveRow({
-  children,
-  end,
-}: {
-  children: ReactNode;
-  end?: ReactNode;
-}) {
-  return (
-    <View style={s.moves}>
-      {children}
-      {end ? <View style={s.end}>{end}</View> : null}
-    </View>
-  );
+/** The row of moves under a post's words. */
+export function MoveRow({ children }: { children: ReactNode }) {
+  return <View style={s.moves}>{children}</View>;
 }
 
 /** A source Billion found on its page: "✓ Prop 43's text". */
@@ -327,8 +315,7 @@ const s = StyleSheet.create({
   },
   moveText: { color: D.text, fontSize: 13, fontWeight: "600" },
   count: { color: D.soft, fontSize: 15, fontWeight: "500" },
-  end: { flex: 1, minWidth: 120, alignItems: "flex-end", paddingLeft: 8 },
-  note: { fontSize: 13, fontWeight: "500", textAlign: "right" },
+  note: { fontSize: 13, fontWeight: "600", marginTop: 8 },
   pill: {
     flexDirection: "row",
     alignItems: "center",
