@@ -3,9 +3,11 @@
  * reader's profile, switched from a bottom bar, with a drawer and a sheet for
  * starting a post.
  */
+import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { useCallback, useRef, useState } from "react";
 import {
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -14,6 +16,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter, useScrollToTop } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
@@ -34,19 +37,22 @@ import { useTrillionIntro } from "~/hooks/useTrillionIntro";
 import { trpc } from "~/utils/api";
 import { rankFeed } from "~/utils/feed-rank";
 import { Glyph } from "../debate/glyphs";
-import { D, SkeletonBlock } from "../debate/kit";
+import { D, haptic, SkeletonBlock } from "../debate/kit";
 import { EmptyState, ErrorState } from "../debate/ui";
 import { measureSubject, plainTitle } from "../debate/useMeasureSubject";
 import { ActivityPage } from "./ActivityPage";
-import { DebatesMark } from "./DebatesMark";
 import { MyFace } from "./kit";
 import { ProfilePage } from "./ProfilePage";
 import { Drawer } from "./SideMenu";
 import { openTopic, TopicRow } from "./TopicRow";
 import { TRILLION_BAR_CLEARANCE, TrillionBar } from "./TrillionBar";
+import { TrillionBrand } from "./TrillionBrand";
 import { TrillionIntroGate } from "./TrillionIntroGate";
 
 type Page = "home" | "activity" | "you";
+
+/** How far down, in points, the feed is pulled before it reloads. */
+const PULL_TO_RELOAD = 90;
 
 export function DebatesScreen() {
   const { t } = useAppTranslation();
@@ -93,6 +99,8 @@ export function DebatesScreen() {
     }, [refresh, relearn]),
   );
   const [refreshing, setRefreshing] = useState(false);
+  const pull = useSharedValue(0);
+  const dragging = useRef(false);
 
   const signIn = (reason: "debate.signIn.inbox" | "debatesTab.signInProfile") =>
     requireSignIn(t(reason), () => void refetchViewer());
@@ -177,18 +185,43 @@ export function DebatesScreen() {
   const bottom = {
     paddingBottom: TRILLION_BAR_CLEARANCE + insets.bottom,
   };
-  const refreshControl = (
-    <RefreshControl
-      refreshing={refreshing}
-      tintColor={D.muted}
-      onRefresh={() => {
-        setRefreshing(true);
-        void Promise.all([refresh(), relearn()]).finally(() =>
-          setRefreshing(false),
-        );
-      }}
-    />
-  );
+  const reload = () => {
+    setRefreshing(true);
+    // Held long enough for the ink to be seen.
+    const seen = new Promise((done) => setTimeout(done, 1200));
+    void Promise.all([refresh(), relearn(), seen]).finally(() =>
+      setRefreshing(false),
+    );
+  };
+  /**
+   * iOS can be pulled past the top, so the logo is the spinner there. Android
+   * cannot, and keeps its own control beside the filling logo.
+   */
+  const pulling =
+    Platform.OS === "ios"
+      ? {
+          scrollEventThrottle: 16,
+          onScrollBeginDrag: () => {
+            dragging.current = true;
+          },
+          onScrollEndDrag: () => {
+            dragging.current = false;
+          },
+          onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+            const reach = -e.nativeEvent.contentOffset.y / PULL_TO_RELOAD;
+            pull.value = Math.max(0, Math.min(1, reach));
+            if (reach >= 1 && dragging.current && !refreshing) {
+              dragging.current = false;
+              haptic.tap();
+              reload();
+            }
+          },
+        }
+      : {
+          refreshControl: (
+            <RefreshControl refreshing={refreshing} onRefresh={reload} />
+          ),
+        };
 
   // Suggestions are ranked across every question, whichever feed is showing.
   const all = topics.data ?? [];
@@ -292,14 +325,7 @@ export function DebatesScreen() {
               <Glyph name="menu" size={26} color={D.text} />
             </Pressable>
             <View style={s.brand}>
-              <DebatesMark size={24} />
-              <Text
-                style={s.wordmark}
-                accessibilityRole="header"
-                maxFontSizeMultiplier={1.3}
-              >
-                Trillion
-              </Text>
+              <TrillionBrand pull={pull} loading={refreshing} />
             </View>
             <Pressable
               onPress={() => setQuery(query === null ? "" : null)}
@@ -341,7 +367,7 @@ export function DebatesScreen() {
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={bottom}
-          refreshControl={refreshControl}
+          {...pulling}
           {...dwell}
           ListHeaderComponent={
             query === null ? (
@@ -397,7 +423,7 @@ export function DebatesScreen() {
           ref={scroll}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={bottom}
-          refreshControl={refreshControl}
+          {...pulling}
         >
           {page === "activity" ? (
             <ActivityPage
@@ -471,13 +497,6 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-  },
-  wordmark: {
-    color: D.text,
-    fontSize: 24,
-    fontWeight: "800",
-    fontStyle: "italic",
-    letterSpacing: -0.8,
   },
   search: {
     marginHorizontal: 16,
