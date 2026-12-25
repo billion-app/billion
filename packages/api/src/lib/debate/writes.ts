@@ -51,7 +51,14 @@ import {
   overLimit,
   responseProblem,
 } from "./rules";
-import { lock, recentAsks, reopenRequest, trySpendAiCall } from "./store";
+import {
+  isClosed,
+  lock,
+  lockThread,
+  recentAsks,
+  reopenRequest,
+  trySpendAiCall,
+} from "./store";
 
 type Writer = Viewer & { userId: string };
 
@@ -311,9 +318,7 @@ export async function respond(
     : null;
   // Replying to a request made of your own post answers it.
   const answers =
-    OBLIGATING_KINDS.has(target.kind) &&
-    target.resolution === null &&
-    parent?.authorId === writer.userId;
+    OBLIGATING_KINDS.has(target.kind) && parent?.authorId === writer.userId;
 
   const id = await db.transaction(async (tx) => {
     await holdWriteSlot(tx, writer, "response");
@@ -322,6 +327,16 @@ export async function respond(
       if (askProofLeft(false, await recentAsks(writer.userId, tx)) === 0)
         throw debateError("ASK_PROOF_CAP");
     }
+    // The checks above took time, and the post may have been conceded or
+    // taken down since. A reply let in now could never be answered.
+    await lockThread(tx, target.id);
+    const [now] = await tx
+      .select({ removedAt: DebatePost.removedAt, heldAt: DebatePost.heldAt })
+      .from(DebatePost)
+      .where(eq(DebatePost.id, target.id));
+    if (!now || gone({ ...target, ...now }))
+      throw debateError("TARGET_REMOVED");
+    if (await isClosed(tx, target.id)) throw debateError("CONCEDED");
     const [post] = await tx
       .insert(DebatePost)
       .values({
@@ -368,25 +383,9 @@ export async function concede(input: { requestId: string }, writer: Writer) {
   if (request.resolution !== null) throw debateError("WRONG_ANSWER");
   if (views.closed(target)) throw debateError("CONCEDED");
 
-  // Everything under the post closes to replies; find its open requests so
-  // none is left sitting in someone's Your turn.
-  const subtree = [
-    target.id,
-    ...views.thread(target).replies.map((reply) => reply.id),
-  ];
   await db.transaction(async (tx) => {
-    await lock(tx, `debate-concede:${target.id}`);
-    const [already] = await tx
-      .select({ id: DebatePost.id })
-      .from(DebatePost)
-      .where(
-        and(
-          eq(DebatePost.parentId, target.id),
-          eq(DebatePost.resolution, "conceded"),
-        ),
-      )
-      .limit(1);
-    if (already) throw debateError("CONCEDED");
+    await lockThread(tx, target.id);
+    if (await isClosed(tx, target.id)) throw debateError("CONCEDED");
     const [updated] = await tx
       .update(DebatePost)
       .set({
@@ -403,18 +402,19 @@ export async function concede(input: { requestId: string }, writer: Writer) {
       )
       .returning({ id: DebatePost.id });
     if (!updated) throw debateError("WRONG_ANSWER");
-    await tx
-      .update(DebatePost)
-      .set({ resolution: "closed", resolvedAt: new Date() })
-      .where(
-        and(
-          inArray(DebatePost.parentId, subtree),
-          inArray(DebatePost.kind, [...OBLIGATING_KINDS]),
-          isNull(DebatePost.resolution),
-          isNull(DebatePost.removedAt),
-          sql`${DebatePost.id} <> ${request.id}`,
-        ),
-      );
+    // Everything under the post closes to replies, so no open request there
+    // is left sitting in someone's Your turn.
+    await tx.execute(sql`
+      with recursive under as (
+        select id from debate_post where parent_id = ${target.id}
+        union all
+        select p.id from debate_post p join under on p.parent_id = under.id
+      )
+      update debate_post set resolution = 'closed', resolved_at = now()
+      where id in (select id from under)
+        and kind in ${[...OBLIGATING_KINDS]}
+        and resolution is null
+        and removed_at is null`);
   });
   const after = await viewsOfPost(request.id, writer);
   return after.views.reply(after.post, after.views.rootOf(request.id));
@@ -558,6 +558,7 @@ export async function remove(postId: string, writer: Writer) {
   const { post } = await viewsOfPost(postId, writer);
   if (post.authorId !== writer.userId) throw debateError("NOT_YOURS");
   await db.transaction(async (tx) => {
+    await lockThread(tx, post.id);
     const [taken] = await tx
       .update(DebatePost)
       .set({ removedAt: new Date(), removedBy: "author" })

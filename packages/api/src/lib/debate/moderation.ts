@@ -19,7 +19,7 @@ import { publicName } from "@acme/validators";
 import type { ContentProblem } from "./content-check";
 import { recheck } from "./content-check";
 import { debateError } from "./rules";
-import { loadPeople, lock, reopenRequest } from "./store";
+import { loadPeople, lock, lockThread, reopenRequest } from "./store";
 
 export const QUEUE_PAGE = 20;
 
@@ -255,6 +255,7 @@ export async function decide(
 ) {
   return db.transaction(async (tx) => {
     await lock(tx, `debate-hold:${input.postId}`);
+    await lockThread(tx, input.postId);
     const [post] = await tx
       .select({
         id: DebatePost.id,

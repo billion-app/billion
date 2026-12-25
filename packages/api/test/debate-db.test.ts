@@ -1091,6 +1091,66 @@ void test(
     );
 
     await t.test(
+      "a reply still being checked when its post closes or goes is refused",
+      async () => {
+        const ada = await person("Ada Frost", true);
+        const ben = await person("Ben Marsh", true);
+        const argue = async (body: string) =>
+          (
+            await writes.postArgument(
+              { debateId, side: "no", body, steps: [] },
+              await as(ada),
+            )
+          ).id;
+        const challenge = async (
+          targetPostId: string,
+          body: string,
+          /** Happens while Billion checks the reply, before it is written. */
+          meanwhile: () => Promise<unknown> = () => Promise.resolve(),
+        ) =>
+          writes.respond(
+            {
+              targetPostId,
+              verb: "challenge",
+              quote: { start: 0, end: 5, text: "Taxes" },
+              body,
+            },
+            await as(ben),
+            {
+              gate: {
+                advisory: {
+                  check: async () => {
+                    await meanwhile();
+                    return { problems: [], moveToStep: null };
+                  },
+                  sourceFit: () => Promise.resolve(null),
+                  contradiction: () => Promise.resolve(null),
+                },
+              },
+            },
+          );
+
+        const conceded = await argue("Taxes on wealth are hard to collect.");
+        const first = await challenge(conceded, "Switzerland collects one.");
+        await rejectsWith(
+          challenge(conceded, "Norway collects one as well.", async () =>
+            writes.concede({ requestId: first.id }, await as(ada)),
+          ),
+          "CONCEDED",
+        );
+        assert.deepEqual((await reads.inbox(await as(ada))).owed, []);
+
+        const deleted = await argue("Taxes on wealth push people to move.");
+        await rejectsWith(
+          challenge(deleted, "Few people moved when Spain did it.", async () =>
+            writes.remove(deleted, await as(ada)),
+          ),
+          "TARGET_REMOVED",
+        );
+      },
+    );
+
+    await t.test(
       "three reports hold a post until a moderator keeps or removes it",
       async () => {
         const moderation = await import("../src/lib/debate/moderation");
