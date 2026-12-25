@@ -275,6 +275,16 @@ export const debatesTabStrings = {
     es: "De {source}",
     zh: "来源：{source}",
   },
+  "debatesTab.invite": {
+    en: "Debate Prop {number}",
+    es: "Debate la Prop. {number}",
+    zh: "辩论第{number}号提案",
+  },
+  "debatesTab.inviteAsk": {
+    en: "Yes or no? Add your take.",
+    es: "¿Sí o no? Da tu opinión.",
+    zh: "赞成还是反对？说说你的看法。",
+  },
   "debatesTab.read": {
     en: "Read it in plain words",
     es: "Léelo en palabras sencillas",

@@ -15,6 +15,7 @@ import {
   ContextUnavailable,
   PropositionContext,
 } from "~/components/ballot-evidence/PropositionContext";
+import { DebateInvite } from "~/components/debates/DebateInvite";
 import { ListenBar } from "~/components/ListenBar";
 import { ReaderTools } from "~/components/ReaderTools";
 import { ReaderTranslationState } from "~/components/ReaderTranslationState";
@@ -89,6 +90,7 @@ export default function PropositionDetailScreen() {
       <TrillionScreen
         graph={graph}
         ballot={query.data?.measures.map((item) => item.number)}
+        footer={<DebateInvite number={number} />}
       />
     );
 
@@ -399,6 +401,7 @@ export default function PropositionDetailScreen() {
         onResume={speech.resume}
         onStop={speech.stop}
       />
+      <DebateInvite number={number} />
     </View>
   );
 }
