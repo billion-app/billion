@@ -1,10 +1,10 @@
 /**
  * The logo and name at the top of Trillion, which double as its loading sign.
- * Their white is ink: pulling the feed down drains it, and while the feed
- * reloads it pours back into the dull grey letters.
+ * Their white is ink: pulling the feed down drains it from right to left, and
+ * while the feed reloads it flows back into the dull grey letters.
  *
- * The liquid surface is built from thin upright slices of the white copy, each
- * cut at its own height, so it needs no mask or extra native module.
+ * The liquid front is built from thin level slices of the white copy, each cut
+ * at its own length, so it needs no mask or extra native module.
  */
 import type { SharedValue } from "react-native-reanimated";
 import { useEffect, useState } from "react";
@@ -22,7 +22,7 @@ import { D } from "../debate/kit";
 import { DebatesMark } from "./DebatesMark";
 
 const DRY = "#48484A";
-const SLICES = 72;
+const SLICES = 32;
 const TAU = Math.PI * 2;
 
 interface Liquid {
@@ -33,8 +33,8 @@ interface Liquid {
   wave: SharedValue<number>;
 }
 
-/** How high the ink stands, 0 to 1, at a point `x` of the way across. */
-function surface(x: number, { pull, busy, fill, wave }: Liquid) {
+/** How far across the ink reaches, 0 to 1, at a height `y` down the letters. */
+function front(y: number, { pull, busy, fill, wave }: Liquid) {
   "worklet";
   const level = busy.value ? fill.value : 1 - pull.value;
   if (level >= 1) return 1;
@@ -43,15 +43,13 @@ function surface(x: number, { pull, busy, fill, wave }: Liquid) {
   const swell = Math.sin(Math.PI * level);
   const t = busy.value ? wave.value : pull.value * 9;
   const ripple =
-    0.16 * Math.sin(x * TAU * 1.2 + t) + 0.05 * Math.sin(x * TAU * 2.6 - t * 2);
-  // Ink is thick: it hangs on in soft humps as the rest runs off.
-  const cling = (at: number, width: number) =>
-    Math.exp(-(((x - at) / width) ** 2));
-  const tongues =
-    0.18 * cling(0.14, 0.08) +
-    0.12 * cling(0.52, 0.11) +
-    0.2 * cling(0.86, 0.07);
-  return Math.max(0, Math.min(1, level + swell * (ripple + tongues)));
+    0.05 * Math.sin(y * TAU * 0.9 + t) +
+    0.018 * Math.sin(y * TAU * 2.1 - t * 2);
+  // Ink is thick: it hangs on in soft streaks as the rest runs off.
+  const cling = (at: number, depth: number) =>
+    Math.exp(-(((y - at) / depth) ** 2));
+  const streaks = 0.09 * cling(0.3, 0.09) + 0.14 * cling(0.74, 0.08);
+  return Math.max(0, Math.min(1, level + swell * (ripple + streaks)));
 }
 
 export function TrillionBrand({
@@ -99,7 +97,7 @@ export function TrillionBrand({
   const moving = useAnimatedStyle(() => ({
     opacity: busy.value || pull.value > 0 ? 1 : 0,
   }));
-  const step = size.width / SLICES;
+  const step = size.height / SLICES;
 
   return (
     <View
@@ -118,8 +116,8 @@ export function TrillionBrand({
           ? Array.from({ length: SLICES }, (_, i) => (
               <Slice
                 key={i}
-                x={(i + 0.5) / SLICES}
-                left={PixelRatio.roundToNearestPixel(i * step)}
+                y={(i + 0.5) / SLICES}
+                top={PixelRatio.roundToNearestPixel(i * step)}
                 step={step}
                 width={size.width}
                 height={size.height}
@@ -133,27 +131,27 @@ export function TrillionBrand({
 }
 
 function Slice({
-  x,
-  left,
+  y,
+  top,
   step,
   width,
   height,
   liquid,
 }: {
-  x: number;
-  left: number;
+  y: number;
+  top: number;
   step: number;
   width: number;
   height: number;
   liquid: Liquid;
 }) {
-  const level = useAnimatedStyle(() => ({
-    height: height * surface(x, liquid),
+  const reach = useAnimatedStyle(() => ({
+    width: width * front(y, liquid),
   }));
   return (
-    // Overlaps its neighbour a hair, so no gap shows between them.
-    <Animated.View style={[s.slice, { left, width: step + 0.7 }, level]}>
-      <View style={[s.within, { left: -left, width, height }]}>
+    // Overlaps the one below a hair, so no gap shows between them.
+    <Animated.View style={[s.slice, { top, height: step + 0.5 }, reach]}>
+      <View style={[s.within, { top: -top, width, height }]}>
         <Name color={D.text} />
       </View>
     </Animated.View>
@@ -181,6 +179,6 @@ const s = StyleSheet.create({
     // Room for the italic's lean, which a slice would otherwise shave.
     paddingRight: 3,
   },
-  slice: { position: "absolute", bottom: 0, overflow: "hidden" },
-  within: { position: "absolute", bottom: 0 },
+  slice: { position: "absolute", left: 0, overflow: "hidden" },
+  within: { position: "absolute", left: 0 },
 });
