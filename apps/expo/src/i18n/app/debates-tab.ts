@@ -157,9 +157,9 @@ export const debatesTabStrings = {
     zh: "暂无内容",
   },
   "debatesTab.pickQuestion": {
-    en: "+ Pick a question",
-    es: "+ Elige una pregunta",
-    zh: "+ 选择问题",
+    en: "Pick a question",
+    es: "Elige una pregunta",
+    zh: "选择问题",
   },
   "debatesTab.map": {
     en: "Map",

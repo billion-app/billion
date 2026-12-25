@@ -10,6 +10,7 @@ import {
   AccessibilityInfo,
   ActivityIndicator,
   Alert,
+  Keyboard,
   Platform,
   Pressable,
   ScrollView,
@@ -62,6 +63,7 @@ import { AnswerCard, ProblemNotes } from "./Flag";
 import { Glyph } from "./glyphs";
 import { Face } from "./karma/parts";
 import {
+  AFTER_SHEET_MS,
   D,
   DebateSymbol,
   DURATION,
@@ -89,6 +91,7 @@ import {
 import { debateProblem, problemCopy } from "./model/problems";
 import { defaultQuote } from "./model/quote-words";
 import { VERB_NAME, VERB_PAST } from "./Post";
+import { QuestionCard, questionOfTopic, QuestionSheet } from "./QuestionPicker";
 import { QuoteSelector } from "./QuoteSelector";
 import { useSquiggles } from "./Squiggle";
 import { StepEditor } from "./StepEditor";
@@ -456,7 +459,8 @@ export function Composer({
             ).id;
       setPicked(topic);
       dispatch({ type: "debatePicked", debateId: id });
-      bodyRef.current?.focus();
+      // The sheet has to be gone before the field can take the keyboard.
+      setTimeout(() => bodyRef.current?.focus(), AFTER_SHEET_MS);
     } catch (error) {
       toast.show({ message: t(problemCopy(debateProblem(error), offline)) });
     }
@@ -515,9 +519,17 @@ export function Composer({
   };
 
   const isNew = target.mode === "argument";
-  const chip = picked
-    ? picked.question
-    : (debate.data?.question ?? t("debatesTab.pickQuestion"));
+  const stored = debate.data;
+  const question = picked
+    ? questionOfTopic(picked)
+    : stored
+      ? {
+          question: stored.bill?.title ?? stored.question,
+          measure: stored.measure ? String(stored.measure.number) : undefined,
+          bill: stored.bill?.number,
+          seed: stored.id,
+        }
+      : null;
   const postButton = blocked ? (
     <PressScale
       onPress={openFirst}
@@ -702,33 +714,28 @@ export function Composer({
                   <Text style={styles.writerName} numberOfLines={1}>
                     {viewer?.signedIn ? viewer.name : t("debatesTab.guest")}
                   </Text>
-                  <Glyph name="go" size={12} color={D.muted} />
-                  <Pressable
-                    onPress={() => setPicking(!picking)}
-                    disabled={!!opened.debateId}
-                    style={styles.chip}
-                    accessibilityRole="button"
-                    testID="compose-question"
-                  >
-                    <Text style={styles.chipText} numberOfLines={1}>
-                      {chip}
-                    </Text>
-                  </Pressable>
                 </View>
               ) : null}
+              {isNew ? (
+                <QuestionCard
+                  item={question}
+                  onPress={
+                    opened.debateId
+                      ? undefined
+                      : () => {
+                          Keyboard.dismiss();
+                          setPicking(true);
+                        }
+                  }
+                />
+              ) : null}
               {picking ? (
-                <View style={styles.picker}>
-                  {(topics.data ?? []).map((topic) => (
-                    <Pressable
-                      key={topic.key}
-                      onPress={() => void pick(topic)}
-                      style={styles.option}
-                      accessibilityRole="button"
-                    >
-                      <Text style={styles.optionText}>{topic.question}</Text>
-                    </Pressable>
-                  ))}
-                </View>
+                <QuestionSheet
+                  topics={topics.data}
+                  current={picked?.key}
+                  onPick={(topic) => void pick(topic)}
+                  onClose={() => setPicking(false)}
+                />
               ) : null}
               <View>
                 {squiggles.length ? (
@@ -1349,28 +1356,11 @@ const styles = StyleSheet.create({
   writer: { flexDirection: "row", alignItems: "center", gap: 6 },
   writerName: {
     flexShrink: 0,
-    maxWidth: "45%",
+    maxWidth: "100%",
     color: D.name,
     fontSize: 15,
     fontWeight: "600",
   },
-  chip: {
-    flexShrink: 1,
-    minHeight: 30,
-    justifyContent: "center",
-    paddingHorizontal: 12,
-    borderRadius: 15,
-    backgroundColor: D.card,
-  },
-  chipText: { color: D.muted, fontSize: 14, fontWeight: "600" },
-  picker: { marginTop: 8, borderRadius: 14, backgroundColor: D.card },
-  option: {
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: D.hair,
-  },
-  optionText: { color: D.text, fontSize: 15, lineHeight: 21 },
   tools: {
     flexDirection: "row",
     alignItems: "center",
