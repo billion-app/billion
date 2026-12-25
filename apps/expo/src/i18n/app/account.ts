@@ -18,19 +18,29 @@ export const accountStrings = {
     zh: "使用通行密钥继续",
   },
   "account.signIn.passkeyExplain": {
-    en: "A passkey signs you in with Face ID or Touch ID. There's no password to remember.",
-    es: "Una llave de acceso te permite iniciar sesión con Face ID o Touch ID. No hay contraseña que recordar.",
-    zh: "通行密钥让你用面容 ID 或触控 ID 登录，不需要记住密码。",
+    en: "Face ID or Touch ID. No password.",
+    es: "Face ID o Touch ID. Sin contraseña.",
+    zh: "用面容 ID 或触控 ID，无需密码。",
   },
   "account.signIn.create": {
     en: "New here? Create an account",
     es: "¿Eres nuevo? Crea una cuenta",
     zh: "第一次来？创建账户",
   },
-  "account.signIn.or": {
-    en: "Or sign in with",
-    es: "O inicia sesión con",
-    zh: "或使用以下方式登录",
+  "account.signIn.heroYes": {
+    en: "Yes, and here’s why.",
+    es: "Sí, y te digo por qué.",
+    zh: "赞成，理由是这样。",
+  },
+  "account.signIn.heroNo": {
+    en: "No. Show me the proof.",
+    es: "No. Muéstrame la prueba.",
+    zh: "反对。拿出证据。",
+  },
+  "account.signIn.heroYou": {
+    en: "Your turn…",
+    es: "Tu turno…",
+    zh: "轮到你了……",
   },
   "account.create.title": {
     en: "Create an account",
