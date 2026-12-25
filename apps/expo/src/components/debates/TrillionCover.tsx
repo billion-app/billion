@@ -1,24 +1,29 @@
 /**
- * The first screen of Trillion. Its art is our own pen nib, drawn large in two
- * halves: Yes and No slide in from either side to make one point, and a drop
- * of ink falls from it.
+ * The first screen of Trillion. Its art is our own: two ribbons, Agree blue
+ * and Disagree pink, woven into one knot with their words sliding along them.
  */
 import { useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
-  FadeInLeft,
-  FadeInRight,
+  FadeIn,
   ReduceMotion,
-  useAnimatedStyle,
+  useAnimatedProps,
   useSharedValue,
-  withDelay,
   withRepeat,
-  withSequence,
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Circle, Path } from "react-native-svg";
+import Svg, {
+  Circle,
+  ClipPath,
+  Defs,
+  G,
+  Path,
+  Text as SvgText,
+  TextPath,
+  TSpan,
+} from "react-native-svg";
 
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { sf } from "~/styles";
@@ -27,79 +32,70 @@ import { D, PressScale } from "../debate/kit";
 import { DebatesMark } from "./DebatesMark";
 import { rise } from "./StepFrame";
 
-/** The two halves of the mark's nib, on its 48 box, with the slit between. */
-const LEFT = "M6 6H23.5V43L17 30V15H6Z";
-const RIGHT = "M42 6H24.5V43L31 30V15H42Z";
-const WIDTH = 240;
-/** The drop's own box, under the point, in the same units as the nib. */
-const DROP = "M24 46C24 46 27 50.2 27 52.2a3 3 0 0 1-6 0C21 50.2 24 46 24 46Z";
+const DriftingWords = Animated.createAnimatedComponent(TextPath);
+/** How far the words slide along their thread before easing back. */
+const DRIFT = 160;
 
-function Half({ d, color }: { d: string; color: string }) {
-  return (
-    <Svg width={WIDTH} height={WIDTH} viewBox="0 0 48 48">
-      <Path
-        d={d}
-        fill={color}
-        stroke={color}
-        strokeWidth={0.8}
-        strokeLinejoin="round"
-      />
-      {/* The breather hole, cut from both halves at once. */}
-      <Circle cx={24} cy={22} r={3.6} fill={D.bg} />
-    </Svg>
-  );
-}
+/**
+ * Two mirrored ribbons on a 390-wide canvas, bleeding off both sides. Pink is
+ * drawn over blue, then blue again around the middle, so they read as woven.
+ */
+const AGREE = {
+  words: "debate.position.agree",
+  d: "M-60 215 C 60 215 95 95 205 95 C 320 95 345 265 225 315 C 105 365 70 535 185 535 C 295 535 330 415 450 415",
+  color: "#0A84FF",
+  offset: 0,
+} as const;
+const DISAGREE = {
+  words: "debate.position.disagree",
+  d: "M450 215 C 330 215 295 95 185 95 C 70 95 45 265 165 315 C 285 365 320 535 205 535 C 95 535 60 415 -60 415",
+  color: "#FF4FA0",
+  offset: -30,
+} as const;
 
-function Nib() {
-  const fall = useSharedValue(0);
+function Thread({
+  id,
+  words,
+  d,
+  color,
+  offset,
+}: (typeof AGREE | typeof DISAGREE) & { id: string }) {
+  const { t } = useAppTranslation();
+  const drift = useSharedValue(0);
   useEffect(() => {
-    fall.set(
-      withDelay(
-        1100,
-        withRepeat(
-          withSequence(
-            withTiming(1, {
-              duration: 1800,
-              easing: Easing.in(Easing.quad),
-              reduceMotion: ReduceMotion.System,
-            }),
-            withTiming(0, { duration: 0 }),
-          ),
-          -1,
-        ),
+    drift.set(
+      withRepeat(
+        withTiming(-DRIFT, {
+          duration: 9000,
+          easing: Easing.inOut(Easing.sin),
+          reduceMotion: ReduceMotion.System,
+        }),
+        -1,
+        true,
       ),
     );
-  }, [fall]);
-  const drop = useAnimatedStyle(() => {
-    const at = fall.get();
-    return {
-      opacity: at === 0 ? 0 : at < 0.7 ? 1 : (1 - at) / 0.3,
-      transform: [{ translateY: at * 36 }],
-    };
-  });
-  const join = (from: typeof FadeInLeft) =>
-    from.duration(800).delay(150).reduceMotion(ReduceMotion.System);
-
+  }, [drift]);
+  const moving = useAnimatedProps(() => ({
+    startOffset: offset + drift.get(),
+  }));
   return (
-    <View
-      style={s.nib}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <View style={s.halves}>
-        <Animated.View entering={join(FadeInLeft)} style={s.half}>
-          <Half d={LEFT} color={"#0A84FF"} />
-        </Animated.View>
-        <Animated.View entering={join(FadeInRight)} style={s.half}>
-          <Half d={RIGHT} color={"#FF4FA0"} />
-        </Animated.View>
-      </View>
-      <Animated.View style={drop}>
-        <Svg width={WIDTH} height={WIDTH / 4} viewBox="0 45 48 12">
-          <Path d={DROP} fill={D.text} />
-        </Svg>
-      </Animated.View>
-    </View>
+    <>
+      {/* A rim of the background, so one thread reads as passing over another. */}
+      <Path d={d} stroke={D.bg} strokeWidth={54} fill="none" />
+      <Path id={id} d={d} stroke={color} strokeWidth={38} fill="none" />
+      <SvgText fill="#000000" fontSize={17} fontWeight="800" letterSpacing={4}>
+        <DriftingWords
+          href={`#${id}`}
+          startOffset={offset}
+          animatedProps={moving}
+        >
+          <TSpan dy={6}>
+            {/* Non-breaking spaces, which the SVG does not collapse. */}
+            {`${t(words).toUpperCase()}${"\u00a0".repeat(8)}`.repeat(14)}
+          </TSpan>
+        </DriftingWords>
+      </SvgText>
+    </>
   );
 }
 
@@ -115,9 +111,30 @@ export function TrillionCover({
   const insets = useSafeAreaInsets();
   return (
     <View style={s.screen} testID="trillion-cover">
-      <View style={s.art}>
-        <Nib />
-      </View>
+      <Animated.View
+        entering={FadeIn.duration(600).reduceMotion(ReduceMotion.System)}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={s.art}
+      >
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox="0 40 390 550"
+          preserveAspectRatio="xMidYMid meet"
+        >
+          <Defs>
+            <ClipPath id="weave">
+              <Circle cx={195} cy={315} r={48} />
+            </ClipPath>
+          </Defs>
+          <Thread id="agree" {...AGREE} />
+          <Thread id="disagree" {...DISAGREE} />
+          <G clipPath="url(#weave)">
+            <Thread id="agree-over" {...AGREE} />
+          </G>
+        </Svg>
+      </Animated.View>
       <Animated.View entering={rise(2)} style={s.name}>
         <DebatesMark size={40} />
         <Text
@@ -128,13 +145,6 @@ export function TrillionCover({
           Trillion
         </Text>
       </Animated.View>
-      <Animated.Text
-        entering={rise(3)}
-        style={s.line}
-        maxFontSizeMultiplier={1.4}
-      >
-        {t("trillionWelcome.line")}
-      </Animated.Text>
       <View style={[s.foot, { paddingBottom: Math.max(insets.bottom, 20) }]}>
         <PressScale
           style={s.button}
@@ -166,24 +176,13 @@ export function TrillionCover({
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: D.bg },
-  art: { flex: 1, alignItems: "center", justifyContent: "center" },
-  nib: { alignItems: "center" },
-  halves: { width: WIDTH, height: WIDTH },
-  half: { position: "absolute" },
-  line: {
-    ...sf.semibold,
-    color: D.soft,
-    fontSize: 19,
-    textAlign: "center",
-    paddingHorizontal: 24,
-    marginBottom: 32,
-  },
+  art: { flex: 1, overflow: "hidden", marginBottom: 12 },
   name: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    paddingBottom: 10,
+    paddingBottom: 24,
   },
   title: {
     ...sf.heavy,

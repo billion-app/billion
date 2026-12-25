@@ -427,11 +427,6 @@ export const debatesTabStrings = {
     es: "Ahora no",
     zh: "以后再说",
   },
-  "trillionWelcome.line": {
-    en: "Two sides. One question.",
-    es: "Dos lados. Una pregunta.",
-    zh: "两种观点，一个问题。",
-  },
   "trillionWelcome.signIn": {
     en: "Sign in to agree or disagree",
     es: "Inicia sesión para opinar",
