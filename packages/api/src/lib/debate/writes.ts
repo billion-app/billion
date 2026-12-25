@@ -51,7 +51,7 @@ import {
   overLimit,
   responseProblem,
 } from "./rules";
-import { lock, recentAsks, trySpendAiCall } from "./store";
+import { lock, recentAsks, reopenRequest, trySpendAiCall } from "./store";
 
 type Writer = Viewer & { userId: string };
 
@@ -557,10 +557,14 @@ export async function report(
 export async function remove(postId: string, writer: Writer) {
   const { post } = await viewsOfPost(postId, writer);
   if (post.authorId !== writer.userId) throw debateError("NOT_YOURS");
-  await db
-    .update(DebatePost)
-    .set({ removedAt: new Date(), removedBy: "author" })
-    .where(and(eq(DebatePost.id, postId), isNull(DebatePost.removedAt)));
+  await db.transaction(async (tx) => {
+    const [taken] = await tx
+      .update(DebatePost)
+      .set({ removedAt: new Date(), removedBy: "author" })
+      .where(and(eq(DebatePost.id, postId), isNull(DebatePost.removedAt)))
+      .returning({ id: DebatePost.id });
+    if (taken) await reopenRequest(tx, post);
+  });
   return { removed: true as const };
 }
 

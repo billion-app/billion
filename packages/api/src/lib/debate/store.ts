@@ -55,6 +55,42 @@ export async function lock(tx: Tx, key: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${key}))`);
 }
 
+/**
+ * Taking down the reply that answered a request puts the request back on its
+ * author, unless another reply of theirs still answers it. Under a post that
+ * has since closed by a concession nobody can reply, so there it closes too.
+ */
+export async function reopenRequest(
+  tx: Tx,
+  answer: { id: string; parentId: string | null; authorId: string | null },
+) {
+  if (!answer.parentId || !answer.authorId) return;
+  await tx.execute(sql`
+    with recursive above as (
+      select id, parent_id from debate_post where id = ${answer.parentId}
+      union all
+      select p.id, p.parent_id from debate_post p join above on p.id = above.parent_id
+    ), conceded as (
+      select 1 from debate_post c join above on c.parent_id = above.id
+      where c.resolution = 'conceded'
+    )
+    update debate_post request
+    set resolution = case when exists (select 1 from conceded) then 'closed' end,
+        resolved_at = case when exists (select 1 from conceded) then now() end
+    from debate_post asked
+    where request.id = ${answer.parentId}
+      and request.resolution = 'answered'
+      and asked.id = request.parent_id
+      and asked.author_id = ${answer.authorId}
+      and not exists (
+        select 1 from debate_post other
+        where other.parent_id = request.id
+          and other.author_id = ${answer.authorId}
+          and other.id <> ${answer.id}
+          and other.removed_at is null
+      )`);
+}
+
 /** Counts one model call against the writer's hourly cap for `purpose`; false once it is spent. */
 export async function trySpendAiCall(
   userId: string,
