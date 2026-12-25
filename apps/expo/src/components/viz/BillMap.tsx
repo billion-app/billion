@@ -60,8 +60,8 @@ export function BillMap({ jurisdiction }: { jurisdiction?: string | null }) {
       {PlaceMap ? (
         <PlaceMap
           style={s.apple}
-          rings={state ? [STATES[state]] : [MAINLAND, ALASKA, ...HAWAII]}
-          framed={1}
+          rings={state ? STATES[state] : [...MAINLAND, ...ALASKA, ...HAWAII]}
+          framed={(state ? STATES[state] : MAINLAND).length}
         />
       ) : (
         <Animated.View
@@ -80,9 +80,7 @@ export function BillMap({ jurisdiction }: { jurisdiction?: string | null }) {
               <Path d={pathOf(ALASKA)} fill={country} />
             </G>
             <G transform={HAWAII_AT}>
-              {HAWAII.map((island, i) => (
-                <Path key={i} d={pathOf(island)} fill={country} />
-              ))}
+              <Path d={pathOf(HAWAII)} fill={country} />
             </G>
             {state ? (
               <>

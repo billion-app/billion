@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import type { Ring } from "./us-borders";
 import { dotsIn, MAINLAND, project, STATES } from "./us-outline";
 
-const box = (points: readonly (readonly [number, number])[]) => {
-  const at = points.map(project);
+const box = (rings: readonly Ring[]) => {
+  const at = rings.flatMap((ring) => ring.map(project));
   return {
     left: Math.min(...at.map((p) => p[0])),
     right: Math.max(...at.map((p) => p[0])),
