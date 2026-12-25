@@ -182,6 +182,20 @@ void test(
     );
 
     await t.test(
+      "a post that changed your mind goes from your profile once you block its writer",
+      async () => {
+        await cy.api.debate.changeMind({
+          postId: benArg.id,
+          parts: [{ type: "sentence", index: 0 }],
+        });
+        const changesSeenBy = async (who: typeof ana) =>
+          (await who.api.debate.profile({ userId: cy.id })).recent.mindChanges;
+        assert.equal((await changesSeenBy(cy)).length, 1);
+        assert.deepEqual(await changesSeenBy(ana), [], "ana blocked ben");
+      },
+    );
+
+    await t.test(
       "nobody else's view changes, and the blocked person is not told",
       async () => {
         assert.ok((await argumentsSeenBy(cy)).some((a) => a.id === benLone.id));
@@ -291,5 +305,62 @@ void test(
       assert.equal(kept.suspended, false);
       assert.equal((await ana.api.debate.viewer()).suspended, false);
     });
+
+    await t.test(
+      "a post held after reports is out of view and out of reach until a moderator keeps it",
+      async () => {
+        const mod = await member("Max Diaz");
+        await db
+          .insert(DebateModerator)
+          .values({ userId: mod.id, grantedBy: "test" });
+        const dee = await member("Dee Park");
+        const eli = await member("Eli Stone");
+        const heldArg = await argue(
+          dee,
+          "yes",
+          "Steel lasts longer than paint on a rusted beam.",
+        );
+        const challenge = {
+          targetPostId: heldArg.id,
+          verb: "challenge" as const,
+          quote: { start: 0, end: 5, text: "Steel" },
+        };
+        const waiting = await cy.api.debate.respond({
+          ...challenge,
+          body: "Steel rusts too when nobody repaints it.",
+        });
+        const deeOwes = async () => [
+          (await dee.api.debate.viewer()).owedCount,
+          ...(await dee.api.debate.inbox()).owed.map((o) => o.request.id),
+        ];
+        const onProfile = async () =>
+          (await eli.api.debate.profile({ userId: dee.id })).recent.posts.map(
+            (p) => p.id,
+          );
+        assert.deepEqual(await deeOwes(), [1, waiting.id]);
+        assert.deepEqual(await onProfile(), [heldArg.id]);
+
+        for (const who of [cy, eli, mod])
+          await who.api.debate.report({ postId: heldArg.id, reason: "abuse" });
+
+        assert.deepEqual(await onProfile(), []);
+        assert.deepEqual(await deeOwes(), [0]);
+        await rejectsWith(
+          eli.api.debate.respond({
+            ...challenge,
+            body: "Replying to words nobody else can read.",
+          }),
+          "TARGET_REMOVED",
+        );
+        await rejectsWith(
+          dee.api.debate.concede({ requestId: waiting.id }),
+          "TARGET_REMOVED",
+        );
+
+        await mod.api.debate.moderate({ postId: heldArg.id, outcome: "keep" });
+        assert.deepEqual(await onProfile(), [heldArg.id]);
+        assert.deepEqual(await deeOwes(), [1, waiting.id]);
+      },
+    );
   },
 );

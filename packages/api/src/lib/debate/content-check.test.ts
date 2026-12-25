@@ -10,6 +10,8 @@ void test("slurs and threats are refused, also when disguised", () => {
     "You absolute b1tch, read the bill.",
     "kill yourself",
     "I will find you after the vote.",
+    "I'll find you after the vote.",
+    "I’ll find you after the vote.",
     "Hope you die before November.",
   ])
     assert.equal(isAbusive(text), true, text);
@@ -54,6 +56,8 @@ void test("the first broken rule wins, private details before abuse", () => {
     contentProblem(["Call me at 415-555-0134 you retard"]),
     "PRIVATE_INFO",
   );
+  // A dash a phone or a web page typed in place of the plain one.
+  assert.equal(contentProblem(["Call me at 415–555–0134"]), "PRIVATE_INFO");
   assert.equal(contentProblem(["kys"]), "ABUSIVE");
   assert.equal(
     contentProblem([
