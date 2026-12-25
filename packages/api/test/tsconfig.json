@@ -1,4 +1,4 @@
 {
   "extends": "../../../tooling/typescript/base.json",
-  "include": ["*.test.ts"]
+  "include": ["*.test.ts", "run-db-tests.ts"]
 }

@@ -19,7 +19,7 @@ void test("weights public interest above controversy and attention", () => {
   );
 });
 
-void test("keeps recent substantive bills and exceptional older bills", () => {
+void test("puts recent substantive bills first, then exceptional older ones", () => {
   const ranked = rankFeaturedBillCandidates(
     [
       {
@@ -56,7 +56,7 @@ void test("keeps recent substantive bills and exceptional older bills", () => {
 
   assert.deepEqual(
     ranked.map((candidate) => candidate.id),
-    ["old-high-score", "recent"],
+    ["recent", "old-high-score"],
   );
 });
 
