@@ -1,6 +1,6 @@
 /**
- * The way from a proposition's reader page into its debate. Shown only where
- * the question has one to open.
+ * The way from a reader page into its debate. Every bill has one; a
+ * proposition only where its question has one to open.
  */
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,9 +18,11 @@ const FACE = 32;
 
 export function DebateInvite({
   number,
+  billId,
   inline,
 }: {
-  number: string | undefined;
+  number?: string;
+  billId?: string;
   /** Inside the page's text, not pinned to the bottom of the screen. */
   inline?: boolean;
 }) {
@@ -32,8 +34,10 @@ export function DebateInvite({
     (entry) =>
       entry.source.kind === "measure" && entry.source.number === number,
   );
-  if (!topic || !number) return null;
-  const title = t("debatesTab.invite", { number });
+  if (!billId && (!topic || !number)) return null;
+  const title = billId
+    ? t("debatesTab.inviteBill")
+    : t("debatesTab.invite", { number: number ?? "" });
   return (
     <View
       style={
@@ -43,12 +47,23 @@ export function DebateInvite({
       <Pressable
         onPress={() => {
           haptic.tap();
-          openTopic(router, topic);
+          if (billId)
+            router.push({
+              pathname: "/debate/bill/[billId]",
+              params: { billId },
+            });
+          else if (topic) openTopic(router, topic);
         }}
         style={({ pressed }) => [s.button, pressed && s.pressed]}
         accessibilityRole="button"
         accessibilityLabel={`${title}. ${t("debatesTab.inviteAsk")}`}
-        testID={inline ? "proposition-debate-inline" : "proposition-debate"}
+        testID={
+          billId
+            ? "bill-debate"
+            : inline
+              ? "proposition-debate-inline"
+              : "proposition-debate"
+        }
       >
         <View style={s.faces}>
           <Mascot name="yes" mascot="heart" size={FACE} />

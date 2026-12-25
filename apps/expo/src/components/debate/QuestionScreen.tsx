@@ -20,6 +20,7 @@ import { FRAMEWORK_DEBATES } from "@acme/validators";
 
 import type { RouterOutputs } from "~/utils/api";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
+import { ReadSource } from "~/components/debates/ReadSource";
 import { ArrivalBanner } from "~/components/onboarding/ArrivalBanner";
 import { SubjectArt } from "~/components/viz/SubjectArt";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
@@ -370,6 +371,21 @@ function QuestionHeader({
       {measure && record ? (
         <YesMeaning text={meaning(record.voteMeaningYes)} />
       ) : null}
+      {name && (bill || measure) ? (
+        <ReadSource
+          name={name}
+          onPress={() =>
+            router.push(
+              bill
+                ? { pathname: "/article-detail", params: { id: bill.id } }
+                : {
+                    pathname: "/proposition-detail",
+                    params: { number: String(measure?.number) },
+                  },
+            )
+          }
+        />
+      ) : null}
       <View style={styles.tools}>
         <Pressable
           onPress={onReply}
@@ -385,27 +401,6 @@ function QuestionHeader({
             </Text>
           ) : null}
         </Pressable>
-        {bill || measure ? (
-          <Pressable
-            onPress={() =>
-              router.push(
-                bill
-                  ? { pathname: "/article-detail", params: { id: bill.id } }
-                  : {
-                      pathname: "/proposition-detail",
-                      params: { number: String(measure?.number) },
-                    },
-              )
-            }
-            style={({ pressed }) => [styles.tool, pressed && styles.pressed]}
-            hitSlop={8}
-            accessibilityRole="link"
-            accessibilityLabel={t("debatesTab.read")}
-            testID="debate-reader"
-          >
-            <Glyph name="read" size={22} color={D.text} />
-          </Pressable>
-        ) : null}
         <Pressable
           onPress={() =>
             router.push({

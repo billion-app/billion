@@ -320,6 +320,16 @@ export const debatesTabStrings = {
     es: "Debate la Prop. {number}",
     zh: "辩论第{number}号提案",
   },
+  "debatesTab.inviteBill": {
+    en: "Debate this bill",
+    es: "Debate este proyecto",
+    zh: "辩论这项法案",
+  },
+  "debatesTab.readSource": {
+    en: "Read {name} first",
+    es: "Primero lee {name}",
+    zh: "先读一读{name}",
+  },
   "debatesTab.inviteAsk": {
     en: "Yes or no? Add your take.",
     es: "¿Sí o no? Da tu opinión.",

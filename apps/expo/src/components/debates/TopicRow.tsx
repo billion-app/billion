@@ -27,6 +27,7 @@ import {
   useMeasureRecord,
 } from "../debate/useMeasureSubject";
 import { SubjectArt } from "../viz/SubjectArt";
+import { ReadSource } from "./ReadSource";
 
 export type DebateTopic = RouterOutputs["debate"]["topics"][number];
 
@@ -234,6 +235,7 @@ export function TopicRow({
         {compact || !topic.flips ? null : (
           <FlipScore yes={topic.flips.yes} no={topic.flips.no} />
         )}
+        <ReadSource name={name} onPress={read} />
         <View style={s.moves}>
           <Pressable
             onPress={open}
@@ -251,7 +253,6 @@ export function TopicRow({
           </Pressable>
           {(
             [
-              ["read", "debatesTab.read", read],
               ["map", "debatesTab.map", map],
               ["toss", "debatesTab.send", send],
             ] as const
