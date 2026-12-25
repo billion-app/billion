@@ -200,3 +200,20 @@ void test("no contradiction, or one pointing past the list, is none", async () =
       null,
     );
 });
+
+void test("words typed with curly quotes are kept as the writer typed them", async () => {
+  const verdict = await llmAdvisoryModel(
+    recordingModel({
+      reading: "",
+      problems: [
+        problem("ad_hominem", "You're a liar", "This insults the author."),
+        problem("loaded_language", '"tax grab" - again', "Loaded words."),
+      ],
+      moveToStep: null,
+    }),
+  ).check({ ...draft, body: "You’re a liar. It’s a “tax grab” — again." });
+  assert.deepEqual(
+    verdict.problems.map((p) => p.words),
+    ["You’re a liar", "“tax grab” — again"],
+  );
+});

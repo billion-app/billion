@@ -20,10 +20,14 @@ import { trySpendAiCall } from "./store";
  * Bump when the prompt or model changes what a verdict means, so a draft
  * checked before is checked again rather than answered from the old verdict.
  */
-const CHECK_VERSION = 2;
+const CHECK_VERSION = 3;
 
-/** How long a post waits on a check the composer never ran before posting anyway. */
-export const POST_CHECK_TIMEOUT_MS = 10_000;
+/**
+ * How long a post waits on a check the composer never ran before posting
+ * anyway. A check takes about 7 seconds, and one sent right after typing
+ * queues behind the composer's own.
+ */
+export const POST_CHECK_TIMEOUT_MS = 20_000;
 
 /**
  * Fresh checks a writer's posts may start per hour. Past it a post is refused

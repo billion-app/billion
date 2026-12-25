@@ -15,6 +15,28 @@ void test("slurs and threats are refused, also when disguised", () => {
     assert.equal(isAbusive(text), true, text);
 });
 
+void test("calling the reader a name is refused, however it is typed", () => {
+  for (const text of [
+    "You’re a dumb idiot",
+    "You're a dumb idiot",
+    "you are so stupid",
+    "ur a moron",
+    "Read the bill, you absolute idiot.",
+  ])
+    assert.equal(isAbusive(text), true, text);
+});
+
+void test("harsh words about a claim, or an insult being quoted, pass", () => {
+  for (const text of [
+    "That is a stupid rule and here is why.",
+    "You are not stupid, but this number is wrong.",
+    "Calling you a moron doesn't answer the point.",
+    "You are losing the argument on cost.",
+    "You're right that the dumb part is the deadline.",
+  ])
+    assert.equal(isAbusive(text), false, text);
+});
+
 void test("policy words and plain swearing pass", () => {
   for (const text of [
     "The bill funds rape kit testing in every county.",

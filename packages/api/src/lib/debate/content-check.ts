@@ -66,14 +66,28 @@ const slurs = new RegExpMatcher({
 const THREAT =
   /\b(?:kill\s+your\s*self|kys|go\s+die|hope\s+you\s+(?:die|get\s+(?:hurt|killed|raped))|i(?:'ll|\s+will|\s+am\s+going\s+to|'m\s+going\s+to|'m\s+gonna)\s+(?:kill|hurt|find|shoot|stab)\s+you)\b/i;
 
+const NAMES = "idiots?|morons?|imbeciles?|dumbass(?:es)?|losers?|scum";
+const BEFORE_NAME =
+  "(?:(?:a|an|such|just|really|so|all|the|total|complete|absolute|utter|fucking|damn|dumb|stupid|ignorant|pathetic)\\s+)";
+
+/**
+ * Calling the reader a name. Billion's check flags insults of every kind, but
+ * it can be slow or down; the plainest ones are refused without it. Only words
+ * said to "you" count, so "that is a stupid rule" stays allowed.
+ */
+const INSULT = new RegExp(
+  `\\b(?:you\\s+are|you['’]?re|ur)\\s+${BEFORE_NAME}{0,4}(?:${NAMES}|stupid|dumb)\\b|\\byou\\s+(?!an?\\s)${BEFORE_NAME}{0,3}(?:${NAMES})\\b`,
+  "i",
+);
+
 const LINK = /\bhttps?:\/\/|\bwww\.[\w-]+\.\w/gi;
 
 /** More links than this in one post reads as advertising, not an argument. */
 export const MAX_LINKS = 2;
 
-/** True when the text holds a slur or a threat of harm. */
+/** True when the text holds a slur, a threat of harm or an insult to the reader. */
 export function isAbusive(text: string): boolean {
-  return THREAT.test(text) || slurs.hasMatch(text);
+  return THREAT.test(text) || INSULT.test(text) || slurs.hasMatch(text);
 }
 
 const normalize = (text: string) =>
