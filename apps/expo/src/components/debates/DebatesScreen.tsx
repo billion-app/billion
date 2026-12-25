@@ -119,7 +119,7 @@ export function DebatesScreen() {
       }),
     );
 
-  const [saved] = useSavedDebates();
+  const [saved, toggleSaved] = useSavedDebates();
   const needle = query?.trim().toLocaleLowerCase() ?? "";
   const filtered = (topics.data ?? []).filter(
     (topic) =>
@@ -223,9 +223,9 @@ export function DebatesScreen() {
           ),
         };
 
-  // Suggestions are ranked across every question, whichever feed is showing.
+  // The menu ranks and searches every question, whichever feed is showing.
   const all = topics.data ?? [];
-  const suggested = rankFeed(
+  const questions = rankFeed(
     all.map((topic) => ({
       key: topic.key,
       subject: subjectOf(topic),
@@ -235,54 +235,73 @@ export function DebatesScreen() {
     })),
     learned.signals,
     learned.at,
-  )
-    .slice(0, 5)
-    .flatMap(({ key }) => {
-      const topic = all.find((entry) => entry.key === key);
-      if (!topic) return [];
-      const measure = topic.source.kind === "measure";
-      const record = measure
-        ? guide.data?.measures.find(
-            (m) => String(m.number) === topic.source.number,
-          )
-        : undefined;
-      const replies = topic.argumentCount + topic.replyCount;
-      return [
-        {
-          id: key,
-          label: measure
-            ? t("debatesTab.prop", { number: topic.source.number })
-            : topic.source.number,
-          detail: replies
-            ? t("debate.posts", { count: replies })
-            : record
-              ? plainTitle(record.displayTitle ?? record.title)
-              : topic.question,
-          subject: subjectOf(topic),
-          onPress: () => {
-            recordSignal({ kind: "open", key, subject: subjectOf(topic) });
-            openTopic(router, topic);
-          },
+  ).flatMap(({ key }) => {
+    const topic = all.find((entry) => entry.key === key);
+    if (!topic) return [];
+    const measure = topic.source.kind === "measure";
+    const record = measure
+      ? guide.data?.measures.find(
+          (m) => String(m.number) === topic.source.number,
+        )
+      : undefined;
+    return [
+      {
+        id: key,
+        label: measure
+          ? t("debatesTab.prop", { number: topic.source.number })
+          : topic.source.number,
+        detail: record
+          ? plainTitle(record.displayTitle ?? record.title)
+          : topic.question,
+        subject: subjectOf(topic),
+        // Voter guide arguments alone are not people talking.
+        takes: topic.lastActivityAt
+          ? {
+              label: t("debate.posts", {
+                count: topic.argumentCount + topic.replyCount,
+              }),
+              people: topic.people,
+            }
+          : undefined,
+        saved: saved.has(key),
+        onSave: () => {
+          haptic.tap();
+          if (!saved.has(key))
+            recordSignal({ kind: "save", key, subject: subjectOf(topic) });
+          void toggleSaved(key);
         },
-      ];
-    });
+        onPress: () => {
+          recordSignal({ kind: "open", key, subject: subjectOf(topic) });
+          openTopic(router, topic);
+        },
+      },
+    ];
+  });
+  const counted = (id: Feed) =>
+    all.filter((topic) =>
+      id === "saved" ? saved.has(topic.key) : topic.source.kind === id,
+    ).length;
 
   return (
     <Drawer
       open={menu}
       onClose={() => setMenu(false)}
       menu={{
-        suggested,
-        onSeeAll: () => {
-          setFeed("all");
-          go("home");
-        },
+        questions,
+        waiting:
+          owed > 0
+            ? {
+                label: t("debatesTab.waiting", { count: owed }),
+                onPress: () => go("activity"),
+              }
+            : undefined,
         feeds: [
           ...feeds
             .filter((entry) => entry.id !== "all")
             .map((entry) => ({
               ...entry,
               on: feed === entry.id,
+              count: counted(entry.id),
               onPress: () => {
                 setFeed(entry.id);
                 go("home");

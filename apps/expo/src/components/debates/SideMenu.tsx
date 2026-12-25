@@ -1,14 +1,16 @@
 /**
  * The drawer behind the two-line button, laid out as Threads lays out its own:
- * the screen slides aside and dims, showing suggested questions and the other
- * feeds underneath.
+ * the screen slides aside and dims. Underneath, a reader can search every
+ * question, see what is waiting on them, keep questions and switch feeds.
  */
 import { useEffect, useState } from "react";
 import {
+  Keyboard,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -20,11 +22,12 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import type { VisualKey } from "@acme/validators";
+import type { DebateMascot, VisualKey } from "@acme/validators";
 
 import type { GlyphName } from "../debate/glyphs";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { Glyph } from "../debate/glyphs";
+import { Face } from "../debate/karma/parts";
 import { D, haptic } from "../debate/kit";
 import { SubjectArt } from "../viz/SubjectArt";
 
@@ -35,24 +38,40 @@ export interface MenuEntry {
   label: string;
   glyph: GlyphName;
   on?: boolean;
+  /** How many questions the feed holds. */
+  count?: number;
   onPress: () => void;
 }
 
-export interface MenuSuggestion {
+export interface MenuQuestion {
   id: string;
+  /** "Prop 3". */
   label: string;
+  /** What it is about, in the measure's own plain title. */
   detail: string;
   subject: VisualKey;
+  /** Takes on it and who wrote them; absent until a person has written. */
+  takes?: {
+    label: string;
+    people: { id: string; name: string; mascot: DebateMascot | null }[];
+  };
+  saved: boolean;
+  onSave: () => void;
   onPress: () => void;
 }
 
 export interface MenuProps {
-  suggested: MenuSuggestion[];
-  onSeeAll: () => void;
+  /** Every question, best suggestion first. */
+  questions: MenuQuestion[];
+  /** Answers the reader owes, when there are any. */
+  waiting?: { label: string; onPress: () => void };
   feeds: MenuEntry[];
   /** Shown under the feeds once "See all" is pressed. */
   more: MenuEntry[];
 }
+
+/** How many suggestions show before "See all". */
+const SUGGESTED = 4;
 
 export function Drawer({
   open,
@@ -88,7 +107,7 @@ export function Drawer({
         accessibilityElementsHidden={!open}
         importantForAccessibility={open ? "auto" : "no-hide-descendants"}
       >
-        <Menu {...menu} onClose={onClose} />
+        <Menu {...menu} open={open} onClose={onClose} />
       </View>
       <Animated.View style={[s.screen, slide]}>
         <View
@@ -117,23 +136,51 @@ export function Drawer({
 }
 
 function Menu({
-  suggested,
-  onSeeAll,
+  questions,
+  waiting,
   feeds,
   more,
+  open,
   onClose,
-}: MenuProps & { onClose: () => void }) {
+}: MenuProps & { open: boolean; onClose: () => void }) {
   const { t } = useAppTranslation();
   const insets = useSafeAreaInsets();
   const [all, setAll] = useState(false);
+  const [everyFeed, setEveryFeed] = useState(false);
+  const [query, setQuery] = useState("");
+  // A closed drawer forgets the search, so it opens clean next time.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (!open) {
+      setQuery("");
+      setAll(false);
+    }
+  }
+  useEffect(() => {
+    if (!open) Keyboard.dismiss();
+  }, [open]);
+
   const choose = (then: () => void) => () => {
     haptic.tap();
     onClose();
     then();
   };
+  const needle = query.trim().toLocaleLowerCase();
+  const found = questions.filter((q) =>
+    `${q.label} ${q.detail}`.toLocaleLowerCase().includes(needle),
+  );
+  const saved = questions.filter((q) => q.saved);
+  const rest = questions.filter((q) => !q.saved);
+  const row = (item: MenuQuestion) => (
+    <Question key={item.id} item={item} onPress={choose(item.onPress)} />
+  );
+
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       contentContainerStyle={{
         paddingTop: insets.top + 16,
         paddingBottom: insets.bottom + 24,
@@ -143,59 +190,155 @@ function Menu({
       <Text style={s.title} accessibilityRole="header">
         {t("debatesTab.questions")}
       </Text>
-      {suggested.length ? (
+      <View style={s.search}>
+        <Glyph name="search" size={17} color={D.muted} />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t("debatesTab.search")}
+          placeholderTextColor={D.muted}
+          style={s.input}
+          returnKeyType="search"
+          autoCorrect={false}
+          clearButtonMode="while-editing"
+          accessibilityLabel={t("debatesTab.search")}
+          testID="debates-menu-search"
+        />
+      </View>
+
+      {needle ? (
+        found.length ? (
+          <View style={s.found}>{found.map(row)}</View>
+        ) : (
+          <Text style={[s.section, s.found]}>{t("debatesTab.noResults")}</Text>
+        )
+      ) : (
         <>
-          <Heading
-            label={t("debatesTab.suggested")}
-            action={t("debatesTab.seeAll")}
-            onPress={choose(onSeeAll)}
-          />
-          {suggested.map((item) => (
+          {waiting ? (
             <Pressable
-              key={item.id}
-              onPress={choose(item.onPress)}
-              style={({ pressed }) => [s.suggestion, pressed && s.pressed]}
+              onPress={choose(waiting.onPress)}
+              style={({ pressed }) => [s.waiting, pressed && s.pressed]}
               accessibilityRole="button"
-              accessibilityLabel={`${item.label}. ${item.detail}`}
+              testID="debates-menu-waiting"
             >
-              <SubjectArt subject={item.subject} seed={item.id} style={s.art} />
-              <View style={s.words}>
-                <Text style={s.label} numberOfLines={1}>
-                  {item.label}
-                </Text>
-                <Text style={s.detail} numberOfLines={1}>
-                  {item.detail}
-                </Text>
+              <Glyph name="heart" size={22} color={D.no} />
+              <Text style={[s.label, s.words]}>{waiting.label}</Text>
+              <Glyph name="go" size={14} color={D.muted} />
+            </Pressable>
+          ) : null}
+          {saved.length ? (
+            <>
+              <Heading label={t("debatesTab.saved")} />
+              {saved.map(row)}
+            </>
+          ) : null}
+          {rest.length ? (
+            <>
+              <Heading
+                label={t("debatesTab.suggested")}
+                action={
+                  rest.length > SUGGESTED
+                    ? t(all ? "debatesTab.showLess" : "debatesTab.seeAll")
+                    : undefined
+                }
+                onPress={() => {
+                  haptic.tap();
+                  setAll(!all);
+                }}
+              />
+              {(all ? rest : rest.slice(0, SUGGESTED)).map(row)}
+            </>
+          ) : null}
+          <Heading
+            label={t("debatesTab.otherFeeds")}
+            action={t(everyFeed ? "debatesTab.showLess" : "debatesTab.seeAll")}
+            onPress={() => {
+              haptic.tap();
+              setEveryFeed(!everyFeed);
+            }}
+          />
+          {(everyFeed ? [...feeds, ...more] : feeds).map((entry) => (
+            <Pressable
+              key={entry.id}
+              onPress={choose(entry.onPress)}
+              style={({ pressed }) => [s.entry, pressed && s.pressed]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: !!entry.on }}
+              testID={`debates-menu-${entry.id}`}
+            >
+              <View style={s.symbol}>
+                <Glyph name={entry.glyph} size={28} color={D.text} />
               </View>
+              <Text style={[s.label, s.words]}>{entry.label}</Text>
+              {entry.on ? (
+                <Glyph name="checked" size={18} color={D.text} />
+              ) : entry.count ? (
+                <Text style={s.section}>{entry.count}</Text>
+              ) : null}
             </Pressable>
           ))}
         </>
-      ) : null}
-      <Heading
-        label={t("debatesTab.otherFeeds")}
-        action={t(all ? "debatesTab.showLess" : "debatesTab.seeAll")}
-        onPress={() => {
-          haptic.tap();
-          setAll(!all);
-        }}
-      />
-      {(all ? [...feeds, ...more] : feeds).map((entry) => (
-        <Pressable
-          key={entry.id}
-          onPress={choose(entry.onPress)}
-          style={({ pressed }) => [s.entry, pressed && s.pressed]}
-          accessibilityRole="button"
-          accessibilityState={{ selected: !!entry.on }}
-          testID={`debates-menu-${entry.id}`}
-        >
-          <View style={s.symbol}>
-            <Glyph name={entry.glyph} size={28} color={D.text} />
-          </View>
-          <Text style={[s.label, s.words]}>{entry.label}</Text>
-          {entry.on ? <Glyph name="checked" size={18} color={D.text} /> : null}
-        </Pressable>
-      ))}
+      )}
     </ScrollView>
+  );
+}
+
+function Question({
+  item,
+  onPress,
+}: {
+  item: MenuQuestion;
+  onPress: () => void;
+}) {
+  const { t } = useAppTranslation();
+  return (
+    <View style={s.question}>
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => [s.open, pressed && s.pressed]}
+        accessibilityRole="button"
+        accessibilityLabel={[item.label, item.detail, item.takes?.label]
+          .filter(Boolean)
+          .join(". ")}
+      >
+        <SubjectArt subject={item.subject} seed={item.id} style={s.art} />
+        <View style={s.words}>
+          <Text style={s.label} numberOfLines={1}>
+            {item.label}
+          </Text>
+          <Text style={s.detail} numberOfLines={3}>
+            {item.detail}
+          </Text>
+          {item.takes ? (
+            <View style={s.takes}>
+              {item.takes.people.map((person) => (
+                <Face
+                  key={person.id}
+                  name={person.name}
+                  mascot={person.mascot}
+                  size={18}
+                />
+              ))}
+              <Text style={s.takesLabel}>{item.takes.label}</Text>
+            </View>
+          ) : null}
+        </View>
+      </Pressable>
+      <Pressable
+        onPress={item.onSave}
+        hitSlop={8}
+        style={s.save}
+        accessibilityRole="button"
+        accessibilityLabel={t("debatesTab.save")}
+        accessibilityState={{ selected: item.saved }}
+      >
+        <Glyph
+          name="bookmark"
+          size={20}
+          color={item.saved ? D.accent : D.muted}
+        />
+      </Pressable>
+    </View>
   );
 }
 
@@ -205,15 +348,17 @@ function Heading({
   onPress,
 }: {
   label: string;
-  action: string;
-  onPress: () => void;
+  action?: string;
+  onPress?: () => void;
 }) {
   return (
     <View style={s.heading}>
       <Text style={s.section}>{label}</Text>
-      <Pressable onPress={onPress} hitSlop={12} accessibilityRole="button">
-        <Text style={s.section}>{action}</Text>
-      </Pressable>
+      {action ? (
+        <Pressable onPress={onPress} hitSlop={12} accessibilityRole="button">
+          <Text style={s.section}>{action}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -238,13 +383,39 @@ const s = StyleSheet.create({
     marginBottom: 8,
   },
   section: { color: D.muted, fontSize: 15, fontWeight: "500" },
-  suggestion: {
+  search: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    minHeight: 60,
+    gap: 8,
+    height: 40,
+    marginTop: 14,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: D.card,
   },
-  art: { width: 30, height: 30, borderRadius: 8 },
+  input: { flex: 1, color: D.text, fontSize: 16, padding: 0 },
+  found: { marginTop: 14 },
+  waiting: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    minHeight: 52,
+    marginTop: 14,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    backgroundColor: D.card,
+  },
+  question: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  open: { flex: 1, flexDirection: "row", gap: 12, paddingVertical: 10 },
+  art: { width: 36, height: 36, borderRadius: 10, marginTop: 3 },
+  takes: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 5,
+  },
+  takesLabel: { color: D.text, fontSize: 13, fontWeight: "600" },
+  save: { width: 28, paddingTop: 12, alignItems: "flex-end" },
   words: { flex: 1 },
   label: { color: D.name, fontSize: 17, fontWeight: "600", lineHeight: 22 },
   detail: { color: D.muted, fontSize: 15, lineHeight: 20 },

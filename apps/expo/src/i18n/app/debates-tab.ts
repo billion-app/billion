@@ -262,6 +262,11 @@ export const debatesTabStrings = {
     zh: "辩论",
   },
   "debatesTab.replies": { en: "Replies", es: "Respuestas", zh: "回复" },
+  "debatesTab.waiting": {
+    en: { one: "{count} waiting on you", other: "{count} waiting on you" },
+    es: { one: "{count} te espera", other: "{count} te esperan" },
+    zh: { one: "{count} 条等你回应", other: "{count} 条等你回应" },
+  },
   "debatesTab.suggested": { en: "Suggested", es: "Sugeridas", zh: "推荐" },
   "debatesTab.seeAll": { en: "See all", es: "Ver todo", zh: "查看全部" },
   "debatesTab.showLess": { en: "Show less", es: "Ver menos", zh: "收起" },
