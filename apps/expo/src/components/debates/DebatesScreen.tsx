@@ -112,7 +112,7 @@ export function DebatesScreen() {
   };
 
   const compose = () =>
-    requireSignIn(t("debate.signIn.inbox"), () =>
+    requireSignIn(t("debate.signIn.argue"), () =>
       router.push({
         pathname: "/debate/compose",
         params: { mode: "argument" },
@@ -167,7 +167,7 @@ export function DebatesScreen() {
     return topic ? subjectOf(topic) : null;
   });
   const write = (debateId: string) =>
-    requireSignIn(t("debate.signIn.inbox"), () =>
+    requireSignIn(t("debate.signIn.argue"), () =>
       router.push({
         pathname: "/debate/compose",
         params: { mode: "argument", debateId },
