@@ -128,6 +128,29 @@ Keep screenshots, review logs, and temporary PR writeups outside version control
 
 Describe what changed and how you verified it in the PR. When behavior changes, update its guide and retain links to the relevant code. Prefer explaining the data flow over copying entire interfaces or dependency version lists into prose.
 
+### Database tests and debate fuzzing
+
+`pnpm test` skips every test that needs Postgres. With the local database running, this runs the API's, each on its own fresh copy that is dropped afterwards:
+
+```bash
+pnpm --filter @acme/api test:db               # all of them, a few minutes
+pnpm --filter @acme/api test:db debate-safety # only files whose path matches
+```
+
+CI runs the same command. Candidate research tests are left out because they need collected files that are not in the repository.
+
+One of them, [debate-fuzz-db.test.ts](packages/api/test/debate-fuzz-db.test.ts), plays random debates: a few people post, reply, concede, delete, report, block and leave in orders nobody thought to test, first one at a time and then at the same moment. After every step [debate-world.ts](packages/api/test/debate-world.ts) checks what must always be true. For example, everything in Your turn can be answered, and nobody can read words that were deleted, held or written by someone they blocked. When you add an action or a rule to the debate, add it there too.
+
+A failure prints the shortest list of steps that still breaks a rule, with a `seed` and a `path`. Give both back to replay only those steps:
+
+```bash
+DEBATE_FUZZ_SEED=7 DEBATE_FUZZ_PATH=12:4:3:4 pnpm --filter @acme/api test:db debate-fuzz
+```
+
+A failure among people acting at the same moment depends on timing, so it may need a few tries. Pull requests always use the same seed. The nightly [Fuzz workflow](.github/workflows/fuzz.yml) uses a new one and plays many more debates; `DEBATE_FUZZ_RUNS` sets how many.
+
+[typing.property.test.ts](packages/api/src/lib/debate/typing.property.test.ts) needs no database. It types the same words the way different keyboards do and checks that every filter still sees them.
+
 ### Notification delivery integration test
 
 The delivery regression test uses real Postgres and mocks only the Expo Push HTTP response. Use a separate, empty local database whose name ends in `_test`; never point it at a shared database. Apply the committed migrations before running it:

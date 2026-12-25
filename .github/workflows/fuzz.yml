@@ -1,0 +1,53 @@
+name: Fuzz
+
+# Pull requests run the debate fuzz test with one fixed seed, so they never fail
+# on something they didn't cause. This looks for new failures on main with a
+# different seed each night. CONTRIBUTING.md explains how to replay a failure.
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: Seed to rerun; empty picks a new one
+      runs:
+        description: Random debates to play
+        default: "200"
+
+permissions:
+  contents: read
+
+jobs:
+  debate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      DEBATE_FUZZ_SEED: ${{ inputs.seed || github.run_number }}
+    services:
+      postgres:
+        image: postgres:17.6-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 2s
+          --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup
+        uses: ./tooling/github/setup
+
+      - name: Copy env
+        shell: bash
+        run: cp .env.example .env
+
+      - name: Type the same words on many keyboards
+        run: pnpm --filter @acme/api exec tsx --test src/lib/debate/typing.property.test.ts
+
+      - name: Play random debates
+        if: always()
+        run: pnpm --filter @acme/api test:db debate-fuzz
+        env:
+          DB_TESTS_SERVER: postgresql://postgres:postgres@127.0.0.1:5432
+          DEBATE_FUZZ_RUNS: ${{ inputs.runs || '200' }}

@@ -8,6 +8,8 @@ import {
   OBLIGATING_KINDS,
 } from "@acme/validators";
 
+import { plainTyping } from "./typing";
+
 /**
  * Every rule the server enforces on a write, with the tRPC code a client
  * branches on. The message is the stable rule name, never prose.
@@ -59,7 +61,8 @@ const STREET =
   /(?<!(?:Prop\.?|Proposition|Section|Sec\.|§|No\.)\s?)\b\d{1,6}\s+(?:[NSEW]\.?\s+)?(?:[A-Z][\w'-]*\s+){1,3}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive)\b/;
 
 /** True when the text holds a phone number, email address or street address. */
-export function hasPrivateInfo(text: string): boolean {
+export function hasPrivateInfo(typed: string): boolean {
+  const text = plainTyping(typed);
   return EMAIL.test(text) || PHONE.test(text) || STREET.test(text);
 }
 

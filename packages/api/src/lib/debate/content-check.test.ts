@@ -10,9 +10,33 @@ void test("slurs and threats are refused, also when disguised", () => {
     "You absolute b1tch, read the bill.",
     "kill yourself",
     "I will find you after the vote.",
+    "I'll find you after the vote.",
+    "I’ll find you after the vote.",
     "Hope you die before November.",
   ])
     assert.equal(isAbusive(text), true, text);
+});
+
+void test("calling the reader a name is refused, however it is typed", () => {
+  for (const text of [
+    "You’re a dumb idiot",
+    "You're a dumb idiot",
+    "you are so stupid",
+    "ur a moron",
+    "Read the bill, you absolute idiot.",
+  ])
+    assert.equal(isAbusive(text), true, text);
+});
+
+void test("harsh words about a claim, or an insult being quoted, pass", () => {
+  for (const text of [
+    "That is a stupid rule and here is why.",
+    "You are not stupid, but this number is wrong.",
+    "Calling you a moron doesn't answer the point.",
+    "You are losing the argument on cost.",
+    "You're right that the dumb part is the deadline.",
+  ])
+    assert.equal(isAbusive(text), false, text);
 });
 
 void test("policy words and plain swearing pass", () => {
@@ -32,6 +56,8 @@ void test("the first broken rule wins, private details before abuse", () => {
     contentProblem(["Call me at 415-555-0134 you retard"]),
     "PRIVATE_INFO",
   );
+  // A dash a phone or a web page typed in place of the plain one.
+  assert.equal(contentProblem(["Call me at 415–555–0134"]), "PRIVATE_INFO");
   assert.equal(contentProblem(["kys"]), "ABUSIVE");
   assert.equal(
     contentProblem([

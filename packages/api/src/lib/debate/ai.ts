@@ -5,6 +5,8 @@ import { z } from "zod/v4";
 import type { FlagProblem, PostKind } from "@acme/validators";
 import { FALLACIES, MAX_FLAGS, sameProblem } from "@acme/validators";
 
+import { foldTyping } from "./typing";
+
 /**
  * The debate's model calls, each behind its own seam so the model can change
  * and tests can use a fake. A failed or slow call never blocks a post.
@@ -205,11 +207,12 @@ function foundProblems(
   return kept.slice(0, MAX_FLAGS);
 }
 
+/** The writer's own words the model pointed at, or null when they aren't there. */
 function wordsIn(texts: string[], words: string): string | null {
   if (!words) return null;
   for (const text of texts) {
     if (text.includes(words)) return words;
-    const at = text.toLocaleLowerCase().indexOf(words.toLocaleLowerCase());
+    const at = foldTyping(text).indexOf(foldTyping(words));
     if (at >= 0) return text.slice(at, at + words.length);
   }
   return null;

@@ -55,6 +55,64 @@ export async function lock(tx: Tx, key: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${key}))`);
 }
 
+/** The post and everything it answers, up to its argument. */
+const withAncestors = (postId: string) => sql`
+  above as (
+    select id, parent_id from debate_post where id = ${postId}
+    union all
+    select p.id, p.parent_id from debate_post p join above on p.id = above.parent_id
+  )`;
+
+/**
+ * Makes writers under one argument take turns. A concession, a reply and a
+ * removal each change what the others may do, so whoever holds the turn reads
+ * the state again before writing.
+ */
+export async function lockThread(tx: Tx, postId: string) {
+  const { rows } = await tx.execute<{ id: string }>(
+    sql`with recursive ${withAncestors(postId)} select id from above where parent_id is null`,
+  );
+  if (rows[0]) await lock(tx, `debate-thread:${rows[0].id}`);
+}
+
+/** True when the post or one it answers was conceded. Read in the thread's turn. */
+export async function isClosed(tx: Tx, postId: string): Promise<boolean> {
+  const { rows } = await tx.execute(sql`
+    with recursive ${withAncestors(postId)}
+    select 1 from debate_post request join above on request.parent_id = above.id
+    where request.resolution = 'conceded' limit 1`);
+  return rows.length > 0;
+}
+
+/**
+ * Taking down the reply that answered a request puts the request back on its
+ * author, unless another reply of theirs still answers it. Under a post that
+ * has since closed by a concession nobody can reply, so there it closes too.
+ */
+export async function reopenRequest(
+  tx: Tx,
+  answer: { id: string; parentId: string | null; authorId: string | null },
+) {
+  if (!answer.parentId || !answer.authorId) return;
+  const closed = await isClosed(tx, answer.parentId);
+  await tx.execute(sql`
+    update debate_post request
+    set resolution = ${closed ? "closed" : null},
+        resolved_at = ${closed ? sql`now()` : null}
+    from debate_post asked
+    where request.id = ${answer.parentId}
+      and request.resolution = 'answered'
+      and asked.id = request.parent_id
+      and asked.author_id = ${answer.authorId}
+      and not exists (
+        select 1 from debate_post other
+        where other.parent_id = request.id
+          and other.author_id = ${answer.authorId}
+          and other.id <> ${answer.id}
+          and other.removed_at is null
+      )`);
+}
+
 /** Counts one model call against the writer's hourly cap for `purpose`; false once it is spent. */
 export async function trySpendAiCall(
   userId: string,

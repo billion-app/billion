@@ -361,6 +361,7 @@ export function SignInSheet() {
             <WhiteButton
               label={t("account.signIn.passkey")}
               icon={<PasskeyGlyph />}
+              besideApple={offered.includes("apple")}
               busy={busy("passkey")}
               disabled={working}
               onPress={() => void run("passkey", () => continueWithPasskey())}
@@ -449,13 +450,13 @@ export function SignInSheet() {
               />
             </View>
           ) : null}
-          <FailedNotice status={status} />
           {busy("apple") ? (
             <ActivityIndicator
               color={P.quiet}
               accessibilityLabel={t("account.signIn.working")}
             />
           ) : null}
+          <FailedNotice status={status} />
           <AgreeLine />
         </Animated.View>
       )}

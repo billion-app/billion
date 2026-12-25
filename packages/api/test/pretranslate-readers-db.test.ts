@@ -175,6 +175,15 @@ void test(
         async () => {
           const brief = BillBriefRecordSchema.parse({
             version: BILL_BRIEF_VERSION,
+            source: {
+              versionCode: "ih",
+              versionLabel: "Introduced in House",
+              textHash: "a".repeat(64),
+              sections: 1,
+              mode: "full",
+              analysisVersion: 1,
+              unanalysed: [],
+            },
             legalStatus: "proposed",
             verifiedQuotes: 0,
             generatedAt: new Date(now).toISOString(),

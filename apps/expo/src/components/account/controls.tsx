@@ -44,12 +44,15 @@ export function Notice({ symbol, text }: { symbol: SFSymbol; text: string }) {
 export function WhiteButton({
   label,
   icon,
+  besideApple = false,
   busy = false,
   disabled = false,
   onPress,
 }: {
   label: string;
   icon?: React.ReactNode;
+  /** Matches the label size iOS draws in the Apple button at this height. */
+  besideApple?: boolean;
   busy?: boolean;
   disabled?: boolean;
   onPress: () => void;
@@ -72,7 +75,16 @@ export function WhiteButton({
       ) : (
         <>
           {icon}
-          <Text style={s.whiteLabel}>{label}</Text>
+          <Text
+            style={[s.whiteLabel, besideApple && s.appleSized]}
+            {...(besideApple && {
+              numberOfLines: 1,
+              adjustsFontSizeToFit: true,
+              minimumFontScale: 0.75,
+            })}
+          >
+            {label}
+          </Text>
         </>
       )}
     </Pressable>
@@ -109,10 +121,13 @@ export function SecondaryButton({
 /** A quiet text button, for a way out that shouldn't compete with the main one. */
 export function TextButton({
   label,
+  quiet = false,
   disabled = false,
   onPress,
 }: {
   label: string;
+  /** Gray, for the lesser of two text buttons. */
+  quiet?: boolean;
   disabled?: boolean;
   onPress: () => void;
 }) {
@@ -130,7 +145,7 @@ export function TextButton({
         pressed && s.textPressed,
       ]}
     >
-      <Text style={s.textLabel}>{label}</Text>
+      <Text style={[s.textLabel, quiet && s.textQuiet]}>{label}</Text>
     </Pressable>
   );
 }
@@ -170,6 +185,7 @@ const s = StyleSheet.create({
     textAlign: "center",
     flexShrink: 1,
   },
+  appleSized: { ...sf.medium, fontSize: 20 },
   glyph: { width: 22, height: 22 },
   secondary: {
     minHeight: 52,
@@ -198,6 +214,7 @@ const s = StyleSheet.create({
     color: accent.main,
     textAlign: "center",
   },
+  textQuiet: { color: P.quiet },
   textPressed: { opacity: 0.6 },
   pressed: { opacity: 0.8, transform: [{ scale: 0.985 }] },
   dimmed: { opacity: 0.45 },
