@@ -268,6 +268,7 @@ export default function PropositionDetailScreen() {
                   url={measure.sourceUrl}
                 />
               )}
+            <DebateInvite number={measure.number} inline />
             {measure.contextualExplanation ? (
               <PropositionContext analysis={measure.contextualExplanation} />
             ) : (

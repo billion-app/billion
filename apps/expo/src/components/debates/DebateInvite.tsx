@@ -16,7 +16,14 @@ import { openTopic } from "./TopicRow";
 
 const FACE = 32;
 
-export function DebateInvite({ number }: { number: string | undefined }) {
+export function DebateInvite({
+  number,
+  inline,
+}: {
+  number: string | undefined;
+  /** Inside the page's text, not pinned to the bottom of the screen. */
+  inline?: boolean;
+}) {
   const { t } = useAppTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -28,7 +35,11 @@ export function DebateInvite({ number }: { number: string | undefined }) {
   if (!topic || !number) return null;
   const title = t("debatesTab.invite", { number });
   return (
-    <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+    <View
+      style={
+        inline ? null : [s.bar, { paddingBottom: Math.max(insets.bottom, 12) }]
+      }
+    >
       <Pressable
         onPress={() => {
           haptic.tap();
@@ -37,7 +48,7 @@ export function DebateInvite({ number }: { number: string | undefined }) {
         style={({ pressed }) => [s.button, pressed && s.pressed]}
         accessibilityRole="button"
         accessibilityLabel={`${title}. ${t("debatesTab.inviteAsk")}`}
-        testID="proposition-debate"
+        testID={inline ? "proposition-debate-inline" : "proposition-debate"}
       >
         <View style={s.faces}>
           <Mascot name="yes" mascot="heart" size={FACE} />

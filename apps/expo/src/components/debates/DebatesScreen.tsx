@@ -38,6 +38,7 @@ import { D, SkeletonBlock } from "../debate/kit";
 import { EmptyState, ErrorState } from "../debate/ui";
 import { measureSubject, plainTitle } from "../debate/useMeasureSubject";
 import { ActivityPage } from "./ActivityPage";
+import { DebatesMark } from "./DebatesMark";
 import { MyFace } from "./kit";
 import { ProfilePage } from "./ProfilePage";
 import { Drawer } from "./SideMenu";
@@ -291,6 +292,7 @@ export function DebatesScreen() {
               <Glyph name="menu" size={26} color={D.text} />
             </Pressable>
             <View style={s.brand}>
+              <DebatesMark size={30} />
               <Text
                 style={s.wordmark}
                 accessibilityRole="header"
@@ -463,7 +465,13 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8 },
-  brand: { flex: 1, alignItems: "center" },
+  brand: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
   wordmark: {
     color: D.text,
     fontSize: 24,

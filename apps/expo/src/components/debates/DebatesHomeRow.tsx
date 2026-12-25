@@ -35,6 +35,7 @@ import {
   useMeasureRecord,
 } from "../debate/useMeasureSubject";
 import { SubjectArt } from "../viz/SubjectArt";
+import { DebatesMark } from "./DebatesMark";
 import { openTopic } from "./TopicRow";
 
 const CARDS = 8;
@@ -76,9 +77,7 @@ export function DebatesHomeRow() {
         accessibilityRole="button"
         testID="home-all-debates"
       >
-        <View style={s.badge}>
-          <Glyph name="reply" size={24} color="#FFFFFF" />
-        </View>
+        <DebatesMark size={46} />
         <View style={s.headerWords}>
           <Text style={s.headerTitle} maxFontSizeMultiplier={1.35}>
             {t("debatesRow.title")}
@@ -283,14 +282,6 @@ const s = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 16,
     minHeight: 48,
-  },
-  badge: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: CARD,
   },
   headerWords: { flex: 1, gap: 3 },
   headerTitle: { color: "#FFFFFF", fontSize: 17, fontWeight: "700" },
