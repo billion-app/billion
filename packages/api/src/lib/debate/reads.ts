@@ -398,9 +398,13 @@ async function lastDebateActivity(userId: string): Promise<Date | null> {
   return new Date(Math.max(...times));
 }
 
-/** True for a row whose author `userId` blocked. */
-const byBlocked = (userId: string, authorId: SQLWrapper) =>
+/** True for a row whose author `userId` blocked; a visitor blocked nobody. */
+const byBlocked = (userId: string | null, authorId: SQLWrapper) =>
   sql`exists (select 1 from ${DebateBlock} where ${DebateBlock.blockerId} = ${userId} and ${DebateBlock.blockedId} = ${authorId})`;
+
+/** Anyone may read the post: not taken down, nor held until a moderator looks. */
+const readable = (post: { removedAt: SQLWrapper; heldAt: SQLWrapper }) =>
+  and(isNull(post.removedAt), isNull(post.heldAt));
 
 /**
  * Unresolved requests on the person's posts, oldest first. Requests from
@@ -415,10 +419,10 @@ async function owedRequests(userId: string) {
     .where(
       and(
         eq(parent.authorId, userId),
-        isNull(parent.removedAt),
+        readable(parent),
         inArray(DebatePost.kind, OBLIGATING),
         isNull(DebatePost.resolution),
-        isNull(DebatePost.removedAt),
+        readable(DebatePost),
         sql`${DebatePost.authorId} <> ${userId}`,
         sql`not ${byBlocked(userId, DebatePost.authorId)}`,
       ),
@@ -506,7 +510,7 @@ export async function inbox(viewer: Viewer & { userId: string }) {
     .where(
       and(
         eq(DebatePost.authorId, userId),
-        isNull(DebatePost.removedAt),
+        readable(DebatePost),
         sql`not ${byBlocked(userId, DebateReview.reviewerId)}`,
       ),
     )
@@ -780,7 +784,7 @@ export async function profile(userId: string, viewer: Viewer) {
       .where(
         and(
           eq(DebatePost.authorId, userId),
-          isNull(DebatePost.removedAt),
+          readable(DebatePost),
           sql`${DebatePost.framework} is not null`,
         ),
       )
@@ -805,7 +809,7 @@ export async function profile(userId: string, viewer: Viewer) {
       })
       .from(DebatePost)
       .innerJoin(Debate, eq(Debate.id, DebatePost.debateId))
-      .where(and(eq(DebatePost.authorId, userId), isNull(DebatePost.removedAt)))
+      .where(and(eq(DebatePost.authorId, userId), readable(DebatePost)))
       .orderBy(desc(DebatePost.createdAt))
       .limit(20),
     listsMindChanges
@@ -825,7 +829,8 @@ export async function profile(userId: string, viewer: Viewer) {
           .where(
             and(
               eq(DebateMindChange.userId, userId),
-              isNull(DebatePost.removedAt),
+              readable(DebatePost),
+              sql`not ${byBlocked(viewer.userId, DebatePost.authorId)}`,
               isNull(DebatePost.billionLens),
             ),
           )
@@ -878,7 +883,7 @@ export async function starterDebates() {
       and(
         eq(DebatePost.debateId, Debate.id),
         isNull(DebatePost.billionLens),
-        isNull(DebatePost.removedAt),
+        readable(DebatePost),
       ),
     )
     .groupBy(Debate.id)
@@ -921,7 +926,7 @@ export async function searchDebates(q: string) {
         ilike(Debate.question, pattern),
         // Every bill has a debate, opened by Billion's posts, once someone
         // opens it; one nobody has posted in is not worth citing yet.
-        sql`(${Debate.kind} <> 'bill' or exists (select 1 from ${DebatePost} where ${DebatePost.debateId} = ${Debate.id} and ${DebatePost.billionLens} is null and ${DebatePost.removedAt} is null))`,
+        sql`(${Debate.kind} <> 'bill' or exists (select 1 from ${DebatePost} where ${DebatePost.debateId} = ${Debate.id} and ${DebatePost.billionLens} is null and ${readable(DebatePost)}))`,
       ),
     )
     .orderBy(desc(sql`${Debate.kind} = 'framework'`), asc(Debate.question))
