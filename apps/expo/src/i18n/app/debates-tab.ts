@@ -315,26 +315,6 @@ export const debatesTabStrings = {
     es: "Inicia sesión para ver tu perfil de debate.",
     zh: "登录后即可查看你的辩论主页。",
   },
-  "debatesRow.title": {
-    en: "Which side are you on?",
-    es: "¿De qué lado estás?",
-    zh: "你站哪一边？",
-  },
-  "debatesRow.open": {
-    en: "Read the rest in Trillion",
-    es: "Lee el resto en Trillion",
-    zh: "在 Trillion 阅读全文",
-  },
-  "debatesRow.empty": {
-    en: "No one has argued this side. Will you?",
-    es: "Nadie ha defendido este lado. ¿Lo harás tú?",
-    zh: "还没有人为这一方辩护。你来吗？",
-  },
-  "debatesRow.all": {
-    en: "All debates",
-    es: "Todos los debates",
-    zh: "全部辩论",
-  },
 
   "trillionWelcome.title": {
     en: "A billion bills.\nA trillion views.",
@@ -376,5 +356,50 @@ export const debatesTabStrings = {
     en: "Read both sides",
     es: "Leer ambos lados",
     zh: "看看双方观点",
+  },
+  "debatesRow.title": {
+    en: "Debates",
+    es: "Debates",
+    zh: "辩论",
+  },
+  "debatesRow.count": {
+    en: "{count} questions to argue",
+    es: "{count} preguntas para debatir",
+    zh: "{count}个可辩论的问题",
+  },
+  "debatesRow.yesOn": {
+    en: "Yes on {name}",
+    es: "Sí a {name}",
+    zh: "赞成{name}",
+  },
+  "debatesRow.noOn": {
+    en: "No on {name}",
+    es: "No a {name}",
+    zh: "反对{name}",
+  },
+  "debatesRow.guide": {
+    en: "Voter guide",
+    es: "Guía del votante",
+    zh: "选民指南",
+  },
+  "debatesRow.more": {
+    en: "more",
+    es: "más",
+    zh: "更多",
+  },
+  "debatesRow.open": {
+    en: "Read the rest in Trillion",
+    es: "Lee el resto en Trillion",
+    zh: "在 Trillion 阅读全文",
+  },
+  "debatesRow.read": {
+    en: "Read the proposition",
+    es: "Leer la proposición",
+    zh: "阅读提案",
+  },
+  "debatesRow.share": {
+    en: "Share",
+    es: "Compartir",
+    zh: "分享",
   },
 } satisfies Catalog;
