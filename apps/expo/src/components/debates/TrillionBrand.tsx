@@ -36,7 +36,7 @@ const BODY = 34;
 const UNDER_BAR = 15;
 
 /** "Trillion" in single pen strokes, in the order a hand would make them. */
-const LETTERS: Stroke[] = [
+export const LETTERS: Stroke[] = [
   { d: "M2 6H27", length: 25 },
   { d: "M15 6V40", length: 34 },
   { d: "M36 40V19", length: 21 },

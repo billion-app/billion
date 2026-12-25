@@ -342,23 +342,28 @@ export function Mascot({
   );
 }
 
-/** The same character in a circle inside a larger drawing, such as the map. */
+/**
+ * The same character inside a larger drawing: in a circle, such as on the map,
+ * or on its own rounded tile.
+ */
 export function MascotAt({
   name,
   mascot,
   x,
   y,
   r,
+  tile,
 }: {
   name: string;
   mascot?: DebateMascot | null;
   x: number;
   y: number;
   r: number;
+  tile?: boolean;
 }) {
   return (
     <G transform={`translate(${x - r} ${y - r}) scale(${r / 50})`}>
-      <Art id={mascotFor(name, mascot)} disc />
+      <Art id={mascotFor(name, mascot)} disc={!tile} />
     </G>
   );
 }

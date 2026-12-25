@@ -427,6 +427,11 @@ export const debatesTabStrings = {
     es: "Ahora no",
     zh: "以后再说",
   },
+  "trillionWelcome.line": {
+    en: "Pick a side. Say why.",
+    es: "Elige un lado. Di por qué.",
+    zh: "选一边，说说理由。",
+  },
   "trillionWelcome.signIn": {
     en: "Sign in to agree or disagree",
     es: "Inicia sesión para opinar",
