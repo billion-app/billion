@@ -33,13 +33,20 @@ export function rankFeaturedBillCandidates<T extends FeaturedBillCandidate>(
   const recentCutoff =
     now.getTime() - FEATURED_BILL_RECENT_DAYS * 24 * 60 * 60 * 1000;
 
+  const isRecent = (candidate: T) =>
+    candidate.activityAt.getTime() >= recentCutoff;
+
   return candidates
-    .filter((candidate) => {
-      const score = featuredBillScore(candidate);
-      const isRecent = candidate.activityAt.getTime() >= recentCutoff;
-      return candidate.interestScore >= 60 && (isRecent || score >= 75);
-    })
+    .filter(
+      (candidate) =>
+        candidate.interestScore >= 60 &&
+        (isRecent(candidate) || featuredBillScore(candidate) >= 75),
+    )
     .sort((a, b) => {
+      // Quiet bills only fill the slots recent ones leave.
+      const recentDifference = Number(isRecent(b)) - Number(isRecent(a));
+      if (recentDifference !== 0) return recentDifference;
+
       const scoreDifference = featuredBillScore(b) - featuredBillScore(a);
       if (scoreDifference !== 0) return scoreDifference;
 

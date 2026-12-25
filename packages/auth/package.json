@@ -8,6 +8,7 @@
     "./client": "./src/client.ts",
     "./providers": "./src/providers.ts",
     "./code-mail": "./src/code-mail.ts",
+    "./delete-account": "./src/delete-account.ts",
     "./email-code": "./src/email-code.ts",
     "./env": "./env.ts"
   },

@@ -164,6 +164,7 @@
     "format": "prettier --check . --ignore-path ../../.gitignore",
     "lint": "eslint --flag unstable_native_nodejs_ts_config",
     "test": "tsx --test --test-concurrency=1 \"src/**/*.test.ts\" \"test/*.test.ts\"",
+    "test:db": "tsx test/run-db-tests.ts",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false && tsc -p test/tsconfig.json",
     "candidate-research": "tsx src/cli/candidate-research.ts",
     "debate-check-eval": "tsx src/cli/debate-check-eval.ts",
@@ -194,6 +195,8 @@
     "@simplewebauthn/server": "^13.3.3",
     "@types/pg": "^8.20.0",
     "eslint": "catalog:",
+    "fast-check": "^4.11.1",
+    "pg": "^8.20.0",
     "prettier": "catalog:",
     "tsx": "^4.23.15",
     "typescript": "catalog:"

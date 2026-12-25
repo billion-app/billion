@@ -75,6 +75,35 @@ jobs:
       - name: Test Trillion reader in a browser
         run: pnpm --filter @acme/expo test:reader
 
+  # `test` skips every test that needs Postgres. This runs them, including the
+  # debate fuzz test with its fixed seed; fuzz.yml tries new seeds nightly.
+  test-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17.6-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 2s
+          --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup
+        uses: ./tooling/github/setup
+
+      - name: Copy env
+        shell: bash
+        run: cp .env.example .env
+
+      - name: Test against Postgres
+        run: pnpm --filter @acme/api test:db
+        env:
+          DB_TESTS_SERVER: postgresql://postgres:postgres@127.0.0.1:5432
+
   bundle-expo:
     runs-on: ubuntu-latest
     steps:
@@ -97,7 +126,7 @@ jobs:
   # production OTA releases go through the explicit, runtime-guarded workflow.
   eas-update-preview:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [lint, typecheck, test, bundle-expo]
+    needs: [lint, typecheck, test, test-db, bundle-expo]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -134,7 +163,7 @@ jobs:
   # Runs on arm64 because big-mac is Apple Silicon under OrbStack; a native
   # runner avoids shipping an emulated amd64 image.
   scraper-image:
-    needs: [lint, typecheck, test]
+    needs: [lint, typecheck, test, test-db]
     runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
