@@ -205,11 +205,25 @@ function foundProblems(
   return kept.slice(0, MAX_FLAGS);
 }
 
+/**
+ * Phones type curly quotes and the model answers in straight ones, so both are
+ * compared as one. Every swap keeps the length, so a place found in the folded
+ * text is the same place in the writer's own.
+ */
+const foldTyping = (text: string) =>
+  text
+    .replace(/[‘’‛′]/g, "'")
+    .replace(/[“”„″]/g, '"')
+    .replace(/[‐‑‒–—−]/g, "-")
+    .replace(/\s/g, " ")
+    .replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+
+/** The writer's own words the model pointed at, or null when they aren't there. */
 function wordsIn(texts: string[], words: string): string | null {
   if (!words) return null;
   for (const text of texts) {
     if (text.includes(words)) return words;
-    const at = text.toLocaleLowerCase().indexOf(words.toLocaleLowerCase());
+    const at = foldTyping(text).indexOf(foldTyping(words));
     if (at >= 0) return text.slice(at, at + words.length);
   }
   return null;

@@ -3,7 +3,7 @@ import type { Catalog } from "./types";
 
 export const debateModerationStrings = {
   "debate.problem.abusive": {
-    en: "Take out the slur or threat first. Argue with the claim, not the person.",
+    en: "Take out the insult or threat first. Argue with the claim, not the person.",
     es: "Primero quita el insulto o la amenaza. Discute la idea, no a la persona.",
     zh: "请先删除侮辱或威胁的话。针对观点，而不是针对人。",
   },
@@ -129,7 +129,7 @@ export const debateModerationStrings = {
     zh: "自动检查：包含电话、电子邮件或地址",
   },
   "debate.reports.check.ABUSIVE": {
-    en: "Automated check: has a slur or threat",
+    en: "Automated check: has an insult, slur or threat",
     es: "Revisión automática: tiene un insulto o amenaza",
     zh: "自动检查：包含侮辱或威胁",
   },
