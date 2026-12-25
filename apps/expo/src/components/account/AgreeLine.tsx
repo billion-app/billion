@@ -2,7 +2,6 @@ import { StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 
 import { Text } from "~/components/Themed";
-import { accent } from "~/design/accent";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { DigestPalette as P, sf } from "~/styles";
 
@@ -34,7 +33,9 @@ export function AgreeLine() {
             {t(piece === TERMS ? "account.agree.terms" : "account.agree.rules")}
           </Text>
         ) : (
-          <Text key={`${i}`}>{piece}</Text>
+          <Text key={`${i}`} style={s.words}>
+            {piece}
+          </Text>
         ),
       )}
     </Text>
@@ -49,6 +50,8 @@ const s = StyleSheet.create({
     color: P.quiet,
     textAlign: "center",
     marginTop: 6,
+    paddingHorizontal: 28,
   },
-  link: { ...sf.semibold, color: accent.main },
+  words: { color: P.quiet },
+  link: { color: P.quiet, textDecorationLine: "underline" },
 });

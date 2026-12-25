@@ -220,8 +220,11 @@ export function SignInSheet() {
       accessibilityViewIsModal
     >
       <View style={s.header}>
-        <Text style={s.title} accessibilityRole="header">
-          {t(TITLES[step])}
+        <Text
+          style={[s.title, step === "choose" && !!reason && s.reason]}
+          accessibilityRole="header"
+        >
+          {step === "choose" && reason ? reason : t(TITLES[step])}
         </Text>
         <Pressable
           style={s.close}
@@ -233,11 +236,8 @@ export function SignInSheet() {
           <Icon name="close" size={15} color={P.inkOnNight} />
         </Pressable>
       </View>
-      {step === "choose" || step === "create" ? (
-        <>
-          {reason ? <Text style={s.reason}>{reason}</Text> : null}
-          <Text style={s.why}>{t("account.signIn.why")}</Text>
-        </>
+      {step === "choose" && !reason ? (
+        <Text style={s.why}>{t("account.signIn.why")}</Text>
       ) : null}
 
       {offline ? (
@@ -346,26 +346,14 @@ export function SignInSheet() {
       ) : (
         <Animated.View entering={appear} style={s.group}>
           {passkeyOffered ? (
-            <>
-              <WhiteButton
-                label={t("account.signIn.passkey")}
-                icon={<PasskeyGlyph />}
-                busy={busy("passkey")}
-                disabled={working}
-                onPress={() => void run("passkey", () => continueWithPasskey())}
-              />
-              <Text style={controls.hint}>
-                {t("account.signIn.passkeyExplain")}
-              </Text>
-              <SecondaryButton
-                label={t("account.signIn.create")}
-                disabled={working}
-                onPress={() => go("create")}
-              />
-              {offered.includes("apple") ? (
-                <Text style={s.or}>{t("account.signIn.or")}</Text>
-              ) : null}
-            </>
+            <WhiteButton
+              label={t("account.signIn.passkey")}
+              icon={<PasskeyGlyph />}
+              besideApple={offered.includes("apple")}
+              busy={busy("passkey")}
+              disabled={working}
+              onPress={() => void run("passkey", () => continueWithPasskey())}
+            />
           ) : null}
           {offered.includes("apple") ? (
             <View
@@ -386,17 +374,28 @@ export function SignInSheet() {
               />
             </View>
           ) : null}
-          {emailOffered ? (
-            <TextButton
-              label={
-                passkeyOffered
-                  ? t("account.signIn.useEmail")
-                  : t("account.signIn.withEmail")
-              }
-              disabled={working}
-              onPress={() => go("recover")}
-            />
-          ) : null}
+          <FailedNotice status={status} />
+          <View>
+            {passkeyOffered ? (
+              <TextButton
+                label={t("account.signIn.create")}
+                disabled={working}
+                onPress={() => go("create")}
+              />
+            ) : null}
+            {emailOffered ? (
+              <TextButton
+                quiet={passkeyOffered}
+                label={
+                  passkeyOffered
+                    ? t("account.signIn.useEmail")
+                    : t("account.signIn.withEmail")
+                }
+                disabled={working}
+                onPress={() => go("recover")}
+              />
+            ) : null}
+          </View>
           {offered.includes("devPassword") ? (
             <View style={s.dev}>
               <Text style={s.devHeading}>{t("account.devLogin.heading")}</Text>
@@ -438,7 +437,6 @@ export function SignInSheet() {
               />
             </View>
           ) : null}
-          <FailedNotice status={status} />
           {busy("apple") ? (
             <ActivityIndicator
               color={P.quiet}
@@ -477,7 +475,12 @@ const s = StyleSheet.create({
     paddingBottom: 24,
     gap: 10,
   },
-  header: { flexDirection: "row", alignItems: "center", gap: 12 },
+  header: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    marginBottom: 10,
+  },
   title: {
     ...sf.heavy,
     flex: 1,
@@ -494,12 +497,8 @@ const s = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "rgba(255,255,255,0.14)",
   },
-  reason: {
-    ...sf.semibold,
-    fontSize: 17,
-    lineHeight: 23,
-    color: P.inkOnNight,
-  },
+  /** Why we're asking stands in for the title, so nothing is said twice. */
+  reason: { fontSize: 24, lineHeight: 29, letterSpacing: -0.4 },
   why: {
     ...sf.regular,
     fontSize: 15,
@@ -517,15 +516,6 @@ const s = StyleSheet.create({
     letterSpacing: 0.4,
   },
   apple: { height: 52, width: "100%" },
-  or: {
-    ...sf.semibold,
-    fontSize: 13,
-    color: P.quiet,
-    textAlign: "center",
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-    marginTop: 6,
-  },
   dimmed: { opacity: 0.45 },
   dev: {
     gap: 10,
