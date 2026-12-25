@@ -377,21 +377,6 @@ export const debatesTabStrings = {
     es: "Algunos necesitan el teléfono para hablar con su familia. La preocupación también distrae.",
     zh: "有些学生要靠手机联系家人。担心家里同样会让人分心。",
   },
-  "trillionWelcome.why": {
-    en: "Say why",
-    es: "Di por qué",
-    zh: "说说原因",
-  },
-  "trillionWelcome.proof": {
-    en: "Show me the proof",
-    es: "Quiero pruebas",
-    zh: "拿出证据",
-  },
-  "trillionWelcome.mind": {
-    en: "Change my mind",
-    es: "Convénceme",
-    zh: "说服我",
-  },
   "trillionWelcome.pickTitle": {
     en: "Pick what you\n*care about*",
     es: "Elige lo que\n*te importa*",
@@ -431,6 +416,11 @@ export const debatesTabStrings = {
     en: "Not now",
     es: "Ahora no",
     zh: "以后再说",
+  },
+  "trillionWelcome.line": {
+    en: "Two sides. One question.",
+    es: "Dos lados. Una pregunta.",
+    zh: "两种观点，一个问题。",
   },
   "trillionWelcome.signIn": {
     en: "Sign in to agree or disagree",
