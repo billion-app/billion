@@ -77,7 +77,7 @@ export function DebatesHomeRow() {
         accessibilityRole="button"
         testID="home-all-debates"
       >
-        <DebatesMark size={46} />
+        <DebatesMark size={34} />
         <View style={s.headerWords}>
           <Text style={s.headerTitle} maxFontSizeMultiplier={1.35}>
             {t("debatesRow.title")}

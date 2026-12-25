@@ -292,7 +292,7 @@ export function DebatesScreen() {
               <Glyph name="menu" size={26} color={D.text} />
             </Pressable>
             <View style={s.brand}>
-              <DebatesMark size={30} />
+              <DebatesMark size={24} />
               <Text
                 style={s.wordmark}
                 accessibilityRole="header"

@@ -282,7 +282,7 @@ const en = {
   "tabs.feed": "Feed",
   "tabs.browse": "Browse",
   "tabs.elections": "Elections",
-  "tabs.debates": "Debates",
+  "tabs.debates": "Trillion",
   "tabs.settings": "Settings",
 
   // Settings
@@ -663,7 +663,7 @@ const es: Dictionary = {
   "tabs.feed": "Inicio",
   "tabs.browse": "Explorar",
   "tabs.elections": "Elecciones",
-  "tabs.debates": "Debates",
+  "tabs.debates": "Trillion",
   "tabs.settings": "Ajustes",
 
   "settings.title": "Ajustes",
@@ -1026,7 +1026,7 @@ const zh: Dictionary = {
   "tabs.feed": "首页",
   "tabs.browse": "浏览",
   "tabs.elections": "选举",
-  "tabs.debates": "辩论",
+  "tabs.debates": "Trillion",
   "tabs.settings": "设置",
 
   "settings.title": "设置",

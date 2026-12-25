@@ -358,9 +358,9 @@ export const debatesTabStrings = {
     zh: "看看双方观点",
   },
   "debatesRow.title": {
-    en: "Debates",
-    es: "Debates",
-    zh: "辩论",
+    en: "Trillion",
+    es: "Trillion",
+    zh: "Trillion",
   },
   "debatesRow.count": {
     en: "{count} questions to argue",
