@@ -5,7 +5,7 @@
 import Svg, { Path } from "react-native-svg";
 
 /** The crossbar and nib, with the breather hole and slit cut out. */
-const NIB =
+export const NIB =
   "M5 6H43V15H31V30L24 44L17 30V15H5ZM24 22a3.200 3.200 0 1 0 .01 0ZM23 28V39H25V28Z";
 
 export function DebatesMark({
