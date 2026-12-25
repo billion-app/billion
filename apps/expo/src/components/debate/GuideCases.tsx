@@ -1,7 +1,7 @@
 /**
- * The voter guide's two cases on a ballot question, laid out as posts like
- * Billion's on a bill. The words are the guide's own, both sides open to the
- * same length, and each names where it came from.
+ * The voter guide's two cases on a ballot question. Closed, each is two lines
+ * of the guide's own words, the same for both sides; a tap opens all of it
+ * with where it came from.
  */
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -11,10 +11,10 @@ import type { Side } from "@acme/validators";
 
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { Glyph } from "./glyphs";
-import { D, DebateSymbol, haptic } from "./kit";
+import { D, haptic } from "./kit";
 
 /** Lines shown before a case is opened. */
-const LINES = 5;
+const LINES = 2;
 
 type Argument =
   | { text: string; sourceName?: string; sourceUrl?: string }[]
@@ -24,38 +24,23 @@ export function GuideCases({
   pro,
   con,
   only,
-  onReply,
 }: {
   pro: Argument;
   con: Argument;
   only?: Side;
-  onReply: () => void;
 }) {
   if (!pro?.length && !con?.length) return null;
   return (
     <View>
-      {only === "no" ? null : (
-        <GuideCase side="yes" list={pro} onReply={onReply} />
-      )}
-      {only === "yes" ? null : (
-        <GuideCase side="no" list={con} onReply={onReply} />
-      )}
+      {only === "no" ? null : <GuideCase side="yes" list={pro} />}
+      {only === "yes" ? null : <GuideCase side="no" list={con} />}
     </View>
   );
 }
 
-function GuideCase({
-  side,
-  list,
-  onReply,
-}: {
-  side: Side;
-  list: Argument;
-  onReply: () => void;
-}) {
+function GuideCase({ side, list }: { side: Side; list: Argument }) {
   const { t } = useAppTranslation();
   const [open, setOpen] = useState(false);
-  const [cut, setCut] = useState(false);
   const color = side === "yes" ? D.yes : D.no;
   const points = (list ?? [])
     .flatMap((entry) => entry.text.split(/\n+/))
@@ -63,20 +48,27 @@ function GuideCase({
     // The guide says so in capitals when nobody filed.
     .filter((point) => point && !/^NO ARGUMENT\b/i.test(point));
   const source = points.length ? list?.[0] : undefined;
-  const more = points.length - 1;
   const url = source?.sourceUrl;
   return (
-    <View style={s.post}>
+    <Pressable
+      onPress={() => {
+        haptic.tap();
+        setOpen(!open);
+      }}
+      disabled={!points.length}
+      style={({ pressed }) => [s.post, pressed && s.pressed]}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open }}
+    >
       <View style={[s.avatar, { backgroundColor: `${color}22` }]}>
         <Glyph
           name={side === "yes" ? "checked" : "crossed"}
-          size={20}
+          size={18}
           color={color}
         />
       </View>
       <View style={s.body}>
         <Text style={s.name} maxFontSizeMultiplier={1.6}>
-          {t("debatesTab.voterGuide")}{" "}
           <Text style={{ color }}>
             {t(
               side === "yes"
@@ -84,11 +76,32 @@ function GuideCase({
                 : "debate.billion.caseAgainst",
             )}
           </Text>
+          <Text style={s.who}> {t("debatesTab.voterGuide")}</Text>
         </Text>
-        {source?.sourceName ? (
+        {points.length ? (
+          open ? (
+            points.map((point, index) => (
+              <Text key={index} style={s.text} maxFontSizeMultiplier={1.8}>
+                {point}
+              </Text>
+            ))
+          ) : (
+            <Text
+              style={s.text}
+              numberOfLines={LINES}
+              maxFontSizeMultiplier={1.8}
+            >
+              {points.join(" ")}
+            </Text>
+          )
+        ) : (
+          <Text style={[s.text, s.none]} maxFontSizeMultiplier={1.8}>
+            {t("debatesTab.noArgument")}
+          </Text>
+        )}
+        {open && source?.sourceName ? (
           <Text
-            style={s.byline}
-            numberOfLines={2}
+            style={s.source}
             maxFontSizeMultiplier={1.6}
             accessibilityRole={url ? "link" : undefined}
             onPress={
@@ -98,62 +111,8 @@ function GuideCase({
             {t("debatesTab.guideFrom", { source: source.sourceName })}
           </Text>
         ) : null}
-        {points.length ? (
-          (open ? points : points.slice(0, 1)).map((point, index) => (
-            <Text
-              key={index}
-              style={s.text}
-              numberOfLines={open ? undefined : LINES}
-              onTextLayout={(event) => {
-                if (!open && event.nativeEvent.lines.length >= LINES)
-                  setCut(true);
-              }}
-              maxFontSizeMultiplier={1.8}
-            >
-              {point}
-            </Text>
-          ))
-        ) : (
-          <Text style={[s.text, s.none]} maxFontSizeMultiplier={1.8}>
-            {t("debatesTab.noArgument")}
-          </Text>
-        )}
-        {more > 0 || cut ? (
-          <Pressable
-            onPress={() => {
-              haptic.tap();
-              setOpen(!open);
-            }}
-            style={({ pressed }) => [s.moreRow, pressed && s.pressed]}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: open }}
-          >
-            <Text style={s.more} maxFontSizeMultiplier={1.8}>
-              {open
-                ? t("debate.billion.less")
-                : more > 0
-                  ? t("debatesTab.morePoints", { count: more })
-                  : t("debatesTab.readMore")}
-            </Text>
-            <DebateSymbol
-              name={open ? "chevron.up" : "chevron.down"}
-              size={11}
-              color={D.secondary}
-            />
-          </Pressable>
-        ) : null}
-        <Pressable
-          onPress={onReply}
-          style={({ pressed }) => [s.reply, pressed && s.pressed]}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t("debate.addArgument.a11y")}
-        >
-          <Glyph name="reply" size={20} color={D.text} />
-        </Pressable>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -162,8 +121,7 @@ const s = StyleSheet.create({
     flexDirection: "row",
     gap: 12,
     paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 6,
+    paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: D.line,
   },
@@ -175,18 +133,10 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   body: { flex: 1, minWidth: 0 },
-  name: { color: D.name, fontSize: 15, lineHeight: 20, fontWeight: "600" },
-  byline: { color: D.soft, fontSize: 13, lineHeight: 18 },
-  text: { color: D.text, fontSize: 15, lineHeight: 21, marginTop: 6 },
+  name: { fontSize: 15, lineHeight: 20, fontWeight: "600" },
+  who: { color: D.muted, fontWeight: "400" },
+  text: { color: D.text, fontSize: 15, lineHeight: 21, marginTop: 2 },
   none: { color: D.muted },
-  moreRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 5,
-    marginTop: 8,
-  },
-  more: { color: D.secondary, fontSize: 15, fontWeight: "600" },
-  reply: { alignSelf: "flex-start", paddingVertical: 8 },
-  pressed: { opacity: 0.5 },
+  source: { color: D.soft, fontSize: 13, lineHeight: 18, marginTop: 8 },
+  pressed: { opacity: 0.6 },
 });

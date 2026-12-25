@@ -210,7 +210,6 @@ export function QuestionScreen({
                     pro={record.proArguments}
                     con={record.conArguments}
                     only={tab === "all" ? undefined : tab}
-                    onReply={compose}
                   />
                 ) : null}
               </>
