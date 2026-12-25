@@ -360,10 +360,10 @@ export async function respond(
 export async function concede(input: { requestId: string }, writer: Writer) {
   mayParticipate(writer);
   const { views, post: request } = await viewsOfPost(input.requestId, writer);
-  if (request.removedAt) throw debateError("TARGET_REMOVED");
+  if (gone(request)) throw debateError("TARGET_REMOVED");
   if (!CONCEDABLE_KINDS.has(request.kind)) throw debateError("NOT_A_REQUEST");
   const target = request.parentId ? views.post(request.parentId) : undefined;
-  if (!target || target.removedAt) throw debateError("TARGET_REMOVED");
+  if (!target || gone(target)) throw debateError("TARGET_REMOVED");
   if (target.authorId !== writer.userId) throw debateError("NOT_YOURS");
   if (request.resolution !== null) throw debateError("WRONG_ANSWER");
   if (views.closed(target)) throw debateError("CONCEDED");
@@ -420,13 +420,19 @@ export async function concede(input: { requestId: string }, writer: Writer) {
   return after.views.reply(after.post, after.views.rootOf(request.id));
 }
 
-/** Removed, or Billion's post whose side the bill's summary no longer argues. */
+/**
+ * Reads as removed: taken down, held until a moderator looks, or Billion's
+ * post whose side the bill's summary no longer argues.
+ */
 const gone = (post: {
   removedAt: Date | null;
+  heldAt: Date | null;
   billionLens: string | null;
   body: string;
 }) =>
-  post.removedAt !== null || (post.billionLens !== null && post.body === "");
+  post.removedAt !== null ||
+  post.heldAt !== null ||
+  (post.billionLens !== null && post.body === "");
 
 function partsExist(
   parts: readonly MindPart[],
