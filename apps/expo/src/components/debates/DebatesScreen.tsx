@@ -24,7 +24,11 @@ import type { Reason, Signal } from "~/utils/feed-rank";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useFeedDwell } from "~/hooks/useFeedDwell";
-import { readSignals, resetSignals } from "~/hooks/useFeedSignals";
+import {
+  readSignals,
+  recordSignal,
+  resetSignals,
+} from "~/hooks/useFeedSignals";
 import { useSavedDebates } from "~/hooks/useSavedDebates";
 import { useTrillionIntro } from "~/hooks/useTrillionIntro";
 import { trpc } from "~/utils/api";
@@ -32,12 +36,12 @@ import { rankFeed } from "~/utils/feed-rank";
 import { Glyph } from "../debate/glyphs";
 import { D, SkeletonBlock } from "../debate/kit";
 import { EmptyState, ErrorState } from "../debate/ui";
-import { measureSubject } from "../debate/useMeasureSubject";
+import { measureSubject, plainTitle } from "../debate/useMeasureSubject";
 import { ActivityPage } from "./ActivityPage";
 import { MyFace } from "./kit";
 import { ProfilePage } from "./ProfilePage";
-import { SideMenu } from "./SideMenu";
-import { TopicRow } from "./TopicRow";
+import { Drawer } from "./SideMenu";
+import { openTopic, TopicRow } from "./TopicRow";
 import { TRILLION_BAR_CLEARANCE, TrillionBar } from "./TrillionBar";
 import { TrillionIntroGate } from "./TrillionIntroGate";
 
@@ -164,8 +168,8 @@ export function DebatesScreen() {
   const owed = me?.owedCount ?? 0;
   const feeds = [
     { id: "all", label: t("debatesTab.all"), glyph: "all" },
-    { id: "measure", label: t("debatesTab.ballotFeed"), glyph: "poll" },
-    { id: "bill", label: t("debatesTab.bills"), glyph: "quote" },
+    { id: "measure", label: t("debatesTab.ballotFeed"), glyph: "checked" },
+    { id: "bill", label: t("debatesTab.bills"), glyph: "read" },
     { id: "saved", label: t("debatesTab.saved"), glyph: "bookmark" },
   ] as const;
 
@@ -185,8 +189,95 @@ export function DebatesScreen() {
     />
   );
 
+  // Suggestions are ranked across every question, whichever feed is showing.
+  const all = topics.data ?? [];
+  const suggested = rankFeed(
+    all.map((topic) => ({
+      key: topic.key,
+      subject: subjectOf(topic),
+      lastActivityAt: topic.lastActivityAt
+        ? new Date(topic.lastActivityAt).getTime()
+        : null,
+    })),
+    learned.signals,
+    learned.at,
+  )
+    .slice(0, 5)
+    .flatMap(({ key }) => {
+      const topic = all.find((entry) => entry.key === key);
+      if (!topic) return [];
+      const measure = topic.source.kind === "measure";
+      const record = measure
+        ? guide.data?.measures.find(
+            (m) => String(m.number) === topic.source.number,
+          )
+        : undefined;
+      const replies = topic.argumentCount + topic.replyCount;
+      return [
+        {
+          id: key,
+          label: measure
+            ? t("debatesTab.prop", { number: topic.source.number })
+            : topic.source.number,
+          detail: replies
+            ? t("debate.posts", { count: replies })
+            : record
+              ? plainTitle(record.displayTitle ?? record.title)
+              : topic.question,
+          subject: subjectOf(topic),
+          onPress: () => {
+            recordSignal({ kind: "open", key, subject: subjectOf(topic) });
+            openTopic(router, topic);
+          },
+        },
+      ];
+    });
+
   return (
-    <View style={s.screen}>
+    <Drawer
+      open={menu}
+      onClose={() => setMenu(false)}
+      menu={{
+        suggested,
+        onSeeAll: () => {
+          setFeed("all");
+          go("home");
+        },
+        feeds: [
+          ...feeds
+            .filter((entry) => entry.id !== "all")
+            .map((entry) => ({
+              ...entry,
+              on: feed === entry.id,
+              onPress: () => {
+                setFeed(entry.id);
+                go("home");
+              },
+            })),
+          {
+            id: "leave",
+            label: t("debatesTab.backToBillion"),
+            glyph: "back",
+            onPress: () =>
+              router.canGoBack() ? router.back() : router.replace("/"),
+          },
+        ],
+        more: [
+          {
+            id: "reset",
+            label: t("debatesTab.resetFeed"),
+            glyph: "toss",
+            onPress: () => void resetSignals().then(relearn),
+          },
+          {
+            id: "how",
+            label: t("debatesTab.howItWorks"),
+            glyph: "reply",
+            onPress: () => setReplay(true),
+          },
+        ],
+      }}
+    >
       <View style={{ paddingTop: insets.top }}>
         {page === "home" ? (
           <View style={s.header}>
@@ -351,45 +442,6 @@ export function DebatesScreen() {
           },
         ]}
       />
-      {menu ? (
-        <SideMenu
-          onClose={() => setMenu(false)}
-          sections={[
-            {
-              title: t("debatesTab.questions"),
-              entries: feeds.map((entry) => ({
-                ...entry,
-                on: feed === entry.id,
-                onPress: () => setFeed(entry.id),
-              })),
-            },
-            {
-              title: t("debatesTab.other"),
-              entries: [
-                {
-                  id: "reset",
-                  label: t("debatesTab.resetFeed"),
-                  glyph: "toss",
-                  onPress: () => void resetSignals().then(relearn),
-                },
-                {
-                  id: "how",
-                  label: t("debatesTab.howItWorks"),
-                  glyph: "reply",
-                  onPress: () => setReplay(true),
-                },
-                {
-                  id: "leave",
-                  label: t("debatesTab.backToBillion"),
-                  glyph: "back",
-                  onPress: () =>
-                    router.canGoBack() ? router.back() : router.replace("/"),
-                },
-              ],
-            },
-          ]}
-        />
-      ) : null}
       {intro || replay ? (
         <TrillionIntroGate
           onDone={() => {
@@ -398,12 +450,11 @@ export function DebatesScreen() {
           }}
         />
       ) : null}
-    </View>
+    </Drawer>
   );
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: D.bg },
   pressed: { opacity: 0.6 },
   action: {
     width: 44,

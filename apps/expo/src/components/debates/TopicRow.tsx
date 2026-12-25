@@ -42,6 +42,23 @@ const REASON = {
   different: "debatesTab.why.different",
 } as const;
 
+export function openTopic(
+  router: ReturnType<typeof useRouter>,
+  { open: to }: DebateTopic,
+) {
+  if (to.kind === "debate")
+    router.push({ pathname: "/debate/[id]", params: { id: to.id } });
+  else
+    router.push({
+      pathname: "/debate/measure/[number]/[cruxId]",
+      params: {
+        number: to.number,
+        cruxId: to.cruxId,
+        electionDate: to.electionDate,
+      },
+    });
+}
+
 export function TopicRow({
   topic,
   reason = null,
@@ -79,18 +96,7 @@ export function TopicRow({
 
   const open = () => {
     note("open");
-    const to = topic.open;
-    if (to.kind === "debate")
-      router.push({ pathname: "/debate/[id]", params: { id: to.id } });
-    else
-      router.push({
-        pathname: "/debate/measure/[number]/[cruxId]",
-        params: {
-          number: to.number,
-          cruxId: to.cruxId,
-          electionDate: to.electionDate,
-        },
-      });
+    openTopic(router, topic);
   };
 
   const [savedKeys, toggleSaved] = useSavedDebates();

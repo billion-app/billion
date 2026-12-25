@@ -91,11 +91,6 @@ export const debatesTabStrings = {
     es: "Proyectos",
     zh: "法案",
   },
-  "debatesTab.other": {
-    en: "Other",
-    es: "Otros",
-    zh: "其他",
-  },
   "debatesTab.howItWorks": {
     en: "How it works",
     es: "Cómo funciona",
@@ -267,6 +262,14 @@ export const debatesTabStrings = {
     zh: "辩论",
   },
   "debatesTab.replies": { en: "Replies", es: "Respuestas", zh: "回复" },
+  "debatesTab.suggested": { en: "Suggested", es: "Sugeridas", zh: "推荐" },
+  "debatesTab.seeAll": { en: "See all", es: "Ver todo", zh: "查看全部" },
+  "debatesTab.showLess": { en: "Show less", es: "Ver menos", zh: "收起" },
+  "debatesTab.otherFeeds": {
+    en: "Other feeds",
+    es: "Otros feeds",
+    zh: "其他动态",
+  },
   "debatesTab.read": {
     en: "Read it in plain words",
     es: "Léelo en palabras sencillas",
