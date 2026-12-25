@@ -23,6 +23,7 @@ import { useRequireSignIn } from "~/components/account/SignInRequest";
 import { ArrivalBanner } from "~/components/onboarding/ArrivalBanner";
 import { SubjectArt } from "~/components/viz/SubjectArt";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { useDebateVisit } from "~/hooks/useMyArguments";
 import { expandTabBar, useTabBarScroll } from "~/hooks/useTabBarMinimize";
 import { trpc } from "~/utils/api";
 import { useWriteGate } from "./actions";
@@ -108,6 +109,7 @@ export function QuestionScreen({
   const insets = useSafeAreaInsets();
   const gate = useWriteGate();
   const debate = query.data;
+  useDebateVisit(debate?.id);
   const arrivals = useArrivals(debate?.arguments.map((a) => a.id));
   const [refreshing, setRefreshing] = useState(false);
   const [unfolded, setUnfolded] = useState(false);

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Rankable, Signal } from "./feed-rank";
-import { rankFeed, signalWeight } from "./feed-rank";
+import { holdSeen, rankFeed, signalWeight } from "./feed-rank";
 
 const NOW = Date.UTC(2026, 11, 24);
 const item = (key: string, subject: string): Rankable => ({
@@ -43,7 +43,7 @@ void test("asking for less sinks a question", () => {
 
 void test("a skim counts against, a long read for", () => {
   assert.ok(signalWeight(signal("dwell", "a", "b", { ms: 200 })) < 0);
-  assert.equal(signalWeight(signal("dwell", "a", "b", { ms: 90_000 })), 2);
+  assert.equal(signalWeight(signal("dwell", "a", "b", { ms: 90_000 })), 4);
 });
 
 void test("recent interest beats older interest", () => {
@@ -60,6 +60,9 @@ void test("keeps a place for something different", () => {
     item("h2", "housing"),
     item("h3", "housing"),
     item("h4", "housing"),
+    item("h5", "housing"),
+    item("h6", "housing"),
+    item("h7", "housing"),
     item("w", "water"),
     item("m", "money"),
   ];
@@ -68,6 +71,23 @@ void test("keeps a place for something different", () => {
     [signal("more", "h1", "housing"), signal("less", "m", "money")],
     NOW,
   );
-  assert.equal(ranked.at(3)?.key, "w");
-  assert.equal(ranked.at(3)?.reason, "different");
+  assert.equal(ranked.at(6)?.key, "w");
+  assert.equal(ranked.at(6)?.reason, "different");
+});
+
+void test("what happens inside a debate lifts its subject", () => {
+  const list = items.map((i) =>
+    i.key === "rent" ? { ...i, debateId: "d1" } : i,
+  );
+  const order = keys([signal("reply", "debate:d1", "")], list);
+  // The untouched question on the same subject leads, then the one replied to.
+  assert.deepEqual(order.slice(0, 2), ["homes", "rent"]);
+});
+
+void test("questions already reached never move", () => {
+  const ranked = rankFeed(items, [signal("write", "rent", "housing")], NOW);
+  assert.deepEqual(
+    holdSeen(ranked, ["tax", "vote"]).map((r) => r.key),
+    ["tax", "vote", "homes", "rent"],
+  );
 });

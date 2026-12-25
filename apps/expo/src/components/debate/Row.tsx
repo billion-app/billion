@@ -11,6 +11,7 @@ import type { DebateMascot, SourceQuote } from "@acme/validators";
 import type { Standing } from "./model/standing";
 import type { Author } from "./ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { touchArgument } from "~/hooks/useMyArguments";
 import { usePosition } from "./actions";
 import { Glyph } from "./glyphs";
 import { D } from "./kit";
@@ -147,7 +148,10 @@ export function Thumbs({
         privately
         compact={compact}
         selected={agrees}
-        onPress={() => hold(postId, agrees ? null : true)}
+        onPress={() => {
+          if (!agrees) touchArgument(postId, "agreed");
+          hold(postId, agrees ? null : true);
+        }}
         testID={`debate-agree-${postId}`}
       />
       <Move
@@ -161,7 +165,10 @@ export function Thumbs({
         privately
         compact={compact}
         selected={disagrees}
-        onPress={() => hold(postId, disagrees ? null : false)}
+        onPress={() => {
+          if (!disagrees) touchArgument(postId, "disagreed");
+          hold(postId, disagrees ? null : false);
+        }}
         testID={`debate-disagree-${postId}`}
       />
     </>

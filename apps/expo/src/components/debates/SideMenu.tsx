@@ -30,6 +30,7 @@ import { Glyph } from "../debate/glyphs";
 import { Face } from "../debate/karma/parts";
 import { D, haptic } from "../debate/kit";
 import { SubjectArt } from "../viz/SubjectArt";
+import { YourArguments } from "./YourArguments";
 
 export type Feed = "all" | "measure" | "bill" | "saved";
 
@@ -226,6 +227,7 @@ function Menu({
               <Glyph name="go" size={14} color={D.muted} />
             </Pressable>
           ) : null}
+          <YourArguments open={open} onLeave={onClose} />
           {saved.length ? (
             <>
               <Heading label={t("debatesTab.saved")} />

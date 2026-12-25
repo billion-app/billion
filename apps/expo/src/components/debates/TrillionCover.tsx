@@ -2,7 +2,7 @@
  * The first screen of Trillion. Its art is our own: two threads, Yes blue and
  * No pink, that loop around each other and carry the two words a reader can say.
  */
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path, Text as SvgText, TextPath, TSpan } from "react-native-svg";
 
@@ -10,9 +10,11 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { sf } from "~/styles";
 import { Glyph } from "../debate/glyphs";
 import { D, PressScale } from "../debate/kit";
+import { DebatesMark } from "./DebatesMark";
 
-const YES = "M-40 70 C 90 20 150 100 195 170 C 245 250 320 290 430 230";
-const NO = "M-40 280 C 70 320 140 250 195 170 C 255 80 320 30 430 80";
+/** Tall loops, so the threads hold the screen from the top to the name. */
+const YES = "M-40 90 C 90 10 150 140 195 240 C 245 355 320 430 430 350";
+const NO = "M-40 410 C 70 470 140 350 195 240 C 255 115 320 40 430 105";
 
 function Thread({ id, d, color }: { id: string; d: string; color: string }) {
   const { t } = useAppTranslation();
@@ -23,11 +25,11 @@ function Thread({ id, d, color }: { id: string; d: string; color: string }) {
   const gap = id === "no" ? "\u00a0".repeat(4) : "\u00a0".repeat(2);
   return (
     <>
-      <Path id={id} d={d} stroke={color} strokeWidth={38} fill="none" />
-      <SvgText fill="#000000" fontSize={19} fontWeight="800" letterSpacing={2}>
+      <Path id={id} d={d} stroke={color} strokeWidth={46} fill="none" />
+      <SvgText fill="#000000" fontSize={22} fontWeight="800" letterSpacing={2}>
         {/* Pink words are spaced and shifted so the crossing falls between two. */}
         <TextPath href={`#${id}`} startOffset={id === "no" ? -25 : 0}>
-          <TSpan dy={7}>
+          <TSpan dy={8}>
             {`${word.toUpperCase()}${gap}·${gap}`.repeat(12)}
           </TSpan>
         </TextPath>
@@ -36,19 +38,35 @@ function Thread({ id, d, color }: { id: string; d: string; color: string }) {
   );
 }
 
-export function TrillionCover({ onContinue }: { onContinue: () => void }) {
+export function TrillionCover({
+  onContinue,
+  onSignIn,
+}: {
+  onContinue: () => void;
+  /** Absent for a reader who is already signed in. */
+  onSignIn?: () => void;
+}) {
   const { t } = useAppTranslation();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   return (
     <View style={s.screen} testID="trillion-cover">
-      <View accessibilityElementsHidden style={{ marginTop: insets.top }}>
-        <Svg width={width} height={width} viewBox="0 0 390 340" style={s.art}>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[s.art, { marginTop: insets.top }]}
+      >
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox="0 0 390 480"
+          preserveAspectRatio="xMidYMid meet"
+        >
           <Thread id="no" d={NO} color="#FF4FA0" />
           <Thread id="yes" d={YES} color="#0A84FF" />
         </Svg>
       </View>
       <View style={s.name}>
+        <DebatesMark size={40} />
         <Text
           style={s.title}
           accessibilityRole="header"
@@ -69,6 +87,18 @@ export function TrillionCover({ onContinue }: { onContinue: () => void }) {
           </Text>
           <Glyph name="go" size={20} color={D.muted} />
         </PressScale>
+        {onSignIn ? (
+          <Pressable
+            onPress={onSignIn}
+            style={s.signIn}
+            accessibilityRole="button"
+            testID="trillion-cover-sign-in"
+          >
+            <Text style={s.signInText} maxFontSizeMultiplier={1.4}>
+              {t("trillionWelcome.signIn")}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -76,15 +106,22 @@ export function TrillionCover({ onContinue }: { onContinue: () => void }) {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: D.bg },
-  art: { marginTop: 24 },
+  art: { flex: 1 },
   name: {
-    flex: 1,
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     justifyContent: "center",
-    paddingTop: 8,
+    gap: 10,
+    paddingBottom: 28,
   },
-  title: { ...sf.heavy, color: D.text, fontSize: 40, letterSpacing: -1.2 },
+  title: {
+    ...sf.heavy,
+    color: D.text,
+    fontSize: 44,
+    fontStyle: "italic",
+    letterSpacing: -1.4,
+    paddingRight: 4,
+  },
   foot: { paddingHorizontal: 24 },
   button: {
     minHeight: 64,
@@ -96,4 +133,6 @@ const s = StyleSheet.create({
     backgroundColor: D.text,
   },
   buttonText: { color: "#000000", fontSize: 17, fontWeight: "700" },
+  signIn: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  signInText: { color: D.soft, fontSize: 15, fontWeight: "600" },
 });

@@ -51,6 +51,7 @@ import {
   openSkillsCheckLock,
 } from "~/components/skills-check/navigation";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { touchArgument } from "~/hooks/useMyArguments";
 import { trpc, trpcClient } from "~/utils/api";
 import { openClash, refreshDebates } from "./actions";
 import { useShownBody } from "./BillionPost";
@@ -350,6 +351,7 @@ export function Composer({
         const input = argumentInput(state, sourceInput);
         if (!input) return;
         postedId = (await trpcClient.debate.postArgument.mutate(input)).id;
+        touchArgument(postedId, "posted", input.debateId);
       } else {
         const input =
           targetText != null
@@ -357,6 +359,8 @@ export function Composer({
             : null;
         if (!input) return;
         postedId = (await trpcClient.debate.respond.mutate(input)).id;
+        if (target.mode === "response")
+          touchArgument(target.postId, "replied", target.debateId);
         if (input.targetStepId)
           markStepActivity(input.targetStepId, input.verb);
       }

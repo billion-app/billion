@@ -32,10 +32,11 @@ import {
   recordSignal,
   resetSignals,
 } from "~/hooks/useFeedSignals";
+import { forgetMyArguments } from "~/hooks/useMyArguments";
 import { useSavedDebates } from "~/hooks/useSavedDebates";
 import { useTrillionIntro } from "~/hooks/useTrillionIntro";
 import { trpc } from "~/utils/api";
-import { rankFeed } from "~/utils/feed-rank";
+import { holdSeen, rankFeed } from "~/utils/feed-rank";
 import { Glyph } from "../debate/glyphs";
 import { D, haptic, SkeletonBlock } from "../debate/kit";
 import { EmptyState, ErrorState } from "../debate/ui";
@@ -84,11 +85,13 @@ export function DebatesScreen() {
   const [learned, setLearned] = useState<{
     signals: readonly Signal[];
     at: number;
-  }>({ signals: [], at: 0 });
+    /** Questions already scrolled to, which keep their places. */
+    seen: readonly string[];
+  }>({ signals: [], at: 0, seen: [] });
   const relearn = useCallback(
     () =>
       readSignals().then((signals) =>
-        setLearned({ signals: [...signals], at: Date.now() }),
+        setLearned({ signals: [...signals], at: Date.now(), seen: [] }),
       ),
     [],
   );
@@ -149,6 +152,7 @@ export function DebatesScreen() {
       ? rankFeed(
           filtered.map((topic) => ({
             key: topic.key,
+            debateId: topic.open.kind === "debate" ? topic.open.id : undefined,
             subject: subjectOf(topic),
             lastActivityAt: topic.lastActivityAt
               ? new Date(topic.lastActivityAt).getTime()
@@ -158,14 +162,21 @@ export function DebatesScreen() {
           learned.at,
         )
       : filtered.map(({ key }) => ({ key, reason: null }));
-  const shown = ranked.flatMap(({ key, reason }) => {
+  const shown = holdSeen(ranked, learned.seen).flatMap(({ key, reason }) => {
     const topic = byKey.get(key);
     return topic ? [{ topic, reason }] : [];
   });
+  /** Learns from what just went by and reorders what is still to come. */
+  const adapt = (furthest: number) => {
+    const seen = shown.slice(0, furthest + 2).map(({ topic }) => topic.key);
+    void readSignals().then((signals) =>
+      setLearned({ signals: [...signals], at: Date.now(), seen }),
+    );
+  };
   const dwell = useFeedDwell((key) => {
     const topic = byKey.get(key);
     return topic ? subjectOf(topic) : null;
-  });
+  }, adapt);
   const write = (debateId: string) =>
     requireSignIn(t("debate.signIn.argue"), () =>
       router.push({
@@ -228,6 +239,7 @@ export function DebatesScreen() {
   const questions = rankFeed(
     all.map((topic) => ({
       key: topic.key,
+      debateId: topic.open.kind === "debate" ? topic.open.id : undefined,
       subject: subjectOf(topic),
       lastActivityAt: topic.lastActivityAt
         ? new Date(topic.lastActivityAt).getTime()
@@ -320,7 +332,10 @@ export function DebatesScreen() {
             id: "reset",
             label: t("debatesTab.resetFeed"),
             glyph: "toss",
-            onPress: () => void resetSignals().then(relearn),
+            onPress: () =>
+              void Promise.all([resetSignals(), forgetMyArguments()]).then(
+                relearn,
+              ),
           },
           {
             id: "how",

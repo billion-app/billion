@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
@@ -22,6 +22,7 @@ import { MoveRow, Thumbs } from "~/components/debate/Row";
 import { ThreadScreen } from "~/components/debate/ThreadScreen";
 import { Chip, FrameworkTag, useAuthorName } from "~/components/debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { touchArgument, useDebateVisit } from "~/hooks/useMyArguments";
 import { trpc } from "~/utils/api";
 
 type Thread = RouterOutputs["debate"]["thread"];
@@ -83,6 +84,12 @@ export default function PostThreadRoute() {
   const mine = post?.author.kind === "person" && post.author.isYou;
   const about = thread?.debate;
   const body = useShownBody(post, about?.bill?.id);
+  useDebateVisit(about?.id);
+  const openedId = post?.id;
+  const openedIn = about?.id;
+  useEffect(() => {
+    if (openedId && openedIn) touchArgument(openedId, "opened", openedIn);
+  }, [openedId, openedIn]);
   return (
     <ThreadScreen
       // A new postId is a new thread: drop the reply the bar was aimed at.

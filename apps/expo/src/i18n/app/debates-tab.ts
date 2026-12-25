@@ -267,6 +267,41 @@ export const debatesTabStrings = {
     es: { one: "{count} te espera", other: "{count} te esperan" },
     zh: { one: "{count} 条等你回应", other: "{count} 条等你回应" },
   },
+  "debatesTab.yourArguments": {
+    en: "Your arguments",
+    es: "Tus argumentos",
+    zh: "你的论点",
+  },
+  "debatesTab.did.opened": {
+    en: "You read this",
+    es: "Lo leíste",
+    zh: "你看过",
+  },
+  "debatesTab.did.agreed": {
+    en: "You agreed",
+    es: "Estuviste de acuerdo",
+    zh: "你赞成了",
+  },
+  "debatesTab.did.disagreed": {
+    en: "You disagreed",
+    es: "No estuviste de acuerdo",
+    zh: "你反对了",
+  },
+  "debatesTab.did.replied": {
+    en: "You replied",
+    es: "Respondiste",
+    zh: "你回复了",
+  },
+  "debatesTab.did.posted": {
+    en: "You posted",
+    es: "Lo publicaste",
+    zh: "你发布的",
+  },
+  "debatesTab.did.flipped": {
+    en: "Changed your mind",
+    es: "Te hizo cambiar de opinión",
+    zh: "改变了你的想法",
+  },
   "debatesTab.suggested": { en: "Suggested", es: "Sugeridas", zh: "推荐" },
   "debatesTab.seeAll": { en: "See all", es: "Ver todo", zh: "查看全部" },
   "debatesTab.showLess": { en: "Show less", es: "Ver menos", zh: "收起" },
@@ -356,6 +391,11 @@ export const debatesTabStrings = {
     en: "Start",
     es: "Empezar",
     zh: "开始",
+  },
+  "trillionWelcome.signIn": {
+    en: "Sign in to agree or disagree",
+    es: "Inicia sesión para opinar",
+    zh: "登录表示赞成或反对",
   },
   "trillionWelcome.next": {
     en: "Read both sides",
