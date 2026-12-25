@@ -1026,6 +1026,71 @@ void test(
     );
 
     await t.test(
+      "taking down an answer puts the request back on its author",
+      async () => {
+        const moderation = await import("../src/lib/debate/moderation");
+        const ada = await person("Ada Stone", true);
+        const ben = await person("Ben Cole", true);
+        const card = (
+          await writes.postArgument(
+            {
+              debateId,
+              side: "no",
+              body: "Counties would have to hire more auditors.",
+              steps: [],
+            },
+            await as(ada),
+          )
+        ).id;
+        const under = async (by: string, targetPostId: string, body: string) =>
+          (
+            await writes.respond(
+              {
+                targetPostId,
+                verb: "challenge",
+                quote: { start: 0, end: 5, text: "Count" },
+                body,
+              },
+              await as(by),
+            )
+          ).id;
+        const asked = await under(ben, card, "Count the ones they have now.");
+        const answer = (body: string) => under(ada, asked, body);
+        const owed = async () =>
+          (await reads.inbox(await as(ada))).owed.map((o) => o.request.id);
+        const answered = async () =>
+          (await reads.inbox(await as(ada))).record.answered;
+
+        assert.deepEqual(await owed(), [asked]);
+        const first = await answer("They have two, and both are busy.");
+        const second = await answer("The analyst counted the same two.");
+        assert.deepEqual(await owed(), []);
+        await writes.remove(first, await as(ada));
+        assert.deepEqual(await owed(), [], "the other reply still answers it");
+        await writes.remove(second, await as(ada));
+        assert.deepEqual(await owed(), [asked]);
+        assert.equal(await answered(), 0, "a deleted answer earns nothing");
+
+        const third = await answer("Two auditors for the whole county.");
+        assert.deepEqual(await owed(), []);
+        await moderation.decide({ postId: third, outcome: "remove" }, devon);
+        assert.deepEqual(await owed(), [asked]);
+
+        // Once the argument closes, nobody can answer, so nothing comes back.
+        const fourth = await answer("The county said so in its budget.");
+        const other = await under(ben, card, "Counties can share auditors.");
+        await writes.concede({ requestId: other }, await as(ada));
+        await writes.remove(fourth, await as(ada));
+        assert.deepEqual(await owed(), []);
+        const thread = await reads.thread(card, await as(ada));
+        assert.equal(
+          thread.replies.find((r) => r.id === asked)?.resolution,
+          "closed",
+        );
+      },
+    );
+
+    await t.test(
       "three reports hold a post until a moderator keeps or removes it",
       async () => {
         const moderation = await import("../src/lib/debate/moderation");

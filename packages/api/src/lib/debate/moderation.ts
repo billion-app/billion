@@ -19,7 +19,7 @@ import { publicName } from "@acme/validators";
 import type { ContentProblem } from "./content-check";
 import { recheck } from "./content-check";
 import { debateError } from "./rules";
-import { loadPeople, lock } from "./store";
+import { loadPeople, lock, reopenRequest } from "./store";
 
 export const QUEUE_PAGE = 20;
 
@@ -260,6 +260,7 @@ export async function decide(
         id: DebatePost.id,
         official: DebatePost.official,
         authorId: DebatePost.authorId,
+        parentId: DebatePost.parentId,
       })
       .from(DebatePost)
       .where(eq(DebatePost.id, input.postId));
@@ -280,6 +281,7 @@ export async function decide(
           : { heldAt: null },
       )
       .where(eq(DebatePost.id, post.id));
+    if (remove) await reopenRequest(tx, post);
     const closed = await tx
       .update(DebateReport)
       .set({
