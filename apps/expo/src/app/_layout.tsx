@@ -24,6 +24,7 @@ import { NotificationTapHandler } from "~/components/NotificationTapHandler";
 import { OnboardingGate } from "~/components/onboarding/OnboardingGate";
 import { PushSync } from "~/components/PushSync";
 import { createRouteErrorBoundary } from "~/components/RouteErrorBoundary";
+import { StartScreenGate } from "~/components/StartScreenGate";
 import { UpdatePrompt } from "~/components/UpdatePrompt";
 import { posthog } from "~/config/posthog";
 import { useLanguage } from "~/hooks/useLanguage";
@@ -233,6 +234,7 @@ export default function RootLayout() {
             </SignInRequestProvider>
           </ThemeProvider>
           <OnboardingGate />
+          <StartScreenGate />
           <NotificationTapHandler />
           <AccentReturn />
           <PushSync />

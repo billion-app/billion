@@ -160,13 +160,11 @@ export function DigestHome() {
   const lastVisitAt = useLastVisit();
   const savedIdSet = useMemo(() => new Set(savedIds), [savedIds]);
 
-  // Local rail follows saved address → Browse state preference → CA fallback.
+  // Local rail follows the picked state → saved address → CA fallback.
   // Also Today stays federal. Read articles remain for 24 hours.
   const localJurisdiction = useMemo((): StateJurisdiction => {
-    const fromAddress = jurisdictionFromAddress(address ?? null);
-    if (fromAddress) return fromAddress;
     if (isStateJurisdiction(browseJurisdiction)) return browseJurisdiction;
-    return "ca";
+    return jurisdictionFromAddress(address ?? null) ?? "ca";
   }, [address, browseJurisdiction]);
   const localPlace = jurisdictionText(localJurisdiction, language).name;
 

@@ -2,6 +2,13 @@
 import type { Catalog } from "./types";
 
 export const settingsStrings = {
+  "startup.title": {
+    en: "Open the app to",
+    es: "Abrir la app en",
+    zh: "打开应用时显示",
+  },
+  "startup.billion": { en: "News", es: "Noticias", zh: "新闻" },
+  "startup.trillion": { en: "Debates", es: "Debates", zh: "辩论" },
   // About
   "about.title": { en: "About", es: "Acerca de", zh: "关于" },
   "about.licenses": {
