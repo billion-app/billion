@@ -2,6 +2,21 @@
 import type { Catalog } from "./types";
 
 export const settingsStrings = {
+  "billMap.title": {
+    en: "Where it applies",
+    es: "Dónde se aplica",
+    zh: "适用范围",
+  },
+  "billMap.state": {
+    en: "{place} only",
+    es: "Solo {place}",
+    zh: "仅限{place}",
+  },
+  "billMap.federal": {
+    en: "The whole United States",
+    es: "Todo Estados Unidos",
+    zh: "全美国",
+  },
   "startup.title": {
     en: "Open the app to",
     es: "Abrir la app en",

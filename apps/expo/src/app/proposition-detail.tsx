@@ -23,6 +23,7 @@ import { developmentDebate } from "~/components/trillion/development/pilots";
 import { TrillionLoading } from "~/components/trillion/TrillionLoading";
 import { TrillionScreen } from "~/components/trillion/TrillionScreen";
 import { Icon, NavHeader } from "~/components/ui";
+import { BillMap } from "~/components/viz/BillMap";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useArticleSpeech } from "~/hooks/useArticleSpeech";
 import { useMeasureTranslation } from "~/hooks/useMeasureTranslation";
@@ -278,6 +279,8 @@ export default function PropositionDetailScreen() {
               number={measure.number}
               relationships={measure.relationships}
             />
+
+            <BillMap jurisdiction="ca" />
 
             <View style={s.record}>
               {measure.officialSummary ||

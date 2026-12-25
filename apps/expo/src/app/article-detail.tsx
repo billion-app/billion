@@ -85,6 +85,7 @@ import {
   ScrollOffset,
   useReadingScroll,
 } from "~/components/ui/ReadingScroll";
+import { BillMap } from "~/components/viz/BillMap";
 import { posthog } from "~/config/posthog";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useArticleSpeech } from "~/hooks/useArticleSpeech";
@@ -1324,6 +1325,10 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                 <View style={{ marginBottom: 24 }}>
                   <BillDebateEntry billId={content.id} onOpen={openDebateTab} />
                 </View>
+              ) : null}
+
+              {isBill && mode === "explainer" ? (
+                <BillMap jurisdiction={content.jurisdiction} />
               ) : null}
 
               {/* Legislative stages apply only to bills. Court posture lives in its brief. */}
