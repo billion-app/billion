@@ -1,365 +1,565 @@
+/**
+ * Trillion, laid out like Threads: a feed of questions, Activity and the
+ * reader's profile, switched from a bottom bar, with a drawer and a sheet for
+ * starting a post.
+ */
+import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { useCallback, useRef, useState } from "react";
 import {
+  FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
+import { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter, useScrollToTop } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
-import type { RouterOutputs } from "~/utils/api";
+import type { Feed } from "./SideMenu";
+import type { DebateTopic } from "./TopicRow";
+import type { Reason, Signal } from "~/utils/feed-rank";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
-import { ProfileFace } from "~/components/DigestProfileMark";
-import { PuzzleEntry } from "~/components/puzzle/PuzzleEntry";
-import { Masthead } from "~/components/ui/Masthead";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { useTabBarScroll } from "~/hooks/useTabBarMinimize";
-import { DigestPalette as P, sf, TAB_BAR_CLEARANCE } from "~/styles";
-import { trpc } from "~/utils/api";
-import { showCaughtUp } from "~/utils/debates-caught-up";
-import { Glyph } from "../debate/glyphs";
-import { D, SkeletonBlock } from "../debate/kit";
-import { Mascot } from "../debate/Mascot";
-import { debateHow } from "../debate/model/how-sheet";
-import { VERB_PAST } from "../debate/Post";
+import { useFeedDwell } from "~/hooks/useFeedDwell";
 import {
-  Avatar,
-  EmptyState,
-  ErrorState,
-  LinkLine,
-  useAuthorName,
-} from "../debate/ui";
-import { TopicRow } from "./TopicRow";
+  readSignals,
+  recordSignal,
+  resetSignals,
+} from "~/hooks/useFeedSignals";
+import { forgetMyArguments } from "~/hooks/useMyArguments";
+import { useSavedDebates } from "~/hooks/useSavedDebates";
+import { useTrillionIntro } from "~/hooks/useTrillionIntro";
+import { trpc } from "~/utils/api";
+import { holdSeen, rankFeed } from "~/utils/feed-rank";
+import { Glyph } from "../debate/glyphs";
+import { D, haptic, SkeletonBlock } from "../debate/kit";
+import { EmptyState, ErrorState } from "../debate/ui";
+import { measureSubject, plainTitle } from "../debate/useMeasureSubject";
+import { ActivityPage } from "./ActivityPage";
+import { MyFace } from "./kit";
+import { ProfilePage } from "./ProfilePage";
+import { Drawer } from "./SideMenu";
+import { openTopic, TopicRow } from "./TopicRow";
+import { TRILLION_BAR_CLEARANCE, TrillionBar } from "./TrillionBar";
+import { TrillionBrand } from "./TrillionBrand";
+import { TrillionIntroGate } from "./TrillionIntroGate";
 
-const WAITING_SHOWN = 2;
-const FACE = 32;
+type Page = "home" | "activity" | "you";
+
+/** How far down, in points, the feed is pulled before it reloads. */
+const PULL_TO_RELOAD = 90;
 
 export function DebatesScreen() {
   const { t } = useAppTranslation();
+  const [page, setPage] = useState<Page>("home");
+  const [feed, setFeed] = useState<Feed>("all");
+  const [query, setQuery] = useState<string | null>(null);
+  const [menu, setMenu] = useState(false);
+  const [replay, setReplay] = useState(false);
+  const [intro, finishIntro] = useTrillionIntro();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const requireSignIn = useRequireSignIn();
-  const tabBarScroll = useTabBarScroll();
-  const page = useRef<ScrollView>(null);
-  useScrollToTop(page);
+  const scroll = useRef<ScrollView>(null);
+  const list =
+    useRef<FlatList<{ topic: DebateTopic; reason: Reason | null }>>(null);
+  useScrollToTop(page === "home" ? list : scroll);
 
   const viewer = useQuery(trpc.debate.viewer.queryOptions());
   const me = viewer.data?.signedIn ? viewer.data : null;
-  const owed = me?.owedCount ?? 0;
-  const caughtUp = me ? showCaughtUp(owed, me.lastActiveAt) : false;
-  const inbox = useQuery({
-    ...trpc.debate.inbox.queryOptions(),
-    enabled: owed > 0,
-  });
   const topics = useQuery(trpc.debate.topics.queryOptions());
 
   const { refetch: refetchViewer } = viewer;
   const { refetch: refetchTopics } = topics;
-  const { refetch: refetchInbox } = inbox;
   const refresh = useCallback(
+    () => Promise.all([refetchViewer(), refetchTopics()]),
+    [refetchTopics, refetchViewer],
+  );
+  // The order is settled on arrival and on refresh, never under a finger.
+  const [learned, setLearned] = useState<{
+    signals: readonly Signal[];
+    at: number;
+    /** Questions already scrolled to, which keep their places. */
+    seen: readonly string[];
+  }>({ signals: [], at: 0, seen: [] });
+  const relearn = useCallback(
     () =>
-      Promise.all([
-        refetchViewer(),
-        refetchTopics(),
-        ...(owed ? [refetchInbox()] : []),
-      ]),
-    [owed, refetchInbox, refetchTopics, refetchViewer],
+      readSignals().then((signals) =>
+        setLearned({ signals: [...signals], at: Date.now(), seen: [] }),
+      ),
+    [],
   );
   useFocusEffect(
     useCallback(() => {
       void refresh();
-    }, [refresh]),
+      void relearn();
+    }, [refresh, relearn]),
   );
   const [refreshing, setRefreshing] = useState(false);
+  const pull = useSharedValue(0);
+  const dragging = useRef(false);
 
-  const openInbox = () =>
-    requireSignIn(t("debate.signIn.inbox"), () => router.push("/debate/inbox"));
-  const openProfile = () => {
-    const show = (userId: string) =>
-      router.push({
-        pathname: "/debate/profile/[userId]",
-        params: { userId },
-      });
-    if (me) return show(me.userId);
-    requireSignIn(t("debatesTab.signInProfile"), () => {
-      void refetchViewer().then(({ data }) => {
-        if (data?.signedIn) show(data.userId);
-      });
-    });
+  const signIn = (reason: "debate.signIn.inbox" | "debatesTab.signInProfile") =>
+    requireSignIn(t(reason), () => void refetchViewer());
+
+  const go = (next: Page) => {
+    setPage(next);
+    scroll.current?.scrollTo({ y: 0, animated: false });
+    list.current?.scrollToOffset({ offset: 0, animated: false });
   };
 
-  return (
-    <View style={s.screen}>
-      <Masthead
-        title="Trillion"
-        subtitle={t("debatesTab.subtitle")}
-        actions={
-          <>
-            <Pressable
-              onPress={openInbox}
-              style={({ pressed }) => [s.action, pressed && s.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel={
-                owed
-                  ? t("debate.inboxCount", { count: owed })
-                  : t("debate.inbox.title")
-              }
-              testID="debates-inbox"
-            >
-              <Glyph name="inbox" size={24} color={D.text} />
-            </Pressable>
-            <Pressable
-              onPress={openProfile}
-              style={({ pressed }) => [s.action, pressed && s.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel={t("debatesTab.profile")}
-              testID="debates-profile"
-            >
-              {me ? (
-                <Mascot name={me.name} mascot={me.mascot} size={FACE} />
-              ) : (
-                <ProfileFace initials={null} size={FACE} />
-              )}
-            </Pressable>
-          </>
-        }
-      />
-      <ScrollView
-        ref={page}
-        onScroll={tabBarScroll}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingBottom: TAB_BAR_CLEARANCE + insets.bottom,
-        }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            tintColor={P.spark}
-            onRefresh={() => {
-              setRefreshing(true);
-              void refresh().finally(() => setRefreshing(false));
-            }}
-          />
-        }
-      >
-        <Text style={s.intro} maxFontSizeMultiplier={1.8}>
-          {t("debatesTab.intro")}
-        </Text>
-        <View style={s.how}>
-          <LinkLine onPress={() => debateHow.open()}>
-            <Text style={s.howText} maxFontSizeMultiplier={1.8}>
-              {t("debate.how.open")}
-            </Text>
-          </LinkLine>
-        </View>
+  const compose = () =>
+    requireSignIn(t("debate.signIn.argue"), () =>
+      router.push({
+        pathname: "/debate/compose",
+        params: { mode: "argument" },
+      }),
+    );
 
-        {owed && inbox.data?.owed.length ? (
-          <View style={s.section}>
-            <Text
-              style={s.heading}
-              accessibilityRole="header"
-              maxFontSizeMultiplier={1.35}
+  const [saved, toggleSaved] = useSavedDebates();
+  const needle = query?.trim().toLocaleLowerCase() ?? "";
+  const filtered = (topics.data ?? []).filter(
+    (topic) =>
+      (feed === "all" ||
+        (feed === "saved"
+          ? saved.has(topic.key)
+          : topic.source.kind === feed)) &&
+      (!needle ||
+        `${topic.question} ${topic.source.number}`
+          .toLocaleLowerCase()
+          .includes(needle)),
+  );
+
+  const guide = useQuery(trpc.civic.getCaliforniaGuide.queryOptions());
+  const subjectOf = (topic: DebateTopic) =>
+    measureSubject(
+      guide.data?.measures.find(
+        (m) =>
+          topic.source.kind === "measure" &&
+          String(m.number) === topic.source.number,
+      ),
+      topic.question,
+    );
+  const byKey = new Map(filtered.map((topic) => [topic.key, topic]));
+  const ranked =
+    feed === "all" && !needle
+      ? rankFeed(
+          filtered.map((topic) => ({
+            key: topic.key,
+            debateId: topic.open.kind === "debate" ? topic.open.id : undefined,
+            subject: subjectOf(topic),
+            lastActivityAt: topic.lastActivityAt
+              ? new Date(topic.lastActivityAt).getTime()
+              : null,
+          })),
+          learned.signals,
+          learned.at,
+        )
+      : filtered.map(({ key }) => ({ key, reason: null }));
+  const shown = holdSeen(ranked, learned.seen).flatMap(({ key, reason }) => {
+    const topic = byKey.get(key);
+    return topic ? [{ topic, reason }] : [];
+  });
+  /** Learns from what just went by and reorders what is still to come. */
+  const adapt = (furthest: number) => {
+    const seen = shown.slice(0, furthest + 2).map(({ topic }) => topic.key);
+    void readSignals().then((signals) =>
+      setLearned({ signals: [...signals], at: Date.now(), seen }),
+    );
+  };
+  const dwell = useFeedDwell((key) => {
+    const topic = byKey.get(key);
+    return topic ? subjectOf(topic) : null;
+  }, adapt);
+  const write = (debateId: string) =>
+    requireSignIn(t("debate.signIn.argue"), () =>
+      router.push({
+        pathname: "/debate/compose",
+        params: { mode: "argument", debateId },
+      }),
+    );
+
+  const owed = me?.owedCount ?? 0;
+  const feeds = [
+    { id: "all", label: t("debatesTab.all"), glyph: "all" },
+    { id: "measure", label: t("debatesTab.ballotFeed"), glyph: "checked" },
+    { id: "bill", label: t("debatesTab.bills"), glyph: "read" },
+    { id: "saved", label: t("debatesTab.saved"), glyph: "bookmark" },
+  ] as const;
+
+  const bottom = {
+    paddingBottom: TRILLION_BAR_CLEARANCE + insets.bottom,
+  };
+  const reload = () => {
+    setRefreshing(true);
+    // Held long enough for the ink to be seen.
+    const seen = new Promise((done) => setTimeout(done, 1200));
+    void Promise.all([refresh(), relearn(), seen]).finally(() =>
+      setRefreshing(false),
+    );
+  };
+  /**
+   * iOS can be pulled past the top, so the logo is the spinner there. Android
+   * cannot, and keeps its own control beside the filling logo.
+   */
+  const pulling =
+    Platform.OS === "ios"
+      ? {
+          scrollEventThrottle: 16,
+          onScrollBeginDrag: () => {
+            dragging.current = true;
+          },
+          onScrollEndDrag: () => {
+            dragging.current = false;
+          },
+          onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+            const reach = -e.nativeEvent.contentOffset.y / PULL_TO_RELOAD;
+            pull.value = Math.max(0, Math.min(1, reach));
+            if (reach >= 1 && dragging.current && !refreshing) {
+              dragging.current = false;
+              haptic.tap();
+              reload();
+            }
+          },
+        }
+      : {
+          refreshControl: (
+            <RefreshControl refreshing={refreshing} onRefresh={reload} />
+          ),
+        };
+
+  // The menu ranks and searches every question, whichever feed is showing.
+  const all = topics.data ?? [];
+  const questions = rankFeed(
+    all.map((topic) => ({
+      key: topic.key,
+      debateId: topic.open.kind === "debate" ? topic.open.id : undefined,
+      subject: subjectOf(topic),
+      lastActivityAt: topic.lastActivityAt
+        ? new Date(topic.lastActivityAt).getTime()
+        : null,
+    })),
+    learned.signals,
+    learned.at,
+  ).flatMap(({ key }) => {
+    const topic = all.find((entry) => entry.key === key);
+    if (!topic) return [];
+    const measure = topic.source.kind === "measure";
+    const record = measure
+      ? guide.data?.measures.find(
+          (m) => String(m.number) === topic.source.number,
+        )
+      : undefined;
+    return [
+      {
+        id: key,
+        label: measure
+          ? t("debatesTab.prop", { number: topic.source.number })
+          : topic.source.number,
+        detail: record
+          ? plainTitle(record.displayTitle ?? record.title)
+          : topic.question,
+        subject: subjectOf(topic),
+        // Voter guide arguments alone are not people talking.
+        takes: topic.lastActivityAt
+          ? {
+              label: t("debate.posts", {
+                count: topic.argumentCount + topic.replyCount,
+              }),
+              people: topic.people,
+            }
+          : undefined,
+        saved: saved.has(key),
+        onSave: () => {
+          haptic.tap();
+          if (!saved.has(key))
+            recordSignal({ kind: "save", key, subject: subjectOf(topic) });
+          void toggleSaved(key);
+        },
+        onPress: () => {
+          recordSignal({ kind: "open", key, subject: subjectOf(topic) });
+          openTopic(router, topic);
+        },
+      },
+    ];
+  });
+  const counted = (id: Feed) =>
+    all.filter((topic) =>
+      id === "saved" ? saved.has(topic.key) : topic.source.kind === id,
+    ).length;
+
+  return (
+    <Drawer
+      open={menu}
+      onClose={() => setMenu(false)}
+      menu={{
+        questions,
+        waiting:
+          owed > 0
+            ? {
+                label: t("debatesTab.waiting", { count: owed }),
+                onPress: () => go("activity"),
+              }
+            : undefined,
+        feeds: [
+          ...feeds
+            .filter((entry) => entry.id !== "all")
+            .map((entry) => ({
+              ...entry,
+              on: feed === entry.id,
+              count: counted(entry.id),
+              onPress: () => {
+                setFeed(entry.id);
+                go("home");
+              },
+            })),
+          {
+            id: "leave",
+            label: t("debatesTab.backToBillion"),
+            glyph: "back",
+            onPress: () =>
+              router.canGoBack() ? router.back() : router.replace("/"),
+          },
+        ],
+        more: [
+          {
+            id: "reset",
+            label: t("debatesTab.resetFeed"),
+            glyph: "toss",
+            onPress: () =>
+              void Promise.all([resetSignals(), forgetMyArguments()]).then(
+                relearn,
+              ),
+          },
+          {
+            id: "how",
+            label: t("debatesTab.howItWorks"),
+            glyph: "reply",
+            onPress: () => setReplay(true),
+          },
+        ],
+      }}
+    >
+      <View style={{ paddingTop: insets.top }}>
+        {page === "home" ? (
+          <View style={s.header}>
+            <Pressable
+              onPress={() => setMenu(true)}
+              style={({ pressed }) => [s.action, pressed && s.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel={t("debatesTab.menu")}
+              testID="debates-menu"
             >
-              {t("debate.inbox.title")}
-            </Text>
-            {inbox.data.owed.slice(0, WAITING_SHOWN).map((item) => (
-              <OwedRow key={item.request.id} item={item} />
-            ))}
-            {owed > WAITING_SHOWN ? (
-              <Pressable
-                onPress={openInbox}
-                style={({ pressed }) => [s.all, pressed && s.pressed]}
-                accessibilityRole="button"
-              >
-                <Text style={s.allText} maxFontSizeMultiplier={1.5}>
-                  {t("debatesTab.seeAll", { count: owed })}
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : caughtUp ? (
-          <View style={s.section} testID="debates-caught-up">
-            <Text
-              style={s.heading}
-              accessibilityRole="header"
-              maxFontSizeMultiplier={1.35}
-            >
-              {t("debate.inbox.title")}
-            </Text>
-            <View style={s.caughtUp} accessible>
-              <Glyph name="checked" size={28} color={D.accent} />
-              <View style={s.waitingMain}>
-                <Text style={s.caughtUpTitle} maxFontSizeMultiplier={1.6}>
-                  {t("debatesTab.caughtUp")}
-                </Text>
-                <Text style={s.waitingContext} maxFontSizeMultiplier={1.6}>
-                  {t("debatesTab.caughtUpBody")}
-                </Text>
-              </View>
+              <Glyph name="menu" size={26} color={D.text} />
+            </Pressable>
+            <View style={s.brand}>
+              <TrillionBrand pull={pull} loading={refreshing} />
             </View>
+            <Pressable
+              onPress={() => setQuery(query === null ? "" : null)}
+              style={({ pressed }) => [s.action, pressed && s.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel={t("debatesTab.search")}
+              testID="debates-search"
+            >
+              <Glyph
+                name={query === null ? "search" : "close"}
+                size={24}
+                color={D.text}
+              />
+            </Pressable>
           </View>
         ) : null}
-
-        <PuzzleEntry />
-
-        <View style={s.section}>
-          <Text
-            style={s.heading}
-            accessibilityRole="header"
-            maxFontSizeMultiplier={1.35}
-          >
-            {t("debatesTab.join")}
-          </Text>
-          {topics.data?.length ? (
-            topics.data.map((topic) => (
-              <TopicRow key={topic.key} topic={topic} />
-            ))
-          ) : topics.data ? (
-            <EmptyState
-              under
-              title={t("debatesTab.empty")}
-              body={t("debatesTab.emptyBody")}
-            />
-          ) : topics.isError ? (
-            <ErrorState
-              under
-              error={topics.error}
-              onRetry={() => void topics.refetch()}
+        {page === "home" && query !== null ? (
+          <TextInput
+            autoFocus
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t("debatesTab.search")}
+            placeholderTextColor={D.muted}
+            style={s.search}
+            returnKeyType="search"
+            accessibilityLabel={t("debatesTab.search")}
+          />
+        ) : null}
+      </View>
+      {page === "home" ? (
+        <FlatList
+          ref={list}
+          data={shown}
+          keyExtractor={(row) => row.topic.key}
+          renderItem={({ item }) => (
+            <TopicRow topic={item.topic} reason={item.reason} onWrite={write} />
+          )}
+          showsVerticalScrollIndicator={false}
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={bottom}
+          {...pulling}
+          {...dwell}
+          ListHeaderComponent={
+            query === null ? (
+              <Pressable
+                onPress={compose}
+                style={({ pressed }) => [s.prompt, pressed && s.pressed]}
+                accessibilityRole="button"
+                testID="debates-prompt"
+              >
+                <MyFace me={me} size={36} />
+                <View>
+                  <Text style={s.promptName}>
+                    {me?.name ?? t("debatesTab.guest")}
+                  </Text>
+                  <Text style={s.promptText}>{t("debatesTab.prompt")}</Text>
+                </View>
+              </Pressable>
+            ) : null
+          }
+          ListEmptyComponent={
+            topics.data ? (
+              <EmptyState
+                under
+                title={t(needle ? "debatesTab.noResults" : "debatesTab.empty")}
+                body={needle ? "" : t("debatesTab.emptyBody")}
+              />
+            ) : topics.isError ? (
+              <ErrorState
+                under
+                error={topics.error}
+                onRetry={() => void topics.refetch()}
+              />
+            ) : (
+              <View
+                style={s.skeleton}
+                accessible
+                accessibilityRole="progressbar"
+                accessibilityLabel={t("debate.loading")}
+              >
+                {[0, 1, 2].map((row) => (
+                  <View key={row} style={s.skeletonRow}>
+                    <SkeletonBlock width="45%" />
+                    <SkeletonBlock width="92%" height={20} />
+                    <SkeletonBlock width="60%" />
+                  </View>
+                ))}
+              </View>
+            )
+          }
+        />
+      ) : (
+        <ScrollView
+          ref={scroll}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={bottom}
+          {...pulling}
+        >
+          {page === "activity" ? (
+            <ActivityPage
+              me={me}
+              onSignIn={() => signIn("debate.signIn.inbox")}
             />
           ) : (
-            <View
-              style={s.skeleton}
-              accessible
-              accessibilityRole="progressbar"
-              accessibilityLabel={t("debate.loading")}
-            >
-              {[0, 1, 2].map((row) => (
-                <View key={row} style={s.skeletonRow}>
-                  <SkeletonBlock width="45%" />
-                  <SkeletonBlock width="92%" height={20} />
-                  <SkeletonBlock width="60%" />
-                </View>
-              ))}
-            </View>
+            <ProfilePage
+              me={me}
+              onSignIn={() => signIn("debatesTab.signInProfile")}
+            />
           )}
-        </View>
-      </ScrollView>
-    </View>
-  );
-}
-
-type OwedItem = RouterOutputs["debate"]["inbox"]["owed"][number];
-
-function OwedRow({ item }: { item: OwedItem }) {
-  const { t } = useAppTranslation();
-  const router = useRouter();
-  const name = useAuthorName()(item.request.author);
-  const { request, yourPost } = item;
-  const context = [yourPost.measureLabel, yourPost.debateQuestion]
-    .filter(Boolean)
-    .join(" · ");
-  return (
-    <Pressable
-      onPress={() =>
-        router.push({
-          pathname: "/debate/post/[postId]",
-          params: { postId: yourPost.id },
-        })
-      }
-      style={({ pressed }) => [s.waiting, pressed && s.pressed]}
-      accessibilityRole="button"
-      testID="debates-waiting"
-    >
-      <Avatar author={request.author} />
-      <View style={s.waitingMain}>
-        <Text style={s.waitingName} maxFontSizeMultiplier={1.6}>
-          {name} {t(VERB_PAST[request.kind])}
-        </Text>
-        <Text
-          style={s.waitingContext}
-          numberOfLines={1}
-          maxFontSizeMultiplier={1.6}
-        >
-          {context}
-        </Text>
-        <Text
-          style={s.waitingContext}
-          numberOfLines={2}
-          maxFontSizeMultiplier={1.6}
-        >
-          {t("debate.inbox.youSaid", {
-            text: request.quote?.text ?? yourPost.excerpt,
-          })}
-        </Text>
-        <Text
-          style={s.waitingBody}
-          numberOfLines={2}
-          maxFontSizeMultiplier={1.6}
-        >
-          {request.body}
-        </Text>
-      </View>
-    </Pressable>
+        </ScrollView>
+      )}
+      <TrillionBar
+        items={[
+          {
+            id: "home",
+            label: t("debatesTab.home"),
+            glyph: "home",
+            on: page === "home",
+            onPress: () => go("home"),
+          },
+          {
+            id: "new",
+            label: t("debatesTab.newPost"),
+            glyph: "plus",
+            onPress: compose,
+          },
+          {
+            id: "activity",
+            label: t("debatesTab.activity"),
+            glyph: "heart",
+            on: page === "activity",
+            dot: owed > 0,
+            onPress: () => go("activity"),
+          },
+          {
+            id: "you",
+            label: t("debatesTab.you"),
+            glyph: "person",
+            on: page === "you",
+            onPress: () => go("you"),
+          },
+        ]}
+      />
+      {intro || replay ? (
+        <TrillionIntroGate
+          questions={questions}
+          onDone={() => {
+            void relearn();
+            finishIntro();
+            setReplay(false);
+          }}
+        />
+      ) : null}
+    </Drawer>
   );
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: P.canvas },
   pressed: { opacity: 0.6 },
   action: {
-    minWidth: 44,
+    width: 44,
     height: 44,
     alignItems: "center",
     justifyContent: "center",
   },
-  how: { paddingHorizontal: 20, paddingTop: 10 },
-  howText: {
-    ...sf.semibold,
-    fontSize: 15,
-    lineHeight: 20,
-    color: P.inkOnNight,
-  },
-  intro: {
-    ...sf.regular,
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    fontSize: 17,
-    lineHeight: 24,
-    color: P.quiet,
-  },
-  section: { paddingHorizontal: 20, paddingTop: 26 },
-  heading: {
-    ...sf.heavy,
-    fontSize: 22,
-    letterSpacing: -0.5,
-    color: P.inkOnNight,
-  },
-  waiting: {
+  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8 },
+  brand: {
+    flex: 1,
     flexDirection: "row",
-    gap: 12,
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: D.hair,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
   },
-  waitingMain: { flex: 1, minWidth: 0, gap: 3 },
-  waitingName: { color: D.owed, fontSize: 14, fontWeight: "600" },
-  waitingContext: { color: D.muted, fontSize: 13, lineHeight: 18 },
-  waitingBody: { color: D.text, fontSize: 15, lineHeight: 21 },
-  caughtUp: {
+  search: {
+    marginHorizontal: 16,
+    marginVertical: 8,
+    minHeight: 40,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    backgroundColor: D.card,
+    color: D.text,
+    fontSize: 16,
+  },
+  prompt: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingTop: 12,
-    paddingBottom: 4,
+    paddingHorizontal: 16,
+    paddingVertical: 20,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: D.hair,
   },
-  caughtUpTitle: { color: D.text, fontSize: 15, fontWeight: "600" },
-  all: { alignSelf: "flex-start", justifyContent: "center", minHeight: 44 },
-  allText: { color: D.accent, fontSize: 15, fontWeight: "600" },
-  skeleton: { gap: 26, paddingTop: 18 },
+  promptName: {
+    color: D.name,
+    fontSize: 15,
+    fontWeight: "600",
+    lineHeight: 21,
+  },
+  promptText: { color: D.muted, fontSize: 15, lineHeight: 21 },
+  skeleton: { gap: 26, padding: 16 },
   skeletonRow: { gap: 10 },
 });

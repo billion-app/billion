@@ -25,6 +25,7 @@ import {
 import { getAppVersion } from "~/utils/app-version";
 import { authClient } from "~/utils/auth";
 import { shownEmail } from "~/utils/sign-in-methods";
+import { getStartScreen } from "~/utils/start-screen";
 import { shortAddress } from "~/utils/voting";
 
 interface Item {
@@ -184,6 +185,12 @@ export default function SettingsScreen() {
           label={tx("theme.row")}
           sub={tx(`theme.name.${accentId}`)}
           onPress={() => router.push("/settings/appearance" as Href)}
+        />
+        <SettingsRow
+          icon="pin"
+          label={tx("startup.title")}
+          sub={getStartScreen() === "trillion" ? "Trillion" : "Billion"}
+          onPress={() => router.push("/settings/startup" as Href)}
         />
         <SettingsRow
           icon="globe"

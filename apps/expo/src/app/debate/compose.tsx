@@ -16,23 +16,24 @@ const isVerb = (value: string | undefined): value is ResponseVerb =>
 export default function ComposeRoute() {
   const params = useLocalSearchParams<{
     mode: string;
-    debateId: string;
+    debateId?: string;
     targetPostId?: string;
     targetStepId?: string;
     verb?: string;
   }>();
   const target: ComposerTarget =
     params.mode === "argument" || !params.targetPostId
-      ? { mode: "argument", debateId: params.debateId }
+      ? // No debate yet: the writer picks the question inside the composer.
+        { mode: "argument", debateId: params.debateId ?? "" }
       : params.mode === "proof"
         ? {
             mode: "proof",
-            debateId: params.debateId,
+            debateId: params.debateId ?? "",
             postId: params.targetPostId,
           }
         : {
             mode: "response",
-            debateId: params.debateId,
+            debateId: params.debateId ?? "",
             postId: params.targetPostId,
             stepId: params.targetStepId ?? null,
           };

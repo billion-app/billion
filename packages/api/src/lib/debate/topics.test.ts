@@ -5,7 +5,8 @@ import test from "node:test";
 import type { TrillionGraph } from "@acme/validators";
 
 process.env.POSTGRES_URL ??= "postgresql://127.0.0.1:1/unused_test";
-const { leadCrux, orderTopics, postActivity } = await import("./topics");
+const { flipsBySide, leadCrux, orderTopics, postActivity } =
+  await import("./topics");
 
 const graph = JSON.parse(
   readFileSync(
@@ -75,5 +76,17 @@ void test("live debates lead, the rest follow by measure number, each once", () 
   assert.deepEqual(
     ordered.map((t) => t.key),
     ["newer", "older", "p2", "p3", "p10"],
+  );
+});
+
+void test("scores a mind change for the side it happened under", () => {
+  const posts = [
+    { id: "y", parentId: null, side: "yes" },
+    { id: "n", parentId: null, side: "no" },
+    { id: "r", parentId: "n", side: null },
+  ];
+  assert.deepEqual(
+    flipsBySide(posts, [{ postId: "y" }, { postId: "r" }, { postId: "n" }]),
+    { yes: 1, no: 2 },
   );
 });

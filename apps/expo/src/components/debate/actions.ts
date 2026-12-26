@@ -17,6 +17,7 @@ import {
   openSkillsCheckLock,
 } from "~/components/skills-check/navigation";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { touchArgument } from "~/hooks/useMyArguments";
 import { queryClient, trpc, trpcClient } from "~/utils/api";
 import { debateHowSeen } from "~/utils/debate-how-seen";
 import { haptic } from "./kit";
@@ -86,6 +87,7 @@ export function recordMindChange(
   t: Translate,
 ) {
   haptic.commit();
+  touchArgument(input.postId, "flipped");
   patchMind(input.postId, withMindChanged);
   trpcClient.debate.changeMind
     .mutate(input)

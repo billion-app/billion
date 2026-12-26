@@ -12,7 +12,6 @@ import type { PuzzleDays, PuzzlePlay } from "@acme/validators";
 import { outcomeSquares, puzzleOutcome, puzzleStreak } from "@acme/validators";
 
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { DigestPalette as P } from "~/styles";
 import { trpc } from "~/utils/api";
 import { D, DebateSymbol, enterRow, PressScale, SYMBOL } from "../debate/kit";
 import { loadLocalPuzzle } from "./puzzle-days";
@@ -94,69 +93,71 @@ export function PuzzleEntry() {
         accessibilityHint={t("puzzle.entry.hint")}
         testID="puzzle-entry"
       >
-        <View style={s.top}>
-          <Text style={s.kicker} maxFontSizeMultiplier={1.5} numberOfLines={2}>
-            {t("puzzle.entry.title")} · {t("puzzle.number", { n: number })}
+        <View style={s.words}>
+          <View style={s.top}>
+            <Text
+              style={s.kicker}
+              maxFontSizeMultiplier={1.5}
+              numberOfLines={2}
+            >
+              {t("puzzle.entry.title")} · {t("puzzle.number", { n: number })}
+            </Text>
+            {streakText ? (
+              <View style={s.streak}>
+                <DebateSymbol name="flame.fill" size={14} color={D.accent} />
+                <Text style={s.streakText} maxFontSizeMultiplier={1.5}>
+                  {streakText}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          <Text style={s.title} maxFontSizeMultiplier={1.5}>
+            {status}
           </Text>
-          {streakText ? (
-            <View style={s.streak}>
-              <DebateSymbol name="flame.fill" size={14} color={D.accent} />
-              <Text style={s.streakText} maxFontSizeMultiplier={1.5}>
-                {streakText}
-              </Text>
-            </View>
-          ) : null}
+          <TryMarks marks={squares} size={18} />
         </View>
-        <Text style={s.title} maxFontSizeMultiplier={1.5}>
-          {status}
-        </Text>
-        <View style={s.bottom}>
-          <TryMarks marks={squares} size={24} />
-          {outcome ? (
-            <DebateSymbol
-              name={SYMBOL.chevron}
-              size={15}
-              weight="semibold"
-              color={D.muted}
-            />
-          ) : (
-            <View style={s.play} accessibilityElementsHidden>
-              <Text style={s.playText} maxFontSizeMultiplier={1.5}>
-                {t("puzzle.play")}
-              </Text>
-            </View>
-          )}
-        </View>
+        {outcome ? (
+          <DebateSymbol
+            name={SYMBOL.chevron}
+            size={15}
+            weight="semibold"
+            color={D.muted}
+          />
+        ) : (
+          <View style={s.play} accessibilityElementsHidden>
+            <Text style={s.playText} maxFontSizeMultiplier={1.5}>
+              {t("puzzle.play")}
+            </Text>
+          </View>
+        )}
       </PressScale>
     </Animated.View>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { paddingHorizontal: 20, paddingTop: 18 },
+  wrap: { paddingHorizontal: 20, paddingTop: 26 },
+  // A break between stories: ruled off above and below, not boxed.
   card: {
-    backgroundColor: P.card,
-    borderRadius: 18,
-    borderCurve: "continuous",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    paddingVertical: 20,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: D.line,
   },
+  words: { flex: 1, gap: 8 },
   top: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    flexWrap: "wrap",
     gap: 12,
   },
   kicker: { color: D.muted, fontSize: 13, fontWeight: "600", flexShrink: 1 },
   streak: { flexDirection: "row", alignItems: "center", gap: 4 },
   streakText: { color: D.text, fontSize: 13, fontWeight: "700" },
-  title: { color: D.text, fontSize: 19, lineHeight: 25, fontWeight: "700" },
-  bottom: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
+  title: { color: D.text, fontSize: 22, lineHeight: 27, fontWeight: "800" },
   play: {
     backgroundColor: D.accent,
     borderRadius: 999,

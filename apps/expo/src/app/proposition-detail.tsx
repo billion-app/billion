@@ -5,16 +5,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
-import { trillionEmphasis } from "@acme/validators";
-
 import { BallotText as Text } from "~/components/ballot-evidence/BallotText";
 import { MeasureRelationships } from "~/components/ballot-evidence/MeasureRelationships";
 import { webUrl } from "~/components/ballot-evidence/model";
 import { PropositionConsequences } from "~/components/ballot-evidence/PropositionConsequences";
-import {
-  ContextUnavailable,
-  PropositionContext,
-} from "~/components/ballot-evidence/PropositionContext";
+import { PropositionContext } from "~/components/ballot-evidence/PropositionContext";
+import { DebateInvite } from "~/components/debates/DebateInvite";
 import { ListenBar } from "~/components/ListenBar";
 import { ReaderTools } from "~/components/ReaderTools";
 import { ReaderTranslationState } from "~/components/ReaderTranslationState";
@@ -22,6 +18,7 @@ import { developmentDebate } from "~/components/trillion/development/pilots";
 import { TrillionLoading } from "~/components/trillion/TrillionLoading";
 import { TrillionScreen } from "~/components/trillion/TrillionScreen";
 import { Icon, NavHeader } from "~/components/ui";
+import { BillMap } from "~/components/viz/BillMap";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useArticleSpeech } from "~/hooks/useArticleSpeech";
 import { useMeasureTranslation } from "~/hooks/useMeasureTranslation";
@@ -32,7 +29,6 @@ import { BALLOT_STALE_TIME } from "~/utils/ballot-preloading";
 import { measureSpeechChunks } from "~/utils/measure-speech";
 import {
   officialVoteMeaning,
-  splitOfficialTitle,
   submittedGuideArguments,
 } from "~/utils/proposition-explainers";
 
@@ -89,6 +85,7 @@ export default function PropositionDetailScreen() {
       <TrillionScreen
         graph={graph}
         ballot={query.data?.measures.map((item) => item.number)}
+        footer={<DebateInvite number={number} />}
       />
     );
 
@@ -182,27 +179,13 @@ export default function PropositionDetailScreen() {
               (measure.displayTitle ? (
                 <View style={s.lead}>
                   <Text accessibilityRole="header" style={s.displayTitle}>
-                    {trillionEmphasis(measure.displayTitle).map(
-                      (part, index) => (
-                        <Text
-                          key={index}
-                          style={part.bold ? s.displayTitleBold : undefined}
-                        >
-                          {part.text}
-                        </Text>
-                      ),
-                    )}
+                    {measure.displayTitle.replaceAll("**", "")}
                   </Text>
-                  <Text style={s.caption}>
-                    {[
-                      splitOfficialTitle(measure.title).kind,
-                      translation.translation
-                        ? tx("Machine-translated official title")
-                        : tx("Official title, bold added by Billion"),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </Text>
+                  {translation.translation ? (
+                    <Text style={s.caption}>
+                      {tx("Machine-translated official title")}
+                    </Text>
+                  ) : null}
                 </View>
               ) : (
                 <Text accessibilityRole="header" style={s.recordTitle}>
@@ -212,28 +195,19 @@ export default function PropositionDetailScreen() {
             {measure.consequences ? (
               <PropositionConsequences analysis={measure.consequences} />
             ) : (
-              <View style={s.lead}>
-                {measure.voteMeaningYes && measure.voteMeaningNo && (
-                  <Text style={s.caption}>
+              !(measure.voteMeaningYes && measure.voteMeaningNo) && (
+                <View style={s.lead}>
+                  <Text style={s.body}>
                     {tx(
-                      "Official guide · Billion’s explanation isn’t available yet.",
+                      "Billion’s explanation and a complete official Yes/No comparison aren’t available here yet.",
                     )}
                   </Text>
-                )}
-                {!(measure.voteMeaningYes && measure.voteMeaningNo) && (
-                  <>
-                    <Text style={s.body}>
-                      {tx(
-                        "Billion’s explanation and a complete official Yes/No comparison aren’t available here yet.",
-                      )}
-                    </Text>
-                    <InlineSource
-                      label={tx("Open official voter guide")}
-                      url={measure.sourceUrl}
-                    />
-                  </>
-                )}
-              </View>
+                  <InlineSource
+                    label={tx("Open official voter guide")}
+                    url={measure.sourceUrl}
+                  />
+                </View>
+              )
             )}
             {!measure.consequences &&
             measure.voteMeaningYes &&
@@ -242,17 +216,16 @@ export default function PropositionDetailScreen() {
                 <Text accessibilityRole="header" style={s.heading}>
                   {tx("What your vote means")}
                 </Text>
-                <Text style={s.caption}>
-                  {tx("From the official California voter guide")}
-                </Text>
                 <View style={s.voteCard}>
                   <Outcome
                     label={tx("YES")}
+                    side="yes"
                     body={officialVoteMeaning(measure.voteMeaningYes, "YES")}
                   />
                   <View style={s.voteDivider} />
                   <Outcome
                     label={tx("NO")}
+                    side="no"
                     body={officialVoteMeaning(measure.voteMeaningNo, "NO")}
                   />
                 </View>
@@ -266,15 +239,16 @@ export default function PropositionDetailScreen() {
                   url={measure.sourceUrl}
                 />
               )}
+            <DebateInvite number={measure.number} inline />
             {measure.contextualExplanation ? (
               <PropositionContext analysis={measure.contextualExplanation} />
-            ) : (
-              <ContextUnavailable sourceUrl={measure.sourceUrl} />
-            )}
+            ) : null}
             <MeasureRelationships
               number={measure.number}
               relationships={measure.relationships}
             />
+
+            <BillMap jurisdiction="ca" />
 
             <View style={s.record}>
               {measure.officialSummary ||
@@ -295,10 +269,12 @@ export default function PropositionDetailScreen() {
                   >
                     <Outcome
                       label={tx("YES")}
+                      side="yes"
                       body={officialVoteMeaning(measure.voteMeaningYes, "YES")}
                     />
                     <Outcome
                       label={tx("NO")}
+                      side="no"
                       body={officialVoteMeaning(measure.voteMeaningNo, "NO")}
                     />
                   </DetailDisclosure>
@@ -399,15 +375,27 @@ export default function PropositionDetailScreen() {
         onResume={speech.resume}
         onStop={speech.stop}
       />
+      <DebateInvite number={number} />
     </View>
   );
 }
 
-function Outcome({ label, body }: { label: string; body: string }) {
+/** Yes and No wear the colours they have in Trillion. */
+const SIDE_INK = { yes: "#0A84FF", no: "#FF4FA0" } as const;
+
+function Outcome({
+  side,
+  label,
+  body,
+}: {
+  side: keyof typeof SIDE_INK;
+  label: string;
+  body: string;
+}) {
   return (
     <View style={s.outcome}>
       <View style={s.outcomeHead}>
-        <Text style={s.outcomeLabel}>{label}</Text>
+        <Text style={[s.outcomeLabel, { color: SIDE_INK[side] }]}>{label}</Text>
       </View>
       <Text style={s.outcomeBody}>{body}</Text>
     </View>
@@ -519,9 +507,9 @@ const s = StyleSheet.create({
   },
   lead: { gap: 14 },
   kicker: {
-    ...sf.medium,
-    fontSize: 12,
-    lineHeight: 18,
+    ...sf.semibold,
+    fontSize: 17,
+    lineHeight: 22,
     color: "rgba(255,255,255,0.70)",
   },
   voteSection: { gap: 12 },
@@ -533,25 +521,25 @@ const s = StyleSheet.create({
   voteDivider: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: P.border,
-    marginVertical: 16,
+    marginVertical: 24,
   },
-  outcome: { gap: 8 },
+  outcome: { gap: 6 },
   outcomeHead: {
     flexDirection: "row",
     alignItems: "baseline",
     gap: 12,
   },
   outcomeLabel: {
-    ...sf.bold,
-    fontSize: 11,
-    lineHeight: 21,
+    ...sf.heavy,
+    fontSize: 26,
+    lineHeight: 32,
     color: P.inkOnNight,
   },
   outcomeBody: {
     color: P.inkOnNight,
     ...sf.regular,
-    fontSize: 15,
-    lineHeight: 23,
+    fontSize: 20,
+    lineHeight: 29,
   },
   metaLabel: {
     ...sf.medium,
@@ -560,12 +548,11 @@ const s = StyleSheet.create({
     color: "rgba(255,255,255,0.70)",
   },
   record: { gap: 14 },
-  displayTitleBold: { ...sf.heavy },
   displayTitle: {
-    ...sf.regular,
-    fontSize: 28,
-    lineHeight: 33,
-    letterSpacing: -0.5,
+    ...sf.heavy,
+    fontSize: 32,
+    lineHeight: 37,
+    letterSpacing: -0.7,
     color: P.inkOnNight,
   },
   recordTitle: {
@@ -582,21 +569,21 @@ const s = StyleSheet.create({
   },
   heading: {
     flexShrink: 1,
-    ...sf.bold,
-    fontSize: 18,
-    lineHeight: 24,
+    ...sf.heavy,
+    fontSize: 24,
+    lineHeight: 30,
     color: P.inkOnNight,
   },
   body: {
     ...sf.regular,
-    fontSize: 15,
-    lineHeight: 23,
+    fontSize: 18,
+    lineHeight: 27,
     color: P.inkOnNight,
   },
   caption: {
     ...sf.regular,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 15,
+    lineHeight: 21,
     color: "rgba(255,255,255,0.70)",
   },
   disclosure: {

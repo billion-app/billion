@@ -10,6 +10,7 @@ import {
   AccessibilityInfo,
   ActivityIndicator,
   Alert,
+  Keyboard,
   Platform,
   Pressable,
   ScrollView,
@@ -30,9 +31,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation, useRouter } from "expo-router";
 import { usePreventRemove } from "expo-router/build/react-navigation/core";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type { Framework, ResponseVerb, Side } from "@acme/validators";
+import type { Framework, ResponseVerb } from "@acme/validators";
 import {
   FRAMEWORKS,
   GATED_KINDS,
@@ -40,16 +41,17 @@ import {
   RESPONSE_VERBS,
 } from "@acme/validators";
 
+import type { DebateTopic } from "../debates/TopicRow";
 import type { ComposerTarget, Verdict } from "./model/composer";
 import type { QuoteRange } from "./model/quote-words";
-import type { DebateAbout } from "./Post";
 import type { Squiggle, SquiggleTone } from "./Squiggle";
-import type { SegmentOption } from "./ui";
+import { ProfileFace } from "~/components/DigestProfileMark";
 import {
   isLockedVerb,
   openSkillsCheckLock,
 } from "~/components/skills-check/navigation";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { touchArgument } from "~/hooks/useMyArguments";
 import { trpc, trpcClient } from "~/utils/api";
 import { openClash, refreshDebates } from "./actions";
 import { useShownBody } from "./BillionPost";
@@ -59,8 +61,10 @@ import {
   useEvidenceDraft,
 } from "./evidence";
 import { AnswerCard, ProblemNotes } from "./Flag";
+import { Glyph } from "./glyphs";
 import { Face } from "./karma/parts";
 import {
+  AFTER_SHEET_MS,
   D,
   DebateSymbol,
   DURATION,
@@ -88,6 +92,11 @@ import {
 import { debateProblem, problemCopy } from "./model/problems";
 import { defaultQuote } from "./model/quote-words";
 import { VERB_NAME, VERB_PAST } from "./Post";
+import {
+  QuestionHeading,
+  questionOfTopic,
+  QuestionSheet,
+} from "./QuestionPicker";
 import { QuoteSelector } from "./QuoteSelector";
 import { useSquiggles } from "./Squiggle";
 import { StepEditor } from "./StepEditor";
@@ -98,11 +107,11 @@ import {
   FRAMEWORK_NAME,
   M,
   Pill,
-  Segmented,
   Skeleton,
   useAuthorName,
   useOffline,
 } from "./ui";
+import { useSheetTop } from "./useSheetTop";
 
 const appear = FadeIn.duration(DURATION.enter)
   .easing(EASE_OUT)
@@ -185,6 +194,7 @@ export function Composer({
   const router = useRouter();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const sheetTop = useSheetTop();
   const keyboard = useAnimatedKeyboard();
   const avoidKeyboard = useAnimatedStyle(() => ({
     paddingBottom: keyboard.height.value,
@@ -199,6 +209,14 @@ export function Composer({
     () => `compose-${Date.now()}-${Math.random().toString(36).slice(2)}`,
   );
   const [pickingVerb, setPickingVerb] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<DebateTopic | null>(null);
+  const [extra, setExtra] = useState<"steps" | "framework" | null>(null);
+  const queryClient = useQueryClient();
+  const topics = useQuery({
+    ...trpc.debate.topics.queryOptions(),
+    enabled: opened.mode === "argument" && !opened.debateId,
+  });
   const afterSent = useRef<{ movedTo: number; stepId: string } | null>(null);
   const scrollRef = useRef<ScrollView>(null);
   const scrollLayout = useRef({
@@ -226,7 +244,7 @@ export function Composer({
   });
   const debate = useQuery({
     ...trpc.debate.get.queryOptions({ id: target.debateId }),
-    enabled: target.mode === "argument",
+    enabled: target.mode === "argument" && !!target.debateId,
   });
 
   // The inbox opens a response without knowing its debate; the thread does.
@@ -333,6 +351,7 @@ export function Composer({
         const input = argumentInput(state, sourceInput);
         if (!input) return;
         postedId = (await trpcClient.debate.postArgument.mutate(input)).id;
+        touchArgument(postedId, "posted", input.debateId);
       } else {
         const input =
           targetText != null
@@ -340,6 +359,8 @@ export function Composer({
             : null;
         if (!input) return;
         postedId = (await trpcClient.debate.respond.mutate(input)).id;
+        if (target.mode === "response")
+          touchArgument(target.postId, "replied", target.debateId);
         if (input.targetStepId)
           markStepActivity(input.targetStepId, input.verb);
       }
@@ -426,9 +447,36 @@ export function Composer({
     dispatch({ type: "movedToStep", stepId: id, quote: defaultQuote(to.text) });
   };
 
+  /** A ballot question has no stored debate until it is first opened. */
+  const pick = async (topic: DebateTopic) => {
+    haptic.tap();
+    setPicking(false);
+    const to = topic.open;
+    try {
+      const id =
+        to.kind === "debate"
+          ? to.id
+          : (
+              await queryClient.fetchQuery(
+                trpc.debate.forCrux.queryOptions({
+                  number: to.number,
+                  cruxId: to.cruxId,
+                  electionDate: to.electionDate,
+                }),
+              )
+            ).id;
+      setPicked(topic);
+      dispatch({ type: "debatePicked", debateId: id });
+      // The sheet has to be gone before the field can take the keyboard.
+      setTimeout(() => bodyRef.current?.focus(), AFTER_SHEET_MS);
+    } catch (error) {
+      toast.show({ message: t(problemCopy(debateProblem(error), offline)) });
+    }
+  };
+
   const title =
     target.mode === "argument"
-      ? t("debate.compose.title.argument")
+      ? t("debatesTab.newPost")
       : target.mode === "proof"
         ? t("debate.verb.proof")
         : "";
@@ -478,6 +526,62 @@ export function Composer({
     if (range) bodyRef.current?.setSelection(range.start, range.end);
   };
 
+  const isNew = target.mode === "argument";
+  const stored = debate.data;
+  const question = picked
+    ? questionOfTopic(picked)
+    : stored
+      ? {
+          question: stored.bill?.title ?? stored.question,
+          measure: stored.measure ? String(stored.measure.number) : undefined,
+          bill: stored.bill?.number,
+          seed: stored.id,
+        }
+      : null;
+  const postButton = blocked ? (
+    <PressScale
+      onPress={openFirst}
+      style={[styles.post, styles.postBlocked]}
+      accessibilityRole="button"
+      accessibilityLabel={t("debate.flag.postLeftA11y", {
+        count: open.length,
+      })}
+      accessibilityHint={t("debate.flag.postLeftHint")}
+      accessibilityState={{ disabled: true }}
+      testID="debate-post-blocked"
+    >
+      <Text
+        style={styles.postBlockedText}
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.3}
+      >
+        {t("debate.compose.post")} ·{" "}
+        <Text style={styles.postLeft}>
+          {t("debate.flag.left", { count: open.length })}
+        </Text>
+      </Text>
+    </PressScale>
+  ) : (
+    <PressScale
+      onPress={() => void post()}
+      disabled={!ready}
+      style={[styles.post, !ready && !sending && styles.postOff]}
+      accessibilityRole="button"
+      accessibilityLabel={
+        sending ? t("debate.compose.posting") : t("debate.compose.post")
+      }
+      accessibilityState={{ disabled: !ready, busy: sending }}
+    >
+      {sending ? (
+        <ActivityIndicator color="#000" size="small" />
+      ) : (
+        <Text style={styles.postText} maxFontSizeMultiplier={1.3}>
+          {t("debate.compose.post")}
+        </Text>
+      )}
+    </PressScale>
+  );
+
   return (
     // The sheet reaches the bottom of the screen, so the keyboard covers
     // exactly its height. KeyboardAvoidingView measures from the window's top
@@ -485,7 +589,7 @@ export function Composer({
     <Animated.View
       style={[styles.sheet, Platform.OS === "ios" ? avoidKeyboard : null]}
     >
-      <View style={styles.top}>
+      <View style={[styles.top, { marginTop: sheetTop }]}>
         <Pressable
           onPress={() => router.back()}
           hitSlop={8}
@@ -505,49 +609,7 @@ export function Composer({
           {title}
         </Text>
         <View style={[styles.topSide, { alignItems: "flex-end" }]}>
-          {blocked ? (
-            <PressScale
-              onPress={openFirst}
-              style={[styles.post, styles.postBlocked]}
-              accessibilityRole="button"
-              accessibilityLabel={t("debate.flag.postLeftA11y", {
-                count: open.length,
-              })}
-              accessibilityHint={t("debate.flag.postLeftHint")}
-              accessibilityState={{ disabled: true }}
-              testID="debate-post-blocked"
-            >
-              <Text
-                style={styles.postBlockedText}
-                numberOfLines={1}
-                maxFontSizeMultiplier={1.3}
-              >
-                {t("debate.compose.post")} ·{" "}
-                <Text style={styles.postLeft}>
-                  {t("debate.flag.left", { count: open.length })}
-                </Text>
-              </Text>
-            </PressScale>
-          ) : (
-            <PressScale
-              onPress={() => void post()}
-              disabled={!ready}
-              style={[styles.post, !ready && !sending && styles.postOff]}
-              accessibilityRole="button"
-              accessibilityLabel={
-                sending ? t("debate.compose.posting") : t("debate.compose.post")
-              }
-              accessibilityState={{ disabled: !ready, busy: sending }}
-            >
-              {sending ? (
-                <ActivityIndicator color="#000" size="small" />
-              ) : (
-                <Text style={styles.postText} maxFontSizeMultiplier={1.3}>
-                  {t("debate.compose.post")}
-                </Text>
-              )}
-            </PressScale>
-          )}
+          {isNew ? null : postButton}
         </View>
       </View>
       <View style={styles.hair} />
@@ -633,16 +695,7 @@ export function Composer({
                 ) : null}
               </View>
             </View>
-          ) : (
-            <SideChoice
-              side={state.side}
-              about={debate.data ?? null}
-              onChange={(side) => {
-                haptic.tap();
-                dispatch({ type: "sideChosen", side });
-              }}
-            />
-          )}
+          ) : null}
 
           <View
             style={styles.threadRow}
@@ -653,7 +706,10 @@ export function Composer({
             <View style={styles.rail}>
               {viewer?.signedIn ? (
                 <Face name={viewer.name} mascot={viewer.mascot} size={36} />
-              ) : null}
+              ) : (
+                <ProfileFace initials={null} size={36} />
+              )}
+              {isNew ? <View style={styles.railLine} /> : null}
             </View>
             <View
               style={styles.threadMain}
@@ -661,6 +717,30 @@ export function Composer({
                 scrollLayout.current.main = event.nativeEvent.layout.y;
               }}
             >
+              {isNew ? (
+                <QuestionHeading
+                  writer={
+                    viewer?.signedIn ? viewer.name : t("debatesTab.guest")
+                  }
+                  item={question}
+                  onPress={
+                    opened.debateId
+                      ? undefined
+                      : () => {
+                          Keyboard.dismiss();
+                          setPicking(true);
+                        }
+                  }
+                />
+              ) : null}
+              {picking ? (
+                <QuestionSheet
+                  topics={topics.data}
+                  current={picked?.key}
+                  onPick={(topic) => void pick(topic)}
+                  onClose={() => setPicking(false)}
+                />
+              ) : null}
               <View>
                 {squiggles.length ? (
                   <DraftMirror text={state.body} squiggles={squiggles} />
@@ -671,7 +751,9 @@ export function Composer({
                   onChangeText={(text) =>
                     dispatch({ type: "typed", body: text })
                   }
-                  placeholder={t(PLACEHOLDER[state.verb])}
+                  placeholder={t(
+                    isNew ? "debatesTab.prompt" : PLACEHOLDER[state.verb],
+                  )}
                   placeholderTextColor={D.faint}
                   multiline
                   autoFocus
@@ -680,11 +762,68 @@ export function Composer({
                   selectionColor={D.accent}
                   style={[
                     styles.input,
-                    problems.length > 0 && styles.inputShort,
+                    (isNew || problems.length > 0) && styles.inputShort,
                   ]}
                   accessibilityLabel={t(PLACEHOLDER[state.verb])}
                 />
               </View>
+              {isNew ? (
+                <View style={styles.tools}>
+                  {(
+                    [
+                      ["quote", "debate.compose.quoteSource"],
+                      ["poll", "debate.compose.steps.title"],
+                      ["map", "debate.compose.framework.title"],
+                    ] as const
+                  ).map(([glyph, label]) => (
+                    <Pressable
+                      key={glyph}
+                      disabled={!debateId}
+                      onPress={() => {
+                        haptic.tap();
+                        if (glyph === "quote")
+                          return openQuoteSource(router, draftKey, debateId);
+                        const next = glyph === "poll" ? "steps" : "framework";
+                        setExtra(extra === next ? null : next);
+                      }}
+                      style={[styles.tool, !debateId && styles.toolOff]}
+                      accessibilityRole="button"
+                      accessibilityLabel={t(label)}
+                    >
+                      <Glyph name={glyph} size={24} color={D.muted} />
+                    </Pressable>
+                  ))}
+                  {(["yes", "no"] as const).map((side) => (
+                    <Pressable
+                      key={side}
+                      onPress={() => {
+                        haptic.tap();
+                        dispatch({
+                          type: "sideChosen",
+                          side: state.side === side ? null : side,
+                        });
+                      }}
+                      style={[
+                        styles.side,
+                        state.side === side && {
+                          borderColor: SIDE_COLOR[side],
+                        },
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: state.side === side }}
+                    >
+                      <Text
+                        style={[
+                          styles.sideText,
+                          state.side === side && { color: SIDE_COLOR[side] },
+                        ]}
+                      >
+                        {t(`debate.compose.side.${side}`)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
               {state.body.length > MAX_POST_CHARS - 200 ? (
                 <Text style={styles.counter}>
                   {t("debate.compose.left", {
@@ -757,22 +896,26 @@ export function Composer({
             </Animated.View>
           ) : null}
 
-          {target.mode === "argument" ? (
+          {target.mode === "argument" && target.debateId ? (
             <>
-              <StepsSection
-                steps={state.steps}
-                debateId={target.debateId}
-                onAdd={(s) => dispatch({ type: "stepAdded", step: s })}
-                onRemove={(index) => dispatch({ type: "stepRemoved", index })}
-              />
-              <FrameworkChoice
-                debateId={target.debateId}
-                framework={state.framework}
-                onChange={(framework) => {
-                  haptic.tap();
-                  dispatch({ type: "frameworkChosen", framework });
-                }}
-              />
+              {extra === "steps" || state.steps.length ? (
+                <StepsSection
+                  steps={state.steps}
+                  debateId={target.debateId}
+                  onAdd={(s) => dispatch({ type: "stepAdded", step: s })}
+                  onRemove={(index) => dispatch({ type: "stepRemoved", index })}
+                />
+              ) : null}
+              {extra === "framework" || state.framework ? (
+                <FrameworkChoice
+                  debateId={target.debateId}
+                  framework={state.framework}
+                  onChange={(framework) => {
+                    haptic.tap();
+                    dispatch({ type: "frameworkChosen", framework });
+                  }}
+                />
+              ) : null}
             </>
           ) : null}
         </ScrollView>
@@ -844,7 +987,9 @@ export function Composer({
           { paddingBottom: 8 + (Platform.OS === "ios" ? 0 : insets.bottom) },
         ]}
       >
-        {pickingVerb && target.mode === "response" ? (
+        {isNew ? (
+          <View style={styles.send}>{postButton}</View>
+        ) : pickingVerb && target.mode === "response" ? (
           <Animated.View entering={appear} style={styles.verbs}>
             {RESPONSE_VERBS.map((v) => (
               <Pill
@@ -932,52 +1077,6 @@ function openQuoteSource(
 ) {
   haptic.tap();
   router.push({ pathname: QUOTE_SOURCE_ROUTE, params: { draftKey, debateId } });
-}
-
-function SideChoice({
-  side,
-  about,
-  onChange,
-}: {
-  side: Side | null;
-  about: DebateAbout | null;
-  onChange: (side: Side | null) => void;
-}) {
-  const { t } = useAppTranslation();
-  const options: SegmentOption<Side | null>[] = [
-    {
-      value: "yes",
-      dot: SIDE_COLOR.yes,
-      label: about?.measure
-        ? t("debate.compose.side.yesOn", { number: about.measure.number })
-        : about?.bill
-          ? t("debate.compose.side.yesBill")
-          : t("debate.compose.side.yes"),
-    },
-    {
-      value: "no",
-      dot: SIDE_COLOR.no,
-      label: about?.measure
-        ? t("debate.compose.side.noOn", { number: about.measure.number })
-        : about?.bill
-          ? t("debate.compose.side.noBill")
-          : t("debate.compose.side.no"),
-    },
-    { value: null, label: t("debate.compose.side.neither") },
-  ];
-  return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{t("debate.compose.side.title")}</Text>
-      <View style={{ marginTop: 10 }}>
-        <Segmented
-          options={options}
-          value={side}
-          onChange={onChange}
-          role="radio"
-        />
-      </View>
-    </View>
-  );
 }
 
 function StepsSection({
@@ -1258,4 +1357,23 @@ const styles = StyleSheet.create({
     backgroundColor: D.sheet,
   },
   verbs: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  tools: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 10,
+  },
+  tool: { width: 40, height: 40, justifyContent: "center" },
+  toolOff: { opacity: 0.4 },
+  side: {
+    minHeight: 32,
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: D.hair,
+  },
+  sideText: { color: D.muted, fontSize: 14, fontWeight: "600" },
+  send: { flex: 1, alignItems: "flex-end" },
 });

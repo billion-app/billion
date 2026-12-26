@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AppState, Dimensions, StyleSheet, Text, View } from "react-native";
+import {
+  AppState,
+  Dimensions,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import Animated, {
   Easing,
   Extrapolation,
@@ -19,6 +26,7 @@ import {
 } from "~/components/DigestProfileMark";
 import { GoldBillionMark, GoldFoilScript } from "~/components/GoldBillionMark";
 import { LanguageButton } from "~/components/LanguageButton";
+import { PlaceMenu } from "~/components/PlaceMenu";
 import { SavedButton } from "~/components/SavedButton";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useContentJurisdiction } from "~/hooks/useContentJurisdiction";
@@ -31,6 +39,7 @@ import {
 } from "~/utils/greeting-start";
 import { jurisdictionText } from "~/utils/jurisdiction";
 import { isSplashHidden, whenSplashHidden } from "~/utils/splash-gate";
+import { Icon } from "./ui/Icon";
 import { Masthead } from "./ui/Masthead";
 import { MASTHEAD_ROW, mastheadTop } from "./ui/masthead-metrics";
 
@@ -160,6 +169,7 @@ export function DigestGreetingBar({
   const insets = useSafeAreaInsets();
   const topInset = mastheadTop(insets.top);
   const reduceMotion = useReducedMotion();
+  const [placesOpen, setPlacesOpen] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const period = useMemo(() => periodFor(now), [now]);
   const freeze = greetFreeze();
@@ -677,18 +687,32 @@ export function DigestGreetingBar({
       <Animated.View style={mastheadStyle}>
         <Masthead
           title={
-            <View style={styles.settledLockup}>
+            <Pressable
+              style={styles.settledLockup}
+              onPress={() => setPlacesOpen(true)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={tx("location.change")}
+              accessibilityState={{ expanded: placesOpen }}
+              testID="home-place"
+            >
               <View style={styles.markWrap}>
                 <GoldBillionMark size={MARK_SIZE} />
               </View>
               <Text maxFontSizeMultiplier={1.2} style={styles.brand}>
                 Billion
               </Text>
-            </View>
+              <Icon name="chevD" size={18} color={P.quiet} />
+            </Pressable>
           }
           actions={actions}
         />
       </Animated.View>
+      <PlaceMenu
+        visible={placesOpen}
+        top={insets.top + 52}
+        onClose={() => setPlacesOpen(false)}
+      />
       {!ready || settledUI || (holding && playCeremony && !freeze) ? null : (
         <Animated.View
           style={[styles.sheet, sheetStyle]}
@@ -795,6 +819,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 7,
+    alignSelf: "flex-start",
     // Masthead pads 20; the ceremony lockup settles at PAD_LEFT.
     marginLeft: PAD_LEFT - DigestSpace.screenPadX,
   },
