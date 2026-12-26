@@ -198,7 +198,10 @@ export function TrillionCover({
   const { t } = useAppTranslation();
   const insets = useSafeAreaInsets();
   return (
-    <View style={s.screen} testID="trillion-cover">
+    <View
+      style={[s.screen, { paddingTop: insets.top }]}
+      testID="trillion-cover"
+    >
       <Animated.View
         entering={FadeIn.duration(600).reduceMotion(ReduceMotion.System)}
         accessibilityElementsHidden
