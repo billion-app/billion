@@ -270,15 +270,7 @@ export function mascotColor(name: string, chosen?: DebateMascot | null) {
 }
 
 /** One character on its tile, drawn in a hundred-unit square. */
-function Art({
-  id,
-  disc,
-  bare,
-}: {
-  id: DebateMascot;
-  disc?: boolean;
-  bare?: boolean;
-}) {
+function Art({ id, disc }: { id: DebateMascot; disc?: boolean }) {
   const character = CHARACTERS[id];
   // Gradient names are shared by every drawing on the screen on the web, and
   // React's ids carry colons that `url(#…)` cannot.
@@ -311,12 +303,12 @@ function Art({
           <Stop offset="1" stopColor="#12002B" stopOpacity="0.38" />
         </LinearGradient>
       </Defs>
-      {bare ? null : disc ? (
+      {disc ? (
         <Circle cx={50} cy={50} r={50} fill={fill("g")} />
       ) : (
         <Rect width={100} height={100} rx={28} fill={fill("g")} />
       )}
-      {bare ? null : <Circle cx={50} cy={54} r={46} fill={fill("a")} />}
+      <Circle cx={50} cy={54} r={46} fill={fill("a")} />
       {/* Drawn in from the rim, so no tip touches a rounded corner. */}
       <G transform={disc ? "translate(9 9) scale(0.82)" : undefined}>
         <Path d={character.shape} fill={fill("b")} />
@@ -350,28 +342,23 @@ export function Mascot({
   );
 }
 
-/**
- * The same character inside a larger drawing: in a circle, such as on the map,
- * or bare, with nothing behind it.
- */
+/** The same character in a circle inside a larger drawing, such as the map. */
 export function MascotAt({
   name,
   mascot,
   x,
   y,
   r,
-  bare,
 }: {
   name: string;
   mascot?: DebateMascot | null;
   x: number;
   y: number;
   r: number;
-  bare?: boolean;
 }) {
   return (
     <G transform={`translate(${x - r} ${y - r}) scale(${r / 50})`}>
-      <Art id={mascotFor(name, mascot)} disc={!bare} bare={bare} />
+      <Art id={mascotFor(name, mascot)} disc />
     </G>
   );
 }

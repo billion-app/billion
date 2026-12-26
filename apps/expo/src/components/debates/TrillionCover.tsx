@@ -1,6 +1,6 @@
 /**
- * The first screen of Trillion, drawn from our own art: two of the characters,
- * one to a side, send their ribbons into the pen nib, which writes the name.
+ * The first screen of Trillion: two ribbons, one for each side, wind into the
+ * pen nib, which writes the name.
  */
 import type { SharedValue } from "react-native-reanimated";
 import { useEffect } from "react";
@@ -17,6 +17,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, {
+  Circle,
   Defs,
   G,
   LinearGradient,
@@ -31,7 +32,6 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { sf } from "~/styles";
 import { Glyph } from "../debate/glyphs";
 import { D, PressScale } from "../debate/kit";
-import { MascotAt } from "../debate/Mascot";
 import { NIB } from "./DebatesMark";
 import { rise } from "./StepFrame";
 import { LETTERS } from "./TrillionBrand";
@@ -40,16 +40,16 @@ const DriftingWords = Animated.createAnimatedComponent(TextPath);
 /** How far the words slide along their thread before easing back. */
 const DRIFT = 160;
 
-/** One ribbon from each character down into the nib, on a 390-wide canvas. */
+/** One ribbon for each side, down into the nib, on a 390-wide canvas. */
 const AGREE = {
   words: "debate.position.agree",
-  d: "M90 130 C 90 232 300 214 300 285 C 300 356 207 338 207 418",
+  d: "M90 80 C 90 232 300 214 300 285 C 300 356 207 338 207 418",
   color: "#0A84FF",
   offset: 0,
 } as const;
 const DISAGREE = {
   words: "debate.position.disagree",
-  d: "M300 130 C 300 232 90 214 90 285 C 90 356 183 338 183 418",
+  d: "M300 80 C 300 232 90 214 90 285 C 90 356 183 338 183 418",
   color: "#FF4FA0",
   offset: -30,
 } as const;
@@ -223,14 +223,14 @@ export function TrillionCover({
           preserveAspectRatio="xMidYMid meet"
         >
           <Defs>
-            {/* The words fade in below the faces, so none starts half cut. */}
+            {/* The words fade in below the tops, so none starts half cut. */}
             <LinearGradient
               id="cover-words"
               gradientUnits="userSpaceOnUse"
               x1="0"
-              y1="195"
+              y1="135"
               x2="0"
-              y2="265"
+              y2="200"
             >
               <Stop offset="0" stopColor="#000000" stopOpacity="0" />
               <Stop offset="1" stopColor="#000000" stopOpacity="1" />
@@ -238,8 +238,9 @@ export function TrillionCover({
           </Defs>
           <Thread {...AGREE} />
           <Thread {...DISAGREE} />
-          <MascotAt name="" mascot="drop" x={90} y={112} r={60} bare />
-          <MascotAt name="" mascot="heart" x={300} y={112} r={60} bare />
+          {/* Rounded tops. The nib covers the other ends. */}
+          <Circle cx={90} cy={80} r={15} fill={AGREE.color} />
+          <Circle cx={300} cy={80} r={15} fill={DISAGREE.color} />
           <G transform="translate(135 392) scale(2.5)">
             <Path d={NIB} fill={D.text} fillRule="evenodd" />
           </G>
