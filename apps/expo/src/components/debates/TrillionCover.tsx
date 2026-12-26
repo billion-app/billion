@@ -17,8 +17,11 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, {
+  Defs,
   G,
+  LinearGradient,
   Path,
+  Stop,
   Text as SvgText,
   TextPath,
   TSpan,
@@ -40,13 +43,13 @@ const DRIFT = 160;
 /** One ribbon from each character down into the nib, on a 390-wide canvas. */
 const AGREE = {
   words: "debate.position.agree",
-  d: "M90 150 C 90 232 300 214 300 285 C 300 356 207 338 207 418",
+  d: "M90 130 C 90 232 300 214 300 285 C 300 356 207 338 207 418",
   color: "#0A84FF",
   offset: 0,
 } as const;
 const DISAGREE = {
   words: "debate.position.disagree",
-  d: "M300 150 C 300 232 90 214 90 285 C 90 356 183 338 183 418",
+  d: "M300 130 C 300 232 90 214 90 285 C 90 356 183 338 183 418",
   color: "#FF4FA0",
   offset: -30,
 } as const;
@@ -76,7 +79,12 @@ function Thread({ words, d, color, offset }: typeof AGREE | typeof DISAGREE) {
       {/* A rim of the background, so one thread reads as passing over another. */}
       <Path d={d} stroke={D.bg} strokeWidth={42} fill="none" />
       <Path id={id} d={d} stroke={color} strokeWidth={30} fill="none" />
-      <SvgText fill="#000000" fontSize={13} fontWeight="800" letterSpacing={3}>
+      <SvgText
+        fill="url(#cover-words)"
+        fontSize={13}
+        fontWeight="800"
+        letterSpacing={3}
+      >
         <DriftingWords
           href={`#${id}`}
           startOffset={offset}
@@ -214,10 +222,24 @@ export function TrillionCover({
           viewBox="0 45 390 575"
           preserveAspectRatio="xMidYMid meet"
         >
+          <Defs>
+            {/* The words fade in below the faces, so none starts half cut. */}
+            <LinearGradient
+              id="cover-words"
+              gradientUnits="userSpaceOnUse"
+              x1="0"
+              y1="195"
+              x2="0"
+              y2="265"
+            >
+              <Stop offset="0" stopColor="#000000" stopOpacity="0" />
+              <Stop offset="1" stopColor="#000000" stopOpacity="1" />
+            </LinearGradient>
+          </Defs>
           <Thread {...AGREE} />
           <Thread {...DISAGREE} />
-          <MascotAt name="" mascot="drop" x={90} y={112} r={50} tile />
-          <MascotAt name="" mascot="heart" x={300} y={112} r={50} tile />
+          <MascotAt name="" mascot="drop" x={90} y={112} r={60} bare />
+          <MascotAt name="" mascot="heart" x={300} y={112} r={60} bare />
           <G transform="translate(135 392) scale(2.5)">
             <Path d={NIB} fill={D.text} fillRule="evenodd" />
           </G>
