@@ -177,6 +177,19 @@ export default function SettingsScreen() {
         </View>
       ))}
 
+      {__DEV__ ? (
+        <View style={s.section}>
+          <Kicker style={s.sectionKicker}>Design demos</Kicker>
+          <SettingsRow
+            icon="debate"
+            label="Bill gossip"
+            sub="AI characters argue about a bill"
+            last
+            onPress={() => router.push("/gossip" as Href)}
+          />
+        </View>
+      ) : null}
+
       <View style={s.section}>
         <Kicker style={s.sectionKicker}>{t("settings.preferences")}</Kicker>
         <SettingsRow
