@@ -5,8 +5,7 @@ import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { D, DebateSymbol, haptic, SYMBOL } from "./kit";
 
 /**
- * "↻ 3 minds changed ›" under a debate's question, opening what it means.
- * Its own line, because the tools row has no room for it on a small phone.
+ * "↻ 3 minds changed ›" at the end of the replies bar, opening what it means.
  * Hidden at zero. A label only: nothing is ordered by it.
  */
 export function MindsChanged({ count }: { count: number }) {
@@ -26,7 +25,7 @@ export function MindsChanged({ count }: { count: number }) {
       accessibilityLabel={label}
       testID="debate-minds"
     >
-      <DebateSymbol name={SYMBOL.mindChanged} size={15} color={D.text} />
+      <DebateSymbol name={SYMBOL.mindChanged} size={14} color={D.soft} />
       <Text style={s.text} maxFontSizeMultiplier={1.6}>
         {label}
       </Text>
@@ -39,10 +38,9 @@ const s = StyleSheet.create({
   line: {
     flexDirection: "row",
     alignItems: "center",
-    alignSelf: "flex-start",
     gap: 6,
-    marginTop: 8,
-    minHeight: 28,
+    minHeight: 32,
+    flexShrink: 1,
   },
-  text: { color: D.text, fontSize: 15, fontWeight: "600", flexShrink: 1 },
+  text: { color: D.soft, fontSize: 14, flexShrink: 1 },
 });

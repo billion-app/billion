@@ -10,9 +10,8 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import Animated, { FadeInLeft, FadeInRight } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
@@ -21,8 +20,11 @@ import { FRAMEWORK_DEBATES } from "@acme/validators";
 
 import type { RouterOutputs } from "~/utils/api";
 import { useRequireSignIn } from "~/components/account/SignInRequest";
+import { ReadSource } from "~/components/debates/ReadSource";
 import { ArrivalBanner } from "~/components/onboarding/ArrivalBanner";
+import { SubjectArt } from "~/components/viz/SubjectArt";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { useDebateVisit } from "~/hooks/useMyArguments";
 import { expandTabBar, useTabBarScroll } from "~/hooks/useTabBarMinimize";
 import { trpc } from "~/utils/api";
 import { useWriteGate } from "./actions";
@@ -33,7 +35,9 @@ import {
   DEBATE_BAR_CLEARANCE,
   DebateBar,
 } from "./DebateBar";
+import { FlipMove } from "./FlipMove";
 import { Glyph } from "./glyphs";
+import { GuideCases } from "./GuideCases";
 import { D, DebateSymbol, enterRow, haptic, Unfold } from "./kit";
 import { MindsChanged } from "./MindsChanged";
 import { firstScreenRows } from "./model/first-screen";
@@ -51,6 +55,7 @@ import {
   Thumbs,
 } from "./Row";
 import { SuspendedNotice } from "./SuspendedNotice";
+import { ThreadTop, YesMeaning } from "./ThreadChrome";
 import {
   AgeText,
   Chip,
@@ -64,12 +69,15 @@ import {
   useAuthorName,
   useCrossFade,
 } from "./ui";
+import {
+  measureSubject,
+  plainTitle,
+  useMeasureRecord,
+} from "./useMeasureSubject";
 
+type Tab = "all" | Side;
 type DebateView = RouterOutputs["debate"]["get"];
 type Card = DebateView["arguments"][number];
-
-const TABS = ["all", "yes", "no"] as const;
-type Tab = (typeof TABS)[number];
 
 /** Arguments per page; the server's default page is the same size. */
 export const DEBATE_PAGE = 30;
@@ -102,13 +110,14 @@ export function QuestionScreen({
   const insets = useSafeAreaInsets();
   const gate = useWriteGate();
   const debate = query.data;
+  useDebateVisit(debate?.id);
   const arrivals = useArrivals(debate?.arguments.map((a) => a.id));
   const [refreshing, setRefreshing] = useState(false);
   const [unfolded, setUnfolded] = useState(false);
-  const [{ tab, from }, setView] = useState<{
-    tab: Tab;
-    from: "left" | "right";
-  }>({ tab: "all", from: "right" });
+  const [tab, setTab] = useState<Tab>("all");
+  const record = useMeasureRecord(
+    debate?.measure ? String(debate.measure.number) : undefined,
+  );
   const barScroll = useTabBarScroll();
   const fw = framework ?? debate?.framework ?? null;
   const entering = useCrossFade(!!debate);
@@ -117,19 +126,6 @@ export function QuestionScreen({
     expandTabBar();
     return expandTabBar;
   }, []);
-
-  const setTab = (next: Tab) => {
-    expandTabBar();
-    setView((view) =>
-      next === view.tab
-        ? view
-        : {
-            tab: next,
-            from:
-              TABS.indexOf(next) < TABS.indexOf(view.tab) ? "left" : "right",
-          },
-    );
-  };
 
   const rows = debate
     ? tab === "all"
@@ -155,6 +151,16 @@ export function QuestionScreen({
     );
   };
 
+  // The guide's two cases open a ballot question, as Billion's posts open a
+  // bill's, unless they are already posts.
+  const guideHere =
+    !!record &&
+    !!debate &&
+    !debate.arguments.some((a) => a.author.kind === "official");
+  const detail = debate?.totals.posts
+    ? t("debate.posts", { count: debate.totals.posts })
+    : null;
+
   const emptyTitle =
     tab === "all" ? t("debate.question.empty") : t("debate.question.emptySide");
   const emptyBody =
@@ -164,101 +170,101 @@ export function QuestionScreen({
 
   return (
     <View style={styles.screen}>
+      <ThreadTop
+        title={t("debatesTab.debate")}
+        detail={detail}
+        end={debate ? <DebateNavActions debateId={null} compact /> : null}
+      />
       <OfflineBanner />
       {debate ? (
         <Animated.View entering={entering} style={styles.fill}>
-          <Animated.View
-            key={tab}
-            entering={(from === "left" ? FadeInLeft : FadeInRight).duration(
-              220,
-            )}
-            style={styles.fill}
-          >
-            <FlatList
-              data={rows}
-              keyExtractor={(row) =>
-                row.kind === "card" ? row.card.id : "official-fold"
-              }
-              extraData={unfolded}
-              {...barScroll}
-              contentContainerStyle={{
-                paddingTop: insets.top,
-                paddingBottom: DEBATE_BAR_CLEARANCE + insets.bottom,
-                flexGrow: 1,
-              }}
-              refreshControl={
-                <RefreshControl
-                  refreshing={refreshing}
-                  tintColor={D.muted}
-                  onRefresh={() => {
-                    setRefreshing(true);
-                    void query.refetch().finally(() => setRefreshing(false));
-                  }}
+          <FlatList
+            data={rows}
+            keyExtractor={(row) =>
+              row.kind === "card" ? row.card.id : "official-fold"
+            }
+            extraData={unfolded}
+            {...barScroll}
+            contentContainerStyle={{
+              paddingBottom: DEBATE_BAR_CLEARANCE + insets.bottom,
+              flexGrow: 1,
+            }}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                tintColor={D.muted}
+                onRefresh={() => {
+                  setRefreshing(true);
+                  void query.refetch().finally(() => setRefreshing(false));
+                }}
+              />
+            }
+            ListHeaderComponent={
+              <>
+                <ArrivalBanner screen="debate" />
+                <SuspendedNotice />
+                <QuestionHeader
+                  debate={debate}
+                  framework={fw}
+                  onReply={compose}
                 />
-              }
-              ListHeaderComponent={
-                <>
-                  <ArrivalBanner screen="debate" />
-                  <SuspendedNotice />
-                  <QuestionHeader debate={debate} framework={fw} />
-                </>
-              }
-              ItemSeparatorComponent={() => <View style={styles.line} />}
-              ListFooterComponent={
-                debate.more > 0 && onShowMore ? (
-                  <ShowMore
-                    count={debate.more}
-                    loading={query.isFetching && query.isPlaceholderData}
-                    onPress={onShowMore}
+                {guideHere ? (
+                  <GuideCases
+                    pro={record.proArguments}
+                    con={record.conArguments}
+                    only={tab === "all" ? undefined : tab}
                   />
-                ) : onlyBillion ? (
-                  <View style={styles.emptyAfter}>
-                    <EmptyState title={emptyTitle} body={emptyBody} under />
-                  </View>
-                ) : null
-              }
-              ListEmptyComponent={
+                ) : null}
+              </>
+            }
+            ItemSeparatorComponent={() => <View style={styles.line} />}
+            ListFooterComponent={
+              debate.more > 0 && onShowMore ? (
+                <ShowMore
+                  count={debate.more}
+                  loading={query.isFetching && query.isPlaceholderData}
+                  onPress={onShowMore}
+                />
+              ) : onlyBillion ? (
+                <View style={styles.emptyAfter}>
+                  <EmptyState title={emptyTitle} body={emptyBody} under />
+                </View>
+              ) : null
+            }
+            ListEmptyComponent={
+              guideHere ? null : (
                 <EmptyState title={emptyTitle} body={emptyBody} />
-              }
-              renderItem={({ item }) =>
-                item.kind === "fold" ? (
-                  <FoldRow
-                    cards={item.cards}
-                    open={unfolded}
-                    onPress={() => setUnfolded(!unfolded)}
-                  />
-                ) : (
-                  <Animated.View
-                    entering={
-                      arrivals.isNew(item.card.id) ? enterRow : undefined
-                    }
-                  >
-                    <ArgumentRow card={item.card} billId={debate.bill?.id} />
-                  </Animated.View>
-                )
-              }
-            />
-          </Animated.View>
+              )
+            }
+            renderItem={({ item }) =>
+              item.kind === "fold" ? (
+                <FoldRow
+                  cards={item.cards}
+                  open={unfolded}
+                  onPress={() => setUnfolded(!unfolded)}
+                />
+              ) : (
+                <Animated.View
+                  entering={arrivals.isNew(item.card.id) ? enterRow : undefined}
+                >
+                  <ArgumentRow card={item.card} billId={debate.bill?.id} />
+                </Animated.View>
+              )
+            }
+          />
         </Animated.View>
       ) : query.isError ? (
-        <View style={[styles.fill, { paddingTop: insets.top }]}>
+        <View style={styles.fill}>
           <ErrorState
             error={query.error}
             onRetry={() => void query.refetch()}
           />
         </View>
       ) : (
-        <View style={[styles.fill, { paddingTop: insets.top }]}>
+        <View style={styles.fill}>
           <Skeleton shape="question" />
         </View>
       )}
-      {/* Scrolled words pass under the clock and battery, not through them. */}
-      <LinearGradient
-        pointerEvents="none"
-        colors={[D.bg, D.bg, "rgba(0,0,0,0)"]}
-        locations={[0, 0.7, 1]}
-        style={[styles.statusCover, { height: insets.top + 14 }]}
-      />
       <DebateBar
         end={
           debate ? (
@@ -288,132 +294,164 @@ export function QuestionScreen({
 }
 
 /**
- * The measure's number on a tile, its plain title (or the bill's, linking
- * back to it), the question, and the question's tools: how many have
- * answered, the map, sharing and Your turn.
+ * The post the thread hangs from: who it is, the question in large type, what
+ * each vote does, and the moves on the question itself.
  */
 function QuestionHeader({
   debate,
   framework,
+  onReply,
 }: {
   debate: DebateView;
   framework: Framework | null;
+  onReply: () => void;
 }) {
   const { t } = useAppTranslation();
   const router = useRouter();
   const { measure, bill } = debate;
-  const context = measure
-    ? `${t("debate.question.measureTitle", { number: measure.number })} · ${
-        measure.displayTitle ?? measure.title
-      }`
+  const record = useMeasureRecord(measure ? String(measure.number) : undefined);
+  const subject = measureSubject(record, debate.question);
+  const meaning = (text: string | undefined) =>
+    text?.replace(/^A (YES|NO) vote on this measure means:\s*/i, "");
+  const name = measure
+    ? t("debate.question.measureTitle", { number: measure.number })
     : bill
-      ? `${bill.number} · ${bill.title}`
+      ? bill.number
       : framework
         ? t(FRAMEWORK_NAME[framework])
         : null;
-  const contextText = context ? (
-    <Text style={styles.context} numberOfLines={2} maxFontSizeMultiplier={1.6}>
-      {context}
-    </Text>
-  ) : null;
-  // Counted on the server, so arguments past the first page count too.
-  const responses = debate.totals.posts;
   return (
     <View style={styles.head}>
       <View style={styles.headRow}>
-        <View style={styles.tile} accessibilityElementsHidden>
-          {measure ? (
-            <Text
-              style={styles.tileText}
-              allowFontScaling={false}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {measure.number}
-            </Text>
-          ) : (
+        {measure ? (
+          <SubjectArt subject={subject} seed={debate.id} style={styles.tile} />
+        ) : (
+          <View style={styles.tile} accessibilityElementsHidden>
             <DebateSymbol
               name={bill ? "doc.text" : "scalemass"}
-              size={20}
+              size={18}
               color={D.text}
             />
-          )}
-        </View>
-        <View style={styles.headText}>
-          {bill ? (
-            <LinkLine
-              onPress={() =>
-                router.push({
-                  pathname: "/article-detail",
-                  params: { id: bill.id },
-                })
-              }
-              accessibilityLabel={`${t("debate.bill.read")}: ${context}`}
-            >
-              {contextText}
-            </LinkLine>
-          ) : (
-            contextText
-          )}
-          <Text
-            style={styles.question}
-            accessibilityRole="header"
-            maxFontSizeMultiplier={1.6}
-          >
-            {bill ? t("debate.bill.question") : debate.question}
+          </View>
+        )}
+        <Text style={styles.name} maxFontSizeMultiplier={1.5}>
+          {name}
+        </Text>
+        {measure ? (
+          <Text style={styles.origin} maxFontSizeMultiplier={1.5}>
+            {t("debatesTab.ballot")}
           </Text>
-          {measure || bill ? (
-            <Text style={styles.sides} maxFontSizeMultiplier={1.6}>
-              <Text style={{ color: D.yes }}>{t("debate.tab.yes")}</Text>
-              {measure
-                ? t("debate.question.yesMeans", { number: measure.number })
-                : t("debate.bill.yesMeans")}
-              <Text style={{ color: D.no }}>{t("debate.tab.no")}</Text>
-              {t("debate.question.noMeans")}
+        ) : null}
+      </View>
+      {bill ? (
+        <Text style={styles.context} numberOfLines={2}>
+          {bill.title}
+        </Text>
+      ) : null}
+      <Text
+        style={styles.question}
+        accessibilityRole="header"
+        maxFontSizeMultiplier={1.6}
+      >
+        {bill
+          ? t("debate.bill.question")
+          : measure
+            ? plainTitle(measure.displayTitle ?? measure.title)
+            : debate.question}
+      </Text>
+      {bill ? (
+        <Text style={styles.sides} maxFontSizeMultiplier={1.6}>
+          <Text style={{ color: D.yes }}>{t("debate.tab.yes")}</Text>
+          {t("debate.bill.yesMeans")}
+          <Text style={{ color: D.no }}>{t("debate.tab.no")}</Text>
+          {t("debate.question.noMeans")}
+        </Text>
+      ) : null}
+      {framework ? <FrameworkNote framework={framework} /> : null}
+      {measure && record ? (
+        <YesMeaning text={meaning(record.voteMeaningYes)} />
+      ) : null}
+      {name && (bill || measure) ? (
+        <ReadSource
+          name={name}
+          onPress={() =>
+            router.push(
+              bill
+                ? { pathname: "/article-detail", params: { id: bill.id } }
+                : {
+                    pathname: "/proposition-detail",
+                    params: { number: String(measure?.number) },
+                  },
+            )
+          }
+        />
+      ) : null}
+      <View style={styles.tools}>
+        <Pressable
+          onPress={onReply}
+          style={({ pressed }) => [styles.tool, pressed && styles.pressed]}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t("debate.posts", { count: debate.totals.posts })}
+        >
+          <Glyph name="reply" size={22} color={D.text} />
+          {debate.totals.posts ? (
+            <Text style={styles.toolCount} maxFontSizeMultiplier={1.4}>
+              {debate.totals.posts}
             </Text>
           ) : null}
-          {framework ? <FrameworkNote framework={framework} /> : null}
-          <MindsChanged count={debate.totals.mindChanges} />
-          <View style={styles.tools}>
-            <View
-              style={styles.tool}
-              accessible
-              accessibilityLabel={t("debate.posts", { count: responses })}
-            >
-              <Glyph name="reply" size={20} color={D.text} />
-              <Text style={styles.toolCount} maxFontSizeMultiplier={1.4}>
-                {responses}
-              </Text>
-            </View>
-            <Pressable
-              onPress={() =>
-                router.push({
-                  pathname: "/debate/map",
-                  params: { debateId: debate.id },
-                })
-              }
-              style={({ pressed }) => [styles.tool, pressed && styles.pressed]}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={t("debate.map.open")}
-              testID="debate-map"
-            >
-              <Glyph name="map" size={20} color={D.text} />
-              <Text style={styles.toolLabel} maxFontSizeMultiplier={1.4}>
-                {t("debate.map.short")}
-              </Text>
-            </Pressable>
-            <View style={{ flex: 1 }} />
-            <DebateNavActions debateId={debate.id} />
-          </View>
-        </View>
+        </Pressable>
+        <Pressable
+          onPress={() =>
+            router.push({
+              pathname: "/debate/map",
+              params: { debateId: debate.id },
+            })
+          }
+          style={({ pressed }) => [styles.tool, pressed && styles.pressed]}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t("debate.map.open")}
+          testID="debate-map"
+        >
+          <Glyph name="map" size={22} color={D.text} />
+        </Pressable>
+        <Pressable
+          onPress={() =>
+            router.push({
+              pathname: "/debate/share",
+              params: { debateId: debate.id },
+            })
+          }
+          style={({ pressed }) => [styles.tool, pressed && styles.pressed]}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t("debate.share")}
+        >
+          <Glyph name="share" size={22} color={D.text} />
+        </Pressable>
       </View>
+      {debate.totals.posts ? (
+        <View style={styles.activity}>
+          <Text style={styles.activityTitle} maxFontSizeMultiplier={1.4}>
+            {t("debatesTab.replies")}
+          </Text>
+          <MindsChanged count={debate.totals.mindChanges} />
+        </View>
+      ) : null}
     </View>
   );
 }
 
 /** Share and Your turn, with what you owe as a badge. */
-export function DebateNavActions({ debateId }: { debateId: string | null }) {
+export function DebateNavActions({
+  debateId,
+  compact,
+}: {
+  debateId: string | null;
+  /** Icons only, for a title bar. */
+  compact?: boolean;
+}) {
   const { t } = useAppTranslation();
   const router = useRouter();
   const requireSignIn = useRequireSignIn();
@@ -463,9 +501,11 @@ export function DebateNavActions({ debateId }: { debateId: string | null }) {
         testID="debate-inbox"
       >
         <Glyph name="inbox" size={20} color={D.text} />
-        <Text style={styles.toolLabel} maxFontSizeMultiplier={1.4}>
-          {t("debate.inbox.title")}
-        </Text>
+        {compact ? null : (
+          <Text style={styles.toolLabel} maxFontSizeMultiplier={1.4}>
+            {t("debate.inbox.title")}
+          </Text>
+        )}
         {owed ? (
           <View style={styles.badge}>
             <Text style={styles.badgeText} maxFontSizeMultiplier={1.2}>
@@ -602,9 +642,13 @@ function ArgumentRow({
             })}
           </Text>
         ) : null}
-        <MoveRow end={<StandingNote standing={note} />}>
+        <StandingNote standing={note} />
+        <MoveRow>
           {live && !mine ? (
             <Thumbs postId={card.id} position={card.viewer.position} compact />
+          ) : null}
+          {live && !mine && !byBillion ? (
+            <FlipMove postId={card.id} count={card.mindChanges ?? 0} />
           ) : null}
           <ReplyMove
             count={card.responseCount}
@@ -716,42 +760,28 @@ function ShowMore({
 }
 
 const styles = StyleSheet.create({
+  origin: { color: D.muted, fontSize: 15, marginLeft: -4 },
+  name: { color: D.name, fontSize: 15, fontWeight: "600" },
   screen: { flex: 1, backgroundColor: D.bg },
   fill: { flex: 1 },
-  statusCover: { position: "absolute", top: 0, left: 0, right: 0 },
   line: { height: StyleSheet.hairlineWidth, backgroundColor: D.line },
   emptyAfter: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: D.line,
   },
-  head: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: D.line,
-  },
-  headRow: { flexDirection: "row", gap: 12 },
+  head: { paddingHorizontal: 16, paddingTop: 14 },
+  headRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   tile: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: D.button,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 4,
+    backgroundColor: "#222222",
   },
-  tileText: { color: D.text, fontSize: 17, fontWeight: "800" },
-  headText: { flex: 1, minWidth: 0 },
   context: { color: D.soft, fontSize: 15, lineHeight: 20, fontWeight: "500" },
-  question: {
-    color: D.name,
-    fontSize: 24,
-    lineHeight: 30,
-    fontWeight: "700",
-    letterSpacing: -0.4,
-    marginTop: 4,
-  },
+  question: { color: D.text, fontSize: 16, lineHeight: 22, marginTop: 10 },
   note: { color: D.soft, fontSize: 14, lineHeight: 20 },
   sides: {
     color: D.soft,
@@ -762,11 +792,26 @@ const styles = StyleSheet.create({
   },
   tools: {
     flexDirection: "row",
-    flexWrap: "wrap",
     alignItems: "center",
-    marginTop: 10,
-    marginLeft: -8,
+    gap: 8,
+    marginTop: 6,
+    paddingBottom: 6,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: D.line,
+    marginHorizontal: -16,
+    paddingHorizontal: 16,
   },
+  activity: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    minHeight: 44,
+    marginHorizontal: -16,
+    paddingHorizontal: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: D.line,
+  },
+  activityTitle: { color: D.name, fontSize: 15, fontWeight: "600" },
   tool: {
     flexDirection: "row",
     alignItems: "center",

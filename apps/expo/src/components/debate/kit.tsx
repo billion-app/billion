@@ -39,7 +39,7 @@ import { accent } from "~/design/accent";
 type SFName = Extract<SymbolViewProps["name"], string>;
 
 export const D = {
-  bg: "#000000",
+  bg: "#101010",
   card: "#1C1C1E",
   button: "#2C2C2E",
   sheet: "#121213",

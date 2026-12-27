@@ -2,6 +2,28 @@
 import type { Catalog } from "./types";
 
 export const settingsStrings = {
+  "billMap.title": {
+    en: "Where it applies",
+    es: "Dónde se aplica",
+    zh: "适用范围",
+  },
+  "billMap.state": {
+    en: "{place} only",
+    es: "Solo {place}",
+    zh: "仅限{place}",
+  },
+  "billMap.federal": {
+    en: "The whole United States",
+    es: "Todo Estados Unidos",
+    zh: "全美国",
+  },
+  "startup.title": {
+    en: "Open the app to",
+    es: "Abrir la app en",
+    zh: "打开应用时显示",
+  },
+  "startup.billion": { en: "News", es: "Noticias", zh: "新闻" },
+  "startup.trillion": { en: "Debates", es: "Debates", zh: "辩论" },
   // About
   "about.title": { en: "About", es: "Acerca de", zh: "关于" },
   "about.licenses": {

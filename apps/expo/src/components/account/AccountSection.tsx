@@ -6,6 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 
 import { Kicker, SettingsRow } from "~/components/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { resetSignals } from "~/hooks/useFeedSignals";
+import { forgetMyArguments } from "~/hooks/useMyArguments";
 import { DigestSpace } from "~/styles";
 import { queryClient, trpc } from "~/utils/api";
 import { authClient } from "~/utils/auth";
@@ -36,6 +38,7 @@ export function AccountSection() {
     const { error } = await authClient.signOut();
     setBusy(false);
     if (error) return Alert.alert(t("account.signOut.failed"));
+    void forgetMyArguments();
     void queryClient.invalidateQueries();
   };
 
@@ -53,6 +56,8 @@ export function AccountSection() {
       return Alert.alert(t("account.delete.failed"));
     }
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    void forgetMyArguments();
+    void resetSignals();
     void queryClient.invalidateQueries();
     AccessibilityInfo.announceForAccessibility(t("account.delete.done"));
     Alert.alert(t("account.delete.done"));

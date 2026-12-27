@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BackHandler,
@@ -34,6 +35,8 @@ interface TrillionScreenProps {
   graph: PublicTrillionGraph;
   view?: "list" | "map";
   ballot?: string[];
+  /** Sits under the reader, outside the web view. */
+  footer?: ReactNode;
 }
 
 export function TrillionScreen(props: TrillionScreenProps) {
@@ -45,7 +48,7 @@ export function TrillionScreen(props: TrillionScreenProps) {
   );
 }
 
-function ReaderHost({ graph, view, ballot }: TrillionScreenProps) {
+function ReaderHost({ graph, view, ballot, footer }: TrillionScreenProps) {
   const { t: tx } = useAppTranslation();
   const focused = useIsFocused();
   const [readyKey, setReadyKey] = useState<string | null>(null);
@@ -282,6 +285,7 @@ function ReaderHost({ graph, view, ballot }: TrillionScreenProps) {
         onResume={speech.resume}
         onStop={speech.stop}
       />
+      {footer}
     </View>
   );
 }
