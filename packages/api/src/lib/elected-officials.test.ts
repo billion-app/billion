@@ -5,6 +5,7 @@ import type { DivisionByAddressResponse } from "./civic";
 import {
   extractDistricts,
   parseCsv,
+  resolveDistricts,
   selectFederalOfficialByName,
   selectOfficials,
 } from "./elected-officials";
@@ -233,4 +234,60 @@ void test("selectFederalOfficialByName matches senators by full state name", () 
     selectFederalOfficialByName(senators, "Alex Padilla", "Senate", "TX"),
     undefined,
   );
+});
+
+const resolved = (stateCode: string, congressional: string) => ({
+  districts: { stateCode, stateName: "California", congressional },
+  normalizedInput: {
+    line1: "200 E Santa Clara St",
+    city: "San Jose",
+    state: stateCode,
+    zip: "95113",
+  },
+});
+
+void test("resolveDistricts does not ask the fallback when the primary provider answers", async () => {
+  let fallbackCalls = 0;
+  const result = await resolveDistricts("200 E Santa Clara St, San Jose, CA", {
+    primary: () => Promise.resolve(resolved("CA", "17")),
+    fallback: () => {
+      fallbackCalls++;
+      return Promise.resolve(resolved("CA", "99"));
+    },
+  });
+
+  assert.equal(result.districts.congressional, "17");
+  assert.equal(fallbackCalls, 0);
+});
+
+void test("resolveDistricts uses the fallback after the primary provider fails", async () => {
+  const seen: string[] = [];
+  const result = await resolveDistricts("200 E Santa Clara St, San Jose, CA", {
+    primary: () => Promise.reject(new Error("Google Civic API error: 503")),
+    fallback: (address) => {
+      seen.push(address);
+      return Promise.resolve(resolved("CA", "17"));
+    },
+  });
+
+  assert.equal(result.districts.congressional, "17");
+  assert.deepEqual(seen, ["200 E Santa Clara St, San Jose, CA"]);
+});
+
+void test("resolveDistricts keeps the primary provider's error when the fallback has nothing", async () => {
+  const primary = () =>
+    Promise.reject(new Error("GOOGLE_CIVIC_API_KEY not configured"));
+
+  for (const fallback of [
+    () => Promise.resolve(undefined),
+    () => Promise.reject(new Error("fallback provider failed")),
+  ]) {
+    await assert.rejects(
+      resolveDistricts("200 E Santa Clara St, San Jose, CA", {
+        primary,
+        fallback,
+      }),
+      /GOOGLE_CIVIC_API_KEY not configured/,
+    );
+  }
 });
