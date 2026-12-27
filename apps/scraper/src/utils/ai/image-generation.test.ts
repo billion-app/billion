@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import test from "node:test";
+import type { ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 import type { TestContext } from "node:test";
 import sharp from "sharp";
 
@@ -36,6 +39,26 @@ const codex = {
   LOCAL_FLUX_BASE_URL: "http://local.test",
 };
 
+/** Local FLUX is called over node:http, so tests serve it for real. */
+async function localFlux(
+  t: TestContext,
+  handler: (body: Record<string, unknown>, res: ServerResponse) => void,
+) {
+  const requests: string[] = [];
+  const server = createServer((req, res) => {
+    let body = "";
+    req.on("data", (chunk: Buffer) => (body += chunk.toString()));
+    req.on("end", () => {
+      requests.push(`${req.method} ${req.url}`);
+      handler(JSON.parse(body) as Record<string, unknown>, res);
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const { port } = server.address() as AddressInfo;
+  return { baseUrl: `http://127.0.0.1:${port}`, requests };
+}
+
 test("Codex header generation uses the subscription endpoint and actual image dimensions", async (t) => {
   const provider = await setup(t, codex);
   const data = await png();
@@ -59,21 +82,35 @@ test("Codex header generation uses the subscription endpoint and actual image di
 });
 
 test("Codex outage falls back to local generation without a hosted-image request", async (t) => {
-  const provider = await setup(t, codex);
-  const calls: string[] = [];
   const data = await png();
+  const local = await localFlux(t, (body, res) => {
+    assert.equal(body.prompt, "A calm civic scene");
+    assert.equal(body.width, 1024);
+    assert.equal(body.height, 768);
+    res.writeHead(200, { "content-type": "image/png" }).end(data);
+  });
+  const provider = await setup(t, {
+    ...codex,
+    LOCAL_FLUX_BASE_URL: local.baseUrl,
+  });
+  const calls: string[] = [];
   t.mock.method(globalThis, "fetch", async (url: string) => {
     calls.push(String(url));
-    if (String(url).includes("codex.test"))
-      return new Response("unavailable", { status: 503 });
-    assert.equal(String(url), "http://local.test/generate");
-    return new Response(data, { headers: { "content-type": "image/png" } });
+    return new Response("unavailable", { status: 503 });
   });
-  assert.ok(await provider.generateEditorialImage("A calm civic scene"));
-  assert.deepEqual(calls, [
-    "http://codex.test/v1/images/generations",
-    "http://local.test/generate",
-  ]);
+  const result = await provider.generateEditorialImage("A calm civic scene");
+  assert.deepEqual(result?.data, data);
+  assert.equal(result?.mimeType, "image/png");
+  assert.deepEqual(calls, ["http://codex.test/v1/images/generations"]);
+  assert.deepEqual(local.requests, ["POST /generate"]);
+});
+
+test("a local FLUX error status is not returned as an image", async (t) => {
+  const local = await localFlux(t, (_body, res) => {
+    res.writeHead(500).end("model not loaded");
+  });
+  const provider = await setup(t, { LOCAL_FLUX_BASE_URL: local.baseUrl });
+  assert.equal(await provider.generateLocalPhoto("A street", 64, 64), null);
 });
 
 test("invalid Codex image bytes are not returned as a successful generation", async (t) => {
@@ -112,13 +149,20 @@ test("a moderated Codex request never activates another image provider", async (
 });
 
 test("legacy hosted-image helper retains local-first routing in Codex header mode", async (t) => {
-  const provider = await setup(t, codex);
   const data = await png();
+  const local = await localFlux(t, (_body, res) => {
+    res.writeHead(200, { "content-type": "image/png" }).end(data);
+  });
+  const provider = await setup(t, {
+    ...codex,
+    LOCAL_FLUX_BASE_URL: local.baseUrl,
+  });
   const calls: string[] = [];
   t.mock.method(globalThis, "fetch", async (url: string) => {
     calls.push(String(url));
     return new Response(data, { headers: { "content-type": "image/png" } });
   });
   assert.ok(await provider.generateImage("A calm civic scene", 0));
-  assert.deepEqual(calls, ["http://local.test/generate"]);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(local.requests, ["POST /generate"]);
 });
