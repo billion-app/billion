@@ -1,11 +1,11 @@
 import { Pressable, Text, View } from "react-native";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
+import { BillLinks } from "~/components/gossip/bill-links";
 import { COMMUNITIES } from "~/components/gossip/content";
 import { openerFor, postsIn } from "~/components/gossip/model";
 import {
   Actions,
-  BillLink,
   Face,
   GossipScreen,
   Head,
@@ -38,7 +38,7 @@ export default function GossipThread() {
           <>
             <HitQuiz />
             <Portrait who="beyer" />
-            <BillLink />
+            <BillLinks />
           </>
         ) : (
           <>

@@ -1,5 +1,6 @@
 import { Text, View } from "react-native";
 
+import { BillLinks } from "~/components/gossip/bill-links";
 import { GossipScreen, Portrait } from "~/components/gossip/parts";
 import { s } from "~/components/gossip/theme";
 
@@ -35,6 +36,7 @@ export default function GossipBill() {
         </Text>
         <Text style={s.quizTitle}>What it doesn't say</Text>
         <Text style={s.leadText}>What the money would be spent on.</Text>
+        <BillLinks onPlainPage />
       </View>
     </GossipScreen>
   );

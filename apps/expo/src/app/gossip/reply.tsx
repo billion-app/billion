@@ -1,10 +1,10 @@
 import { Text, View } from "react-native";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
+import { BillLinks } from "~/components/gossip/bill-links";
 import { openerFor, postById, postsIn } from "~/components/gossip/model";
 import {
   Actions,
-  BillLink,
   Face,
   GossipScreen,
   Head,
@@ -37,7 +37,7 @@ export default function GossipReply() {
             router.push(`/gossip/thread?community=${opener.community}`)
           }
         >
-          {opener.community === "money" ? <BillLink /> : null}
+          {opener.community === "money" ? <BillLinks /> : null}
         </Row>
       </View>
       <View style={s.lead}>

@@ -45,3 +45,19 @@ export const HIT_OPTIONS = [
       "10¢ extra on each dollar past your line: $1 milli single, $2 milli married.",
   },
 ] as const;
+
+/** The real bill the money thread retells. */
+export const MONEY_BILL = { number: "H.R. 8294", title: /surtax/i } as const;
+
+/**
+ * Billion's own record of that bill, if it has one. Bill numbers repeat from
+ * one Congress to the next, so the name has to match too.
+ */
+export const findBill = <T extends { billNumber?: string; title: string }>(
+  results: readonly T[],
+  bill: { number: string; title: RegExp } = MONEY_BILL,
+): T | undefined =>
+  results.find(
+    (result) =>
+      result.billNumber === bill.number && bill.title.test(result.title),
+  );

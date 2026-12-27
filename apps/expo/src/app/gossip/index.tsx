@@ -4,11 +4,11 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 
 import type { CommunityId, Opener, Post } from "~/components/gossip/content";
 import type { Feed } from "~/components/gossip/model";
+import { BillLinks } from "~/components/gossip/bill-links";
 import { COMMUNITIES, OPENERS, POSTS } from "~/components/gossip/content";
+import { Glyph } from "~/components/gossip/glyph";
 import { replyCount, shuffled } from "~/components/gossip/model";
 import {
-  BillLink,
-  Glyph,
   GossipScreen,
   HitQuiz,
   Picture,
@@ -106,7 +106,7 @@ export default function GossipFeed() {
                 <>
                   <HitQuiz />
                   <Portrait who="beyer" />
-                  <BillLink />
+                  <BillLinks />
                 </>
               ) : (
                 <>

@@ -6,7 +6,8 @@ import { useRouter } from "expo-router";
 
 import type { CharacterId, Post, Reply } from "./content";
 import { FACES } from "./art";
-import { Glyph, Picture, Row } from "./parts";
+import { Glyph } from "./glyph";
+import { Picture, Row } from "./parts";
 import { s, TONE } from "./theme";
 
 export function Answers({

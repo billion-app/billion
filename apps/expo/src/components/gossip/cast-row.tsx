@@ -4,7 +4,8 @@ import { useRouter } from "expo-router";
 
 import type { CharacterId } from "./content";
 import { CAST } from "./content";
-import { Face, Glyph, Role } from "./parts";
+import { Glyph } from "./glyph";
+import { Face, Role } from "./parts";
 import { toggleFavorite, toggleFollow, useGossip } from "./store";
 import { s, TONE } from "./theme";
 
