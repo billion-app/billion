@@ -3,6 +3,8 @@
  * the older shared article-image helper also retains hosted BFL fallback.
  */
 
+import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
 import sharp from "sharp";
 
 import { trackFluxImage } from "../costs.js";
@@ -117,6 +119,54 @@ async function generateViaFlux(prompt: string): Promise<string> {
   throw new Error(`BFL generation timed out after ${POLL_TIMEOUT_MS}ms`);
 }
 
+// A busy local FLUX server can take several minutes before it sends any
+// response headers.
+const LOCAL_FLUX_TIMEOUT_MS = 10 * 60 * 1000;
+
+interface LocalFluxResponse {
+  status: number;
+  contentType: string | undefined;
+  data: Buffer;
+}
+
+/**
+ * POST to the local FLUX server with node:http rather than fetch. Node's fetch
+ * gives up after 5 minutes without response headers (undici's default
+ * headersTimeout) whatever abort signal it is given, which cut off slow but
+ * healthy generations well before LOCAL_FLUX_TIMEOUT_MS.
+ */
+function postLocalFlux(url: URL, body: string): Promise<LocalFluxResponse> {
+  const send = url.protocol === "https:" ? httpsRequest : httpRequest;
+  return new Promise((resolve, reject) => {
+    const req = send(
+      url,
+      {
+        method: "POST",
+        headers: {
+          accept: "image/*",
+          "Content-Type": "application/json",
+          "Content-Length": Buffer.byteLength(body),
+        },
+        signal: AbortSignal.timeout(LOCAL_FLUX_TIMEOUT_MS),
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk: Buffer) => chunks.push(chunk));
+        res.on("error", reject);
+        res.on("end", () =>
+          resolve({
+            status: res.statusCode ?? 0,
+            contentType: res.headers["content-type"],
+            data: Buffer.concat(chunks),
+          }),
+        );
+      },
+    );
+    req.on("error", reject);
+    req.end(body);
+  });
+}
+
 async function generateViaLocalFlux(
   prompt: string,
   width = 768,
@@ -128,28 +178,20 @@ async function generateViaLocalFlux(
     logger.start(
       `Generating image with local FLUX (${LOCAL_FLUX_MODEL}, ${width}x${height}): ${prompt.substring(0, 50)}...`,
     );
-    const response = await fetch(`${LOCAL_FLUX_BASE_URL}/generate`, {
-      method: "POST",
-      headers: { accept: "image/*", "Content-Type": "application/json" },
-      body: JSON.stringify({
-        prompt,
-        model: LOCAL_FLUX_MODEL,
-        width,
-        height,
-      }),
-      signal: AbortSignal.timeout(10 * 60 * 1000),
-    });
-    if (!response.ok) {
+    const response = await postLocalFlux(
+      new URL(`${LOCAL_FLUX_BASE_URL}/generate`),
+      JSON.stringify({ prompt, model: LOCAL_FLUX_MODEL, width, height }),
+    );
+    if (response.status < 200 || response.status >= 300) {
       throw new Error(
-        `Local FLUX failed (${response.status}): ${(await response.text()).slice(0, 500)}`,
+        `Local FLUX failed (${response.status}): ${response.data.toString("utf8").slice(0, 500)}`,
       );
     }
 
-    const data = Buffer.from(await response.arrayBuffer());
-    logger.success(`Local FLUX image generated: ${data.length} bytes`);
+    logger.success(`Local FLUX image generated: ${response.data.length} bytes`);
     return {
-      data,
-      mimeType: response.headers.get("content-type") ?? "image/png",
+      data: response.data,
+      mimeType: response.contentType ?? "image/png",
       width,
       height,
     };
