@@ -240,6 +240,8 @@ export interface WordsFlash {
   start: number;
   end: number;
   key: string;
+  /** Stays lit instead of fading. */
+  held?: boolean;
 }
 
 /**
@@ -262,7 +264,8 @@ export function FlashText({
   const close = quoted ? "”" : "";
   const reduce = useReducedMotion();
   const [level, setLevel] = useState(0);
-  const key = flash?.key;
+  const key = flash?.held ? undefined : flash?.key;
+  const lit = flash?.held ? 1 : level;
   useEffect(() => {
     if (!key) return;
     const started = Date.now();
@@ -282,7 +285,7 @@ export function FlashText({
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [key, reduce]);
-  if (!flash || level <= 0 || flash.end > text.length)
+  if (!flash || lit <= 0 || flash.end > text.length)
     return (
       <Text style={style} maxFontSizeMultiplier={BODY_MAX_SCALE}>
         {open + text + close}
@@ -294,7 +297,7 @@ export function FlashText({
       {text.slice(0, flash.start)}
       <Text
         style={{
-          backgroundColor: `rgba(255,214,10,${(0.4 * level).toFixed(3)})`,
+          backgroundColor: `rgba(255,214,10,${(0.4 * lit).toFixed(3)})`,
         }}
       >
         {text.slice(flash.start, flash.end)}
@@ -856,6 +859,45 @@ export function ReplyRow({
   );
 }
 
+/** Who wrote a post and what it argues, beside their picture. */
+export function ArgumentIdentity({
+  author,
+  side,
+  about,
+  aside,
+}: {
+  author: Author;
+  side: Side | null;
+  about: DebateAbout | null;
+  /** Beside the name: the ··· menu. */
+  aside?: ReactNode;
+}) {
+  const { t } = useAppTranslation();
+  const sideLabel = useSideLabel();
+  return (
+    <View style={styles.headIdentity}>
+      <Avatar author={author} size={40} />
+      <View style={styles.headWho}>
+        <AuthorLine author={author} after={aside} />
+        {side ? (
+          <SideLabel
+            side={side}
+            label={
+              author.kind === "billion" || author.kind === "official"
+                ? t(
+                    side === "yes"
+                      ? "debate.billion.caseFor"
+                      : "debate.billion.caseAgainst",
+                  )
+                : sideLabel(side, about)
+            }
+          />
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
 /**
  * The post a thread or its steps hang from, as Nacho's focused post: the
  * picture and name on one line, the words full width and larger beneath.
@@ -889,30 +931,14 @@ export function ArgumentHead({
   /** Between the name and the words: what a reply quotes. */
   before?: ReactNode;
 }) {
-  const { t } = useAppTranslation();
-  const sideLabel = useSideLabel();
   return (
     <View style={styles.head}>
-      <View style={styles.headIdentity}>
-        <Avatar author={author} size={40} />
-        <View style={styles.headWho}>
-          <AuthorLine author={author} after={aside} />
-          {side ? (
-            <SideLabel
-              side={side}
-              label={
-                author.kind === "billion" || author.kind === "official"
-                  ? t(
-                      side === "yes"
-                        ? "debate.billion.caseFor"
-                        : "debate.billion.caseAgainst",
-                    )
-                  : sideLabel(side, about)
-              }
-            />
-          ) : null}
-        </View>
-      </View>
+      <ArgumentIdentity
+        author={author}
+        side={side}
+        about={about}
+        aside={aside}
+      />
       {before}
       <View style={{ marginTop: 10 }}>
         {removed ? (

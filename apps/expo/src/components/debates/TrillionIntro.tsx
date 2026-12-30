@@ -1,75 +1,117 @@
+/**
+ * One post and one challenge, drawn with the same parts as a real thread, so
+ * the first debate a reader opens looks like the one they learned from.
+ */
 import { StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
+import type { Author } from "../debate/ui";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
-import { D, DebateSymbol, VERB } from "../debate/kit";
-import { Mascot } from "../debate/Mascot";
-import { VERB_PAST } from "../debate/Post";
+import { D } from "../debate/kit";
+import {
+  ArgumentHead,
+  PostBody,
+  QuoteBar,
+  VERB_PAST,
+  VerbPast,
+} from "../debate/Post";
+import { MoveRow, Rail, ReplyMove, rowStyles, Thumbs } from "../debate/Row";
 import { rise, StepFrame } from "./StepFrame";
+
+const person = (name: string, mascot: "drop" | "heart"): Author => ({
+  kind: "person",
+  id: name,
+  name,
+  mascot,
+  isYou: false,
+  checkPassedAt: null,
+});
+const DEVON = person("Devon", "drop");
+const MAYA = person("Maya", "heart");
+const nothing = () => undefined;
+
+/** The buttons under a post, for show: a screen reader skips them. */
+function Moves({ id, replies }: { id: string; replies: number }) {
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <MoveRow>
+        <Thumbs postId={id} position={null} />
+        <ReplyMove postId={id} count={replies} onPress={nothing} />
+      </MoveRow>
+    </View>
+  );
+}
 
 export function TrillionIntro({ onContinue }: { onContinue: () => void }) {
   const { t } = useAppTranslation();
   const claim = t("trillionWelcome.claim");
   const quoted = t("trillionWelcome.quoted");
-  const [before, after] = claim.split(quoted);
+  const reply = t("trillionWelcome.reply");
+  const start = claim.indexOf(quoted);
 
   return (
     <StepFrame
       title={t("trillionWelcome.exampleTitle")}
       action={t("trillionWelcome.continue")}
       onAction={onContinue}
-      accent={VERB.challenge.color}
+      accent={D.accent}
       testID="trillion-intro"
     >
-      <View>
-        <Text style={s.label} maxFontSizeMultiplier={1.5}>
-          {t("trillionWelcome.example")}
-        </Text>
-        <Text style={s.question} maxFontSizeMultiplier={1.5}>
-          {t("trillionWelcome.question")}
-        </Text>
-
-        <View style={s.box}>
-          <View style={s.author}>
-            <Mascot name="Devon" mascot="drop" size={AVATAR} />
-            <Text style={s.name} maxFontSizeMultiplier={1.5}>
-              Devon
-            </Text>
-          </View>
-          <Text style={s.body} maxFontSizeMultiplier={1.5}>
-            {before}
-            <Text style={s.mark}>{quoted}</Text>
-            {after}
+      <View style={s.thread}>
+        <View style={s.topic}>
+          <Text style={s.label} maxFontSizeMultiplier={1.5}>
+            {t("trillionWelcome.example")}
+          </Text>
+          <Text style={s.question} maxFontSizeMultiplier={1.5}>
+            {t("trillionWelcome.question")}
           </Text>
         </View>
 
-        <Animated.View entering={rise(6)}>
-          <View style={s.join} />
-          <View style={[s.box, s.reply]}>
-            <View style={s.author}>
-              <Mascot name="Maya" mascot="heart" size={AVATAR} />
-              <Text style={s.name} maxFontSizeMultiplier={1.5}>
-                Maya
-              </Text>
-              <View style={s.move}>
-                <DebateSymbol
-                  name={VERB.challenge.symbol}
-                  size={14}
-                  color={VERB.challenge.color}
-                />
-                <Text style={s.verb} maxFontSizeMultiplier={1.5}>
-                  {t(VERB_PAST.challenge)}
-                </Text>
-              </View>
-            </View>
-            <View style={s.quote}>
-              <Text style={s.quoteText} maxFontSizeMultiplier={1.5}>
-                “{quoted}”
-              </Text>
-            </View>
-            <Text style={s.body} maxFontSizeMultiplier={1.5}>
-              {t("trillionWelcome.reply")}
+        {/* A picture of a thread: its buttons do nothing here. */}
+        <View
+          pointerEvents="none"
+          accessible
+          accessibilityLabel={`Devon. ${t("debate.side.yes")}. ${claim}`}
+        >
+          <ArgumentHead
+            author={DEVON}
+            side="yes"
+            about={null}
+            body={claim}
+            removed={false}
+            flash={{
+              start,
+              end: start + quoted.length,
+              key: "example",
+              held: true,
+            }}
+          >
+            <Moves id="example-claim" replies={1} />
+          </ArgumentHead>
+        </View>
+
+        <Animated.View
+          entering={rise(6)}
+          pointerEvents="none"
+          style={[rowStyles.post, s.reply]}
+          accessible
+          accessibilityLabel={`Maya ${t(VERB_PAST.challenge)}. ${t(
+            "debate.onQuote",
+            { quote: quoted },
+          )}. ${reply}`}
+        >
+          <Rail author={MAYA} />
+          <View style={rowStyles.body}>
+            <Text style={s.who} maxFontSizeMultiplier={1.8}>
+              <Text style={rowStyles.name}>Maya</Text>{" "}
+              <VerbPast kind="challenge" />
             </Text>
+            <QuoteBar text={quoted} />
+            <PostBody text={reply} />
+            <Moves id="example-reply" replies={0} />
           </View>
         </Animated.View>
       </View>
@@ -77,45 +119,18 @@ export function TrillionIntro({ onContinue }: { onContinue: () => void }) {
   );
 }
 
-const AVATAR = 32;
-const PAD = 16;
-
 const s = StyleSheet.create({
-  label: { color: D.muted, fontSize: 14, fontWeight: "600" },
+  // Post rows bring their own margins, so the thread runs edge to edge.
+  thread: { marginHorizontal: -20 },
+  topic: { paddingHorizontal: 16, paddingBottom: 8 },
+  label: { color: D.muted, fontSize: 13, fontWeight: "600" },
   question: {
     marginTop: 4,
-    marginBottom: 20,
     color: D.text,
-    fontSize: 22,
-    lineHeight: 28,
+    fontSize: 20,
+    lineHeight: 26,
     fontWeight: "700",
   },
-  box: {
-    padding: PAD,
-    gap: 10,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: D.edge,
-    backgroundColor: D.card,
-  },
-  reply: { borderColor: VERB.challenge.color },
-  /** Ties the challenge to the claim, under the middle of the two faces. */
-  join: {
-    width: 2,
-    height: 18,
-    marginLeft: PAD + AVATAR / 2,
-    backgroundColor: VERB.challenge.color,
-  },
-  author: { flexDirection: "row", alignItems: "center", gap: 10 },
-  name: { color: D.text, fontSize: 16, fontWeight: "600" },
-  body: { color: D.text, fontSize: 18, lineHeight: 25 },
-  mark: { color: VERB.challenge.color, fontWeight: "800" },
-  move: { flexDirection: "row", alignItems: "center", gap: 5 },
-  verb: { color: VERB.challenge.color, fontSize: 14, fontWeight: "600" },
-  quote: {
-    borderLeftWidth: 2,
-    borderLeftColor: VERB.challenge.color,
-    paddingLeft: 10,
-  },
-  quoteText: { color: D.soft, fontSize: 15, lineHeight: 21 },
+  who: { fontSize: 15, lineHeight: 20 },
+  reply: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: D.line },
 });

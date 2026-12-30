@@ -19,6 +19,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { Side } from "@acme/validators";
 
+import type { Author } from "../debate/ui";
 import type { DebateTopic } from "./TopicRow";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { trpc } from "~/utils/api";
@@ -28,6 +29,7 @@ import { Glyph } from "../debate/glyphs";
 import { D, haptic } from "../debate/kit";
 import { Mascot } from "../debate/Mascot";
 import { debateProblem, problemCopy } from "../debate/model/problems";
+import { ArgumentIdentity } from "../debate/Post";
 import { toast } from "../debate/store";
 import {
   measureSubject,
@@ -42,6 +44,8 @@ const CARDS = 8;
 const CARD = "#222327";
 const AVATAR = 40;
 const FACE = 20;
+/** Billion posts the voter guide's arguments, here as inside the debate. */
+const GUIDE: Author = { kind: "official", name: "", via: "", url: "" };
 /** Where a post is cut. About two lines on a phone. */
 const CUT = 52;
 
@@ -185,31 +189,23 @@ function Post({
       >
         <View style={s.head}>
           {argument ? (
-            <Mascot
-              name={shown}
-              mascot={shown === "yes" ? "heart" : "moon"}
-              size={AVATAR}
-            />
+            <ArgumentIdentity author={GUIDE} side={shown} about={null} />
           ) : (
-            <Mascot name={topic.key} size={AVATAR} />
-          )}
-          <View style={s.headWords}>
-            <Text style={s.name} numberOfLines={1} maxFontSizeMultiplier={1.35}>
-              {argument
-                ? t(shown === "yes" ? "debatesRow.yesOn" : "debatesRow.noOn", {
-                    name,
-                  })
-                : name}
-            </Text>
-            {argument ? (
-              <Text style={s.source} maxFontSizeMultiplier={1.35}>
-                {t("debatesRow.guide")}
+            <>
+              <Mascot name={topic.key} size={AVATAR} />
+              <Text
+                style={s.name}
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.35}
+              >
+                {name}
               </Text>
-            ) : null}
-          </View>
+            </>
+          )}
         </View>
         <Text style={s.text} numberOfLines={3} maxFontSizeMultiplier={1.35}>
-          {crop(argument ?? title)}
+          {/* Quoted, as the guide's words are inside the debate. */}
+          {argument ? `“${crop(argument)}` : crop(title)}
           {"… "}
           <Text style={s.more}>{t("debatesRow.more")}</Text>
         </Text>
@@ -226,13 +222,20 @@ function Post({
             style={StyleSheet.absoluteFill}
             pointerEvents="none"
           />
-          <Text
-            style={s.pictureTitle}
-            numberOfLines={2}
-            maxFontSizeMultiplier={1.35}
-          >
-            {title}
-          </Text>
+          <View style={s.caption}>
+            {argument ? (
+              <Text style={s.pictureName} maxFontSizeMultiplier={1.35}>
+                {name}
+              </Text>
+            ) : null}
+            <Text
+              style={s.pictureTitle}
+              numberOfLines={2}
+              maxFontSizeMultiplier={1.35}
+            >
+              {title}
+            </Text>
+          </View>
         </View>
       </Pressable>
       <View style={s.actions}>
@@ -302,26 +305,32 @@ const s = StyleSheet.create({
     padding: 16,
     paddingBottom: 10,
   },
-  headWords: { flex: 1 },
-  name: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
-  source: { color: D.muted, fontSize: 14 },
+  name: { flex: 1, color: D.name, fontSize: 15, fontWeight: "600" },
   // Two lines are kept free, so every card is the same height.
   text: {
-    color: D.name,
-    fontSize: 16,
-    lineHeight: 22,
-    minHeight: 56,
+    color: D.text,
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: "500",
+    minHeight: 54,
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
   more: { color: D.muted },
   picture: { height: 240, justifyContent: "flex-end" },
+  caption: { padding: 16, gap: 2 },
+  pictureName: {
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 14,
+    fontWeight: "600",
+    textShadowColor: "rgba(0,0,0,0.6)",
+    textShadowRadius: 8,
+  },
   pictureTitle: {
     color: "#FFFFFF",
     fontSize: 20,
     lineHeight: 25,
     fontWeight: "800",
-    padding: 16,
     textShadowColor: "rgba(0,0,0,0.6)",
     textShadowRadius: 8,
   },

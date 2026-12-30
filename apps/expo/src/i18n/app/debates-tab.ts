@@ -373,9 +373,9 @@ export const debatesTabStrings = {
     zh: "上学期间应该禁用手机吗？",
   },
   "trillionWelcome.claim": {
-    en: "Yes. Students pay more attention without phones.",
-    es: "Sí. Los estudiantes prestan más atención sin teléfonos.",
-    zh: "应该。没有手机，学生上课更专心。",
+    en: "Students pay more attention without phones.",
+    es: "Los estudiantes prestan más atención sin teléfonos.",
+    zh: "没有手机，学生上课更专心。",
   },
   "trillionWelcome.quoted": {
     en: "pay more attention",
@@ -451,21 +451,6 @@ export const debatesTabStrings = {
     en: "{count} questions to argue",
     es: "{count} preguntas para debatir",
     zh: "{count}个可辩论的问题",
-  },
-  "debatesRow.yesOn": {
-    en: "Yes on {name}",
-    es: "Sí a {name}",
-    zh: "赞成{name}",
-  },
-  "debatesRow.noOn": {
-    en: "No on {name}",
-    es: "No a {name}",
-    zh: "反对{name}",
-  },
-  "debatesRow.guide": {
-    en: "Voter guide",
-    es: "Guía del votante",
-    zh: "选民指南",
   },
   "debatesRow.more": {
     en: "more",
