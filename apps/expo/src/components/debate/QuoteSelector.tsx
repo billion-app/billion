@@ -14,8 +14,8 @@ import { rangeOfWords, wordsInRange, wordTokens } from "./model/quote-words";
 
 const GAP = 4;
 /** Half the 44pt touch target around each handle's line and dot. */
-const GRAB = 22;
-const KNOB = 8;
+const GRAB = 24;
+const KNOB = 12;
 
 /** Distance from a touch to a vertical handle running from `top` to `bottom`. */
 function toHandle(
@@ -33,10 +33,13 @@ export function QuoteSelector({
   text,
   range,
   onChange,
+  onDragging,
 }: {
   text: string;
   range: QuoteRange;
   onChange: (range: QuoteRange) => void;
+  /** True while a handle is held, so the screen can stop scrolling. */
+  onDragging?: (dragging: boolean) => void;
 }) {
   const { t } = useAppTranslation();
   const tokens = useMemo(() => wordTokens(text), [text]);
@@ -46,7 +49,12 @@ export function QuoteSelector({
   const selected = wordsInRange(tokens, range) ?? { from: 0, to: 0 };
   const { from, to } = selected;
 
-  const dragging = useRef<"start" | "end" | null>(null);
+  const dragging = useRef<{
+    which: "start" | "end";
+    /** From the touch to the middle of the handle's word, so the word under the handle moves, not the word under the finger. */
+    dx: number;
+    dy: number;
+  } | null>(null);
   const start = rects.current[from];
   const end = rects.current[to];
 
@@ -111,14 +119,26 @@ export function QuoteSelector({
         end.y + end.height + KNOB,
       );
       if (Math.min(ds, de) > GRAB) return manager.fail();
-      dragging.current = de <= ds ? "end" : "start";
+      const which = de <= ds ? "end" : "start";
+      const word = which === "end" ? end : start;
+      const anchorX =
+        which === "end" ? end.x + end.width - GAP - 1 : start.x + 1;
+      dragging.current = {
+        which,
+        dx: anchorX - touch.x,
+        dy: word.y + word.height / 2 - touch.y,
+      };
+      onDragging?.(true);
       manager.activate();
     })
     .onUpdate((event) => {
-      if (dragging.current) dragTo(dragging.current, event.x, event.y);
+      const held = dragging.current;
+      if (held) dragTo(held.which, event.x + held.dx, event.y + held.dy);
     })
     .onFinalize(() => {
+      if (!dragging.current) return;
       dragging.current = null;
+      onDragging?.(false);
     })
     .hitSlop({ top: GRAB, bottom: GRAB, left: GRAB, right: GRAB });
   const tap = Gesture.Tap()
@@ -191,7 +211,7 @@ export function QuoteSelector({
               { left: start.x - 1, top: start.y, height: start.height },
             ]}
           >
-            <View style={[styles.knob, { top: -8 }]} />
+            <View style={[styles.knob, { top: -KNOB }]} />
           </View>
         ) : null}
         {end ? (
@@ -202,7 +222,7 @@ export function QuoteSelector({
               { left: end.x + end.width - GAP, top: end.y, height: end.height },
             ]}
           >
-            <View style={[styles.knob, { bottom: -8 }]} />
+            <View style={[styles.knob, { bottom: -KNOB }]} />
           </View>
         ) : null}
       </View>
@@ -211,7 +231,15 @@ export function QuoteSelector({
 }
 
 const styles = StyleSheet.create({
-  words: { flexDirection: "row", flexWrap: "wrap", paddingVertical: 4 },
+  // The knobs stick out past the first and last lines. Padding keeps them,
+  // and room to grab them, inside the view that takes the touch; the
+  // negative margin keeps the card the same size.
+  words: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    paddingVertical: 4 + GRAB,
+    marginVertical: -GRAB,
+  },
   word: { paddingRight: GAP, marginBottom: 2 },
   on: { backgroundColor: "rgba(255,214,10,0.30)" },
   text: { color: D.muted, fontSize: 15, lineHeight: 22 },
@@ -219,10 +247,10 @@ const styles = StyleSheet.create({
   handle: { position: "absolute", width: 2, backgroundColor: D.accent },
   knob: {
     position: "absolute",
-    left: -4,
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    left: -(KNOB - 2) / 2,
+    width: KNOB,
+    height: KNOB,
+    borderRadius: KNOB / 2,
     backgroundColor: D.accent,
   },
 });

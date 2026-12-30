@@ -13,12 +13,13 @@ import {
   Keyboard,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+// The quote handles are gesture-handler pans; its ScrollView lets them win a drag.
+import { ScrollView } from "react-native-gesture-handler";
 import Animated, {
   FadeIn,
   FadeOut,
@@ -219,6 +220,7 @@ export function Composer({
   });
   const afterSent = useRef<{ movedTo: number; stepId: string } | null>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const [pickingWords, setPickingWords] = useState(false);
   const scrollLayout = useRef({
     view: 0,
     draft: 0,
@@ -624,6 +626,7 @@ export function Composer({
             if (revealing) reveal();
           }}
           keyboardShouldPersistTaps="handled"
+          scrollEnabled={!pickingWords}
           contentContainerStyle={{ paddingBottom: 32 }}
         >
           {target.mode !== "argument" ? (
@@ -679,6 +682,7 @@ export function Composer({
                           onChange={(range) =>
                             dispatch({ type: "quoted", quote: range })
                           }
+                          onDragging={setPickingWords}
                         />
                       )}
                     </>
