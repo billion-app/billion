@@ -33,10 +33,7 @@ import {
 } from "@acme/validators";
 
 import type { ContentJurisdiction } from "../lib/content-jurisdiction";
-import {
-  billBrowseCondition,
-  billDiscoveryCondition,
-} from "../lib/bill-discovery";
+import { billBrowseCondition } from "../lib/bill-discovery";
 import { CURRENT_BILL_HEADLINE } from "../lib/bill-headline";
 import { parseBillSponsor, sponsorRole } from "../lib/bill-sponsor";
 import { projectBillStatus } from "../lib/bill-status";
@@ -811,7 +808,8 @@ export const contentRouter = {
   // Matches against the generated `search_vector` tsvector column (title,
   // summary/description, full text) and, for bill/case numbers, a pg_trgm
   // trigram similarity match so loose codes like "hr1234" still find
-  // "H.R. 1234".
+  // "H.R. 1234". Search finds a law however long ago it was signed: someone who
+  // types its number or topic is asking for it, unlike a reader of Browse.
   search: publicProcedure
     .input(
       z.object({
@@ -853,13 +851,7 @@ export const contentRouter = {
         const bills = await db
           .select(BILL_CARD_COLUMNS)
           .from(Bill)
-          .where(
-            and(
-              billMatch,
-              billJurisdictionCondition(jurisdiction),
-              billDiscoveryCondition,
-            ),
-          )
+          .where(and(billMatch, billJurisdictionCondition(jurisdiction)))
           .orderBy(desc(billRank))
           .limit(limit);
         const items: ContentCard[] = bills.map(toBillCard);
@@ -941,13 +933,7 @@ export const contentRouter = {
             rank: billRank.as("rank"),
           })
           .from(Bill)
-          .where(
-            and(
-              billMatch,
-              billJurisdictionCondition(jurisdiction),
-              billDiscoveryCondition,
-            ),
-          ),
+          .where(and(billMatch, billJurisdictionCondition(jurisdiction))),
         db
           .select({
             id: GovernmentContent.id,

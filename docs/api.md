@@ -156,12 +156,12 @@ Apply migration `0021_lucky_talon` before deploying this API or notification wor
 
 Read an adjacent procedure and test for the project's conventions. Check the response from its real caller, including missing data and unauthorized access where relevant. Installed mobile apps may keep calling an old procedure after a server deploy, which is why retired paths such as `video.getInfinite` can remain as compatibility stubs.
 
-Bill discovery (Browse, Featured, Search, and `getAll`) excludes bills enacted
+Bill discovery (Browse, Featured, and `getAll`) excludes bills enacted
 more than seven days ago. The cutoff uses the earliest explicit enactment action,
 not a later procedural update or ingestion time. A latest enactment status can
 use `lastActionAt` when the action history has no enactment date; enacted records
-without either date are excluded. Stored records, saved bills, and direct detail
-links remain available.
+without either date are excluded. Search, saved bills, and direct detail links
+still reach every stored law.
 
 ### California guide polling and reported results
 
