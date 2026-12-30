@@ -5,6 +5,7 @@ export interface BillRetentionInventory {
   jurisdiction: string;
   total: number;
   recent: number;
+  laws: number;
   unscored: number;
   saved: number;
   popular: number;
@@ -63,17 +64,23 @@ function number(value: unknown): number {
   return parsed;
 }
 
-/**
- * Return only aggregate counts. Ranking happens in Postgres, so the scraper
- * never downloads bill rows merely to decide which ones are old.
- */
-export async function billRetentionInventory(
-  policyInput: BillRetentionPolicy,
-  executor: RetentionExecutor = db,
-): Promise<BillRetentionInventory[]> {
-  const policy = normalizeBillRetentionPolicy(policyInput);
+/** The enactment wording `deriveBillLifecycle` recognizes, as a Postgres regex. */
+const ENACTMENT_TEXT =
+  "\\m(became (a )?public law|became law|signed by (the )?president|signed by (the )?governor|chaptered into law|enacted into law)\\M";
 
-  const result = await executor.execute(sql`
+/**
+ * A signed law stops moving just as it starts to matter: California signs most
+ * bills in September and they take effect on January 1, after the activity
+ * window has closed. Without a stored effective date, a year from the last
+ * action covers that wait and the months after it.
+ */
+const LAW_RETENTION_DAYS = 365;
+
+/**
+ * Every bill with each reason to keep it, shared by the inventory and the
+ * deletion. The deletion also spares bills people have debated.
+ */
+const classifiedBills = (policy: BillRetentionPolicy) => sql`
     with save_counts as (
       select content_id, count(*)::integer as save_count
       from saved_article
@@ -103,8 +110,26 @@ export async function billRetentionInventory(
           bill_interest.content_hash = bill.content_hash,
           false
         ) as has_current_score,
-        bill.source_website <> 'openstates.org'
-          and bill.bill_number in ('H.R. 3633') as editorial_pin
+        (bill.source_website <> 'openstates.org'
+          and bill.bill_number in ('H.R. 3633'))
+        -- Signed in October 2025 but in effect from January 1, 2027, so the
+        -- signing date alone would expire them as they start to matter.
+        or (bill.source_website = 'openstates.org'
+          and bill.bill_number in (
+            'CA AB 56 (2025-2026)', 'CA AB 566 (2025-2026)'
+          )) as editorial_pin,
+        (
+          coalesce(bill.status, '') ~* ${ENACTMENT_TEXT}
+          or exists (
+            select 1
+            from jsonb_array_elements(
+              case when jsonb_typeof(bill.actions) = 'array'
+                then bill.actions else '[]'::jsonb end
+            ) action
+            where action->>'text' ~* ${ENACTMENT_TEXT}
+              or coalesce(action->>'type', '') ~* '(^|,)[[:space:]]*(became-law|executive-signature)[[:space:]]*(,|$)'
+          )
+        ) as is_law
       from bill
       left join save_counts on save_counts.content_id = bill.id
       left join bill_interest on bill_interest.bill_id = bill.id
@@ -131,6 +156,8 @@ export async function billRetentionInventory(
       select
         *,
         activity_at >= now() - make_interval(days => ${policy.activeDays}) as is_recent,
+        is_law
+          and activity_at >= now() - make_interval(days => ${LAW_RETENTION_DAYS}) as is_current_law,
         not has_current_score as is_unscored,
         save_count > 0 as is_saved,
         save_count > 0
@@ -141,10 +168,25 @@ export async function billRetentionInventory(
           and attention_rank <= ${policy.topPerCategory} as is_talked_about
       from ranked
     )
+`;
+
+/**
+ * Return only aggregate counts. Ranking happens in Postgres, so the scraper
+ * never downloads bill rows merely to decide which ones are old.
+ */
+export async function billRetentionInventory(
+  policyInput: BillRetentionPolicy,
+  executor: RetentionExecutor = db,
+): Promise<BillRetentionInventory[]> {
+  const policy = normalizeBillRetentionPolicy(policyInput);
+
+  const result = await executor.execute(sql`
+    ${classifiedBills(policy)}
     select
       jurisdiction,
       count(*)::integer as total,
       count(*) filter (where is_recent)::integer as recent,
+      count(*) filter (where is_current_law)::integer as laws,
       count(*) filter (where is_unscored)::integer as unscored,
       count(*) filter (where is_saved)::integer as saved,
       count(*) filter (where is_popular)::integer as popular,
@@ -153,6 +195,7 @@ export async function billRetentionInventory(
       count(*) filter (
         where not (
           is_recent
+          or is_current_law
           or is_unscored
           or is_saved
           or is_popular
@@ -170,6 +213,7 @@ export async function billRetentionInventory(
     jurisdiction: String(row.jurisdiction),
     total: number(row.total),
     recent: number(row.recent),
+    laws: number(row.laws),
     unscored: number(row.unscored),
     saved: number(row.saved),
     popular: number(row.popular),
@@ -196,79 +240,14 @@ export async function pruneBillJurisdiction(
   const statePattern = `${jurisdiction} %`;
 
   const result = await executor.execute(sql`
-    with save_counts as (
-      select content_id, count(*)::integer as save_count
-      from saved_article
-      where content_type = 'bill'
-      group by content_id
-    ),
-    base as (
-      select
-        bill.id,
-        case
-          when bill.source_website = 'openstates.org'
-            then coalesce(substring(bill.bill_number from '^([A-Z]{2}) '), 'STATE')
-          else 'US'
-        end as jurisdiction,
-        coalesce(
-          bill.last_action_at,
-          bill.source_updated_at,
-          bill.introduced_date,
-          bill.created_at
-        ) as activity_at,
-        coalesce(save_counts.save_count, 0) as save_count,
-        case when bill_interest.content_hash = bill.content_hash
-          then bill_interest.controversy_score end as controversy_score,
-        case when bill_interest.content_hash = bill.content_hash
-          then bill_interest.attention_score end as attention_score,
-        coalesce(
-          bill_interest.content_hash = bill.content_hash,
-          false
-        ) as has_current_score,
-        bill.source_website <> 'openstates.org'
-          and bill.bill_number in ('H.R. 3633') as editorial_pin
-      from bill
-      left join save_counts on save_counts.content_id = bill.id
-      left join bill_interest on bill_interest.bill_id = bill.id
-    ),
-    ranked as (
-      select
-        *,
-        row_number() over (
-          order by save_count desc, activity_at desc nulls last, id desc
-        ) as popularity_rank,
-        row_number() over (
-          order by controversy_score desc nulls last,
-            activity_at desc nulls last,
-            id desc
-        ) as controversy_rank,
-        row_number() over (
-          order by attention_score desc nulls last,
-            activity_at desc nulls last,
-            id desc
-        ) as attention_rank
-      from base
-    ),
-    classified as (
-      select
-        *,
-        activity_at >= now() - make_interval(days => ${policy.activeDays}) as is_recent,
-        not has_current_score as is_unscored,
-        save_count > 0 as is_saved,
-        save_count > 0
-          and popularity_rank <= ${policy.topPerCategory} as is_popular,
-        controversy_score is not null
-          and controversy_rank <= ${policy.topPerCategory} as is_controversial,
-        attention_score is not null
-          and attention_rank <= ${policy.topPerCategory} as is_talked_about
-      from ranked
-    ),
+    ${classifiedBills(policy)},
     victims as materialized (
       select id
       from classified
       where jurisdiction = ${jurisdiction}
         and not (
           is_recent
+          or is_current_law
           or is_unscored
           or is_saved
           or is_popular

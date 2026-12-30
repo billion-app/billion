@@ -474,6 +474,8 @@ also includes the manual retention command. All are `pnpm`-scripted in
 The scheduled Congress refresh passes `--recent 80 --retain 50
 --retention-days 90`; Open States uses the same retention settings after a
 `--recent 100` refresh. PostgreSQL keeps bills active in that 90-day window,
+every signed law for a year after its last action (most California laws are signed in
+September and take effect on January 1),
 every saved bill, every bill whose Trillion debate has a post or is cited by
 another argument, and the global top 50 by saves, LLM-scored controversy, or
 demonstrated outside attention. It deletes only from the refreshed jurisdiction
