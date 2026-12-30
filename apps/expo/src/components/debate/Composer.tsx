@@ -1005,6 +1005,7 @@ export function Composer({
                     : undefined
                 }
                 onPress={() => chooseVerb(v)}
+                style={styles.verb}
               />
             ))}
           </Animated.View>
@@ -1357,6 +1358,8 @@ const styles = StyleSheet.create({
     backgroundColor: D.sheet,
   },
   verbs: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  // Two equal columns, so the four reply kinds read as one set of choices.
+  verb: { flexBasis: "45%", flexGrow: 1, alignSelf: "stretch" },
   tools: {
     flexDirection: "row",
     alignItems: "center",
