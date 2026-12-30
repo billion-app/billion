@@ -97,6 +97,8 @@ export interface ComposerState {
 
 export type ComposerAction =
   | { type: "typed"; body: string }
+  /** A new post started without a question, now given one. */
+  | { type: "debatePicked"; debateId: string }
   | { type: "quoted"; quote: QuoteRange }
   | { type: "verbChosen"; verb: ResponseVerb }
   | { type: "sideChosen"; side: Side | null }
@@ -157,6 +159,16 @@ export function composerReducer(
   switch (action.type) {
     case "typed":
       return { ...state, body: action.body, send: editing };
+    case "debatePicked":
+      return state.target.mode === "argument"
+        ? {
+            ...state,
+            target: { mode: "argument", debateId: action.debateId },
+            // Both belong to the question they were made for.
+            steps: [],
+            checked: null,
+          }
+        : state;
     case "quoted":
       return { ...state, quote: action.quote };
     case "verbChosen":
@@ -359,7 +371,8 @@ export function canPost(state: ComposerState): boolean {
   )
     return false;
   if (openProblems(state).length) return false;
-  if (state.target.mode === "argument") return state.steps.every(stepReady);
+  if (state.target.mode === "argument")
+    return state.target.debateId !== "" && state.steps.every(stepReady);
   return state.quote !== null && state.quote.end > state.quote.start;
 }
 

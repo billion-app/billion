@@ -27,6 +27,7 @@ import { briefWithRecordStatus } from "@acme/validators";
 import type { BillBriefData, BriefQuote, LensData } from "~/components/ui";
 import type { ShareSurface } from "~/utils/share";
 import { TrillionBadge } from "~/components/debate/kit";
+import { DebateInvite } from "~/components/debates/DebateInvite";
 import { LanguageCorner } from "~/components/LanguageButton";
 import { ListenBar } from "~/components/ListenBar";
 import { ReaderTranslationState } from "~/components/ReaderTranslationState";
@@ -85,6 +86,7 @@ import {
   ScrollOffset,
   useReadingScroll,
 } from "~/components/ui/ReadingScroll";
+import { BillMap } from "~/components/viz/BillMap";
 import { posthog } from "~/config/posthog";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
 import { useArticleSpeech } from "~/hooks/useArticleSpeech";
@@ -1326,6 +1328,10 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
                 </View>
               ) : null}
 
+              {isBill && mode === "explainer" ? (
+                <BillMap jurisdiction={content.jurisdiction} />
+              ) : null}
+
               {/* Legislative stages apply only to bills. Court posture lives in its brief. */}
               {content.type === "bill" &&
               mode !== "debate" &&
@@ -1484,6 +1490,9 @@ function ArticleDetail({ articleId }: { articleId: string | undefined }) {
           {tr("listen.error")}
         </Text>
       )}
+      {isBill && mode === "explainer" && speech.status === "idle" ? (
+        <DebateInvite billId={content.id} />
+      ) : null}
       <ListenBar
         status={speech.status}
         index={speech.index}

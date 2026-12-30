@@ -12,6 +12,8 @@ import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
 import { useAppTranslation } from "~/hooks/useAppTranslation";
+import { useLanguage } from "~/hooks/useLanguage";
+import { useOwedCount } from "~/hooks/useOwedCount";
 import { DigestPalette as P, sf } from "~/styles";
 import { trpc } from "~/utils/api";
 
@@ -119,6 +121,8 @@ export function ProfileMenu({
 }) {
   const router = useRouter();
   const { t } = useAppTranslation();
+  const { t: tabs } = useLanguage();
+  const owed = useOwedCount();
 
   const go = (href: Href) => {
     onClose();
@@ -141,6 +145,20 @@ export function ProfileMenu({
         />
         <View style={[s.menuCard, { top }]} accessibilityRole="menu">
           <Text style={s.menuTitle}>{name ?? t("account.title")}</Text>
+          <Pressable
+            style={[s.menuRow, s.menuRowSplit]}
+            onPress={() => go("/debates" as Href)}
+            accessibilityRole="menuitem"
+            accessibilityLabel={
+              owed
+                ? `${tabs("tabs.debates")}, ${t("debate.inboxCount", { count: owed })}`
+                : tabs("tabs.debates")
+            }
+            testID="profile-debates"
+          >
+            <Text style={s.menuRowText}>{tabs("tabs.debates")}</Text>
+            {owed ? <Text style={s.menuCount}>{owed}</Text> : null}
+          </Pressable>
           <Pressable
             style={s.menuRow}
             onPress={() => go("/feedback" as Href)}
@@ -174,6 +192,7 @@ export function ProfileMarkButton({
   const [open, setOpen] = useState(false);
   const { name, initials } = useProfileIdentity();
   const { t } = useAppTranslation();
+  const owed = useOwedCount();
 
   return (
     <>
@@ -188,6 +207,7 @@ export function ProfileMarkButton({
         testID="profile-mark"
       >
         <ProfileFace initials={initials} size={size} />
+        {owed ? <View style={s.dot} /> : null}
       </Pressable>
       <ProfileMenu
         visible={open}
@@ -211,6 +231,21 @@ const s = StyleSheet.create({
     ...sf.bold,
     letterSpacing: 0.3,
     color: INK,
+  },
+  menuRowSplit: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  menuCount: { ...sf.bold, color: "#FFD60A" },
+  dot: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: "#FFD60A",
   },
   menuRoot: {
     flex: 1,

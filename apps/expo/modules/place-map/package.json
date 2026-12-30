@@ -1,0 +1,7 @@
+{
+  "name": "place-map",
+  "version": "0.1.0",
+  "description": "Shades an area on Apple Maps.",
+  "main": "src/index.ts",
+  "private": true
+}

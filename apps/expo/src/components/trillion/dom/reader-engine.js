@@ -933,6 +933,15 @@ export function mountTrillionReader(root, graph, options = {}) {
   function disputeOrder(id) {
     return N[id].highlight?.rank ?? 10 + disputeIds().indexOf(id);
   }
+  // The way into the debate where the reading ends: the leading question.
+  function debateLead() {
+    const [lead] = disputeIds().sort(
+      (a, b) => disputeOrder(a) - disputeOrder(b),
+    );
+    return lead && options.onOpenDebate
+      ? `<button class="btn primary debate-cta" type="button" data-debate="${esc(lead)}">${tr("Join the debate")}</button>`
+      : "";
+  }
   function highlightReason(id) {
     const h = N[id].highlight;
     if (!h) return "";
@@ -1323,7 +1332,7 @@ export function mountTrillionReader(root, graph, options = {}) {
     else {
       const cats = categories(c.id);
       page.innerHTML = `${focusCard(c.id)}${isActBranch(c.id) ? votingHtml() : ""}${cats.length > 1 ? tabsHtml(cats) : ""}${viewsHtml()}${view === "map" ? '<div id="phone-slot"></div>' : panelHtml(c.id, activeCat())}
-        ${c.id === ROOT ? savedHtml() : ""}`;
+        ${c.id === ROOT ? `${savedHtml()}${debateLead()}` : ""}`;
     }
     page.className = moveFocus
       ? direction === "back"
@@ -2492,7 +2501,7 @@ export function mountTrillionReader(root, graph, options = {}) {
       return;
     }
     const t = ev.target.closest(
-      "[data-save],[data-flag],[data-fault],[data-prop],[data-term],[data-peek],[data-ring],[data-summary-sources],[data-node],[data-edge],[data-crumb],[data-source],[data-close],[data-scrim],[data-more],[data-tab]",
+      "[data-save],[data-flag],[data-fault],[data-prop],[data-term],[data-peek],[data-ring],[data-summary-sources],[data-node],[data-edge],[data-crumb],[data-source],[data-close],[data-scrim],[data-more],[data-tab],[data-debate]",
     );
     if (!t) return;
     if (t.hasAttribute("data-scrim") && ev.target !== t) return;

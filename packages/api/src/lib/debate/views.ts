@@ -133,6 +133,8 @@ export interface ArgumentCard {
   flags: PostFlag[];
   /** Every reply under it, at any depth. */
   responseCount: number;
+  /** People who said this post changed their mind. An older server omits it. */
+  mindChanges?: number;
   /** Requests under it the viewer still owes an answer to. */
   waitingOnYou: number;
   stepCount: number;
@@ -524,6 +526,7 @@ export function debateViews(snapshot: DebateSnapshot, viewer: Viewer) {
       proofAsked: open(["ask_proof"]) > 0,
       viewer: { position: positionOf(post) },
       createdAt: post.createdAt,
+      mindChanges: signals(post).mindChanges,
     };
   };
 

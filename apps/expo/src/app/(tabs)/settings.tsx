@@ -25,6 +25,7 @@ import {
 import { getAppVersion } from "~/utils/app-version";
 import { authClient } from "~/utils/auth";
 import { shownEmail } from "~/utils/sign-in-methods";
+import { getStartScreen } from "~/utils/start-screen";
 import { shortAddress } from "~/utils/voting";
 
 interface Item {
@@ -177,6 +178,19 @@ export default function SettingsScreen() {
         </View>
       ))}
 
+      {__DEV__ ? (
+        <View style={s.section}>
+          <Kicker style={s.sectionKicker}>Design demos</Kicker>
+          <SettingsRow
+            icon="debate"
+            label="Bill gossip"
+            sub="AI characters argue about a bill"
+            last
+            onPress={() => router.push("/gossip" as Href)}
+          />
+        </View>
+      ) : null}
+
       <View style={s.section}>
         <Kicker style={s.sectionKicker}>{t("settings.preferences")}</Kicker>
         <SettingsRow
@@ -184,6 +198,12 @@ export default function SettingsScreen() {
           label={tx("theme.row")}
           sub={tx(`theme.name.${accentId}`)}
           onPress={() => router.push("/settings/appearance" as Href)}
+        />
+        <SettingsRow
+          icon="pin"
+          label={tx("startup.title")}
+          sub={getStartScreen() === "trillion" ? "Trillion" : "Billion"}
+          onPress={() => router.push("/settings/startup" as Href)}
         />
         <SettingsRow
           icon="globe"
