@@ -29,35 +29,38 @@ export function TrillionIntro({ onContinue }: { onContinue: () => void }) {
           {t("trillionWelcome.question")}
         </Text>
 
-        <View style={s.post}>
-          <Mascot name="Devon" mascot="drop" size={36} />
-          <View style={s.main}>
+        <View style={s.box}>
+          <View style={s.author}>
+            <Mascot name="Devon" mascot="drop" size={AVATAR} />
             <Text style={s.name} maxFontSizeMultiplier={1.5}>
               Devon
             </Text>
-            <Text style={s.body} maxFontSizeMultiplier={1.5}>
-              {before}
-              <Text style={s.mark}>{quoted}</Text>
-              {after}
-            </Text>
           </View>
+          <Text style={s.body} maxFontSizeMultiplier={1.5}>
+            {before}
+            <Text style={s.mark}>{quoted}</Text>
+            {after}
+          </Text>
         </View>
 
-        <Animated.View entering={rise(6)} style={[s.post, s.reply]}>
-          <Mascot name="Maya" mascot="heart" size={32} />
-          <View style={s.main}>
-            <View style={s.move}>
+        <Animated.View entering={rise(6)}>
+          <View style={s.join} />
+          <View style={[s.box, s.reply]}>
+            <View style={s.author}>
+              <Mascot name="Maya" mascot="heart" size={AVATAR} />
               <Text style={s.name} maxFontSizeMultiplier={1.5}>
                 Maya
               </Text>
-              <DebateSymbol
-                name={VERB.challenge.symbol}
-                size={13}
-                color={VERB.challenge.color}
-              />
-              <Text style={s.verb} maxFontSizeMultiplier={1.5}>
-                {t(VERB_PAST.challenge)}
-              </Text>
+              <View style={s.move}>
+                <DebateSymbol
+                  name={VERB.challenge.symbol}
+                  size={14}
+                  color={VERB.challenge.color}
+                />
+                <Text style={s.verb} maxFontSizeMultiplier={1.5}>
+                  {t(VERB_PAST.challenge)}
+                </Text>
+              </View>
             </View>
             <View style={s.quote}>
               <Text style={s.quoteText} maxFontSizeMultiplier={1.5}>
@@ -74,33 +77,45 @@ export function TrillionIntro({ onContinue }: { onContinue: () => void }) {
   );
 }
 
+const AVATAR = 32;
+const PAD = 16;
+
 const s = StyleSheet.create({
-  label: { color: D.muted, fontSize: 13, fontWeight: "600" },
+  label: { color: D.muted, fontSize: 14, fontWeight: "600" },
   question: {
     marginTop: 4,
+    marginBottom: 20,
     color: D.text,
-    fontSize: 20,
-    lineHeight: 26,
+    fontSize: 22,
+    lineHeight: 28,
     fontWeight: "700",
   },
-  post: { flexDirection: "row", gap: 10, marginTop: 16 },
-  reply: {
-    marginTop: 18,
-    paddingTop: 18,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: D.line,
+  box: {
+    padding: PAD,
+    gap: 10,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: D.edge,
+    backgroundColor: D.card,
   },
-  main: { flex: 1, minWidth: 0, gap: 3 },
-  name: { color: D.text, fontSize: 15, fontWeight: "600" },
-  body: { color: D.text, fontSize: 16, lineHeight: 22 },
+  reply: { borderColor: VERB.challenge.color },
+  /** Ties the challenge to the claim, under the middle of the two faces. */
+  join: {
+    width: 2,
+    height: 18,
+    marginLeft: PAD + AVATAR / 2,
+    backgroundColor: VERB.challenge.color,
+  },
+  author: { flexDirection: "row", alignItems: "center", gap: 10 },
+  name: { color: D.text, fontSize: 16, fontWeight: "600" },
+  body: { color: D.text, fontSize: 18, lineHeight: 25 },
   mark: { color: VERB.challenge.color, fontWeight: "800" },
   move: { flexDirection: "row", alignItems: "center", gap: 5 },
-  verb: { color: VERB.challenge.color, fontSize: 13, fontWeight: "600" },
+  verb: { color: VERB.challenge.color, fontSize: 14, fontWeight: "600" },
   quote: {
     borderLeftWidth: 2,
     borderLeftColor: VERB.challenge.color,
-    paddingLeft: 8,
-    marginVertical: 3,
+    paddingLeft: 10,
   },
-  quoteText: { color: D.soft, fontSize: 14, lineHeight: 20 },
+  quoteText: { color: D.soft, fontSize: 15, lineHeight: 21 },
 });
