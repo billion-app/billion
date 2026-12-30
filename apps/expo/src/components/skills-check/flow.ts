@@ -102,7 +102,13 @@ export interface FlowState {
 }
 
 export type FlowEvent =
-  | { type: "learn"; lessonIds: readonly string[]; then: SittingMode }
+  | {
+      type: "learn";
+      lessonIds: readonly string[];
+      then: SittingMode;
+      /** Where to pick up, when earlier lessons are already done. */
+      from?: number;
+    }
   | { type: "start"; mode: SittingMode }
   | { type: "pickPractice"; optionId: string }
   | { type: "checkPractice" }
@@ -285,7 +291,10 @@ export function flowReducer(state: FlowState, event: FlowEvent): FlowState {
           kind: "lesson",
           lessonIds: event.lessonIds,
           then: event.then,
-          index: 0,
+          index: Math.min(
+            Math.max(event.from ?? 0, 0),
+            event.lessonIds.length - 1,
+          ),
           practising: false,
           pick: null,
           checked: false,

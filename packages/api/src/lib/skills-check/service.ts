@@ -257,9 +257,15 @@ export async function getStatus(deps: SkillsCheckDeps, userId: string) {
   const passed = await passedSkills(deps.db, userId);
   const open = await openAttempt(deps.db, userId);
   const answered = open ? parseAnswers(open.answers) : {};
+  const lessonRows = await deps.db
+    .selectDistinct({ lessonId: SkillsCheckLesson.lessonId })
+    .from(SkillsCheckLesson)
+    .where(eq(SkillsCheckLesson.userId, userId));
   return {
     passedAt: profile?.checkPassedAt ?? null,
     skillsPassed: SKILLS.filter((s) => passed.has(s)),
+    /** Lessons whose practice question they answered, so the lessons resume after them. */
+    lessonsDone: lessonRows.map((r) => r.lessonId),
     attemptInProgress: open
       ? {
           id: open.id,

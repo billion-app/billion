@@ -536,3 +536,13 @@ void test("showNotes does nothing without saved notes", () => {
   );
   assert.equal(state.step.kind, "question");
 });
+
+void test("lessons pick up where the person left off, and the count stays out of all of them", () => {
+  const lessonIds = ["answer_the_point", "check_the_source", "missing_step"];
+  const at = (from: number) => {
+    const state = run([{ type: "learn", lessonIds, then: "full", from }]);
+    return state.step.kind === "lesson" ? state.step.index : null;
+  };
+  assert.equal(at(1), 1);
+  assert.equal(at(9), 2, "never past the last lesson");
+});
