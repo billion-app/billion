@@ -30,6 +30,11 @@ const IDLE_RING = "#48484A";
 /** Secondary text: explanations a person needs to read, above muted asides. */
 export const SECONDARY = "#AEAEB2";
 const WRONG = "#636366";
+/**
+ * A right answer is green, as in any quiz. Debates keep green for "backs up";
+ * a wrong one stays grey rather than red, which there means "challenges".
+ */
+const RIGHT = "#30D158";
 
 /** Header parts that come and go with a step fade, never cut. */
 const headerIn = FadeIn.duration(DURATION.enter).reduceMotion(
@@ -176,7 +181,7 @@ export function Option({
     level.value = withTiming(marked ? 1 : 0, timing);
     fade.value = withTiming(faded ? 0.45 : 1, timing);
   }, [marked, faded, level, fade]);
-  const ring = look === "wrong" ? WRONG : D.text;
+  const ring = look === "wrong" ? WRONG : look === "right" ? RIGHT : D.text;
   const card = useAnimatedStyle(() => ({
     borderColor: interpolateColor(level.value, [0, 1], ["rgba(0,0,0,0)", ring]),
     opacity: fade.value,
@@ -213,7 +218,7 @@ export function Option({
           <Animated.View
             style={[
               s.dotFill,
-              { backgroundColor: look === "wrong" ? WRONG : D.text },
+              { backgroundColor: look === "selected" ? D.text : ring },
               dotFill,
             ]}
           >
