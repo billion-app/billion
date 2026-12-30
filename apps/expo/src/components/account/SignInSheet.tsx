@@ -55,6 +55,7 @@ import {
   WhiteButton,
 } from "./controls";
 import { EmailCodeForm } from "./EmailCodeForm";
+import { SignInHero } from "./SignInHero";
 import { useOpenSignInRequest } from "./SignInRequest";
 
 type Method = SignInMethod | "create" | "newPasskey";
@@ -104,6 +105,7 @@ export function SignInSheet() {
   const navigation = useNavigation();
   const fit = useFitSheetStyle();
   const { reason, markSignedIn } = useOpenSignInRequest();
+  const { data: session } = authClient.useSession();
   const network = useNetworkState();
   const offline =
     network.isConnected === false || network.isInternetReachable === false;
@@ -220,12 +222,13 @@ export function SignInSheet() {
       accessibilityViewIsModal
     >
       <View style={s.header}>
-        <Text
-          style={[s.title, step === "choose" && !!reason && s.reason]}
-          accessibilityRole="header"
-        >
-          {step === "choose" && reason ? reason : t(TITLES[step])}
-        </Text>
+        {step === "choose" ? (
+          <View style={s.spacer} />
+        ) : (
+          <Text style={s.title} accessibilityRole="header">
+            {t(TITLES[step])}
+          </Text>
+        )}
         <Pressable
           style={s.close}
           onPress={() => router.back()}
@@ -236,8 +239,17 @@ export function SignInSheet() {
           <Icon name="close" size={15} color={P.inkOnNight} />
         </Pressable>
       </View>
-      {step === "choose" && !reason ? (
-        <Text style={s.why}>{t("account.signIn.why")}</Text>
+      {/* The first step is the mark and one line: why we're asking. */}
+      {step === "choose" ? (
+        <View style={s.hero}>
+          {/* Signing in again, to change an account, isn't joining a debate. */}
+          {session?.user ? null : <SignInHero />}
+          <Text style={s.headline} accessibilityRole="header">
+            {reason ?? t(TITLES.choose)}
+          </Text>
+        </View>
+      ) : step === "create" && reason ? (
+        <Text style={s.reason}>{reason}</Text>
       ) : null}
 
       {offline ? (
@@ -374,28 +386,29 @@ export function SignInSheet() {
               />
             </View>
           ) : null}
-          <FailedNotice status={status} />
-          <View>
-            {passkeyOffered ? (
-              <TextButton
+          {passkeyOffered ? (
+            <>
+              <Text style={[controls.hint, s.centred]}>
+                {t("account.signIn.passkeyExplain")}
+              </Text>
+              <SecondaryButton
                 label={t("account.signIn.create")}
                 disabled={working}
                 onPress={() => go("create")}
               />
-            ) : null}
-            {emailOffered ? (
-              <TextButton
-                quiet={passkeyOffered}
-                label={
-                  passkeyOffered
-                    ? t("account.signIn.useEmail")
-                    : t("account.signIn.withEmail")
-                }
-                disabled={working}
-                onPress={() => go("recover")}
-              />
-            ) : null}
-          </View>
+            </>
+          ) : null}
+          {emailOffered ? (
+            <TextButton
+              label={
+                passkeyOffered
+                  ? t("account.signIn.useEmail")
+                  : t("account.signIn.withEmail")
+              }
+              disabled={working}
+              onPress={() => go("recover")}
+            />
+          ) : null}
           {offered.includes("devPassword") ? (
             <View style={s.dev}>
               <Text style={s.devHeading}>{t("account.devLogin.heading")}</Text>
@@ -443,6 +456,7 @@ export function SignInSheet() {
               accessibilityLabel={t("account.signIn.working")}
             />
           ) : null}
+          <FailedNotice status={status} />
           <AgreeLine />
         </Animated.View>
       )}
@@ -475,12 +489,7 @@ const s = StyleSheet.create({
     paddingBottom: 24,
     gap: 10,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-    marginBottom: 10,
-  },
+  header: { flexDirection: "row", alignItems: "center", gap: 12 },
   title: {
     ...sf.heavy,
     flex: 1,
@@ -497,8 +506,24 @@ const s = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "rgba(255,255,255,0.14)",
   },
-  /** Why we're asking stands in for the title, so nothing is said twice. */
-  reason: { fontSize: 24, lineHeight: 29, letterSpacing: -0.4 },
+  spacer: { flex: 1 },
+  hero: { paddingBottom: 20 },
+  headline: {
+    ...sf.heavy,
+    fontSize: 24,
+    lineHeight: 30,
+    letterSpacing: -0.4,
+    color: P.inkOnNight,
+    textAlign: "center",
+    paddingHorizontal: 8,
+  },
+  centred: { textAlign: "center" },
+  reason: {
+    ...sf.semibold,
+    fontSize: 17,
+    lineHeight: 23,
+    color: P.inkOnNight,
+  },
   why: {
     ...sf.regular,
     fontSize: 15,

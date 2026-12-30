@@ -165,6 +165,21 @@ export const skillsCheckStrings = {
       other: "还剩 {count} 题。你之前的答案已保存。",
     },
   },
+  "skillsCheck.intro.continue": {
+    en: "Continue the lessons",
+    es: "Continuar las lecciones",
+    zh: "继续上课",
+  },
+  "skillsCheck.intro.lessonsDone": {
+    en: "{done} of {total} lessons done. Your progress is saved.",
+    es: "{done} de {total} lecciones hechas. Tu progreso está guardado.",
+    zh: "已完成 {done}/{total} 课，进度已保存。",
+  },
+  "skillsCheck.intro.startOver": {
+    en: "Start the lessons over",
+    es: "Empezar las lecciones de nuevo",
+    zh: "从头开始上课",
+  },
   "skillsCheck.intro.review": {
     en: "Review the lessons first",
     es: "Repasar antes las lecciones",
@@ -356,9 +371,9 @@ export const skillsCheckStrings = {
     zh: "你的推理方式",
   },
   "skillsCheck.notes.extra": {
-    en: "Extra credit toward passing",
-    es: "Puntos extra para aprobar",
-    zh: "额外加分，计入是否通过",
+    en: "Above and beyond",
+    es: "Más allá de lo pedido",
+    zh: "超出要求",
   },
   "skillsCheck.notes.private": {
     en: "Only you see this.",

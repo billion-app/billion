@@ -18,6 +18,20 @@ export interface StepSplitter {
 }
 
 /**
+ * One claim in a side's voter guide argument: the guide's own sentences that
+ * make it, by index, and Billion's steps for it, its conclusion last.
+ */
+export interface GuidePiece {
+  sentences: number[];
+  steps: string[];
+}
+
+/** Breaks one side's voter guide argument into the separate claims it makes. */
+export interface GuideSplitter {
+  splitGuide(sentences: readonly string[]): Promise<GuidePiece[]>;
+}
+
+/**
  * Billion's reads of drafts and positions: the form of an argument, never its
  * side or truth.
  */
@@ -105,6 +119,43 @@ export function faithfulSplit(body: string, steps: readonly string[]): boolean {
         s.length <= 300 &&
         [...numbers(s)].every((n) => allowed.has(n)),
     )
+  );
+}
+
+/**
+ * True when a guide split only regroups the guide's own sentences, each used
+ * once, and every claim's steps keep to the argument's numbers.
+ */
+export function faithfulGuideSplit(
+  sentences: readonly string[],
+  pieces: readonly GuidePiece[],
+): boolean {
+  const numbers = (text: string) =>
+    new Set(text.match(/\d[\d,.]*\d|\d/g)?.map((n) => n.replace(/,/g, "")));
+  const used = new Set<number>();
+  // The whole argument's, so "Prop. 1" from another sentence is fair.
+  const allowed = numbers(sentences.join(" "));
+  return (
+    pieces.length >= 1 &&
+    pieces.length <= 6 &&
+    pieces.every((piece) => {
+      const own = piece.sentences.every(
+        (i) =>
+          Number.isInteger(i) && i >= 0 && i < sentences.length && !used.has(i),
+      );
+      if (!own || !piece.sentences.length) return false;
+      piece.sentences.forEach((i) => used.add(i));
+      return (
+        piece.steps.length >= 2 &&
+        piece.steps.length <= 5 &&
+        piece.steps.every(
+          (s) =>
+            s.trim().length >= 8 &&
+            s.length <= 300 &&
+            [...numbers(s)].every((n) => allowed.has(n)),
+        )
+      );
+    })
   );
 }
 
@@ -253,6 +304,48 @@ Argument:
 ${body}`,
       });
       return [...output.steps, output.conclusion].map((s) => s.trim());
+    },
+  };
+}
+
+const guideSplitSchema = z.object({
+  claims: z.array(
+    z.object({
+      sentences: z.array(z.number()),
+      steps: z.array(z.string()),
+      conclusion: z.string(),
+    }),
+  ),
+});
+
+export function llmGuideSplitter(model: LanguageModel): GuideSplitter {
+  return {
+    async splitGuide(sentences) {
+      const { output } = await generateText({
+        model,
+        temperature: 0,
+        maxRetries: 2,
+        timeout: 60_000,
+        output: Output.object({ schema: guideSplitSchema }),
+        prompt: `Below is one side's published ballot argument from the official voter guide, as numbered sentences. Split it into the separate claims it makes, so a reader can answer each claim on its own.
+
+Rules:
+- A claim is one or more of the sentences, by number. Keep sentences together when they make one point. A sentence goes in at most one claim.
+- Leave out sentences that only ask for a vote or repeat a slogan with no reason in it.
+- 1 to 6 claims, in the argument's order.
+- For each claim, write 1 to 3 steps and a conclusion: the chain of reasoning behind the claim, so a reader can point at the one step they doubt. Steps go from what the measure does to what that leads to. The conclusion says why that is a reason to vote this way. Don't copy the sentences back. Each is one plain sentence a 12-year-old can read, 25 words at most.
+- Use only what that claim's sentences say. Add no facts, numbers, names or reasons of your own. Keep numbers exactly as written.
+- Keep the argument's meaning and strength. Don't soften it, rebut it or judge it.
+
+Return {"claims": [{"sentences": [1, 2], "steps": ["..."], "conclusion": "..."}]}.
+
+Sentences:
+${sentences.map((s, i) => `${i + 1}. ${s}`).join("\n")}`,
+      });
+      return output.claims.map((claim) => ({
+        sentences: claim.sentences.map((n) => n - 1),
+        steps: [...claim.steps, claim.conclusion].map((s) => s.trim()),
+      }));
     },
   };
 }

@@ -9,7 +9,10 @@ import {
   plainTrillionText,
   quoteAppearsIn,
   readingOrderText,
+  splitSentences,
 } from "@acme/validators";
+
+import type { GuidePiece } from "./ai";
 
 /**
  * What a gated Trillion graph contributes to a debate: the official ballot
@@ -23,6 +26,8 @@ export interface OfficialArgument {
   /** The ballot text itself, as the graph quotes it. */
   body: string;
   official: { name: string; via: string; url: string };
+  /** Billion's steps, conclusion last, when they come with the argument. */
+  steps?: readonly string[];
 }
 
 /** The ballot arguments weighing on `cruxId`, in the graph's order. */
@@ -59,6 +64,66 @@ export function officialArgumentsUnder(
         },
       },
     ];
+  });
+}
+
+/** One measure's entry in the official guide: the cases its two sides filed. */
+export interface GuideCases {
+  number: string;
+  proArguments?: readonly { text: string; sourceUrl: string }[];
+  conArguments?: readonly { text: string; sourceUrl: string }[];
+}
+
+/** What one side filed in the guide, cut into the sentences a split regroups. */
+export interface FiledCase {
+  side: Side;
+  sentences: string[];
+  url: string;
+}
+
+/** The sides that filed an argument. The guide says so in capitals when nobody did. */
+export function filedCases(entry: GuideCases): FiledCase[] {
+  return (["yes", "no"] as const).flatMap((side) => {
+    const filed = (
+      side === "yes" ? entry.proArguments : entry.conArguments
+    )?.[0];
+    const body = filed?.text.trim();
+    if (!filed || !body || /^NO ARGUMENT\b/i.test(body)) return [];
+    return [{ side, sentences: splitSentences(body), url: filed.sourceUrl }];
+  });
+}
+
+/**
+ * The guide's own case for and against, posted under a question the graph
+ * hangs no ballot argument on, so people answer the guide rather than retype
+ * it. A side split into claims posts each claim, in the guide's own words,
+ * with Billion's steps; a side with no split posts its whole case; a side
+ * whose split failed (`[]`) posts nothing until it succeeds, so a whole case
+ * never sits beside its own claims.
+ */
+export function guideArguments(
+  entry: GuideCases,
+  splits: Partial<Record<Side, readonly GuidePiece[]>> = {},
+): OfficialArgument[] {
+  const prop = `Prop ${entry.number}`;
+  return filedCases(entry).flatMap(({ side, sentences, url }) => {
+    const official = {
+      name: `${prop} ${side === "yes" ? "supporters" : "opponents"}`,
+      via: "official voter guide",
+      url,
+    };
+    const pieces = splits[side];
+    if (!pieces)
+      return [
+        { nodeId: `guide-${side}`, side, body: sentences.join(" "), official },
+      ];
+    return pieces.map((piece, i) => ({
+      nodeId: `guide-${side}-${i + 1}`,
+      side,
+      body: piece.sentences.map((n) => sentences[n]).join(" "),
+      steps: piece.steps,
+      official,
+    }));
   });
 }
 

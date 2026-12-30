@@ -141,6 +141,28 @@ export async function getCachedTrillionGraph(
   );
 }
 
+const GUIDE_SPLIT_ENDPOINT = "debate-guide-split-v1";
+/** A split only changes when the guide's words do, and those are in the key. */
+const GUIDE_SPLIT_TTL_MS = 5 * 365 * 24 * 60 * 60 * 1000;
+
+/** Billion's split of one side's guide argument into claims, keyed by its words. */
+export async function getGuideSplit(key: Record<string, string>) {
+  return getCached<unknown>("__global__", GUIDE_SPLIT_ENDPOINT, key);
+}
+
+export async function setGuideSplit(
+  key: Record<string, string>,
+  split: unknown,
+): Promise<void> {
+  await setCache(
+    "__global__",
+    GUIDE_SPLIT_ENDPOINT,
+    key,
+    split,
+    GUIDE_SPLIT_TTL_MS,
+  );
+}
+
 /** Public statewide guide; it is not an address-matched ballot roster. */
 export async function getCaliforniaGuide() {
   const value = await getCached<unknown>(

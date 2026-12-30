@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { z } from "zod";
+
 import type { SQLWrapper } from "@acme/db";
 import type {
   DebateMascot,
@@ -6,6 +9,7 @@ import type {
   MindPart,
   ProfileStat,
   ReviewCheck,
+  Side,
   Skill,
 } from "@acme/validators";
 import {
@@ -48,12 +52,16 @@ import {
   splitSentences,
 } from "@acme/validators";
 
-import type { StepSplitter } from "./ai";
+import type { GuidePiece, GuideSplitter, StepSplitter } from "./ai";
+import type { GuideCases } from "./official";
 import type { DebateViews, ReplyView, StepView, Viewer } from "./views";
-import { faithfulSplit } from "./ai";
+import { getGuideSplit, setGuideSplit } from "../civic";
+import { faithfulGuideSplit, faithfulSplit } from "./ai";
 import { isModerator } from "./moderation";
 import {
   cruxQuestion,
+  filedCases,
+  guideArguments,
   officialArgumentsUnder,
   sourcePassages,
 } from "./official";
@@ -72,6 +80,7 @@ import {
   loadViewer,
   lock,
   measureRef,
+  seedOfficials,
 } from "./store";
 import { debateViews, hasCross } from "./views";
 
@@ -109,8 +118,93 @@ export async function viewsOfPost(postId: string, viewer: Viewer) {
   return { views, post };
 }
 
-export async function getDebate(id: string, viewer: Viewer, limit?: number) {
+export async function getDebate(
+  id: string,
+  viewer: Viewer,
+  limit?: number,
+  guides: GuideSplitter | null = null,
+) {
+  await refreshOfficials(id, guides);
   return (await viewsOfDebate(id, viewer)).debate(limit);
+}
+
+/** A measure debate opened by id posts any official arguments it lacks. */
+async function refreshOfficials(id: string, guides: GuideSplitter | null) {
+  const [row] = await db
+    .select({
+      kind: Debate.kind,
+      electionDate: Debate.electionDate,
+      measureNumber: Debate.measureNumber,
+      cruxId: Debate.cruxId,
+    })
+    .from(Debate)
+    .where(eq(Debate.id, id));
+  if (row?.kind !== "measure" || !row.measureNumber || !row.cruxId) return;
+  const loaded = await loadMeasureGraph(row.electionDate, row.measureNumber);
+  if (loaded)
+    await seedOfficials(
+      id,
+      await officialArgumentsOrGuide(loaded, row.cruxId, guides),
+    );
+}
+
+/** The graph's ballot arguments on a question, else the guide's claims. */
+async function officialArgumentsOrGuide(
+  loaded: NonNullable<Awaited<ReturnType<typeof loadMeasureGraph>>>,
+  cruxId: string,
+  guides: GuideSplitter | null,
+) {
+  const fromGraph = officialArgumentsUnder(loaded.graph, cruxId);
+  if (fromGraph.length) return fromGraph;
+  const splits = guides
+    ? await guideSplits(loaded.entry, loaded.measure.electionDate, guides)
+    : {};
+  return guideArguments(loaded.entry, splits);
+}
+
+const guidePieces = z.array(
+  z.object({ sentences: z.array(z.number()), steps: z.array(z.string()) }),
+);
+
+/**
+ * Each filed side's claims, split once per wording and shared by every
+ * question on the measure. A split the model gets wrong twice is `[]`, so
+ * that side waits for the next open rather than posting its whole case.
+ */
+async function guideSplits(
+  entry: GuideCases,
+  electionDate: string,
+  guides: GuideSplitter,
+): Promise<Partial<Record<Side, GuidePiece[]>>> {
+  const sides = await Promise.all(
+    filedCases(entry).map(async ({ side, sentences }) => {
+      const key = {
+        electionDate,
+        number: entry.number,
+        side,
+        words: createHash("sha256").update(sentences.join("\n")).digest("hex"),
+      };
+      const cached = guidePieces.safeParse(await getGuideSplit(key));
+      if (cached.success && faithfulGuideSplit(sentences, cached.data))
+        return [side, cached.data] as const;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const pieces = await guides
+          .splitGuide(sentences)
+          .catch((error: unknown) => {
+            console.warn("[debate] guide split failed", error);
+            return null;
+          });
+        if (pieces && faithfulGuideSplit(sentences, pieces)) {
+          await setGuideSplit(key, pieces);
+          return [side, pieces] as const;
+        }
+      }
+      return [side, []] as const;
+    }),
+  );
+  const splits: Partial<Record<Side, GuidePiece[]>> = {};
+  for (const [side, pieces] of sides) splits[side] = [...pieces];
+  return splits;
 }
 
 export async function forCrux(
@@ -121,6 +215,7 @@ export async function forCrux(
     limit?: number;
   },
   viewer: Viewer,
+  guides: GuideSplitter | null = null,
 ) {
   const loaded = await loadMeasureGraph(input.electionDate, input.number);
   const question = loaded && cruxQuestion(loaded.graph, input.cruxId);
@@ -132,9 +227,9 @@ export async function forCrux(
         cruxId: input.cruxId,
         question,
       },
-      officialArgumentsUnder(loaded.graph, input.cruxId),
+      await officialArgumentsOrGuide(loaded, input.cruxId, guides),
     );
-    return getDebate(id, viewer, input.limit);
+    return (await viewsOfDebate(id, viewer)).debate(input.limit);
   }
   // Without a published graph, an existing debate stays readable.
   const [existing] = await db
@@ -152,7 +247,7 @@ export async function forCrux(
     .orderBy(desc(Debate.electionDate))
     .limit(1);
   if (!existing) throw debateError("NOT_FOUND");
-  return getDebate(existing.id, viewer, input.limit);
+  return getDebate(existing.id, viewer, input.limit, guides);
 }
 
 /** A bill's debate, created on first open, so every bill has one. */

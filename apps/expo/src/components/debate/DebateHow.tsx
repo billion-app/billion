@@ -94,8 +94,9 @@ function DebateHowSheet({ onDone }: { onDone: () => void }) {
           {t("debate.how.title")}
         </Text>
 
-        <Idea picture={<PrivateThumb />} text={t("debate.how.private")} />
         <Idea picture={<EitherSide />} text={t("debate.how.eitherSide")} />
+        <Idea picture={<Clash />} text={t("debate.how.check")} />
+        <Idea picture={<PrivateThumb />} text={t("debate.how.private")} />
         <Idea picture={<MindChanged />} text={t("debate.how.mind")} />
 
         <PressScale
@@ -139,6 +140,21 @@ function PrivateThumb() {
       </View>
       <View style={s.lockBadge}>
         <Glyph name="lock" size={13} color={D.text} />
+      </View>
+    </View>
+  );
+}
+
+/** Two agrees that can't both stand. */
+function Clash() {
+  return (
+    <View>
+      <View style={s.pair}>
+        <Glyph name="holdOn" size={24} color={D.text} />
+        <Glyph name="holdOn" size={24} color={D.text} />
+      </View>
+      <View style={[s.lockBadge, { backgroundColor: D.no }]}>
+        <Glyph name="bolt" size={13} color={D.text} />
       </View>
     </View>
   );

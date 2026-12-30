@@ -58,6 +58,7 @@ import { PROBLEM_COPY, PROBLEM_RETRYABLE, problemOf } from "./problem";
 import { QuestionBody } from "./QuestionStep";
 import { NoSkips, SkipsLeft } from "./Skips";
 import { ProblemBanner, ProblemBody, WaitingBody } from "./StateViews";
+import { useUnsentAnswers } from "./useUnsentAnswers";
 import {
   jump,
   NotYetBody,
@@ -240,6 +241,7 @@ export function SkillsCheckFlow({
   const lessons = lessonsQuery.data ?? null;
 
   const { state, send, direction, change } = useFlow();
+  useUnsentAnswers(state, send);
   const [passSkipped, setPassSkipped] = useState(false);
   const { step, sitting } = state;
   const slide = useSlide(direction, change, reduce);
@@ -463,6 +465,16 @@ export function SkillsCheckFlow({
         }
         const skips = status.data?.skips;
         const noSkips = !resume && skips?.left === 0;
+        // Lessons pick up after the last one answered, until all are done.
+        const lessonIds = lessons ? lessonIdsFor(lessons) : [];
+        const done = new Set(status.data?.lessonsDone ?? []);
+        const doneCount = lessonIds.filter((id) => done.has(id)).length;
+        const nextLesson = lessonIds.findIndex((id) => !done.has(id));
+        const partway =
+          !resume && doneCount > 0 && nextLesson >= 0 ? nextLesson : null;
+        const continueLessons = () =>
+          partway !== null &&
+          send({ type: "learn", lessonIds, then: "full", from: partway });
         const learnAll = () =>
           lessons &&
           send({
@@ -513,6 +525,35 @@ export function SkillsCheckFlow({
                 disabled={!lessons}
                 onPress={learnAll}
               />
+            </>
+          ) : partway !== null ? (
+            <>
+              <Text style={[s.small, { textAlign: "center", marginBottom: 6 }]}>
+                {t("skillsCheck.intro.lessonsDone", {
+                  done: doneCount,
+                  total: lessonIds.length,
+                })}
+              </Text>
+              <Button
+                tone="accent"
+                label={t("skillsCheck.intro.continue")}
+                onPress={continueLessons}
+              />
+              <Button
+                tone="secondary"
+                label={t("skillsCheck.intro.startOver")}
+                onPress={learnAll}
+              />
+              {noSkips ? null : (
+                <>
+                  <Button
+                    tone="secondary"
+                    label={t("skillsCheck.intro.skip")}
+                    onPress={() => guarded({ type: "start", mode: "full" })}
+                  />
+                  {skips ? <SkipsLeft left={skips.left} /> : null}
+                </>
+              )}
             </>
           ) : (
             <>

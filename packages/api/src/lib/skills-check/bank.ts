@@ -272,9 +272,9 @@ export const LESSONS: readonly Lesson[] = [
       post: {
         author: "Sam R.",
         text: t(
-          "Everyone wants the pool open in winter. The town survey says: “58% of people who answered want winter hours.”",
-          "Todos quieren la piscina abierta en invierno. La encuesta del pueblo dice: “El 58% de quienes respondieron quiere horario de invierno”.",
-          "大家都希望泳池冬天开放。镇上的调查说：“58%的答卷人希望冬季开放。”",
+          "Everyone wants the pool open in winter. The town survey says: “Of the 200 people who filled in the survey, 58% want winter hours.”",
+          "Todos quieren la piscina abierta en invierno. La encuesta del pueblo dice: “De las 200 personas que llenaron la encuesta, el 58% quiere horario de invierno”.",
+          "大家都希望泳池冬天开放。镇上的调查说：“填了问卷的200人里，58%希望冬季开放。”",
         ),
       },
       prompt: t(
@@ -286,14 +286,14 @@ export const LESSONS: readonly Lesson[] = [
         {
           id: "everyone",
           text: t(
-            "It says everyone, but the survey says 58% of those who answered.",
-            "Dice “todos”, pero la encuesta dice el 58% de quienes respondieron.",
-            "它说“大家”，但调查说的是58%的答卷人。",
+            "It says everyone, but the survey only asked 200 people, and 58% of them said yes.",
+            "Dice “todos”, pero la encuesta solo preguntó a 200 personas, y el 58% de ellas dijo que sí.",
+            "它说“大家”，但调查只问了200人，其中58%说想要。",
           ),
           why: t(
-            "The source says 58% of people who answered. “Everyone” is a stronger claim it never made.",
-            "La fuente dice el 58% de quienes respondieron. “Todos” es algo más fuerte que nunca dijo.",
-            "来源说的是58%的答卷人。“大家”是它从没说过的更强说法。",
+            "The survey only counts the 200 people who filled it in, not the whole town. Even among them, 58% is not everyone.",
+            "La encuesta solo cuenta a las 200 personas que la llenaron, no a todo el pueblo. Y aun entre ellas, el 58% no es todos.",
+            "调查只算了填问卷的200人，不是全镇的人。就算在这200人里，58%也不是所有人。",
           ),
         },
         {
@@ -317,9 +317,9 @@ export const LESSONS: readonly Lesson[] = [
             "没问题，58%就是大多数。",
           ),
           why: t(
-            "58% is more than half. But the post says “everyone”, and the source never says that.",
-            "El 58% es más de la mitad. Pero la publicación dice “todos”, y la fuente nunca dice eso.",
-            "58%确实过半。但帖子说的是“大家”，来源从没这么说。",
+            "58% is more than half of the 200 who filled it in. But the rest of the town never answered, and the post says “everyone”.",
+            "El 58% es más de la mitad de las 200 personas que la llenaron. Pero el resto del pueblo no respondió, y la publicación dice “todos”.",
+            "58%是填问卷那200人里的一半多。但镇上其他人根本没填，帖子却说“大家”。",
           ),
         },
       ],

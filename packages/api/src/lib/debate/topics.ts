@@ -3,12 +3,16 @@
 import type { DebateMascot, TrillionGraph } from "@acme/validators";
 import { and, eq, inArray, isNull, ne } from "@acme/db";
 import { db } from "@acme/db/client";
-import { Bill, Debate, DebatePost } from "@acme/db/schema";
+import { Bill, Debate, DebateMindChange, DebatePost } from "@acme/db/schema";
 import { publicName } from "@acme/validators";
 
 import { getCachedTrillionGraph, getCaliforniaGuide } from "../civic";
 import { gatedTrillionGraph } from "../trillion";
-import { cruxQuestion, officialArgumentsUnder } from "./official";
+import {
+  cruxQuestion,
+  guideArguments,
+  officialArgumentsUnder,
+} from "./official";
 import { billRefColumns, loadPeople } from "./store";
 
 export interface DebateTopicSource {
@@ -28,10 +32,40 @@ export interface DebateTopic {
   open: DebateTopicTarget;
   argumentCount: number;
   replyCount: number;
+  /** Minds changed by each side's posts. An older server omits it. */
+  flips?: Flips;
   /** Up to three people who posted here, the latest first. */
   people: { id: string; name: string; mascot: DebateMascot | null }[];
   /** When a person last posted; null while only official arguments stand. */
   lastActivityAt: Date | null;
+}
+
+export interface Flips {
+  yes: number;
+  no: number;
+}
+
+/**
+ * Counts each mind change for the side of the argument it happened under, so a
+ * reply that changes a mind scores for its own side of the question.
+ */
+export function flipsBySide(
+  posts: readonly {
+    id: string;
+    parentId: string | null;
+    side: string | null;
+  }[],
+  changes: readonly { postId: string }[],
+): Flips {
+  const byId = new Map(posts.map((post) => [post.id, post]));
+  const flips = { yes: 0, no: 0 };
+  for (const { postId } of changes) {
+    let post = byId.get(postId);
+    while (post && !post.side)
+      post = post.parentId ? byId.get(post.parentId) : undefined;
+    if (post?.side === "yes" || post?.side === "no") flips[post.side] += 1;
+  }
+  return flips;
 }
 
 const MAX_TOPICS = 40;
@@ -95,7 +129,8 @@ async function publishedTopics(): Promise<UnnamedTopic[]> {
   const guide = await getCaliforniaGuide();
   if (!guide) return [];
   const topics = await Promise.all(
-    guide.measures.map(async ({ number }) => {
+    guide.measures.map(async (entry) => {
+      const { number } = entry;
       const graph = gatedTrillionGraph(
         guide,
         number,
@@ -115,7 +150,9 @@ async function publishedTopics(): Promise<UnnamedTopic[]> {
           cruxId,
           electionDate: guide.electionDate,
         },
-        argumentCount: officialArgumentsUnder(graph, cruxId).length,
+        argumentCount:
+          officialArgumentsUnder(graph, cruxId).length ||
+          guideArguments(entry).length,
         replyCount: 0,
         writerIds: [],
         lastActivityAt: null,
@@ -161,6 +198,9 @@ function anchorOf(
 async function storedTopics(): Promise<UnnamedTopic[]> {
   const posts = await db
     .select({
+      id: DebatePost.id,
+      parentId: DebatePost.parentId,
+      side: DebatePost.side,
       debateId: DebatePost.debateId,
       kind: DebatePost.kind,
       authorId: DebatePost.authorId,
@@ -181,6 +221,15 @@ async function storedTopics(): Promise<UnnamedTopic[]> {
     .select()
     .from(Debate)
     .where(inArray(Debate.id, [...new Set(posts.map((p) => p.debateId))]));
+  const changes = await db
+    .select({ postId: DebateMindChange.postId })
+    .from(DebateMindChange)
+    .where(
+      inArray(
+        DebateMindChange.postId,
+        posts.map((p) => p.id),
+      ),
+    );
   const billIds = debates.flatMap((d) => (d.billId ? [d.billId] : []));
   const bills = new Map(
     billIds.length
@@ -194,12 +243,17 @@ async function storedTopics(): Promise<UnnamedTopic[]> {
   );
   return debates.flatMap((debate): UnnamedTopic[] => {
     const anchor = anchorOf(debate, bills);
-    const activity = postActivity(
-      posts.filter((p) => p.debateId === debate.id),
-    );
+    const own = posts.filter((p) => p.debateId === debate.id);
+    const activity = postActivity(own);
+    const flips = flipsBySide(own, changes);
     if (!anchor) return [];
     return [
-      { ...anchor, open: { kind: "debate", id: debate.id }, ...activity },
+      {
+        ...anchor,
+        open: { kind: "debate", id: debate.id },
+        ...activity,
+        flips,
+      },
     ];
   });
 }
