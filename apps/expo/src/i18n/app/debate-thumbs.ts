@@ -3,19 +3,24 @@ import type { Catalog } from "./types";
 
 export const debateThumbsStrings = {
   "debate.how.title": {
-    en: "Agree isn’t a like",
-    es: "“De acuerdo” no es un “me gusta”",
-    zh: "“赞同”不是点赞",
+    en: "Agree keeps track of what you think",
+    es: "“De acuerdo” guarda lo que piensas",
+    zh: "“赞同”记下你的想法",
   },
   "debate.how.private": {
-    en: "Only you see your Agree and Disagree. Nothing is counted or ranked by them.",
-    es: "Solo tú ves tus “De acuerdo” y “En desacuerdo”. No cuentan ni ordenan nada.",
-    zh: "你的“赞同”和“不赞同”只有你能看到，不计数，也不排名。",
+    en: "Only you see your Agree and Disagree. They don’t move anyone’s post up or down.",
+    es: "Solo tú ves tus “De acuerdo” y “En desacuerdo”. No suben ni bajan la publicación de nadie.",
+    zh: "你的“赞同”和“不赞同”只有你能看到，不会让任何帖子排得更前或更后。",
   },
   "debate.how.eitherSide": {
-    en: "Agree with a good point, even one from the other side.",
-    es: "Dale “De acuerdo” a un buen punto, aunque sea del otro lado.",
-    zh: "觉得哪条有道理就赞同，哪怕来自另一方。",
+    en: "Tap Agree on each point you think is right, even from the other side.",
+    es: "Toca “De acuerdo” en cada punto que te parezca cierto, aunque sea del otro lado.",
+    zh: "觉得哪一点说得对，就点“赞同”，哪怕来自另一方。",
+  },
+  "debate.how.check": {
+    en: "If two things you agreed with can’t both be true, Billion tells you, so you can pick the one you mean.",
+    es: "Si dos cosas con las que estuviste de acuerdo no pueden ser ciertas a la vez, Billion te avisa para que elijas la que de verdad piensas.",
+    zh: "如果你赞同的两条不可能同时成立，Billion 会提醒你，让你选出你真正认同的那条。",
   },
   "debate.how.mind": {
     en: "If a reply convinces you, tap Changed my mind on it. That one is public.",
