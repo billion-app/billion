@@ -123,7 +123,8 @@ function AuthorLine({ author, after }: { author: Author; after?: ReactNode }) {
   // When "Prop 43 supporters · official voter guide" doesn't fit on one
   // line, the guide moves to its own line rather than leaving a dangling dot.
   const [wraps, setWraps] = useState(false);
-  const via = author.kind === "official" ? author.via : null;
+  const { t } = useAppTranslation();
+  const via = author.kind === "official" ? t("debatesTab.voterGuide") : null;
   return (
     <View style={styles.authorLine}>
       <View style={styles.authorText}>
@@ -900,7 +901,7 @@ export function ArgumentHead({
             <SideLabel
               side={side}
               label={
-                author.kind === "billion"
+                author.kind === "billion" || author.kind === "official"
                   ? t(
                       side === "yes"
                         ? "debate.billion.caseFor"

@@ -33,6 +33,7 @@ import {
   splitOfficialTitle,
 } from "@acme/validators";
 
+import type { OfficialGuidePayload } from "../official-guide-cache";
 import type { OfficialArgument } from "./official";
 import type {
   BillRef,
@@ -150,7 +151,11 @@ function readableTitle(entry: { title: string; displayTitle?: string }) {
 export async function loadMeasureGraph(
   electionDate: string | null | undefined,
   number: string,
-): Promise<{ graph: TrillionGraph; measure: MeasureRef } | null> {
+): Promise<{
+  graph: TrillionGraph;
+  measure: MeasureRef;
+  entry: OfficialGuidePayload["measures"][number];
+} | null> {
   const guide = await getCaliforniaGuide();
   if (!guide || (electionDate && electionDate !== guide.electionDate))
     return null;
@@ -164,6 +169,7 @@ export async function loadMeasureGraph(
   return entry && graph
     ? {
         graph,
+        entry,
         measure: {
           number,
           title: entry.title,
@@ -418,11 +424,7 @@ export async function loadViewer(userId: string | null): Promise<Viewer> {
   };
 }
 
-/**
- * The debate on one disputed question, created on first open. Official
- * arguments are seeded on every open, so a regenerated graph adds its new
- * ballot arguments and a repeat or a race adds nothing.
- */
+/** The debate on one disputed question, created on first open. */
 export async function ensureMeasureDebate(
   anchor: {
     electionDate: string;
@@ -449,14 +451,28 @@ export async function ensureMeasureDebate(
       ),
     );
   if (!debate) throw new Error("debate vanished after insert");
-  if (officials.length) {
-    // Spaced a millisecond apart so they read in the graph's order.
-    const base = Date.now();
-    await db
+  await seedOfficials(debate.id, officials);
+  return debate.id;
+}
+
+/**
+ * Posts a measure debate's official arguments. It runs on every open, so a
+ * regenerated graph adds its new ballot arguments, a debate opened before the
+ * guide's cases were posts gains them, and a repeat or a race adds nothing.
+ */
+export async function seedOfficials(
+  debateId: string,
+  officials: readonly OfficialArgument[],
+): Promise<void> {
+  if (!officials.length) return;
+  // Spaced a millisecond apart so they read in the graph's order.
+  const base = Date.now();
+  await db.transaction(async (tx) => {
+    const created = await tx
       .insert(DebatePost)
       .values(
         officials.map((o, i) => ({
-          debateId: debate.id,
+          debateId,
           kind: "argument" as const,
           official: o.official,
           officialNodeId: o.nodeId,
@@ -467,9 +483,23 @@ export async function ensureMeasureDebate(
       )
       .onConflictDoNothing({
         target: [DebatePost.debateId, DebatePost.officialNodeId],
-      });
-  }
-  return debate.id;
+      })
+      .returning({ id: DebatePost.id, nodeId: DebatePost.officialNodeId });
+    // Steps that come with an argument go in with it; the rest are split
+    // when a reader first asks to see them.
+    const stepsOf = new Map(officials.map((o) => [o.nodeId, o.steps ?? []]));
+    const steps = created.flatMap((post) =>
+      (post.nodeId ? (stepsOf.get(post.nodeId) ?? []) : []).map(
+        (text, position) => ({
+          postId: post.id,
+          position,
+          text,
+          wordedBy: "billion" as const,
+        }),
+      ),
+    );
+    if (steps.length) await tx.insert(DebateStep).values(steps);
+  });
 }
 
 type LensData = (typeof ContentLens.$inferSelect)["lensData"];

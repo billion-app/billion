@@ -5,10 +5,11 @@ import test from "node:test";
 import type { TrillionGraph } from "@acme/validators";
 import { quoteAppearsIn } from "@acme/validators";
 
-import { faithfulSplit } from "./ai";
+import { faithfulGuideSplit, faithfulSplit } from "./ai";
 import {
   capturedSourceQuote,
   cruxQuestion,
+  guideArguments,
   officialArgumentsUnder,
   sourcePassages,
 } from "./official";
@@ -113,4 +114,99 @@ void test("Billion's step split may not bring numbers the argument never used", 
     false,
   );
   assert.equal(faithfulSplit(body, ["Only a conclusion."]), false);
+});
+
+void test("the guide's filed cases become official posts, and an unfiled side gets none", () => {
+  const url = "https://voterguide.sos.ca.gov/propositions/1/";
+  const posts = guideArguments({
+    number: "1",
+    proArguments: [{ text: " Builds affordable homes. ", sourceUrl: url }],
+    conArguments: [
+      {
+        text: "NO ARGUMENT AGAINST PROPOSITION 1 WAS SUBMITTED.",
+        sourceUrl: url,
+      },
+    ],
+  });
+  assert.deepEqual(posts, [
+    {
+      nodeId: "guide-yes",
+      side: "yes",
+      body: "Builds affordable homes.",
+      official: {
+        name: "Prop 1 supporters",
+        via: "official voter guide",
+        url,
+      },
+    },
+  ]);
+});
+
+const prop1 = {
+  number: "1",
+  proArguments: [
+    {
+      text: "Builds 30,000 homes for veterans. Helps families buy a first home. Vote YES on 1.",
+      sourceUrl: "https://voterguide.sos.ca.gov/propositions/1/",
+    },
+  ],
+};
+
+void test("a split guide case posts each claim in the guide's own words, with Billion's steps", () => {
+  const posts = guideArguments(prop1, {
+    yes: [
+      {
+        sentences: [0],
+        steps: ["It builds 30,000 homes.", "So veterans get homes."],
+      },
+      {
+        sentences: [1],
+        steps: ["It helps with a first home.", "So families can buy."],
+      },
+    ],
+  });
+  assert.deepEqual(
+    posts.map((p) => [p.nodeId, p.body, p.steps?.length]),
+    [
+      ["guide-yes-1", "Builds 30,000 homes for veterans.", 2],
+      ["guide-yes-2", "Helps families buy a first home.", 2],
+    ],
+  );
+});
+
+void test("a side whose split failed posts nothing rather than its whole case", () => {
+  assert.deepEqual(guideArguments(prop1, { yes: [] }), []);
+});
+
+void test("a guide split may only regroup the guide's sentences and keep to the argument's numbers", () => {
+  const sentences = [
+    "Builds 30,000 homes for veterans.",
+    "Helps families buy a first home.",
+  ];
+  const steps = ["It builds homes for veterans.", "So veterans get homes."];
+  assert.equal(
+    faithfulGuideSplit(sentences, [{ sentences: [0, 1], steps }]),
+    true,
+  );
+  // A sentence used twice, one that isn't there, or a number the argument never gave.
+  assert.equal(
+    faithfulGuideSplit(sentences, [
+      { sentences: [0], steps },
+      { sentences: [0], steps },
+    ]),
+    false,
+  );
+  assert.equal(
+    faithfulGuideSplit(sentences, [{ sentences: [2], steps }]),
+    false,
+  );
+  assert.equal(
+    faithfulGuideSplit(sentences, [
+      {
+        sentences: [1],
+        steps: ["It builds 50,000 homes.", "So families buy."],
+      },
+    ]),
+    false,
+  );
 });

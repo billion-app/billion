@@ -16,7 +16,11 @@ import {
 } from "@acme/validators";
 
 import { llm } from "../lib/ai-provider";
-import { llmAdvisoryModel, llmStepSplitter } from "../lib/debate/ai";
+import {
+  llmAdvisoryModel,
+  llmGuideSplitter,
+  llmStepSplitter,
+} from "../lib/debate/ai";
 import * as blocks from "../lib/debate/blocks";
 import {
   uploadScreenshot,
@@ -33,6 +37,9 @@ import { localModel } from "../lib/local-model";
 import { protectedProcedure, publicProcedure } from "../trpc";
 
 const splitter = llm ? llmStepSplitter(llm) : null;
+// A guide splits once per wording, so it runs on the free local model when there is one.
+const guideModel = localModel ?? llm;
+const guides = guideModel ? llmGuideSplitter(guideModel) : null;
 // Advice runs only on the owner's local model, so a post costs no model fees.
 const advisory = localModel ? llmAdvisoryModel(localModel) : null;
 const gate = { advisory };
@@ -75,7 +82,9 @@ export const debateRouter = {
         limit,
       }),
     )
-    .query(async ({ ctx, input }) => reads.forCrux(input, await viewerOf(ctx))),
+    .query(async ({ ctx, input }) =>
+      reads.forCrux(input, await viewerOf(ctx), guides),
+    ),
 
   /** A bill's debate, created on first open. Yes argues for the bill. */
   forBill: publicProcedure
@@ -106,7 +115,7 @@ export const debateRouter = {
   get: publicProcedure
     .input(z.object({ id: z.uuid(), limit }))
     .query(async ({ ctx, input }) =>
-      reads.getDebate(input.id, await viewerOf(ctx), input.limit),
+      reads.getDebate(input.id, await viewerOf(ctx), input.limit, guides),
     ),
 
   thread: publicProcedure.input(postId).query(async ({ ctx, input }) => ({

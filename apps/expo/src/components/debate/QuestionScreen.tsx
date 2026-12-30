@@ -37,7 +37,6 @@ import {
 } from "./DebateBar";
 import { FlipMove } from "./FlipMove";
 import { Glyph } from "./glyphs";
-import { GuideCases } from "./GuideCases";
 import { D, DebateSymbol, enterRow, haptic, Unfold } from "./kit";
 import { MindsChanged } from "./MindsChanged";
 import { firstScreenRows } from "./model/first-screen";
@@ -115,9 +114,6 @@ export function QuestionScreen({
   const [refreshing, setRefreshing] = useState(false);
   const [unfolded, setUnfolded] = useState(false);
   const [tab, setTab] = useState<Tab>("all");
-  const record = useMeasureRecord(
-    debate?.measure ? String(debate.measure.number) : undefined,
-  );
   const barScroll = useTabBarScroll();
   const fw = framework ?? debate?.framework ?? null;
   const entering = useCrossFade(!!debate);
@@ -134,12 +130,15 @@ export function QuestionScreen({
           .filter((card) => card.side === tab)
           .map((card) => ({ kind: "card" as const, card }))
     : [];
-  // Billion's posts open every bill debate; until someone else posts, the
-  // empty-debate note sits under them.
+  // Billion's posts open every bill debate, and the voter guide's cases open
+  // a ballot question; until someone else posts, the empty note sits under them.
   const onlyBillion =
     rows.length > 0 &&
     rows.every(
-      (row) => row.kind === "card" && row.card.author.kind === "billion",
+      (row) =>
+        row.kind === "fold" ||
+        row.card.author.kind === "billion" ||
+        row.card.author.kind === "official",
     );
   const compose = () => {
     if (!debate) return;
@@ -151,12 +150,6 @@ export function QuestionScreen({
     );
   };
 
-  // The guide's two cases open a ballot question, as Billion's posts open a
-  // bill's, unless they are already posts.
-  const guideHere =
-    !!record &&
-    !!debate &&
-    !debate.arguments.some((a) => a.author.kind === "official");
   const detail = debate?.totals.posts
     ? t("debate.posts", { count: debate.totals.posts })
     : null;
@@ -208,13 +201,6 @@ export function QuestionScreen({
                   framework={fw}
                   onReply={compose}
                 />
-                {guideHere ? (
-                  <GuideCases
-                    pro={record.proArguments}
-                    con={record.conArguments}
-                    only={tab === "all" ? undefined : tab}
-                  />
-                ) : null}
               </>
             }
             ItemSeparatorComponent={() => <View style={styles.line} />}
@@ -232,9 +218,7 @@ export function QuestionScreen({
               ) : null
             }
             ListEmptyComponent={
-              guideHere ? null : (
-                <EmptyState title={emptyTitle} body={emptyBody} />
-              )
+              <EmptyState title={emptyTitle} body={emptyBody} />
             }
             renderItem={({ item }) =>
               item.kind === "fold" ? (
@@ -599,14 +583,14 @@ function ArgumentRow({
             <Text style={rowStyles.name} maxFontSizeMultiplier={1.8}>
               {name}
             </Text>
-            {card.side && byBillion ? (
+            {card.side && (byBillion || official) ? (
               <BillionCase side={card.side} />
             ) : card.side ? (
               <SideWord side={card.side} />
             ) : null}
             {card.author.kind === "official" ? (
               <Text style={rowStyles.origin} maxFontSizeMultiplier={1.8}>
-                {card.author.via}
+                {t("debatesTab.voterGuide")}
               </Text>
             ) : null}
             {card.proofAsked ? <ProofAskedPill /> : null}

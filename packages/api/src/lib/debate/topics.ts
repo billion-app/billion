@@ -8,7 +8,11 @@ import { publicName } from "@acme/validators";
 
 import { getCachedTrillionGraph, getCaliforniaGuide } from "../civic";
 import { gatedTrillionGraph } from "../trillion";
-import { cruxQuestion, officialArgumentsUnder } from "./official";
+import {
+  cruxQuestion,
+  guideArguments,
+  officialArgumentsUnder,
+} from "./official";
 import { billRefColumns, loadPeople } from "./store";
 
 export interface DebateTopicSource {
@@ -125,7 +129,8 @@ async function publishedTopics(): Promise<UnnamedTopic[]> {
   const guide = await getCaliforniaGuide();
   if (!guide) return [];
   const topics = await Promise.all(
-    guide.measures.map(async ({ number }) => {
+    guide.measures.map(async (entry) => {
+      const { number } = entry;
       const graph = gatedTrillionGraph(
         guide,
         number,
@@ -145,7 +150,9 @@ async function publishedTopics(): Promise<UnnamedTopic[]> {
           cruxId,
           electionDate: guide.electionDate,
         },
-        argumentCount: officialArgumentsUnder(graph, cruxId).length,
+        argumentCount:
+          officialArgumentsUnder(graph, cruxId).length ||
+          guideArguments(entry).length,
         replyCount: 0,
         writerIds: [],
         lastActivityAt: null,

@@ -40,9 +40,9 @@ export function useAuthorName() {
       ? t("debate.deletedAccount")
       : author.kind === "blocked"
         ? t("debate.blockedAuthor")
-        : author.kind === "billion"
+        : author.kind === "billion" || author.kind === "official"
           ? "Billion"
-          : author.kind === "person" && author.isYou
+          : author.isYou
             ? t("debate.you")
             : author.name;
 }
@@ -144,13 +144,9 @@ export function Avatar({
   size?: number;
 }) {
   const tile = { width: size, height: size, borderRadius: size * 0.28 };
-  if (author.kind === "billion") return <BillionAvatar size={size} />;
-  if (author.kind === "official")
-    return (
-      <View style={[styles.tile, tile]}>
-        <DebateSymbol name={SYMBOL.source} size={size / 2} color={D.text} />
-      </View>
-    );
+  // Billion posts the official guide's cases for it, so people answer them.
+  if (author.kind === "billion" || author.kind === "official")
+    return <BillionAvatar size={size} />;
   if (author.kind === "deleted" || author.kind === "blocked")
     return (
       <View style={[styles.avatar, tile, { backgroundColor: D.button }]}>
