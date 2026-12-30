@@ -16,7 +16,7 @@ import { llm } from "../ai-provider";
 import { localModel } from "../local-model";
 
 /** Bump when the grading prompt or its rules change; stored on every attempt. */
-export const RUBRIC_VERSION = "2026-12-09.1";
+export const RUBRIC_VERSION = "2026-12-30.1";
 
 export interface GradeInput {
   task: WrittenKind;
@@ -46,7 +46,7 @@ const TASK_RULE: Record<WrittenKind, string> = {
   before_deciding:
     "The answer names things to find out before deciding on a measure. It holds together when each thing named would bear on the decision, and the answer says or shows why.",
   moral:
-    "The answer explains a moral claim. It holds together when each step leads to the next and the steps reach the claim. A single reason that doesn't say why it makes the act wrong leaves a gap.",
+    "The answer explains a moral claim. It holds together when each step leads to the next and the steps reach the claim. A reasoning chain ends at the answer's own starting principle, such as a divine command, harm to people, a right, fairness or what a good person does. That principle needs no defense: never ask why God's word, harm, a right or a virtue makes something wrong. What the answer must show is that the act falls under its principle. A reason that only repeats the claim, or that says people agree, leaves a gap.",
 };
 
 /**
