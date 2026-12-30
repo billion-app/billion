@@ -20,7 +20,10 @@ export function StartScreenGate() {
     if (done.current || isLoading) return;
     // Only the launch itself: whatever happens first settles it.
     done.current = true;
-    const atHome = segments[0] === "(tabs)" && segments.length === 1;
+    // Expo types each route's exact segments, but only where its route types
+    // have been generated. Plain strings type-check the same everywhere.
+    const path: readonly string[] = segments;
+    const atHome = path[0] === "(tabs)" && path.length === 1;
     if (completed && atHome && getStartScreen() === "trillion") {
       router.push("/debates" as Href);
     }
