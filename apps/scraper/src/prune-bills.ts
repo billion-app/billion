@@ -68,7 +68,7 @@ function printInventory(
   for (const row of inventory) {
     printKeyValue(
       row.jurisdiction,
-      `${row.total} total; ${row.recent} recent, ${row.unscored} awaiting score, ${row.saved} saved, ${row.popular} popular, ${row.controversial} controversial, ${row.talkedAbout} talked-about; ${row.evict} selected for eviction`,
+      `${row.total} total; ${row.recent} recent, ${row.laws} signed laws, ${row.unscored} awaiting score, ${row.saved} saved, ${row.popular} popular, ${row.controversial} controversial, ${row.talkedAbout} talked-about; ${row.evict} selected for eviction`,
     );
   }
   printKeyValue(
