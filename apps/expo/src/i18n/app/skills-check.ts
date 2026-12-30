@@ -371,9 +371,9 @@ export const skillsCheckStrings = {
     zh: "你的推理方式",
   },
   "skillsCheck.notes.extra": {
-    en: "Extra credit toward passing",
-    es: "Puntos extra para aprobar",
-    zh: "额外加分，计入是否通过",
+    en: "Above and beyond",
+    es: "Más allá de lo pedido",
+    zh: "超出要求",
   },
   "skillsCheck.notes.private": {
     en: "Only you see this.",
