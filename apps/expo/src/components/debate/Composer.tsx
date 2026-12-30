@@ -38,6 +38,7 @@ import type { Framework, ResponseVerb } from "@acme/validators";
 import {
   FRAMEWORKS,
   GATED_KINDS,
+  isCheckedKind,
   MAX_POST_CHARS,
   RESPONSE_VERBS,
 } from "@acme/validators";
@@ -93,6 +94,7 @@ import {
 import { debateProblem, problemCopy } from "./model/problems";
 import { defaultQuote } from "./model/quote-words";
 import { VERB_NAME, VERB_PAST } from "./Post";
+import { PostingLog } from "./PostingLog";
 import {
   QuestionHeading,
   questionOfTopic,
@@ -923,6 +925,14 @@ export function Composer({
                 />
               ) : null}
             </>
+          ) : null}
+
+          {sending ? (
+            <PostingLog
+              quoting={target.mode !== "argument"}
+              checking={isCheckedKind(state.verb)}
+              sourced={source != null}
+            />
           ) : null}
         </ScrollView>
         {/* Words scrolled under the toolbar fade out instead of being cut

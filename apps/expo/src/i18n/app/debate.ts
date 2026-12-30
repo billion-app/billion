@@ -791,6 +791,31 @@ export const debateStrings = {
     es: "Publicando",
     zh: "正在发布",
   },
+  "debate.compose.log.limits": {
+    en: "Checking you haven't hit today's post limit",
+    es: "Revisando que no llegaste al límite de hoy",
+    zh: "确认你没有超过今天的发帖上限",
+  },
+  "debate.compose.log.quote": {
+    en: "Matching the words you quoted to the post",
+    es: "Comparando las palabras que citaste con la publicación",
+    zh: "核对你引用的文字和原帖是否一致",
+  },
+  "debate.compose.log.reasoning": {
+    en: "Billion is reading it for gaps in the reasoning",
+    es: "Billion lo está leyendo para buscar huecos en el razonamiento",
+    zh: "Billion 正在检查推理中有没有漏洞",
+  },
+  "debate.compose.log.source": {
+    en: "Finding your quote in the source",
+    es: "Buscando tu cita en la fuente",
+    zh: "在来源中查找你引用的内容",
+  },
+  "debate.compose.log.save": {
+    en: "Saving your post",
+    es: "Guardando tu publicación",
+    zh: "正在保存你的帖子",
+  },
   "debate.compose.title.argument": {
     en: "Your argument",
     es: "Tu argumento",
