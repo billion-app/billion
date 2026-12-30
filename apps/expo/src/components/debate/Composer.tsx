@@ -197,8 +197,10 @@ export function Composer({
   const insets = useSafeAreaInsets();
   const sheetTop = useSheetTop();
   const keyboard = useAnimatedKeyboard();
+  // With the keyboard down, clear the home indicator; with it up, the
+  // keyboard already covers that strip.
   const avoidKeyboard = useAnimatedStyle(() => ({
-    paddingBottom: keyboard.height.value,
+    paddingBottom: Math.max(keyboard.height.value, insets.bottom),
   }));
   const authorName = useAuthorName();
   const offline = useOffline();
