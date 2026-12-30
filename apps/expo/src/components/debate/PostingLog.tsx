@@ -7,9 +7,17 @@
  * clock until the answer comes. Steps after it wait their turn rather than
  * claim progress nobody saw.
  */
+import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  FadeIn,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
 
 import type { AppStringKey } from "~/i18n/app-strings";
 import { useAppTranslation } from "~/hooks/useAppTranslation";
@@ -20,6 +28,9 @@ const SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", 
 const QUICK_MS = 280;
 /** Most posts come back sooner, already judged while being typed; no log flashes for those. */
 const SHOW_AFTER_MS = 400;
+/** Tall enough for the live line and about one line either side. */
+const WINDOW = 150;
+const FADE = 48;
 const MONO = Platform.select({ ios: "Menlo", default: "monospace" });
 
 interface Line {
@@ -69,41 +80,99 @@ export function PostingLog({
   if (elapsed < SHOW_AFTER_MS) return null;
   return (
     <Animated.View
-      entering={FadeInDown.duration(220)}
-      style={styles.log}
+      entering={FadeIn.duration(260)}
+      style={styles.window}
       accessible
       accessibilityLiveRegion="polite"
       accessibilityLabel={t(lines[live]?.key ?? "debate.compose.posting")}
     >
-      {lines.slice(0, live + 1).map((line, i) => {
-        const done = i < live;
-        return (
-          <Animated.View
-            key={line.key}
-            entering={FadeInDown.duration(220)}
-            style={styles.row}
-          >
-            <Text style={[styles.mark, done ? styles.done : styles.now]}>
-              {done ? "✓" : frame}
-            </Text>
-            <Text
-              style={[styles.text, done && styles.textDone]}
-              numberOfLines={2}
-            >
-              {t(line.key)}
-            </Text>
-            {done ? null : (
-              <Text style={styles.stamp}>{(elapsed / 1000).toFixed(1)}s</Text>
-            )}
-          </Animated.View>
-        );
-      })}
-      {lines.slice(live + 1).map((line) => (
-        <View key={line.key} style={styles.row}>
-          <Text style={[styles.mark, styles.waiting]}>·</Text>
-          <Text style={[styles.text, styles.waiting]} numberOfLines={2}>
-            {t(line.key)}
-          </Text>
+      <Scroll centerOn={live}>
+        {lines.map((line, i) => {
+          const done = i < live;
+          const waiting = i > live;
+          return (
+            <View key={line.key} style={styles.row}>
+              <Text
+                style={[
+                  styles.mark,
+                  done ? styles.done : waiting ? styles.waiting : styles.now,
+                ]}
+              >
+                {done ? "✓" : waiting ? "·" : frame}
+              </Text>
+              <Text
+                style={[
+                  styles.text,
+                  done && styles.textDone,
+                  waiting && styles.waiting,
+                ]}
+                numberOfLines={2}
+              >
+                {t(line.key)}
+              </Text>
+              {done || waiting ? null : (
+                <Text style={styles.stamp}>{(elapsed / 1000).toFixed(1)}s</Text>
+              )}
+            </View>
+          );
+        })}
+      </Scroll>
+      <LinearGradient
+        pointerEvents="none"
+        colors={[D.sheet, "rgba(18,18,19,0)"]}
+        style={[styles.fade, styles.fadeTop]}
+      />
+      <LinearGradient
+        pointerEvents="none"
+        colors={["rgba(18,18,19,0)", D.sheet]}
+        style={[styles.fade, styles.fadeBottom]}
+      />
+    </Animated.View>
+  );
+}
+
+/** Slides its rows so row `centerOn` sits in the middle of the window. */
+function Scroll({
+  centerOn,
+  children,
+}: {
+  centerOn: number;
+  children: ReactNode[];
+}) {
+  const [rows, setRows] = useState<{ y: number; height: number }[]>([]);
+  const offset = useSharedValue<number | null>(null);
+  const row = rows[centerOn];
+  const target = row ? WINDOW / 2 - (row.y + row.height / 2) : null;
+  useEffect(() => {
+    if (target == null) return;
+    offset.value =
+      offset.value == null
+        ? target
+        : withTiming(target, {
+            duration: 420,
+            easing: Easing.out(Easing.cubic),
+          });
+  }, [target, offset]);
+  const slide = useAnimatedStyle(() => ({
+    opacity: offset.value == null ? 0 : 1,
+    transform: [{ translateY: offset.value ?? 0 }],
+  }));
+  return (
+    <Animated.View style={[styles.column, slide]}>
+      {children.map((child, i) => (
+        <View
+          key={i}
+          onLayout={(event) => {
+            const { y, height } = event.nativeEvent.layout;
+            setRows((prev) => {
+              if (prev[i]?.y === y && prev[i].height === height) return prev;
+              const next = [...prev];
+              next[i] = { y, height };
+              return next;
+            });
+          }}
+        >
+          {child}
         </View>
       ))}
     </Animated.View>
@@ -111,16 +180,16 @@ export function PostingLog({
 }
 
 const styles = StyleSheet.create({
-  log: {
+  window: {
     marginTop: 24,
     marginHorizontal: 16,
-    padding: 14,
-    gap: 10,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: D.edge,
-    backgroundColor: "rgba(255,255,255,0.03)",
+    height: WINDOW,
+    overflow: "hidden",
   },
+  column: { position: "absolute", left: 0, right: 0, top: 0, gap: 12 },
+  fade: { position: "absolute", left: 0, right: 0, height: FADE },
+  fadeTop: { top: 0 },
+  fadeBottom: { bottom: 0 },
   row: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   mark: { width: 14, fontFamily: MONO, fontSize: 13, lineHeight: 18 },
   // Not green: in a debate green means only "backs up".
