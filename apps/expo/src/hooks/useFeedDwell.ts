@@ -1,5 +1,5 @@
 import type { ViewToken } from "react-native";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useInsertionEffect, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 
 import { recordSignal } from "~/hooks/useFeedSignals";
@@ -16,7 +16,11 @@ export function useFeedDwell(
   const since = useRef(new Map<string, number>());
   const lookup = useRef(subjectOf);
   const left = useRef(onLeft);
-  useEffect(() => {
+  // The list reports what it shows from its own commit, before the screen's
+  // effects and layout effects run. A handler from the render before would map
+  // those rows onto the old order and pin it back in place, and the two orders
+  // would swap forever. Insertion effects run first.
+  useInsertionEffect(() => {
     lookup.current = subjectOf;
     left.current = onLeft;
   });
