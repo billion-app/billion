@@ -295,6 +295,8 @@ case uncapped: an existing bill whose content changed regenerated its brief and
 its dual lens with no limit, which meant a backfill correcting stored text
 ignored the budget almost entirely.
 
+The daily Congress and Open States jobs set the budget to the size of their source window, so they never defer a bill for this reason. They write with the local model, which costs time rather than money.
+
 A larger source window can therefore create deferred work without generating more content in that run. Size source limits and generation budgets together, then inspect the retry queue. Raising or bypassing the generation budget can invoke paid providers for many records.
 
 Every derived asset must be gated on the budget for the cap to mean anything —

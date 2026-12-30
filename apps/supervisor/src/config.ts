@@ -1,6 +1,15 @@
 import type { JobDefinition } from "./types.js";
 
 /**
+ * How many recently updated bills each daily refresh fetches. The generation
+ * budget is the same number, so no fetched bill is ever turned away: these jobs
+ * write with the local model, and a bill deferred by a smaller budget could fall
+ * out of the window and never be stored.
+ */
+const CONGRESS_WINDOW = 80;
+const STATE_WINDOW = 100;
+
+/**
  * The jobs the supervisor knows how to run.
  *
  * These replace the hand-written runner scripts that lived in `~/.local/bin` on
@@ -91,7 +100,7 @@ export const jobs: readonly JobDefinition[] = [
     args: [
       "congress",
       "--recent",
-      "80",
+      String(CONGRESS_WINDOW),
       "--retain",
       "50",
       "--retention-days",
@@ -100,11 +109,7 @@ export const jobs: readonly JobDefinition[] = [
       "4",
     ],
     schedule: { kind: "daily", hour: 3, minute: 15 },
-    // Most of the 80 will be unchanged and cost nothing beyond the fetch —
-    // derived assets are keyed on content, so an unchanged bill regenerates
-    // nothing. The budget bounds the days when that is not true, such as a bill
-    // whose text was replaced by a substitute amendment.
-    env: { SCRAPER_MAX_NEW_ITEMS_PER_RUN: "25" },
+    env: { SCRAPER_MAX_NEW_ITEMS_PER_RUN: String(CONGRESS_WINDOW) },
     priority: 0,
     idleTimeoutMinutes: 60,
     maxRuntimeHours: 24,
@@ -129,7 +134,7 @@ export const jobs: readonly JobDefinition[] = [
       args: [
         "open-states",
         "--recent",
-        "100",
+        String(STATE_WINDOW),
         "--retain",
         "50",
         "--retention-days",
@@ -140,7 +145,7 @@ export const jobs: readonly JobDefinition[] = [
       schedule: { kind: "daily", hour: 3, minute: 30 },
       env: {
         OPEN_STATES_STATES: stateCode,
-        SCRAPER_MAX_NEW_ITEMS_PER_RUN: "25",
+        SCRAPER_MAX_NEW_ITEMS_PER_RUN: String(STATE_WINDOW),
       },
       priority: index + 1,
       idleTimeoutMinutes: 60,

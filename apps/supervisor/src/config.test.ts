@@ -301,3 +301,15 @@ void test("Trillion debates refresh daily, before the guide fingerprints their s
         guide.schedule.hour * 60 + guide.schedule.minute,
     );
 });
+
+void test("daily bill refreshes never turn away a bill they fetched", () => {
+  for (const id of [
+    "congress-daily",
+    ...["ca", "ma", "nc", "tx"].map((state) => `open-states-${state}-daily`),
+  ]) {
+    const job = findJob(id)!;
+    const window = Number(job.args[job.args.indexOf("--recent") + 1]);
+    assert.ok(window > 0);
+    assert.ok(Number(job.env?.SCRAPER_MAX_NEW_ITEMS_PER_RUN) >= window, id);
+  }
+});
